@@ -1,84 +1,9 @@
 /**
- * Vraagdefinities en de standaardset. Het contract staat in
- * `docs/Datamodel CV-maker.md`.
+ * De standaardset vragen. De modellen staan in `src/types/questions.ts` en het
+ * contract in `docs/Datamodel CV-maker.md`.
  */
 
-export type QuestionType =
-  | "text"
-  | "textarea"
-  | "radio"
-  | "picklist"
-  | "period"
-  | "photo"
-  | "rating"
-  | "group";
-
-export interface Question {
-  qid: string;
-  type: QuestionType;
-  label: string;
-  help?: string;
-  placeholder?: string;
-  required?: boolean;
-  map?: string;
-  options?: string[];
-  allowCustom?: boolean;
-  repeatable?: boolean;
-  min?: number;
-  max?: number;
-  addLabel?: string;
-  inputMode?: "text" | "tel" | "email" | "url";
-  maxLength?: number;
-  rows?: number;
-  accept?: string[];
-  maxBytes?: number;
-  transform?: "lines";
-  questions?: Question[];
-}
-
-export interface Step {
-  id: string;
-  title: string;
-  intro?: string;
-  questions: Question[];
-}
-
-export interface QuestionSet {
-  schemaVersion: 1;
-  id: string;
-  version: number;
-  title: string;
-  locale: string;
-  updatedAt: string;
-  steps: Step[];
-}
-
-/**
- * Sessiestatus zoals opgeslagen in `.concept.json` (zie
- * `docs/Datamodel CV-maker.md` §4).
- */
-export interface Concept {
-  schemaVersion: 1;
-  questions: { id: string; version: number };
-  answers: Record<string, unknown>;
-  ui: { lastStepId: string };
-  meta: {
-    createdAt: string;
-    updatedAt: string;
-    appVersion: string;
-  };
-}
-
-export const SKILL_OPTIONS = [
-  "Projectmanagement",
-  "Python",
-  "TypeScript",
-  "SQL",
-  "Datavisualisatie",
-  "Agile / Scrum",
-  "Communicatie",
-  "Leiderschap",
-];
+import type { QuestionSet } from "./types/questions.ts";
 
 export const LANGUAGE_LEVELS = [
   "Basis",
@@ -139,14 +64,6 @@ export function defaultQuestions(): QuestionSet {
             label: "Woonplaats",
             placeholder: "Jouw antwoord",
             map: "basics.location.city",
-          },
-          {
-            qid: "basics.location.countryCode",
-            type: "text",
-            label: "Landcode (optioneel)",
-            help: "Bijvoorbeeld NL of BE.",
-            placeholder: "NL",
-            map: "basics.location.countryCode",
           },
           {
             qid: "basics.photo",
@@ -237,21 +154,25 @@ export function defaultQuestions(): QuestionSet {
               {
                 qid: "studyType",
                 type: "text",
-                label: "Soort opleiding",
+                label: "Opleiding",
                 map: "studyType",
               },
-              { qid: "area", type: "text", label: "Richting", map: "area" },
               {
-                qid: "period",
-                type: "period",
-                label: "Periode",
-                map: "period",
+                qid: "diploma",
+                type: "radio",
+                label: "Diploma behaald?",
+                map: "custom.diploma",
+                options: ["Ja", "Nee"],
               },
               {
-                qid: "score",
-                type: "text",
-                label: "Cijfer of beoordeling",
-                map: "score",
+                qid: "year",
+                type: "year",
+                label: "Afstudeerjaar",
+                placeholder: "JJJJ",
+                help: "Vul een jaartal van vier cijfers in.",
+                map: "endDate",
+                min: 1950,
+                max: new Date().getFullYear() + 6,
               },
             ],
           },
@@ -264,12 +185,14 @@ export function defaultQuestions(): QuestionSet {
         questions: [
           {
             qid: "skills",
-            type: "picklist",
+            type: "textarea",
             label: "Vaardigheden",
-            help: "Kies wat past. Je mag ook een eigen vaardigheid toevoegen.",
+            help:
+              "Eén vaardigheid per regel. Bijvoorbeeld: Projectmanagement, Python.",
+            placeholder: "Bijv. Projectmanagement\nPython\nCommunicatie",
             map: "skills",
-            options: SKILL_OPTIONS,
-            allowCustom: true,
+            transform: "skills",
+            rows: 4,
           },
           {
             qid: "languages",
@@ -305,6 +228,7 @@ export function defaultQuestions(): QuestionSet {
             repeatable: true,
             min: 0,
             max: 6,
+            columns: 3,
             addLabel: "Certificaat toevoegen",
             map: "certificates",
             questions: [
@@ -315,7 +239,7 @@ export function defaultQuestions(): QuestionSet {
                 map: "name",
               },
               { qid: "issuer", type: "text", label: "Uitgever", map: "issuer" },
-              { qid: "date", type: "text", label: "Datum", map: "date" },
+              { qid: "date", type: "year", label: "Jaar", map: "date" },
             ],
           },
         ],

@@ -14,7 +14,7 @@
   --outline-variant: #cac4d0;
   --success: #1b6b3a;
   --error: #b3261e;
-  --radius: 12px;
+  --radius: 8px;
   --font: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -38,9 +38,26 @@ body {
 }
 
 #app {
-  max-width: 720px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 32px 20px 64px;
+}
+
+/* Op een desktopvenster: staprail links, inhoud rechts. */
+.narrow {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.content {
+  min-width: 0;
 }
 
 /* --- Kop ---------------------------------------------------------------- */
@@ -95,19 +112,93 @@ body {
   color: var(--on-surface-variant);
 }
 
+/* Stapnavigatie: direct naar een stap springen zonder "Vorige" te herhalen.
+   Op desktop een rail links; op een smal venster een horizontale rij. */
+.step-rail {
+  position: sticky;
+  top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rail-step {
+  display: flex;
+  align-items: center;
+  /* De globale button-regel centreert; de rail moet juist links uitlijnen. */
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rail-step:hover {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.rail-step--current {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.rail-step--current:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.rail-step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.rail-step__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rail-step__title {
+  min-width: 0;
+}
+
 /* --- Kaarten ------------------------------------------------------------ */
 
 .cards {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .card {
   background: var(--surface-container-lowest);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 16px;
+}
+
+.card--half {
+  grid-column: span 1;
+}
+
+.card--full {
+  grid-column: span 2;
 }
 
 .card--filled {
@@ -145,7 +236,7 @@ body {
 }
 
 .card > :not(.card-head) {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 /* --- Velden ------------------------------------------------------------- */
@@ -161,6 +252,9 @@ body {
 }
 
 .field input[type="text"],
+.field input[type="number"],
+.field input[type="date"],
+.field select,
 .field textarea {
   width: 100%;
   margin-top: 4px;
@@ -173,6 +267,9 @@ body {
 }
 
 .field input[type="text"]:focus,
+.field input[type="number"]:focus,
+.field input[type="date"]:focus,
+.field select:focus,
 .field textarea:focus {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
@@ -182,6 +279,12 @@ body {
 .field textarea {
   resize: vertical;
   min-height: 96px;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--error);
 }
 
 .visually-hidden {
@@ -320,19 +423,41 @@ body {
   gap: 12px;
 }
 
+/* De groep is een sectie, geen kaart: geen kader om kaarten heen. */
+.group-section {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.group-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.group-section-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
 .group-instance {
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius);
-  padding: 12px;
-  background: var(--surface-container);
+  display: grid;
+  grid-template-columns: repeat(var(--group-columns, 2), minmax(0, 1fr));
+  gap: 12px;
 }
 
 .group-instance-head {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
 }
 
 .group-instance-title {
@@ -340,14 +465,6 @@ body {
   font-size: 13px;
   font-weight: 600;
   color: var(--on-surface-variant);
-}
-
-.group-instance .card {
-  background: var(--surface-container-lowest);
-}
-
-.group-instance .card + .card {
-  margin-top: 12px;
 }
 
 .group-add {
@@ -507,9 +624,59 @@ textarea:focus-visible {
   background: var(--success);
 }
 
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .step-rail {
+    position: static;
+    flex-direction: row;
+    gap: 8px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .rail-step {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 36px;
+    padding: 6px 14px;
+    border: 1px solid var(--outline-variant);
+    border-radius: 999px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .rail-step--current {
+    border-color: var(--primary);
+  }
+
+  .rail-step__number {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   #app {
     padding: 20px 12px 48px;
+  }
+
+  .cards,
+  .group-instance {
+    grid-template-columns: 1fr;
+  }
+
+  .group-instance {
+    --group-columns: 1;
+  }
+
+  .card--half,
+  .card--full {
+    grid-column: span 1;
   }
 
   .period {

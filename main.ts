@@ -1,11 +1,14 @@
 import { createHandlers, registerBindings } from "./src/bindings.ts";
-import {
-  type BrowserWindow,
-  browserWindowCtor,
-  type MenuClickEvent,
-  type MenuItem,
-} from "./src/desktop.ts";
+import { bridgeHandler } from "./src/transport/bridge.ts";
+import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
+import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
+import type {
+  BrowserWindow,
+  MenuClickEvent,
+  MenuItem,
+} from "./src/types/desktop.ts";
+import type { ApiCall } from "./src/types/api.ts";
 import { readUiFile } from "./src/ui.ts";
 
 const handlers = createHandlers();
@@ -20,18 +23,22 @@ const CONTENT_TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
 };
 
-const PAGES: Record<string, { file: string; title: string }> = {
-  "/": { file: "index.html", title: "CV-maker" },
-  "/beheer": { file: "beheer.html", title: "CV-maker — Vragen beheren" },
+const PAGES: Record<string, string> = {
+  "/": "index.html",
+  "/beheer": "beheer.html",
 };
 
-const cache = new Map<string, string>();
+// ---------------------------------------------------------------------------
+// Statische bestanden
+// ---------------------------------------------------------------------------
+
+const assetCache = new Map<string, string>();
 
 async function asset(name: string): Promise<string> {
-  const hit = cache.get(name);
-  if (hit !== undefined) return hit;
+  const cached = assetCache.get(name);
+  if (cached !== undefined) return cached;
   const text = await readUiFile(name);
-  cache.set(name, text);
+  assetCache.set(name, text);
   return text;
 }
 
@@ -40,53 +47,42 @@ function extensionOf(path: string): string {
   return index < 0 ? "" : path.slice(index);
 }
 
-// ---------------------------------------------------------------------------
-// Transport-encodering (gedeeld met de webview; zie src/ui/app.js)
-// ---------------------------------------------------------------------------
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let index = 0; index < bytes.length; index += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
-  }
-  return btoa(binary);
+function htmlResponse(body: string): Response {
+  return new Response(body, {
+    headers: {
+      "content-type": CONTENT_TYPES[".html"],
+      "cache-control": "no-store",
+    },
+  });
 }
 
-function fromBase64(value: string): Uint8Array {
-  const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) {
-    bytes[index] = binary.charCodeAt(index);
-  }
-  return bytes;
+function assetResponse(body: string, contentType: string): Response {
+  return new Response(body, {
+    headers: { "content-type": contentType, "cache-control": "no-store" },
+  });
 }
 
-function encode(value: unknown): unknown {
-  if (value instanceof Uint8Array) return { __bytes: toBase64(value) };
-  if (Array.isArray(value)) return value.map(encode);
-  if (value && typeof value === "object") {
-    const result: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) {
-      result[key] = encode(item);
-    }
-    return result;
-  }
-  return value;
+function notFound(): Response {
+  return new Response("Niet gevonden", { status: 404 });
 }
 
-function decode(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(decode);
-  if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    if (typeof record.__bytes === "string") return fromBase64(record.__bytes);
-    const result: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(record)) {
-      result[key] = decode(item);
-    }
-    return result;
+async function servePage(pathname: string): Promise<Response | null> {
+  const file = PAGES[pathname];
+  if (!file) return null;
+  return htmlResponse(await asset(file));
+}
+
+/** Serveert een willekeurig UI-bestand uit `src/ui/`, of `null` bij onbekend. */
+async function serveAsset(pathname: string): Promise<Response | null> {
+  const name = pathname.replace(/^\/+/, "");
+  if (!name || name.includes("..")) return null;
+  const contentType = CONTENT_TYPES[extensionOf(name)];
+  if (!contentType) return null;
+  try {
+    return assetResponse(await asset(name), contentType);
+  } catch {
+    return null;
   }
-  return value;
 }
 
 // ---------------------------------------------------------------------------
@@ -127,27 +123,17 @@ async function requestShutdown(): Promise<void> {
   }
 }
 
-function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
-  win = new ctor({
-    title: "CV-maker",
-    width: 1120,
-    height: 900,
-  });
+/** Menukeuzes als tabel: één regel per actie (declaratieve dispatch). */
+function menuActions(): Record<string, (target: BrowserWindow) => void> {
+  return {
+    beheer: (target) => target.navigate(localUrl("/beheer")),
+    wizard: (target) => target.navigate(localUrl("/")),
+    quit: () => void requestShutdown(),
+  };
+}
 
-  registerBindings(win, handlers);
-
-  win.bind("closeApp", async (input: { clear?: boolean }) => {
-    await closeApp(Boolean(input?.clear));
-    return { ok: true as const };
-  });
-
-  win.addEventListener("close", (event: Event) => {
-    if (allowClose) return;
-    event.preventDefault();
-    void requestShutdown();
-  });
-
-  const menu: MenuItem[] = [
+function buildApplicationMenu(): MenuItem[] {
+  return [
     {
       submenu: {
         label: "CV-maker",
@@ -187,112 +173,146 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
       },
     },
   ];
+}
 
+function installMenu(target: BrowserWindow): void {
   try {
-    win.setApplicationMenu(menu);
-    win.addEventListener("menuclick", (event: Event) => {
-      const id = (event as MenuClickEvent).detail?.id;
-      if (id === "beheer") win?.navigate(localUrl("/beheer"));
-      if (id === "wizard") win?.navigate(localUrl("/"));
-      if (id === "quit") void requestShutdown();
-    });
+    target.setApplicationMenu(buildApplicationMenu());
   } catch (error) {
     console.warn("Applicatiemenu niet beschikbaar:", error);
+    return;
   }
+  const actions = menuActions();
+  target.addEventListener("menuclick", (event: Event) => {
+    const id = (event as MenuClickEvent).detail?.id;
+    actions[id]?.(target);
+  });
+}
 
-  if (Deno.env.get("CV_SELFTEST") === "1") {
-    // Alleen voor ontwikkel/CI: stuurt de wizard door de webview en logt het
-    // resultaat. Nooit actief in een normale start.
-    setTimeout(async () => {
-      const { runSmokeTest } = await import("./src/selftest.ts");
-      await runSmokeTest(win!);
-      allowClose = true;
-      win?.close();
-    }, 3000);
-  }
+/** Vangt het sluiten af en toont eerst het afsluitscherm in de webview. */
+function installCloseGuard(target: BrowserWindow): void {
+  target.addEventListener("close", (event: Event) => {
+    if (allowClose) return;
+    event.preventDefault();
+    void requestShutdown();
+  });
+}
+
+/**
+ * Alleen voor ontwikkel/CI (`CV_SELFTEST=1`): stuurt de wizard door de webview
+ * en logt het resultaat. Nooit actief in een normale start.
+ */
+function maybeRunSelftest(target: BrowserWindow): void {
+  if (Deno.env.get("CV_SELFTEST") !== "1") return;
+  setTimeout(async () => {
+    const { runSmokeTest } = await import("./src/selftest.ts");
+    await runSmokeTest(target);
+    allowClose = true;
+    target.close();
+  }, 3000);
+}
+
+function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
+  win = new ctor({ title: "CV-maker", width: 1120, height: 900 });
+  registerBindings(win, handlers);
+  installCloseGuard(win);
+  installMenu(win);
+  win.bind(
+    "closeApp",
+    bridgeHandler(async (input: unknown) => {
+      const clear = Boolean((input as { clear?: boolean } | undefined)?.clear);
+      await closeApp(clear);
+      return { ok: true as const };
+    }),
+  );
+  maybeRunSelftest(win);
 }
 
 // ---------------------------------------------------------------------------
-// Router
+// API (alleen in browser-dev; de desktop gebruikt bindings)
 // ---------------------------------------------------------------------------
 
-async function handleApi(request: Request): Promise<Response> {
-  let body: { name?: string; args?: unknown };
+async function readApiCall(request: Request): Promise<ApiCall | null> {
   try {
-    body = await request.json();
+    const body = await request.json() as { name?: string; args?: unknown };
+    return {
+      name: body.name ?? "",
+      args: Array.isArray(body.args) ? body.args.map(decodeValue) : [],
+    };
   } catch {
-    return Response.json({ ok: false, error: "Ongeldig verzoek." }, {
-      status: 400,
-    });
+    return null;
   }
-  const name = body.name ?? "";
+}
 
-  // In de browser-dev-modus is er geen venster om te sluiten; het wissen en
-  // opslaan gebeurt wel, zodat de flow hetzelfde blijft.
-  if (name === "closeApp") {
-    const clear = Boolean(
-      (body.args as { clear?: boolean } | undefined)?.clear,
-    );
-    if (clear) await clearConcept();
-    return Response.json({ ok: true, result: { ok: true } });
-  }
-
+function handlerFor(name: string): ((...args: never[]) => unknown) | null {
   const handler = (handlers as unknown as Record<string, unknown>)[name];
-  if (typeof handler !== "function") {
-    return Response.json({ ok: false, error: `Onbekende functie: ${name}` }, {
-      status: 404,
-    });
-  }
-  const args = Array.isArray(body.args) ? body.args.map(decode) : [];
+  return typeof handler === "function"
+    ? handler as (...args: never[]) => unknown
+    : null;
+}
+
+/** In browser-dev is er geen venster om te sluiten; concept wissen blijft. */
+async function handleCloseAppRequest(args: unknown[]): Promise<Response> {
+  const clear = Boolean((args[0] as { clear?: boolean } | undefined)?.clear);
+  if (clear) await clearConcept();
+  return Response.json({ ok: true, result: { ok: true } });
+}
+
+async function invokeHandler(
+  handler: (...args: never[]) => unknown,
+  args: unknown[],
+): Promise<Response> {
   try {
-    const result = await (handler as (...values: unknown[]) => unknown)(
-      ...args,
-    );
-    return Response.json({ ok: true, result: encode(result) });
+    const result = await handler(...(args as never[]));
+    return Response.json({ ok: true, result: encodeValue(result) });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return Response.json({ ok: false, error: message }, { status: 500 });
   }
 }
 
-async function handle(request: Request): Promise<Response> {
-  const url = new URL(request.url);
-
-  if (url.pathname === "/api" && request.method === "POST") {
-    if (isDesktop) {
-      return Response.json(
-        { ok: false, error: "Het API-transport is alleen voor ontwikkeling." },
-        { status: 404 },
-      );
-    }
-    return await handleApi(request);
-  }
-
-  const page = PAGES[url.pathname];
-  if (page) {
-    return new Response(await asset(page.file), {
-      headers: {
-        "content-type": CONTENT_TYPES[".html"],
-        "cache-control": "no-store",
-      },
+async function handleApi(request: Request): Promise<Response> {
+  const call = await readApiCall(request);
+  if (!call) {
+    return Response.json({ ok: false, error: "Ongeldig verzoek." }, {
+      status: 400,
     });
   }
-
-  const name = url.pathname.replace(/^\/+/, "");
-  if (name && !name.includes("..") && CONTENT_TYPES[extensionOf(name)]) {
-    try {
-      return new Response(await asset(name), {
-        headers: {
-          "content-type": CONTENT_TYPES[extensionOf(name)],
-          "cache-control": "no-store",
-        },
-      });
-    } catch {
-      // Valt door naar de 404.
-    }
+  if (call.name === "closeApp") return await handleCloseAppRequest(call.args);
+  const handler = handlerFor(call.name);
+  if (!handler) {
+    return Response.json(
+      { ok: false, error: `Onbekende functie: ${call.name}` },
+      { status: 404 },
+    );
   }
+  return await invokeHandler(handler, call.args);
+}
 
-  return new Response("Niet gevonden", { status: 404 });
+async function serveApi(
+  request: Request,
+  pathname: string,
+): Promise<Response | null> {
+  if (pathname !== "/api" || request.method !== "POST") return null;
+  if (isDesktop) {
+    return Response.json(
+      { ok: false, error: "Het API-transport is alleen voor ontwikkeling." },
+      { status: 404 },
+    );
+  }
+  return await handleApi(request);
+}
+
+// ---------------------------------------------------------------------------
+// Router
+// ---------------------------------------------------------------------------
+
+async function handle(request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  return await serveApi(request, pathname) ??
+    await servePage(pathname) ??
+    await serveAsset(pathname) ??
+    notFound();
 }
 
 if (WindowCtor) setupWindow(WindowCtor);

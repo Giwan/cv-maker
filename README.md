@@ -52,26 +52,54 @@ simplecv/
 ├── schema.json              # JSON Resume-schema (het cv-datamodel)
 ├── src/
 │   ├── bindings.ts          # één contract voor beide transports (bindings + REST)
-│   ├── desktop.ts           # dunne laag om Deno.BrowserWindow
+│   ├── desktop.ts           # accessor voor Deno.BrowserWindow
+│   ├── exporter.ts          # PDF renderen en exporteren
+│   ├── guards.ts            # gedeelde type- en leegtechecks
+│   ├── naming.ts            # veilige bestandsnamen en tijdstempels
 │   ├── paths.ts             # app-datamap en exportmap per OS
-│   ├── storage.ts           # atomaire schrijf/lees van JSON
-│   ├── questions.ts         # vraagdefinities + de standaardset (7 stappen)
-│   ├── validate.ts          # validatie van vragenbestand en concept
-│   ├── resume.ts            # antwoorden → JSON Resume
-│   ├── session.ts           # concept, foto's, vragen, PDF-export
 │   ├── pdf.ts               # PDF-sjabloon (pdf-lib)
+│   ├── questions.ts         # de standaardset (7 stappen)
+│   ├── questions-io.ts      # vragen importeren en exporteren
+│   ├── resume.ts            # antwoorden → JSON Resume
 │   ├── selftest.ts          # smoke-test door de webview (CI)
+│   ├── session.ts           # facade: loadState + re-exports
+│   ├── storage.ts           # atomaire schrijf/lees van JSON
 │   ├── ui.ts                # UI-bestanden inlezen
+│   ├── validate.ts          # validatie van vragenbestand en concept
+│   ├── version.ts           # app-versie en -naam
+│   ├── types/               # alle losse type-definities
+│   │   ├── api.ts
+│   │   ├── bindings.ts
+│   │   ├── desktop.ts
+│   │   ├── pdf.ts
+│   │   ├── questions.ts
+│   │   ├── resume.ts
+│   │   ├── selftest.ts
+│   │   ├── session.ts
+│   │   ├── transport.ts
+│   │   └── validation.ts
+│   ├── store/               # opslag per domein
+│   │   ├── concept.ts
+│   │   ├── photos.ts
+│   │   └── questions.ts
+│   ├── transport/           # encodering over de lijn
+│   │   ├── bridge.ts        # bridge-adapter (decode in, encode uit)
+│   │   └── encoding.ts      # __bytes-vorm voor Uint8Array
 │   └── ui/
 │       ├── index.html       # wizard
 │       ├── beheer.html      # vragenbeheer
-│       ├── app.js           # wizard-logica
-│       ├── beheer.js        # editor-logica
+│       ├── app.js           # wizard-schermen en status
+│       ├── fields.js        # invoervelden van de wizard
+│       ├── helpers.js       # pure hulpjes (leegte, slug)
+│       ├── beheer.js        # editor-scherm
+│       ├── editor.js        # vraageditor-onderdelen
 │       ├── dom.js           # gedeelde DOM-helpers
 │       ├── transport.js     # bindings of REST, afhankelijk van omgeving
 │       └── styles.css       # Material 3-achtige styling
-├── scripts/render-sample.ts # voorbeeld-PDF met dummytekst
-├── tests/                   # deno test: mapper, validator, opslag, qid-hergebruik
+├── scripts/
+│   ├── render-sample.ts     # voorbeeld-PDF met dummytekst
+│   └── sample-resume.ts     # de dummytekst
+├── tests/                   # deno test: mapper, validator, opslag, transport
 └── docs/                    # planning, architectuur, datamodel, design
 ```
 
@@ -83,7 +111,7 @@ aanroepen via `POST /api`. `src/bindings.ts` definieert het contract één keer,
 `main.ts` registreert het op beide manieren.
 
 ```
-webview ──win.bind()──▶ handlers (src/bindings.ts) ──▶ session.ts ──▶ schijf
+webview ──win.bind()──▶ handlers (src/bindings.ts) ──▶ store/ ──▶ schijf
    ▲                                                        │
    └──────────────────── resultaat ─────────────────────────┘
 
@@ -91,6 +119,31 @@ browser-dev: webview ──POST /api──▶ zelfde handlers
 ```
 
 `Deno.serve()` dient alleen de UI-bestanden en (in dev-modus) het API-endpoint.
+
+### Binaire gegevens over de lijn
+
+De webview-bridge vervoert JSON en kan dus geen `Uint8Array` doorgeven. Beide
+transports verpakken binaire data daarom als `{ __bytes: base64 }`:
+
+- de webview encodeert argumenten vóór de aanroep en decodeert het resultaat
+  (`src/ui/transport.js`);
+- de Deno-kant decodeert argumenten en encodeert het resultaat
+  (`src/transport/bridge.ts`).
+
+Zo werkt een foto opslaan en laden identiek in de desktop-app en in de browser.
+
+### Codeconventies
+
+- **Kleine functies met duidelijke namen.** Elke functie doet één ding; de
+  bovenliggende functie leest als een verhaal.
+- **Types in `src/types/`.** Losse `type`- en `interface`-definities staan nooit
+  inline in een `.ts`-bestand; ze staan per domein in een eigen bestand.
+- **Eén verantwoordelijkheid per bestand.** Opslag, export, encodering en
+  schermlogica staan in aparte bestanden met een naam die zegt wat erin zit.
+- **Pure hulpjes eerst.** Bestaat er al een helper (leegte, slug, pad), gebruik
+  die dan in plaats van nieuwe inline-logica.
+- **UI in vier lagen.** `helpers.js` (puur), `fields.js` (invoervelden),
+  `app.js` (wizard) en `editor.js` + `beheer.js` (vragenbeheer).
 
 ### Handlers
 
@@ -142,15 +195,20 @@ Bij een gewijzigd vragenbestand blijven antwoorden op bestaande `qid`'s bewaard;
 antwoorden op verwijderde vragen worden niet gewist, nieuwe vragen beginnen
 leeg.
 
-Vraagtypen: `text`, `textarea`, `radio`, `picklist`, `period`, `photo`, `rating`
-en `group`. Vaardigheden zijn een picklist met vrije toevoeging; alleen talen
-krijgen een rating met niveau-bolletjes.
+Vraagtypen: `text`, `textarea`, `radio`, `select`, `year`, `picklist`, `period`,
+`photo`, `rating` en `group`. Vaardigheden zijn een vrij tekstveld (één
+vaardigheid per regel, geen keuzelijst); alleen talen krijgen een rating met
+niveau-bolletjes. De opleiding vraagt alleen instelling, opleiding, diploma
+(ja/nee) en afstudeerjaar; het afstudeerjaar en het certificaatjaar zijn
+tekstvelden met een cijfermasker (vier cijfers). Werkperiodes gebruiken echte
+datumpickers.
 
 ## PDF
 
 Het sjabloon volgt `docs/voorbeeld-sjabloon-cv.jpg`: donkere kopband met naam en
 functietitel, ronde foto linksboven, twee kolommen (links contact, vaardigheden,
-talen en certificaten; rechts profiel, werkervaring en opleiding).
+talen en certificaten; rechts profiel, werkervaring en opleiding). Sectiekoppen
+hebben geen bullet; alleen de inhoud (taken, vaardigheden) houdt bullets.
 
 De preview in de wizard is een **echte PDF**, gegenereerd door dezelfde code als
 de export. De klant past alleen inhoud aan (tekst inkorten, items verwijderen,
@@ -237,10 +295,32 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
 | `docs/Planning CV-maker PoC met Prompts.md`           | planning en prompts per stap |
 | `docs/Technisch Architectuurdocument CV-maker PoC.md` | architectuur en keuzes       |
 | `docs/Datamodel CV-maker.md`                          | bestanden, `qid`'s, mapping  |
-| `docs/Design Document Wizard CV-maker (M3).md`        | ontwerp en styling           |
+| `docs/design.md`                                      | ontwerp en styling           |
 | `schema.json`                                         | JSON Resume-schema           |
 
 ## Wijzigingen
+
+### Verfijning na feedback
+
+- Landcode uit de standaardset; opleiding teruggebracht tot instelling,
+  opleiding, diploma (ja/nee) en afstudeerjaar.
+- Afstudeerjaar is een tekstveld met cijfermasker (vier cijfers) in plaats van
+  een nummerveld met spinners.
+- Vaardigheden zijn vrije tekst (één per regel), geen keuzelijst.
+- Strakker raster: kaarten in twee kolommen, geen kaarten in kaarten, ruimere
+  spatie; PDF-sectiekoppen zonder bullets.
+- Stapnavigatie: op desktop een **staprail links** (sticky, alle stappen
+  zichtbaar), op een smal venster een horizontale rij. Elke stap is direct
+  aanklikbaar, ook vanaf de preview, zodat de klant niet via "Vorige" terug
+  hoeft te klikken.
+- Uitlijning: foto- en ratingkaarten zijn half (geen lege rastercellen meer);
+  certificaten staan in drie kolommen; het label "Stappen" boven de rail is
+  verwijderd.
+- Datumvelden: werkperiodes gebruiken native datumpickers; het certificaatjaar
+  gebruikt hetzelfde cijfermasker als het afstudeerjaar (een native datumpicker
+  laat een jaar niet los intypen).
+- Het design-document heet nu `docs/design.md`.
+- Werkperiodes gebruiken echte datumpickers.
 
 ### Mijlpaal 4 — vragenbeheer
 
@@ -255,7 +335,8 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
 
 ### Mijlpaal 2 — wizard
 
-- Zeven stappen met kaarten, debounced autosave, hervatten bij opstarten.
+- Zeven stappen met kaarten in een raster, debounced autosave, hervatten bij
+  opstarten.
 - Afsluitscherm met wissen/bewaren; native `confirm()` als fallback.
 - Atomaire opslag, foto's in de app-datamap.
 

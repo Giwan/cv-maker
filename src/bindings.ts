@@ -1,50 +1,25 @@
 import {
   clearConcept,
-  type ConceptFile,
   deletePhoto,
   exportQuestions,
   exportSession,
   finishSession,
   importQuestions,
-  type ImportSummary,
-  type LoadedState,
   loadPhoto,
   loadState,
-  type RenderedPdf,
   renderSession,
   saveConcept,
   savePhoto,
   saveQuestions,
-  type SessionResult,
 } from "./session.ts";
-import type { BrowserWindow } from "./desktop.ts";
-import type { QuestionSet } from "./questions.ts";
-
-/**
- * Eén contract voor beide transports: de webview ziet deze functies als
- * `bindings.<naam>()` (desktop) of via `POST /api` (browser-dev). Dezelfde
- * handlers, dus geen dubbele logica.
- */
-export interface Handlers {
-  loadState(): Promise<LoadedState>;
-  saveConcept(concept: ConceptFile): Promise<{ ok: true }>;
-  clearConcept(): Promise<{ ok: true }>;
-  renderPdf(concept: ConceptFile): Promise<RenderedPdf>;
-  exportSession(concept: ConceptFile): Promise<SessionResult>;
-  finishSession(concept: ConceptFile): Promise<SessionResult>;
-  savePhoto(
-    input: { bytes: Uint8Array; mime: string },
-  ): Promise<{ file: string; mime: string }>;
-  loadPhoto(file: string): Promise<Uint8Array | null>;
-  deletePhoto(file: string): Promise<{ ok: true }>;
-  saveQuestions(questions: QuestionSet): Promise<{ ok: true }>;
-  exportQuestions(): Promise<{ path: string }>;
-  importQuestions(json: string): Promise<ImportSummary>;
-}
+import { bridgeHandler } from "./transport/bridge.ts";
+import type { Handlers } from "./types/bindings.ts";
+import type { BrowserWindow } from "./types/desktop.ts";
+import type { BridgeHandler } from "./types/transport.ts";
 
 export function createHandlers(): Handlers {
   return {
-    loadState: () => loadState(),
+    loadState,
     saveConcept: async (concept) => {
       await saveConcept(concept);
       return { ok: true };
@@ -53,11 +28,11 @@ export function createHandlers(): Handlers {
       await clearConcept();
       return { ok: true };
     },
-    renderPdf: (concept) => renderSession(concept),
-    exportSession: (concept) => exportSession(concept),
-    finishSession: (concept) => finishSession(concept),
+    renderPdf: renderSession,
+    exportSession,
+    finishSession,
     savePhoto: (input) => savePhoto(input.bytes, input.mime),
-    loadPhoto: (file) => loadPhoto(file),
+    loadPhoto,
     deletePhoto: async (file) => {
       await deletePhoto(file);
       return { ok: true };
@@ -66,8 +41,8 @@ export function createHandlers(): Handlers {
       await saveQuestions(questions);
       return { ok: true };
     },
-    exportQuestions: () => exportQuestions(),
-    importQuestions: (json) => importQuestions(json),
+    exportQuestions,
+    importQuestions,
   };
 }
 
@@ -76,6 +51,6 @@ export function registerBindings(
   handlers: Handlers,
 ): void {
   for (const [name, handler] of Object.entries(handlers)) {
-    win.bind(name, handler as (...args: never[]) => unknown);
+    win.bind(name, bridgeHandler(handler as BridgeHandler));
   }
 }

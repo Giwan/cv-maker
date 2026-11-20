@@ -69,6 +69,11 @@ van buitenaf bereikbaar.
 | Datamodel cv     | JSON Resume (`schema.json`)                                                                                 |
 | Datamodel vragen | Eigen schema in `cv-vragen.json`, met stabiele `qid`'s per vraag                                            |
 
+De bindings vervoeren JSON. Binaire gegevens (foto's en PDF's) gaan daarom als
+`{ __bytes: base64 }` over de lijn; beide transports (bindings en REST)
+gebruiken dezelfde vorm. Zie `src/transport/encoding.ts` en
+`src/transport/bridge.ts`.
+
 ### 3.2 Wizard (klant-zijde)
 
 Gewone web-UI: grote knoppen, stap-voor-stap, altijd terug. Pick-lists voor

@@ -1,4 +1,4 @@
-import { dirOf } from "./paths.ts";
+import { dirOf, joinPath } from "./paths.ts";
 
 export async function ensureDir(path: string): Promise<void> {
   try {
@@ -32,27 +32,35 @@ export async function writeJsonAtomic(
   await Deno.rename(temp, path);
 }
 
+/** Vindt een vrij pad: `basis.ext`, en anders `basis-2.ext`, `basis-3.ext`, … */
+export async function uniquePath(
+  directory: string,
+  base: string,
+  extension: string,
+): Promise<string> {
+  await ensureDir(directory);
+  let candidate = joinPath(directory, `${base}.${extension}`);
+  let counter = 2;
+  while (await exists(candidate)) {
+    candidate = joinPath(directory, `${base}-${counter}.${extension}`);
+    counter += 1;
+  }
+  return candidate;
+}
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await Deno.stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function removeFile(path: string): Promise<void> {
   try {
     await Deno.remove(path);
   } catch (error) {
     if (!(error instanceof Deno.errors.NotFound)) throw error;
   }
-}
-
-export async function readBytes(path: string): Promise<Uint8Array | null> {
-  try {
-    return await Deno.readFile(path);
-  } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return null;
-    throw error;
-  }
-}
-
-export async function writeBytes(
-  path: string,
-  bytes: Uint8Array,
-): Promise<void> {
-  await ensureDir(dirOf(path));
-  await Deno.writeFile(path, bytes);
 }

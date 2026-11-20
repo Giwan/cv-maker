@@ -12,11 +12,30 @@ Eén vraag = één **card**. Per kaart: vraag + antwoordelement. Geldig ingevuld
 kaarten tonen rechtsboven een **groene check** (Material Symbol `check_circle`).
 
 **Interactiemodel (beslist):** hybride. Eén **stap** per scherm, met meerdere
-kaarten per stap in één kolom; binnen de stap scrollt het formulier. Het
-personeel leest mee, de klant ziet nooit een muur van alle vragen tegelijk. De
-voortgangsbalk telt stappen, niet kaarten. Een **groep** (bijv. werkervaring) is
-binnen een stap een herhaalbaar blok met "toevoegen"/"verwijderen"-knoppen; de
-kaarten binnen de groep volgen dezelfde kaartaanpak.
+kaarten per stap in een **raster van twee kolommen**; binnen de stap scrollt het
+formulier. Korte vragen staan half; lange vragen (textarea, periode) vol.
+Foto's, rating, datum en jaar staan half. Op smalle schermen wordt het één
+kolom. Het personeel leest mee, de klant ziet nooit een muur van alle vragen
+tegelijk. De voortgangsbalk telt stappen, niet kaarten. **Geen kaarten in
+kaarten:** een **groep** (bijv. werkervaring) is een sectie met een kop en
+daaronder een raster van kaarten; de groep zelf heeft geen kader. De kaarten
+binnen de groep volgen dezelfde kaartaanpak.
+
+### Layout: desktop eerst
+
+Dit is een **desktopapplicatie**; het venster is standaard 1120 × 800 px. De
+beschikbare breedte wordt benut in plaats van een smalle gecentreerde kolom.
+
+| Breedte  | Layout                                                                                                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 900 px | **Twee kolommen:** links een **staprail** van 240 px met alle stappen onder elkaar (`position: sticky`), rechts de inhoud. De rail scrollt nooit horizontaal; alle stappen blijven zichtbaar. Het geheel is maximaal 1120 px breed. |
+| < 900 px | **Eén kolom:** dezelfde rail wordt een horizontale rij boven de inhoud; de rij scrolt horizontaal als de stappen niet passen.                                                                                                       |
+| < 560 px | Kaarten worden één kolom; de navigatieknoppen staan onder elkaar.                                                                                                                                                                   |
+
+De staprail is een `nav` met `aria-label="Stappen"`; elke stap is een gewone
+knop met een nummer en de titel. De actieve stap heeft `aria-current="step"` en
+de gevulde `primary`-stijl. De rail is ook op het preview-scherm zichtbaar,
+zodat de klant van daar direct naar een onderdeel kan springen.
 
 De stijl is geen eigen ontwerp maar **M3 met het Forms-palet**: dat geeft gratis
 alle componentengedrag (focus-, hover- en pressed-states, toegankelijke
@@ -57,7 +76,7 @@ uitsluitend naar tokens, nooit naar hexcodes.
 ### Vorm en hoogte
 
 - Cards: hoekradius 8 px, hoogte 0 (**outline-variant**-rand 1 px — Forms-stijl,
-  geen schaduw), padding 24 px.
+  geen schaduw), padding 16 px. Geen kader om een groep heen.
 - Hover op kaart: state layer 8% in `on-surface`; focus: 2 px `primary`-outline.
 - Buttons: `shape-corner-full` (pill), conform M3 filled/text buttons.
 
@@ -76,24 +95,26 @@ uitsluitend naar tokens, nooit naar hexcodes.
 
 - **Check:** Material Symbol `check_circle` in `custom.color.success`, 20 px,
   rechtsboven, `aria-label="Ingevuld"`. Fade-in 150 ms. Verschijnt zodra de
-  kaart geldig is (tekst niet-leeg; radio/pick-list: ≥ 1 keuze).
-- **Spacing:** kaarten 16 px onder elkaar; vraag → antwoord 16 px; radio-opties
-  8 px uit elkaar.
+  kaart geldig is (tekst niet-leeg; radio/select/pick-list: ≥ 1 keuze; jaartal:
+  vier cijfers binnen `min`/`max`).
+- **Spacing:** kaarten 12 px onder elkaar; vraag → antwoord 12 px; radio-opties
+  8 px uit elkaar. Binnen een groep dezelfde afstanden.
 
 ---
 
 ## 4. Componenten (M3 per vraagtype)
 
-| Vraagtype         | M3-component                             | Details                                                                                                                                                                                                      |
-| ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Korte/langetekst  | **Filled text field**                    | Underline-stijl zoals Forms: underline 1 px `outline-variant`, bij focus 2 px `primary`; placeholder in `on-surface-variant`                                                                                 |
-| Enkele keuze      | **Radio button**                         | 20 px, rand `outline`; geselecteerd: stip in `primary`; label klikt mee; klikgebied ≥ 44×44 px                                                                                                               |
-| Pick-list         | **Checkbox**                             | Vierkant, zelfde kleurgedrag; meerdere selecties; bij > 8 opties een zoekveld (eigen component, Forms-stijl); een veld "Eigen toevoegen" laat de klant een eigen optie toevoegen zonder de lijst te wijzigen |
-| Periode "van–tot" | Twee text fields + **Checkbox "tot nu"** | Aangevinkt = tweede veld uitgezet (`outline-variant`) en `tot = "heden"` vastgelegd                                                                                                                          |
-| Foto              | **Avatar** + **Filled tonal button**     | Ronde preview 64 px, knop "Foto kiezen"; verwijderen via `close`-symbool op de preview                                                                                                                       |
-| Primaire actie    | **Filled button**                        | Container `primary`, label `on-primary`, pill-vorm                                                                                                                                                           |
-| Secundaire actie  | **Text button**                          | Label in `primary`                                                                                                                                                                                           |
-| Voortgang         | **Linear progress indicator**            | Bovenaan; track `surface-container-highest`, balk `primary`; procent = deel gevulde kaarten                                                                                                                  |
+| Vraagtype         | M3-component                                 | Details                                                                                                                                                                                                                          |
+| ----------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Korte/langetekst  | **Filled text field**                        | Underline-stijl zoals Forms: underline 1 px `outline-variant`, bij focus 2 px `primary`; placeholder in `on-surface-variant`                                                                                                     |
+| Enkele keuze      | **Radio button**                             | 20 px, rand `outline`; geselecteerd: stip in `primary`; label klikt mee; klikgebied ≥ 44×44 px                                                                                                                                   |
+| Jaartal           | **Text field met cijfermasker**              | `<input type="text" inputmode="numeric" maxlength="4">`: vier cijfers, geen spinners of scrollgedrag. Placeholder `JJJJ`. Foutmelding onder het veld bij een ongeldig jaar. Geldt voor het afstudeerjaar en het certificaatjaar. |
+| Vrije invoer      | **Textarea**                                 | Vaardigheden: één per regel, geen keuzelijst. De placeholder geeft hooguit een voorbeeld.                                                                                                                                        |
+| Periode "van–tot" | Twee datumpickers + **Checkbox "tot nu"**    | Native `<input type="date">`; aangevinkt = tweede veld uitgezet (`outline-variant`) en `tot = "heden"` vastgelegd                                                                                                                |
+| Foto              | **Avatar** + **Filled tonal button**         | Ronde preview 64 px, knop "Foto kiezen"; verwijderen via `close`-symbool op de preview. Halve kaart, zodat het contactraster geen lege cel heeft.                                                                                |
+| Primaire actie    | **Filled button**                            | Container `primary`, label `on-primary`, pill-vorm                                                                                                                                                                               |
+| Secundaire actie  | **Text button**                              | Label in `primary`                                                                                                                                                                                                               |
+| Voortgang         | **Linear progress indicator** + **staprail** | Bovenaan de inhoudskolom; track `surface-container-highest`, balk `primary`; procent = deel gevulde kaarten. Links (desktop) of boven (smal) staat de aanklikbare staprail, zodat de klant direct kan springen.                  |
 
 State layers overal conform M3: hover 8%, focus/pressed 12%, in `on-surface` (op
 kaarten) of `primary` (op selecties en knoppen).
@@ -120,7 +141,8 @@ vraag, knoppen onder elkaar.
 - De check is nooit de enige informatiedrager: `aria-label="Ingevuld"` +
   voortgangsbalk melden de status aan schermlezers.
 - Volledige toetsenbordnavigatie; focusvolgorde kaart voor kaart; zichtbare
-  focus-outline in `primary`.
+  focus-outline in `primary`. De staprail bestaat uit gewone knoppen met
+  `aria-current="step"` op de actieve stap.
 - Klikgebied van alle keuze-elementen ≥ 44×44 px.
 
 ---
@@ -144,7 +166,8 @@ vraag, knoppen onder elkaar.
   verwijzen alleen naar tokens.
 - Card-component is één herbruikbare functie met props: `vraag`, `type`,
   `opties`, `waarde`, `geldig`.
-- Layout: één kolom, max-width 720 px, gecentreerd; desktop-only voor de PoC.
+- Layout: raster van twee kolommen op desktop, één kolom op smalle schermen;
+  max-width 720 px, gecentreerd; desktop-only voor de PoC.
 - Afwijkingen van M3 (bijv. kaartrand op hoogte 0 in plaats van elevation) staan
   bij het component genoteerd als bewuste Forms-adaptatie — niet als bug.
 
@@ -158,6 +181,8 @@ niet de M3-tokens van de wizard:
 - Donkere kopband met naam en functietitel; ronde foto linksboven.
 - Twee kolommen: links contact, vaardigheden, talen en certificaten; rechts
   profiel, werkervaring en opleiding.
+- **Sectiekoppen zonder bullet:** alleen de titel in kapitalen en een dunne
+  lijn. De inhoud (vaardigheden, taken) houdt gewone bullets.
 - **Alleen talen** krijgen een niveau als bolletjes (vijf stippen, gevuld naar
   niveau). Vaardigheden krijgen gewone bullets.
 - **Geen referenties** in het sjabloon; certificaten nemen die plek in.

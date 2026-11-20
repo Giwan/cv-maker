@@ -1,7 +1,7 @@
 # Datamodel — CV-maker
 
 _Versie 0.1 — 19 november 2026. Ontwerp vóór de code. Hoort bij het Technisch
-Architectuurdocument v1.3 en het Design Document Wizard v2.1._
+Architectuurdocument v1.3 en `design.md` v2.1._
 
 ---
 
@@ -92,26 +92,28 @@ Uitgangspunten:
 
 Elke vraag heeft deze gemeenschappelijke velden:
 
-| Veld       | Type             | Verplicht | Betekenis                                                            |
-| ---------- | ---------------- | --------- | -------------------------------------------------------------------- |
-| `qid`      | string           | ja        | Stabiele sleutel. Nooit hergebruiken voor een andere vraag.          |
-| `type`     | string           | ja        | `text`, `textarea`, `radio`, `picklist`, `period`, `photo`, `group`. |
-| `label`    | string           | ja        | De vraagtekst.                                                       |
-| `help`     | string           | nee       | Hulptekst onder de vraag.                                            |
-| `required` | boolean          | nee       | Vraag is verplicht (standaard `false`).                              |
-| `map`      | string \| object | ja        | Pad in JSON Resume; zie §5.                                          |
+| Veld       | Type             | Verplicht | Betekenis                                                                                        |
+| ---------- | ---------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `qid`      | string           | ja        | Stabiele sleutel. Nooit hergebruiken voor een andere vraag.                                      |
+| `type`     | string           | ja        | `text`, `textarea`, `radio`, `select`, `year`, `picklist`, `period`, `photo`, `rating`, `group`. |
+| `label`    | string           | ja        | De vraagtekst.                                                                                   |
+| `help`     | string           | nee       | Hulptekst onder de vraag.                                                                        |
+| `required` | boolean          | nee       | Vraag is verplicht (standaard `false`).                                                          |
+| `map`      | string \| object | ja        | Pad in JSON Resume; zie §5.                                                                      |
 
 Per type:
 
-| Type       | Extra velden                                                            |
-| ---------- | ----------------------------------------------------------------------- |
-| `text`     | `placeholder`, `inputMode` (`text`, `tel`, `email`, `url`), `maxLength` |
-| `textarea` | `placeholder`, `rows`, `maxLength`                                      |
-| `radio`    | `options: [{ value, label }]`                                           |
-| `picklist` | `options: [{ value, label }]`, `search` (boolean), `min`, `max`         |
-| `period`   | `map: { van, tot }`; vinkje "heden" zet `tot = "heden"`                 |
-| `photo`    | `accept: ["image/jpeg", "image/png"]`, `maxBytes`                       |
-| `group`    | `repeatable`, `min`, `max`, `addLabel`, `questions` (child-vragen)      |
+| Type       | Extra velden                                                              |
+| ---------- | ------------------------------------------------------------------------- |
+| `text`     | `placeholder`, `inputMode` (`text`, `tel`, `email`, `url`), `maxLength`   |
+| `textarea` | `placeholder`, `rows`, `maxLength`, `transform` (`lines` of `skills`)     |
+| `radio`    | `options: [{ value, label }]`                                             |
+| `select`   | `options: [{ value, label }]`, `placeholder`                              |
+| `year`     | `placeholder`, `min`, `max` (getallen; standaard 1950 en huidig jaar + 6) |
+| `picklist` | `options: [{ value, label }]`, `search` (boolean), `min`, `max`           |
+| `period`   | `map: { van, tot }`; datumpickers; vinkje "heden" zet `tot = "heden"`     |
+| `photo`    | `accept: ["image/jpeg", "image/png"]`, `maxBytes`                         |
+| `group`    | `repeatable`, `min`, `max`, `addLabel`, `questions` (child-vragen)        |
 
 Voorbeeld van een groep:
 
@@ -242,26 +244,25 @@ document. Daarna rendert de PDF-generator dat document.
 
 ### 5.1 Vaste velden
 
-| `qid`                | JSON Resume-pad                            |
-| -------------------- | ------------------------------------------ |
-| `basics.name`        | `basics.name`                              |
-| `basics.label`       | `basics.label`                             |
-| `basics.email`       | `basics.email`                             |
-| `basics.phone`       | `basics.phone`                             |
-| `basics.city`        | `basics.location.city`                     |
-| `basics.countryCode` | `basics.location.countryCode`              |
-| `basics.summary`     | `basics.summary`                           |
-| `basics.photo`       | `basics.image` + `basics.custom.photoPath` |
+| `qid`            | JSON Resume-pad                            |
+| ---------------- | ------------------------------------------ |
+| `basics.name`    | `basics.name`                              |
+| `basics.label`   | `basics.label`                             |
+| `basics.email`   | `basics.email`                             |
+| `basics.phone`   | `basics.phone`                             |
+| `basics.city`    | `basics.location.city`                     |
+| `basics.summary` | `basics.summary`                           |
+| `basics.photo`   | `basics.image` + `basics.custom.photoPath` |
 
 ### 5.2 Groepen
 
 | Groep          | JSON Resume      | Child-mapping                                                                                                                                                                                      |
 | -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `work`         | `work[]`         | `position` → `position`, `name` → `name`, `period` → `startDate`/`endDate`, `highlights` → `highlights`                                                                                            |
-| `education`    | `education[]`    | `institution` → `institution`, `studyType` → `studyType`, `area` → `area`, `period` → `startDate`/`endDate`, `score` → `score`                                                                     |
-| `skills`       | `skills[]`       | `name` → `name`, `level` → `level`                                                                                                                                                                 |
+| `education`    | `education[]`    | `institution` → `institution`, `studyType` → `studyType`, `diploma` → `custom.diploma`, `year` → `endDate`                                                                                         |
+| `skills`       | `skills[]`       | vrije tekst, één vaardigheid per regel → `{ name }`                                                                                                                                                |
 | `languages`    | `languages[]`    | `language` → `language`, `level` → `fluency` (bolletjes 1–5)                                                                                                                                       |
-| `certificates` | `certificates[]` | `name` → `name`, `issuer` → `issuer`, `date` → `date`                                                                                                                                              |
+| `certificates` | `certificates[]` | `name` → `name`, `issuer` → `issuer`, `date` → `date` (jaartal, `YYYY`)                                                                                                                            |
 | `references`   | `references[]`   | `name` → `name`, `organization` → `organization`, `relationship` → `relationship`, `phone` → `custom.phone`, `email` → `custom.email` _(niet in de standaardset; het sjabloon toont certificaten)_ |
 
 ### 5.3 Regels
@@ -280,24 +281,23 @@ document. Daarna rendert de PDF-generator dat document.
 
 ## 6. Standaardset (voorstel)
 
-| Step                     | Vragen (qid)                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| 1. Contactgegevens       | `basics.name`, `basics.label`, `basics.email`, `basics.phone`, `basics.city`, `basics.countryCode`, `basics.photo` |
-| 2. Profiel               | `basics.summary` (textarea)                                                                                        |
-| 3. Werkervaring          | groep `work`: `position`, `name`, `period`, `highlights`                                                           |
-| 4. Opleiding             | groep `education`: `institution`, `studyType`, `area`, `period`, `score`                                           |
-| 5. Vaardigheden en talen | groep `skills`: `name`; groep `languages`: `language`, `level` (1–5, telt de bolletjes)                            |
-| 6. Certificaten          | groep `certificates`: `name`, `issuer`, `date`                                                                     |
-| 7. Afronden              | geen vragen; review + export                                                                                       |
+| Step                     | Vragen (qid)                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 1. Contactgegevens       | `basics.name`, `basics.label`, `basics.email`, `basics.phone`, `basics.city`, `basics.photo`           |
+| 2. Profiel               | `basics.summary` (textarea)                                                                            |
+| 3. Werkervaring          | groep `work`: `position`, `name`, `period`, `highlights`                                               |
+| 4. Opleiding             | groep `education`: `institution`, `studyType`, `diploma`, `year`                                       |
+| 5. Vaardigheden en talen | `skills` (vrije tekst, één per regel); groep `languages`: `language`, `level` (1–5, telt de bolletjes) |
+| 6. Certificaten          | groep `certificates`: `name`, `issuer`, `date` (jaartal)                                               |
+| 7. Afronden              | geen vragen; review + export                                                                           |
 
 **Presentatie (Q1):** hybride — één stap per scherm, meerdere kaarten per stap,
 scrollen binnen de stap. Een groep is binnen een stap een herhaalbaar blok met
 "toevoegen"/"verwijderen"-knoppen.
 
-**Vaardigheden (Q8):** de pick-list toont de standaardopties uit de vraageditor,
-maar de klant mag altijd een eigen vaardigheid toevoegen. Eigen toevoegingen
-komen in het antwoord terecht en niet in het vragenbestand; de editor beheert
-alleen de standaardopties.
+**Vaardigheden (Q8):** de klant vult vaardigheden vrij in, één per regel. Er is
+geen keuzelijst; de placeholder geeft hooguit een voorbeeld. De editor beheert
+geen standaardopties meer voor vaardigheden.
 
 **Talen en bolletjes (Q3):** alleen de talensectie toont een niveau als
 bolletjes. `level` is een geheel getal 1–5; de PDF toont vijf stippen waarvan
@@ -391,7 +391,7 @@ Zie grillvraag Q9.
 | Q5  | Foto kopiëren naar de app-datamap; `file://`-URI in JSON Resume; verwijderen bij afronden/wissen.                                     |
 | Q6  | In-app afsluitscherm; native `confirm()` als fallback.                                                                                |
 | Q7  | Vraageditor via menu-item + route `/beheer`.                                                                                          |
-| Q8  | Standaardset zoals §6; vaardigheden als pick-list met vrije toevoeging.                                                               |
+| Q8  | Standaardset zoals §6; vaardigheden als vrije tekst (één per regel), geen keuzelijst.                                                 |
 | Q8b | Preview is een echte PDF; alleen inhoud aanpassen; meerdere pagina's toegestaan, ideaal één.                                          |
 | Q9  | `deno test` voor de pure logica; UI handmatig.                                                                                        |
 | Q10 | Platte JSON in de app-datamap; wissen bij afronden en bevestigd afsluiten; 24-uurs timer in v2.                                       |

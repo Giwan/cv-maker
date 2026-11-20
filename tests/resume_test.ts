@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
-import { type Concept, defaultQuestions } from "../src/questions.ts";
+import { defaultQuestions } from "../src/questions.ts";
+import type { Concept } from "../src/types/questions.ts";
 import { toResume } from "../src/resume.ts";
 
 const questions = defaultQuestions();
@@ -33,12 +34,11 @@ const concept: Concept = {
       {
         institution: "Universiteit",
         studyType: "Master",
-        area: "Wiskunde",
-        period: { van: "2015", tot: "2017" },
-        score: "8.5",
+        diploma: "Ja",
+        year: "2017",
       },
     ],
-    skills: ["Python", "SQL"],
+    skills: "Python\nSQL",
     languages: [
       { language: "Nederlands", level: 5 },
       { language: "Engels", level: 4 },
@@ -83,10 +83,11 @@ Deno.test("toResume mapt opleiding", () => {
   const education = resume.education?.[0] as Record<string, unknown>;
   assertEquals(education.institution, "Universiteit");
   assertEquals(education.studyType, "Master");
-  assertEquals(education.area, "Wiskunde");
-  assertEquals(education.startDate, "2015");
   assertEquals(education.endDate, "2017");
-  assertEquals(education.score, "8.5");
+  assertEquals(
+    (education.custom as Record<string, unknown>).diploma,
+    "Ja",
+  );
 });
 
 Deno.test("toResume mapt vaardigheden als objecten", () => {

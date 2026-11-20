@@ -1,7 +1,6 @@
 import { assert, assertEquals } from "./assert.ts";
 import {
   clearConcept,
-  type ConceptFile,
   diffQuestions,
   exportQuestions,
   importQuestions,
@@ -13,6 +12,7 @@ import {
   savePhoto,
 } from "../src/session.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import type { ConceptFile } from "../src/types/session.ts";
 import { conceptPath, photoPath } from "../src/paths.ts";
 import { ensureDir } from "../src/storage.ts";
 

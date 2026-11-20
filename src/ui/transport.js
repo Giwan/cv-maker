@@ -28,6 +28,9 @@
   };
 
   const decode = (value) => {
+    // Een echte Uint8Array (bijvoorbeeld als retourwaarde van de bridge) blijft
+    // intact; alleen de `__bytes`-vorm wordt omgezet.
+    if (value instanceof Uint8Array) return value;
     if (Array.isArray(value)) return value.map(decode);
     if (value && typeof value === "object") {
       if (typeof value.__bytes === "string") {
@@ -49,19 +52,26 @@
 
   const bindings = globalThis.bindings;
 
-  const call = bindings
-    ? (name, ...args) => bindings[name](...args)
-    : async (name, ...args) => {
-      const response = await fetch("/api", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, args: args.map(encode) }),
-      });
-      const payload = await response.json().catch(() => null);
-      if (!payload) throw new Error("De backend gaf geen antwoord.");
-      if (!payload.ok) throw new Error(payload.error || "Onbekende fout.");
-      return decode(payload.result);
-    };
+  /**
+   * Roept een handler aan via het transport dat beschikbaar is. Beide paden
+   * coderen argumenten en decoderen resultaten op dezelfde manier, zodat een
+   * `Uint8Array` ook over de JSON-bridge heen en weer komt.
+   */
+  const call = async (name, ...args) => {
+    const encoded = args.map(encode);
+    if (bindings) {
+      return decode(await bindings[name](...encoded));
+    }
+    const response = await fetch("/api", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, args: encoded }),
+    });
+    const payload = await response.json().catch(() => null);
+    if (!payload) throw new Error("De backend gaf geen antwoord.");
+    if (!payload.ok) throw new Error(payload.error || "Onbekende fout.");
+    return decode(payload.result);
+  };
 
   globalThis.cv = {
     call,

@@ -1,15 +1,11 @@
-import type { Question, QuestionSet } from "./questions.ts";
+import { isEmpty } from "./guards.ts";
 import { photoPath } from "./paths.ts";
+import type { Concept, Question, QuestionSet } from "./types/questions.ts";
+import type { Resume } from "./types/resume.ts";
 
-export interface Resume {
-  basics: Record<string, unknown>;
-  work?: Array<Record<string, unknown>>;
-  education?: Array<Record<string, unknown>>;
-  skills?: Array<Record<string, unknown>>;
-  languages?: Array<Record<string, unknown>>;
-  certificates?: Array<Record<string, unknown>>;
-  meta?: Record<string, unknown>;
-}
+// ---------------------------------------------------------------------------
+// Paden en kleine helpers
+// ---------------------------------------------------------------------------
 
 function setPath(
   target: Record<string, unknown>,
@@ -36,14 +32,122 @@ function fileUri(path: string): string {
   return `file://${path}`;
 }
 
-function isEmpty(value: unknown): boolean {
-  if (value === undefined || value === null) return true;
-  if (typeof value === "string") return value.trim().length === 0;
-  if (Array.isArray(value)) return value.length === 0;
-  if (typeof value === "object") {
-    return Object.keys(value as object).length === 0;
+/** Splitst een tekstveld in losse, niet-lege regels. */
+function splitLines(value: string): string[] {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+}
+
+// ---------------------------------------------------------------------------
+// Antwoorden naar JSON Resume
+// ---------------------------------------------------------------------------
+
+function mapPeriod(
+  target: Record<string, unknown>,
+  _question: Question,
+  value: unknown,
+): boolean {
+  // Periodes staan in de standaardset alleen binnen groepen; `target` is dan
+  // het groepsobject. JSON Resume wil `startDate`/`endDate` direct op dat
+  // object, dus `question.map` (het object `{ van, tot }`) wordt hier niet
+  // gebruikt. Een top-level periode heeft in JSON Resume geen plek.
+  const period = value as { van?: string; tot?: string };
+  if (period.van) setPath(target, "startDate", period.van);
+  if (period.tot && period.tot !== "heden") {
+    setPath(target, "endDate", period.tot);
   }
-  return false;
+  return true;
+}
+
+function mapRating(
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+): boolean {
+  // De UI bewaart het label; een oud concept kan nog het niveau als getal
+  // bevatten. Beide komen uit op hetzelfde label en hetzelfde niveau.
+  const raw = String(value);
+  const index = question.options?.indexOf(raw) ?? -1;
+  const level = index >= 0 ? index + 1 : Number(raw);
+  const label = index >= 0 ? raw : (question.options?.[level - 1] ?? raw);
+  if (question.map) setPath(target, question.map, label);
+  setPath(target, "custom.level", level);
+  return true;
+}
+
+function mapPhoto(
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+): boolean {
+  // Het concept bewaart `{ file, mime }`; een losse bestandsnaam wordt ook
+  // geaccepteerd (oudere concepten en de editor).
+  const file = typeof value === "string"
+    ? value
+    : (value as { file?: string })?.file;
+  if (!file || !question.map) return true;
+  const path = photoPath(file);
+  setPath(target, question.map, fileUri(path));
+  // Het pad zelf blijft beschikbaar voor de PDF en voor later opruimen.
+  const parent = question.map.includes(".")
+    ? question.map.slice(0, question.map.lastIndexOf("."))
+    : "";
+  setPath(
+    target,
+    parent ? `${parent}.custom.photoPath` : "custom.photoPath",
+    path,
+  );
+  return true;
+}
+
+/** Geeft `false` als dit vraagtype de waarde niet zelf afhandelt. */
+function mapPicklist(
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+): boolean {
+  if (!Array.isArray(value)) return false;
+  const items = value.map((item) => ({ name: String(item) }));
+  if (question.map) setPath(target, question.map, items);
+  return true;
+}
+
+/** Type-specifieke mappers; de rest gaat via `mapByTransform`. */
+const TYPE_MAPPERS: Record<
+  string,
+  (
+    target: Record<string, unknown>,
+    question: Question,
+    value: unknown,
+  ) => boolean
+> = {
+  period: mapPeriod,
+  rating: mapRating,
+  photo: mapPhoto,
+  picklist: mapPicklist,
+};
+
+function mapByTransform(
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+): void {
+  if (!question.map) return;
+  if (question.transform === "lines" && typeof value === "string") {
+    setPath(target, question.map, splitLines(value));
+    return;
+  }
+  if (question.transform === "skills" && typeof value === "string") {
+    setPath(
+      target,
+      question.map,
+      splitLines(value).map((name) => ({ name })),
+    );
+    return;
+  }
+  setPath(target, question.map, value);
 }
 
 function mapQuestion(
@@ -52,80 +156,26 @@ function mapQuestion(
   value: unknown,
 ): void {
   if (question.type === "group") {
-    if (!Array.isArray(value)) return;
-    const entries = value
-      .map((entry) => mapGroupEntry(question, entry))
-      .filter((entry) => !isEmpty(entry));
-    if (entries.length > 0 && question.map) {
-      setPath(target, question.map, entries);
-    }
+    mapGroup(target, question, value);
     return;
   }
-
   if (isEmpty(value)) return;
+  if (TYPE_MAPPERS[question.type]?.(target, question, value)) return;
+  mapByTransform(target, question, value);
+}
 
-  if (question.type === "period") {
-    // Periodes staan in de standaardset alleen binnen groepen; `target` is dan
-    // het groepsobject. JSON Resume wil `startDate`/`endDate` direct op dat
-    // object, dus `question.map` (het object `{ van, tot }`) wordt hier niet
-    // gebruikt. Een top-level periode heeft in JSON Resume geen plek.
-    const period = value as { van?: string; tot?: string };
-    if (period.van) setPath(target, "startDate", period.van);
-    if (period.tot && period.tot !== "heden") {
-      setPath(target, "endDate", period.tot);
-    }
-    return;
+function mapGroup(
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+): void {
+  if (!Array.isArray(value)) return;
+  const entries = value
+    .map((entry) => mapGroupEntry(question, entry))
+    .filter((entry) => !isEmpty(entry));
+  if (entries.length > 0 && question.map) {
+    setPath(target, question.map, entries);
   }
-
-  if (question.type === "rating") {
-    // De UI bewaart het label; een oud concept kan nog het niveau als getal
-    // bevatten. Beide komen uit op hetzelfde label en hetzelfde niveau.
-    const raw = String(value);
-    const index = question.options?.indexOf(raw) ?? -1;
-    const level = index >= 0 ? index + 1 : Number(raw);
-    const label = index >= 0 ? raw : (question.options?.[level - 1] ?? raw);
-    if (question.map) setPath(target, question.map, label);
-    setPath(target, "custom.level", level);
-    return;
-  }
-
-  if (question.type === "photo") {
-    // Het concept bewaart `{ file, mime }`; een losse bestandsnaam wordt ook
-    // geaccepteerd (oudere concepten en de editor).
-    const file = typeof value === "string"
-      ? value
-      : (value as { file?: string })?.file;
-    if (!file || !question.map) return;
-    const path = photoPath(file);
-    setPath(target, question.map, fileUri(path));
-    // Het pad zelf blijft beschikbaar voor de PDF en voor later opruimen.
-    const parent = question.map.includes(".")
-      ? question.map.slice(0, question.map.lastIndexOf("."))
-      : "";
-    setPath(
-      target,
-      parent ? `${parent}.custom.photoPath` : "custom.photoPath",
-      path,
-    );
-    return;
-  }
-
-  if (question.type === "picklist" && Array.isArray(value)) {
-    const items = value.map((item) => ({ name: String(item) }));
-    if (question.map) setPath(target, question.map, items);
-    return;
-  }
-
-  if (question.transform === "lines" && typeof value === "string") {
-    const lines = value
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
-    if (question.map) setPath(target, question.map, lines);
-    return;
-  }
-
-  if (question.map) setPath(target, question.map, value);
 }
 
 function mapGroupEntry(
@@ -141,10 +191,7 @@ function mapGroupEntry(
   return result;
 }
 
-export function toResume(
-  concept: { answers: Record<string, unknown> },
-  questions: QuestionSet,
-): Resume {
+export function toResume(concept: Concept, questions: QuestionSet): Resume {
   const resume: Resume = {
     basics: {},
     meta: {
