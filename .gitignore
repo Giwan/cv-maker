@@ -1,5 +1,19 @@
-# deno desktop build output
+# Build-output van deno desktop
+dist/
 *.app/
 *.dmg
 *.msi
-dist/
+*.AppImage
+*.deb
+*.rpm
+
+# Tijdens ontwikkelen
+sample.pdf
+sample-page-1.png
+*.tmp
+.DS_Store
+
+# Lokale concepten (horen nooit in de repo)
+.concept.json
+foto-*.jpg
+foto-*.png
