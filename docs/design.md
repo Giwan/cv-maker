@@ -186,6 +186,8 @@ niet de M3-tokens van de wizard:
 - **Alleen talen** krijgen een niveau als bolletjes (vijf stippen, gevuld naar
   niveau). Vaardigheden krijgen gewone bullets.
 - **Geen referenties** in het sjabloon; certificaten nemen die plek in.
+- Heeft de klant een rijbewijs, dan staat het als regel in het contactblok:
+  `Rijbewijs: B — Nederland`. Zonder rijbewijs vervalt de regel.
 - Lege secties worden overgeslagen; lange teksten breken af binnen de kolom.
 
 ---

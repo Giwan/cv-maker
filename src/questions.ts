@@ -74,6 +74,22 @@ export function defaultQuestions(): QuestionSet {
             accept: ["image/jpeg", "image/png"],
             maxBytes: 5_000_000,
           },
+          {
+            qid: "basics.driversLicense",
+            type: "radio",
+            label: "Heb je een rijbewijs?",
+            map: "basics.custom.driversLicense",
+            options: ["Ja", "Nee"],
+          },
+          {
+            qid: "basics.driversLicenseDetails",
+            type: "text",
+            label: "Welk rijbewijs en uit welk land?",
+            placeholder: "Bijv. B — Nederland",
+            help:
+              "Vermeld de categorie en het land. Laat leeg als je geen rijbewijs hebt.",
+            map: "basics.custom.driversLicenseDetails",
+          },
         ],
       },
       {

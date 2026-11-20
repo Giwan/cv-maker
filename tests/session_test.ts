@@ -149,7 +149,10 @@ Deno.test("diffQuestions vergelijkt op qid", () => {
   const current = defaultQuestions();
   const next = defaultQuestions();
   next.steps[0].questions[0].label = "Anders";
-  next.steps[0].questions.pop();
+  // Verwijder bewust de foto, ongeacht de positie in de stap.
+  next.steps[0].questions = next.steps[0].questions.filter((question) =>
+    question.qid !== "basics.photo"
+  );
   const diff = diffQuestions(current, next);
   assertEquals(diff.changed, ["basics.name"]);
   assertEquals(diff.removed, ["basics.photo"]);

@@ -244,15 +244,17 @@ document. Daarna rendert de PDF-generator dat document.
 
 ### 5.1 Vaste velden
 
-| `qid`            | JSON Resume-pad                            |
-| ---------------- | ------------------------------------------ |
-| `basics.name`    | `basics.name`                              |
-| `basics.label`   | `basics.label`                             |
-| `basics.email`   | `basics.email`                             |
-| `basics.phone`   | `basics.phone`                             |
-| `basics.city`    | `basics.location.city`                     |
-| `basics.summary` | `basics.summary`                           |
-| `basics.photo`   | `basics.image` + `basics.custom.photoPath` |
+| `qid`                          | JSON Resume-pad                                           |
+| ------------------------------ | --------------------------------------------------------- |
+| `basics.name`                  | `basics.name`                                             |
+| `basics.label`                 | `basics.label`                                            |
+| `basics.email`                 | `basics.email`                                            |
+| `basics.phone`                 | `basics.phone`                                            |
+| `basics.city`                  | `basics.location.city`                                    |
+| `basics.summary`               | `basics.summary`                                          |
+| `basics.photo`                 | `basics.image` + `basics.custom.photoPath`                |
+| `basics.driversLicense`        | `basics.custom.driversLicense` (`Ja`/`Nee`)               |
+| `basics.driversLicenseDetails` | `basics.custom.driversLicenseDetails` (categorie en land) |
 
 ### 5.2 Groepen
 
@@ -281,15 +283,15 @@ document. Daarna rendert de PDF-generator dat document.
 
 ## 6. Standaardset (voorstel)
 
-| Step                     | Vragen (qid)                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| 1. Contactgegevens       | `basics.name`, `basics.label`, `basics.email`, `basics.phone`, `basics.city`, `basics.photo`           |
-| 2. Profiel               | `basics.summary` (textarea)                                                                            |
-| 3. Werkervaring          | groep `work`: `position`, `name`, `period`, `highlights`                                               |
-| 4. Opleiding             | groep `education`: `institution`, `studyType`, `diploma`, `year`                                       |
-| 5. Vaardigheden en talen | `skills` (vrije tekst, één per regel); groep `languages`: `language`, `level` (1–5, telt de bolletjes) |
-| 6. Certificaten          | groep `certificates`: `name`, `issuer`, `date` (jaartal)                                               |
-| 7. Afronden              | geen vragen; review + export                                                                           |
+| Step                     | Vragen (qid)                                                                                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Contactgegevens       | `basics.name`, `basics.label`, `basics.email`, `basics.phone`, `basics.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails` |
+| 2. Profiel               | `basics.summary` (textarea)                                                                                                                           |
+| 3. Werkervaring          | groep `work`: `position`, `name`, `period`, `highlights`                                                                                              |
+| 4. Opleiding             | groep `education`: `institution`, `studyType`, `diploma`, `year`                                                                                      |
+| 5. Vaardigheden en talen | `skills` (vrije tekst, één per regel); groep `languages`: `language`, `level` (1–5, telt de bolletjes)                                                |
+| 6. Certificaten          | groep `certificates`: `name`, `issuer`, `date` (jaartal)                                                                                              |
+| 7. Afronden              | geen vragen; review + export                                                                                                                          |
 
 **Presentatie (Q1):** hybride — één stap per scherm, meerdere kaarten per stap,
 scrollen binnen de stap. Een groep is binnen een stap een herhaalbaar blok met

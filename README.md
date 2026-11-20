@@ -201,7 +201,8 @@ vaardigheid per regel, geen keuzelijst); alleen talen krijgen een rating met
 niveau-bolletjes. De opleiding vraagt alleen instelling, opleiding, diploma
 (ja/nee) en afstudeerjaar; het afstudeerjaar en het certificaatjaar zijn
 tekstvelden met een cijfermasker (vier cijfers). Werkperiodes gebruiken echte
-datumpickers.
+datumpickers. De contactstap vraagt ook naar een rijbewijs: eerst ja/nee, dan
+vrije tekst voor de categorie en het land van afgifte.
 
 ## PDF
 
@@ -321,6 +322,10 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
   laat een jaar niet los intypen).
 - Het design-document heet nu `docs/design.md`.
 - Werkperiodes gebruiken echte datumpickers.
+- Rijbewijs: de contactstap vraagt of de klant er een heeft en, zo ja, welke
+  categorie en uit welk land (vrije tekst, geen keuzelijst, zodat een
+  buitenlands rijbewijs ook past). Het PDF-contactblok toont de regel
+  "Rijbewijs: …".
 
 ### Mijlpaal 4 — vragenbeheer
 

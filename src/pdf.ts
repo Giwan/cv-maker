@@ -265,9 +265,26 @@ function ensureSpace(ctx: Ctx, needed: number): void {
 // Linkerkolom
 // ---------------------------------------------------------------------------
 
+/**
+ * "Rijbewijs: B — Nederland" als de klant er een heeft. Het land staat in het
+ * detailveld, zodat het altijd zichtbaar blijft.
+ */
+function driversLicenseLine(basics: Record<string, unknown>): string | null {
+  const custom = basics.custom as Record<string, unknown> | undefined;
+  if (custom?.driversLicense !== "Ja") return null;
+  const details = text(custom.driversLicenseDetails).trim();
+  return details ? `Rijbewijs: ${details}` : "Rijbewijs";
+}
+
 function contactLines(basics: Record<string, unknown>): string[] {
   const location = basics.location as Record<string, unknown> | undefined;
-  return [basics.phone, basics.email, location?.city, basics.url]
+  return [
+    basics.phone,
+    basics.email,
+    location?.city,
+    basics.url,
+    driversLicenseLine(basics),
+  ]
     .filter(Boolean)
     .map(text);
 }
@@ -295,10 +312,14 @@ function drawSkillsSection(ctx: Ctx): void {
   ctx.y -= 12;
 }
 
+/**
+ * Vijf niveaustippen, rechts uitgelijnd en van links naar rechts gevuld:
+ * niveau 4 kleurt de vier linker stippen. Stip 0 staat dus links.
+ */
 function drawLevelDots(ctx: Ctx, level: number, y: number): void {
   for (let index = 0; index < 5; index++) {
     ctx.page.drawCircle({
-      x: MARGIN + LEFT_WIDTH - 10 - index * 11,
+      x: MARGIN + LEFT_WIDTH - 10 - (4 - index) * 11,
       y,
       size: 2.6,
       color: index < level ? NAVY : LINE,

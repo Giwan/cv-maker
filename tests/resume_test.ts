@@ -21,6 +21,8 @@ const concept: Concept = {
     "basics.email": "ada@example.com",
     "basics.location.city": "Utrecht",
     "basics.photo": { file: "foto.png", mime: "image/png" },
+    "basics.driversLicense": "Ja",
+    "basics.driversLicenseDetails": "B — Nederland",
     "basics.summary": "Ik analyseer graag.",
     work: [
       {
@@ -63,6 +65,13 @@ Deno.test("toResume mapt de basisgegevens", () => {
     String((resume.basics.custom as Record<string, unknown>).photoPath),
     "foto.png",
   );
+});
+
+Deno.test("toResume mapt het rijbewijs", () => {
+  const resume = toResume(concept, questions);
+  const custom = resume.basics.custom as Record<string, unknown>;
+  assertEquals(custom.driversLicense, "Ja");
+  assertEquals(custom.driversLicenseDetails, "B — Nederland");
 });
 
 Deno.test("toResume laat endDate weg bij heden", () => {
