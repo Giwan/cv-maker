@@ -57,7 +57,18 @@ simplecv/
 │   ├── guards.ts            # gedeelde type- en leegtechecks
 │   ├── naming.ts            # veilige bestandsnamen en tijdstempels
 │   ├── paths.ts             # app-datamap en exportmap per OS
-│   ├── pdf.ts               # PDF-sjabloon (pdf-lib)
+│   ├── pdf.ts               # PDF-sjabloon: alleen de ingang (pdf-lib)
+│   ├── pdf/                 # opbouw van het PDF-sjabloon
+│   │   ├── layout.ts        # maten: band, zijbalk, kolommen, foto
+│   │   ├── theme.ts         # kleuren en papierformaat
+│   │   ├── text.ts          # tekst, datums, afbreken, rechts uitlijnen
+│   │   ├── section.ts       # sectiekoppen, bullets, regelkoppen
+│   │   ├── header.ts        # zijbalk, band, foto, naam en titel
+│   │   ├── fonts.ts         # Helvetica en de klantfoto insluiten
+│   │   ├── photo.ts         # ronde foto met witte ring
+│   │   ├── leftColumn.ts    # contact, vaardigheden, talen, certificaten
+│   │   ├── rightColumn.ts   # profiel, werkervaring, opleiding
+│   │   └── pagination.ts    # nieuwe pagina als de cursor onderaan komt
 │   ├── questions.ts         # de standaardset (7 stappen)
 │   ├── questions-io.ts      # vragen importeren en exporteren
 │   ├── resume.ts            # antwoorden → JSON Resume
@@ -98,6 +109,7 @@ simplecv/
 │       └── styles.css       # Material 3-achtige styling
 ├── scripts/
 │   ├── render-sample.ts     # voorbeeld-PDF met dummytekst
+│   ├── render-photo-sample.ts # voorbeeld-PDF met een foto
 │   └── sample-resume.ts     # de dummytekst
 ├── tests/                   # deno test: mapper, validator, opslag, transport
 └── docs/                    # planning, architectuur, datamodel, design
@@ -326,6 +338,21 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
   categorie en uit welk land (vrije tekst, geen keuzelijst, zodat een
   buitenlands rijbewijs ook past). Het PDF-contactblok toont de regel
   "Rijbewijs: …".
+- De foto in de PDF-kopband is nu rond uitgesneden met een witte ring, zoals in
+  het voorbeeld. `src/pdf/photo.ts` zet daarvoor een cirkelvormig clip-pad;
+  `tests/photo_test.ts` controleert dat.
+- De linkerkolom heeft de grijze achtergrond uit het voorbeeld en loopt van de
+  linkerpaginarand tot de band. Ze is 184 pt breed (31% van de pagina) in plaats
+  van 190 pt tekst met een marge van 40 pt; de rechterkolom schuift daardoor
+  naar links. De naam en de functietitel staan links uitgelijnd op de rand van
+  de rechterkolom, niet meer gecentreerd in de band.
+- Het PDF-sjabloon is gesplitst in `src/pdf/`: één bestand per
+  verantwoordelijkheid (`layout`, `theme`, `text`, `section`, `header`, `photo`,
+  `leftColumn`, `rightColumn`, `pagination`). `src/pdf.ts` is alleen nog de
+  ingang. `tests/layout_test.ts` bewaakt de kolombreedtes, de grijze zijbalk en
+  de uitlijning van de naam.
+- Beide schermen hebben een favicon (`src/ui/favicon.svg`), zodat de browser
+  geen 404 meer meldt bij het laden.
 
 ### Mijlpaal 4 — vragenbeheer
 

@@ -179,8 +179,15 @@ Het PDF-sjabloon is een eigen ontwerp en volgt `docs/voorbeeld-sjabloon-cv.jpg`,
 niet de M3-tokens van de wizard:
 
 - Donkere kopband met naam en functietitel; ronde foto linksboven.
+- **Grijze zijbalk** vanaf de linkerpaginarand tot de onderkant van de band,
+  over de volle hoogte van de pagina. De zijbalk is 184 pt breed (31% van de
+  A4-breedte); de tekst erbinnen houdt 20 pt afstand tot beide randen.
+- **Naam en functietitel** staan links uitgelijnd op de rand van de
+  rechterkolom, niet gecentreerd. Ze staan dus verticaal op één lijn met de
+  inhoud rechts.
 - Twee kolommen: links contact, vaardigheden, talen en certificaten; rechts
-  profiel, werkervaring en opleiding.
+  profiel, werkervaring en opleiding. De rechterkolom begint na de zijbalk plus
+  20 pt tussenruimte en houdt 40 pt marge rechts.
 - **Sectiekoppen zonder bullet:** alleen de titel in kapitalen en een dunne
   lijn. De inhoud (vaardigheden, taken) houdt gewone bullets.
 - **Alleen talen** krijgen een niveau als bolletjes (vijf stippen, gevuld naar

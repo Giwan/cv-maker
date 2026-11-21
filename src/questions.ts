@@ -68,7 +68,7 @@ export function defaultQuestions(): QuestionSet {
           {
             qid: "basics.photo",
             type: "photo",
-            label: "Foto (optioneel)",
+            label: "Foto",
             help: "Een vierkante foto wordt automatisch rond bijgesneden.",
             map: "basics.image",
             accept: ["image/jpeg", "image/png"],

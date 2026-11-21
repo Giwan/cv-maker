@@ -9,6 +9,7 @@ dist/
 
 # Tijdens ontwikkelen
 sample.pdf
+sample-photo.pdf
 sample-page-1.png
 *.tmp
 .DS_Store
