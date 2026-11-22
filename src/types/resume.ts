@@ -1,4 +1,3 @@
-/** Het JSON Resume-model dat de PDF-renderer verwacht. */
 export interface Resume {
   basics: Record<string, unknown>;
   work?: Array<Record<string, unknown>>;

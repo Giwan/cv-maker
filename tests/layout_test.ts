@@ -16,14 +16,12 @@ import { A4, NAVY, SIDEBAR } from "../src/pdf/theme.ts";
 import { sampleResume } from "../scripts/sample-resume.ts";
 import type { Resume } from "../src/types/resume.ts";
 
-/** Kleur zoals hij in de stream staat, afgerond op drie decimalen. */
 function colorOf(color: { red: number; green: number; blue: number }) {
   return [color.red, color.green, color.blue].map((value) =>
     Number(value.toFixed(3))
   );
 }
 
-/** Zoekt de vorm met de opgegeven kleur; `null` als die er niet is. */
 function shapeWithColor(
   shapes: ReturnType<typeof parseFilledShapes>,
   color: number[],
@@ -36,7 +34,6 @@ function shapeWithColor(
   ) ?? null;
 }
 
-/** Zoekt de vorm met de opgegeven kleur en faalt als hij ontbreekt. */
 function requireShape(
   shapes: ReturnType<typeof parseFilledShapes>,
   color: number[],
@@ -47,7 +44,6 @@ function requireShape(
   return shape;
 }
 
-/** Een cv dat zeker over meerdere pagina's valt. */
 function longResume(): Resume {
   const job = {
     position: "Marketing Manager & Specialist",

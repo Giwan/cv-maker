@@ -1,7 +1,16 @@
 import { createHandlers, registerBindings } from "./src/bindings.ts";
+import { BINDING } from "./src/constants/bindings.ts";
+import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
+import {
+  API_PATH,
+  ENV_VAR,
+  HTTP_METHOD,
+  SELFTEST_ENABLED,
+} from "./src/constants/environment.ts";
 import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
+import { readEnv } from "./src/env.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
   BrowserWindow,
@@ -9,7 +18,8 @@ import type {
   MenuItem,
 } from "./src/types/desktop.ts";
 import type { ApiCall } from "./src/types/api.ts";
-import { readUiFile } from "./src/ui.ts";
+import { readAppScripts, readFieldScripts, readUiFile } from "./src/ui.ts";
+import { renderConstantsScript } from "./src/ui-constants.ts";
 
 const handlers = createHandlers();
 const WindowCtor = browserWindowCtor();
@@ -24,13 +34,9 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const PAGES: Record<string, string> = {
-  "/": "index.html",
-  "/beheer": "beheer.html",
+  [PAGE.wizard]: "index.html",
+  [PAGE.beheer]: "beheer.html",
 };
-
-// ---------------------------------------------------------------------------
-// Statische bestanden
-// ---------------------------------------------------------------------------
 
 const assetCache = new Map<string, string>();
 
@@ -72,7 +78,19 @@ async function servePage(pathname: string): Promise<Response | null> {
   return htmlResponse(await asset(file));
 }
 
-/** Serveert een willekeurig UI-bestand uit `src/ui/`, of `null` bij onbekend. */
+async function serveGenerated(pathname: string): Promise<Response | null> {
+  if (pathname === ASSET_PATH.constants) {
+    return assetResponse(renderConstantsScript(), CONTENT_TYPES[".js"]);
+  }
+  if (pathname === ASSET_PATH.fields) {
+    return assetResponse(await readFieldScripts(), CONTENT_TYPES[".js"]);
+  }
+  if (pathname === ASSET_PATH.app) {
+    return assetResponse(await readAppScripts(), CONTENT_TYPES[".js"]);
+  }
+  return null;
+}
+
 async function serveAsset(pathname: string): Promise<Response | null> {
   const name = pathname.replace(/^\/+/, "");
   if (!name || name.includes("..")) return null;
@@ -85,15 +103,11 @@ async function serveAsset(pathname: string): Promise<Response | null> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Venster, afsluiten en menu
-// ---------------------------------------------------------------------------
-
 let win: BrowserWindow | null = null;
 let allowClose = false;
 
 function localUrl(pathname: string): string {
-  const address = Deno.env.get("DENO_SERVE_ADDRESS") ?? "";
+  const address = readEnv(ENV_VAR.serveAddress);
   const port = address.split(":").pop() ?? "";
   return `http://127.0.0.1:${port}${pathname}`;
 }
@@ -104,10 +118,6 @@ async function closeApp(clear: boolean): Promise<void> {
   win?.close();
 }
 
-/**
- * Vraagt de webview het afsluitscherm te tonen. Reageert de pagina niet (of is
- * er geen venster), dan valt de app terug op de native bevestiging.
- */
 async function requestShutdown(): Promise<void> {
   if (!win) {
     await closeApp(true);
@@ -123,56 +133,41 @@ async function requestShutdown(): Promise<void> {
   }
 }
 
-/** Menukeuzes als tabel: één regel per actie (declaratieve dispatch). */
 function menuActions(): Record<string, (target: BrowserWindow) => void> {
   return {
-    beheer: (target) => target.navigate(localUrl("/beheer")),
-    wizard: (target) => target.navigate(localUrl("/")),
-    quit: () => void requestShutdown(),
+    [MENU_ID.beheer]: (target) => target.navigate(localUrl(PAGE.beheer)),
+    [MENU_ID.wizard]: (target) => target.navigate(localUrl(PAGE.wizard)),
+    [MENU_ID.quit]: () => void requestShutdown(),
+  };
+}
+
+function menuItem(label: string, id: string, accelerator: string): MenuItem {
+  return { item: { label, id, accelerator, enabled: true } };
+}
+
+function appMenu(): MenuItem {
+  return {
+    submenu: {
+      label: "CV-maker",
+      items: [menuItem("Afsluiten", MENU_ID.quit, "CmdOrCtrl+Q")],
+    },
+  };
+}
+
+function questionsMenu(): MenuItem {
+  return {
+    submenu: {
+      label: "Vragen",
+      items: [
+        menuItem("Vragen beheren…", MENU_ID.beheer, "CmdOrCtrl+Shift+E"),
+        menuItem("Terug naar de wizard", MENU_ID.wizard, "CmdOrCtrl+1"),
+      ],
+    },
   };
 }
 
 function buildApplicationMenu(): MenuItem[] {
-  return [
-    {
-      submenu: {
-        label: "CV-maker",
-        items: [
-          {
-            item: {
-              label: "Afsluiten",
-              id: "quit",
-              accelerator: "CmdOrCtrl+Q",
-              enabled: true,
-            },
-          },
-        ],
-      },
-    },
-    {
-      submenu: {
-        label: "Vragen",
-        items: [
-          {
-            item: {
-              label: "Vragen beheren…",
-              id: "beheer",
-              accelerator: "CmdOrCtrl+Shift+E",
-              enabled: true,
-            },
-          },
-          {
-            item: {
-              label: "Terug naar de wizard",
-              id: "wizard",
-              accelerator: "CmdOrCtrl+1",
-              enabled: true,
-            },
-          },
-        ],
-      },
-    },
-  ];
+  return [appMenu(), questionsMenu()];
 }
 
 function installMenu(target: BrowserWindow): void {
@@ -189,7 +184,6 @@ function installMenu(target: BrowserWindow): void {
   });
 }
 
-/** Vangt het sluiten af en toont eerst het afsluitscherm in de webview. */
 function installCloseGuard(target: BrowserWindow): void {
   target.addEventListener("close", (event: Event) => {
     if (allowClose) return;
@@ -198,12 +192,8 @@ function installCloseGuard(target: BrowserWindow): void {
   });
 }
 
-/**
- * Alleen voor ontwikkel/CI (`CV_SELFTEST=1`): stuurt de wizard door de webview
- * en logt het resultaat. Nooit actief in een normale start.
- */
 function maybeRunSelftest(target: BrowserWindow): void {
-  if (Deno.env.get("CV_SELFTEST") !== "1") return;
+  if (readEnv(ENV_VAR.selftest) !== SELFTEST_ENABLED) return;
   setTimeout(async () => {
     const { runSmokeTest } = await import("./src/selftest.ts");
     await runSmokeTest(target);
@@ -218,7 +208,7 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
   installCloseGuard(win);
   installMenu(win);
   win.bind(
-    "closeApp",
+    BINDING.closeApp,
     bridgeHandler(async (input: unknown) => {
       const clear = Boolean((input as { clear?: boolean } | undefined)?.clear);
       await closeApp(clear);
@@ -227,10 +217,6 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
   );
   maybeRunSelftest(win);
 }
-
-// ---------------------------------------------------------------------------
-// API (alleen in browser-dev; de desktop gebruikt bindings)
-// ---------------------------------------------------------------------------
 
 async function readApiCall(request: Request): Promise<ApiCall | null> {
   try {
@@ -251,7 +237,6 @@ function handlerFor(name: string): ((...args: never[]) => unknown) | null {
     : null;
 }
 
-/** In browser-dev is er geen venster om te sluiten; concept wissen blijft. */
 async function handleCloseAppRequest(args: unknown[]): Promise<Response> {
   const clear = Boolean((args[0] as { clear?: boolean } | undefined)?.clear);
   if (clear) await clearConcept();
@@ -278,7 +263,9 @@ async function handleApi(request: Request): Promise<Response> {
       status: 400,
     });
   }
-  if (call.name === "closeApp") return await handleCloseAppRequest(call.args);
+  if (call.name === BINDING.closeApp) {
+    return await handleCloseAppRequest(call.args);
+  }
   const handler = handlerFor(call.name);
   if (!handler) {
     return Response.json(
@@ -293,7 +280,9 @@ async function serveApi(
   request: Request,
   pathname: string,
 ): Promise<Response | null> {
-  if (pathname !== "/api" || request.method !== "POST") return null;
+  if (pathname !== API_PATH || request.method !== HTTP_METHOD.post) {
+    return null;
+  }
   if (isDesktop) {
     return Response.json(
       { ok: false, error: "Het API-transport is alleen voor ontwikkeling." },
@@ -303,13 +292,10 @@ async function serveApi(
   return await handleApi(request);
 }
 
-// ---------------------------------------------------------------------------
-// Router
-// ---------------------------------------------------------------------------
-
 async function handle(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   return await serveApi(request, pathname) ??
+    await serveGenerated(pathname) ??
     await servePage(pathname) ??
     await serveAsset(pathname) ??
     notFound();

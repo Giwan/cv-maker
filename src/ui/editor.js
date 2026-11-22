@@ -1,55 +1,32 @@
-/**
- * Vraageditor voor `/beheer`: de formulierveldjes en de editor voor één vraag.
- * `beheer.js` regelt de schermindeling en het opslaan; hier zit alleen het
- * aanmaken van de invoerelementen.
- */
 (() => {
   "use strict";
 
-  const TYPES = [
-    "text",
-    "textarea",
-    "radio",
-    "select",
-    "year",
-    "date",
-    "picklist",
-    "period",
-    "photo",
-    "rating",
-    "group",
-  ];
-
-  const OPTION_TYPES = ["radio", "select", "picklist", "rating"];
+  const { QUESTION_TYPES, TRANSFORM } = globalThis.cvConstants;
+  const { isGroup, isOptionQuestion, isPicklist, isTextarea } =
+    globalThis.cvQuestionType;
 
   const createEditor = (deps) => {
-    const { h, svg, ICONS, render } = deps;
+    const { h, svg, ICONS, render, button, emptyQuestion } = deps;
 
-    // ---------------------------------------------------------------------
-    // Formulierveldjes
-    // ---------------------------------------------------------------------
+    const fieldLabel = (label, control) =>
+      h(
+        "label",
+        { class: "field" },
+        h("span", { class: "field-label", text: label }),
+        control,
+      );
 
     const textInput = (label, value, onInput, props = {}) => {
       const input = h("input", { type: "text", value: value ?? "", ...props });
       input.addEventListener("input", () => onInput(input.value));
-      return h(
-        "label",
-        { class: "field" },
-        h("span", { class: "field-label", text: label }),
-        input,
-      );
+      return fieldLabel(label, input);
     };
 
     const textArea = (label, value, onInput, props = {}) => {
       const area = h("textarea", { rows: "3", ...props });
       area.value = value ?? "";
       area.addEventListener("input", () => onInput(area.value));
-      return h(
-        "label",
-        { class: "field" },
-        h("span", { class: "field-label", text: label }),
-        area,
-      );
+      return fieldLabel(label, area);
     };
 
     const checkbox = (label, checked, onChange) => {
@@ -70,26 +47,17 @@
       }
       element.value = value;
       element.addEventListener("change", () => onChange(element.value));
-      return h(
-        "label",
-        { class: "field" },
-        h("span", { class: "field-label", text: label }),
-        element,
-      );
+      return fieldLabel(label, element);
     };
 
-    // ---------------------------------------------------------------------
-    // Vraag-editor
-    // ---------------------------------------------------------------------
-
     const syncTypeFields = (question) => {
-      if (question.type === "group" && !Array.isArray(question.questions)) {
+      if (isGroup(question.type) && !Array.isArray(question.questions)) {
         question.questions = [];
       }
-      if (OPTION_TYPES.includes(question.type)) {
+      if (isOptionQuestion(question.type)) {
         question.options ??= [];
       }
-      if (question.type === "group") delete question.map;
+      if (isGroup(question.type)) delete question.map;
       else question.map ??= "";
     };
 
@@ -106,7 +74,7 @@
       });
 
     const typeField = (question, update) =>
-      select("Type", question.type, TYPES, (value) => {
+      select("Type", question.type, QUESTION_TYPES, (value) => {
         question.type = value;
         syncTypeFields(question);
         update();
@@ -187,8 +155,8 @@
         question.transform ?? "",
         [
           { value: "", label: "Gewone tekst" },
-          { value: "lines", label: "Losse punten" },
-          { value: "skills", label: "Vaardigheden (naam-objecten)" },
+          { value: TRANSFORM.lines, label: "Losse punten" },
+          { value: TRANSFORM.skills, label: "Vaardigheden (naam-objecten)" },
         ],
         (value) => {
           if (value) question.transform = value;
@@ -215,30 +183,28 @@
       });
 
     const extraFields = (question, update) => {
-      if (question.type === "group") {
+      if (isGroup(question.type)) {
         return [
           ...groupLimitFields(question, update),
           repeatableField(question, update),
         ];
       }
-      if (OPTION_TYPES.includes(question.type)) {
+      if (isOptionQuestion(question.type)) {
         const fields = [optionsField(question, update)];
-        if (question.type === "picklist") {
+        if (isPicklist(question.type)) {
           fields.push(...picklistFields(question, update));
         }
         return fields;
       }
-      if (question.type === "textarea") {
+      if (isTextarea(question.type)) {
         return textareaFields(question, update);
       }
       return [];
     };
 
     const removeButton = (question, onRemove) =>
-      h(
-        "button",
+      button(
         {
-          type: "button",
           class: "text-button",
           title: "Vraag verwijderen",
           onclick: () => {
@@ -263,7 +229,7 @@
 
     const childEditorList = (question, update) => {
       const children = h("div", { class: "editor-children" });
-      if (question.type !== "group") return children;
+      if (!isGroup(question.type)) return children;
       const list = question.questions ?? [];
       children.append(
         h("p", { class: "editor-hint", text: "Vragen in deze groep:" }),
@@ -280,19 +246,12 @@
         );
       });
       children.append(
-        h(
-          "button",
+        button(
           {
-            type: "button",
             class: "text-button",
             onclick: () => {
               const qid = `vraag-${list.length + 1}`;
-              list.push({
-                qid,
-                type: "text",
-                label: "",
-                map: `custom.${qid}`,
-              });
+              list.push(emptyQuestion(qid));
               render();
             },
           },
@@ -326,7 +285,14 @@
       );
     }
 
-    return { questionEditor, textInput, textArea, checkbox, select, TYPES };
+    return {
+      questionEditor,
+      textInput,
+      textArea,
+      checkbox,
+      select,
+      TYPES: QUESTION_TYPES,
+    };
   };
 
   globalThis.cvEditor = { createEditor };

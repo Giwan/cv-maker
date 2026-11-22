@@ -9,7 +9,6 @@ import {
 import { renderPdf } from "../src/pdf.ts";
 import { sampleResume } from "../scripts/sample-resume.ts";
 
-/** 1×1 transparante PNG; genoeg om een echte afbeelding in te sluiten. */
 const TINY_PNG = Uint8Array.from(
   atob(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -19,7 +18,6 @@ const TINY_PNG = Uint8Array.from(
 
 const BOX = { x: 40, y: 700, size: 84 };
 
-/** Maakt een lege pagina met een ingesloten afbeelding. */
 async function pageWithImage() {
   const doc = await PDFDocument.create();
   const page = doc.addPage([300, 300]);
@@ -27,17 +25,14 @@ async function pageWithImage() {
   return { doc, page, image };
 }
 
-/** Regels van een content-stream zonder lege regels. */
 function operatorsOf(stream: string): string[] {
   return stream.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-/** Het tekencommando van een regel (`m`, `c`, `Do`, …). */
 function operatorOf(line: string): string {
   return line.split(" ").pop() ?? "";
 }
 
-/** Hoe vaak een tekencommando in de stream voorkomt. */
 function countOperator(lines: string[], operator: string): number {
   return lines.filter((line) => operatorOf(line) === operator).length;
 }
@@ -57,7 +52,6 @@ Deno.test("clipToCircle zet een gesloten cirkelpad met vier bogen", async () => 
   assertEquals(countOperator(operators, "W"), 1);
   assertEquals(countOperator(operators, "n"), 1);
 
-  // Het pad begint rechts van het midden en komt daar ook weer uit.
   const radius = BOX.size / 2;
   assert(
     operators.includes(`${BOX.x + BOX.size} ${BOX.y + radius} m`),
@@ -71,7 +65,6 @@ Deno.test("drawRoundPhoto klipt de afbeelding en sluit de state weer", async () 
   const [stream] = await readContentStreams(await doc.save());
   const operators = operatorsOf(stream);
 
-  // q … W n … Do … Q: clippen, tekenen, opruimen.
   assertEquals(operatorOf(operators[0]), "q");
   assertEquals(operatorOf(operators[operators.length - 1]), "Q");
   assert(

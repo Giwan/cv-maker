@@ -4,14 +4,13 @@ import { decodeValue, encodeValue } from "../src/transport/encoding.ts";
 import { deletePhoto, savePhoto } from "../src/store/photos.ts";
 import { photoPath } from "../src/paths.ts";
 import type { WebviewCodec } from "../src/types/transport.ts";
+import "./webview-setup.ts";
 import "../src/ui/transport.js";
 
-/** Simuleert de webview-bridge: alles gaat door JSON heen. */
 function overTheWire(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** De encoder die in de webview draait (`src/ui/transport.js`). */
 const webview = (globalThis as unknown as { cv: WebviewCodec }).cv;
 
 Deno.test("bridgeHandler herstelt een Uint8Array-argument na JSON", async () => {
@@ -21,7 +20,6 @@ Deno.test("bridgeHandler herstelt een Uint8Array-argument na JSON", async () => 
     return { ok: true };
   });
 
-  // Precies de keten van de webview: encode → JSON → bridge → decode.
   const wire = overTheWire(
     webview.encode({ bytes: new Uint8Array([1, 2, 3]) }),
   );
@@ -51,7 +49,6 @@ Deno.test("savePhoto over de bridge schrijft de echte bytes", async () => {
       return savePhoto(bytes, mime);
     });
 
-    // Precies de keten van de webview: encode → JSON → bridge → decode.
     const wire = overTheWire(
       webview.encode({
         bytes: new Uint8Array([137, 80, 78, 71]),

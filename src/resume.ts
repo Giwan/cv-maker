@@ -1,11 +1,24 @@
+import { PRESENT } from "./constants/answers.ts";
+import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
+import { isGroup } from "./question-type.ts";
 import { isEmpty } from "./guards.ts";
+import { photoFileName } from "./media.ts";
 import { photoPath } from "./paths.ts";
+import { isWindows } from "./platform.ts";
 import type { Concept, Question, QuestionSet } from "./types/questions.ts";
 import type { Resume } from "./types/resume.ts";
 
-// ---------------------------------------------------------------------------
-// Paden en kleine helpers
-// ---------------------------------------------------------------------------
+type Mapper = (
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+) => boolean;
+
+type VoidMapper = (
+  target: Record<string, unknown>,
+  question: Question,
+  value: unknown,
+) => void;
 
 function setPath(
   target: Record<string, unknown>,
@@ -26,13 +39,16 @@ function setPath(
 }
 
 function fileUri(path: string): string {
-  if (Deno.build.os === "windows") {
+  if (isWindows()) {
     return `file:///${path.replace(/\\/g, "/")}`;
   }
   return `file://${path}`;
 }
 
-/** Splitst een tekstveld in losse, niet-lege regels. */
+function isPresent(value: unknown): boolean {
+  return value === PRESENT;
+}
+
 function splitLines(value: string): string[] {
   return value
     .split("\n")
@@ -40,34 +56,16 @@ function splitLines(value: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-// ---------------------------------------------------------------------------
-// Antwoorden naar JSON Resume
-// ---------------------------------------------------------------------------
-
-function mapPeriod(
-  target: Record<string, unknown>,
-  _question: Question,
-  value: unknown,
-): boolean {
-  // Periodes staan in de standaardset alleen binnen groepen; `target` is dan
-  // het groepsobject. JSON Resume wil `startDate`/`endDate` direct op dat
-  // object, dus `question.map` (het object `{ van, tot }`) wordt hier niet
-  // gebruikt. Een top-level periode heeft in JSON Resume geen plek.
+const mapPeriod: Mapper = (target, _question, value) => {
   const period = value as { van?: string; tot?: string };
   if (period.van) setPath(target, "startDate", period.van);
-  if (period.tot && period.tot !== "heden") {
+  if (period.tot && !isPresent(period.tot)) {
     setPath(target, "endDate", period.tot);
   }
   return true;
-}
+};
 
-function mapRating(
-  target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): boolean {
-  // De UI bewaart het label; een oud concept kan nog het niveau als getal
-  // bevatten. Beide komen uit op hetzelfde label en hetzelfde niveau.
+const mapRating: Mapper = (target, question, value) => {
   const raw = String(value);
   const index = question.options?.indexOf(raw) ?? -1;
   const level = index >= 0 ? index + 1 : Number(raw);
@@ -75,71 +73,51 @@ function mapRating(
   if (question.map) setPath(target, question.map, label);
   setPath(target, "custom.level", level);
   return true;
-}
+};
 
-function mapPhoto(
+function setPhotoPath(
   target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): boolean {
-  // Het concept bewaart `{ file, mime }`; een losse bestandsnaam wordt ook
-  // geaccepteerd (oudere concepten en de editor).
-  const file = typeof value === "string"
-    ? value
-    : (value as { file?: string })?.file;
-  if (!file || !question.map) return true;
-  const path = photoPath(file);
-  setPath(target, question.map, fileUri(path));
-  // Het pad zelf blijft beschikbaar voor de PDF en voor later opruimen.
-  const parent = question.map.includes(".")
-    ? question.map.slice(0, question.map.lastIndexOf("."))
-    : "";
+  map: string,
+  path: string,
+): void {
+  const parent = map.includes(".") ? map.slice(0, map.lastIndexOf(".")) : "";
   setPath(
     target,
     parent ? `${parent}.custom.photoPath` : "custom.photoPath",
     path,
   );
-  return true;
 }
 
-/** Geeft `false` als dit vraagtype de waarde niet zelf afhandelt. */
-function mapPicklist(
-  target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): boolean {
+const mapPhoto: Mapper = (target, question, value) => {
+  const file = photoFileName(value);
+  if (!file || !question.map) return true;
+  const path = photoPath(file);
+  setPath(target, question.map, fileUri(path));
+  setPhotoPath(target, question.map, path);
+  return true;
+};
+
+const mapPicklist: Mapper = (target, question, value) => {
   if (!Array.isArray(value)) return false;
   const items = value.map((item) => ({ name: String(item) }));
   if (question.map) setPath(target, question.map, items);
   return true;
-}
-
-/** Type-specifieke mappers; de rest gaat via `mapByTransform`. */
-const TYPE_MAPPERS: Record<
-  string,
-  (
-    target: Record<string, unknown>,
-    question: Question,
-    value: unknown,
-  ) => boolean
-> = {
-  period: mapPeriod,
-  rating: mapRating,
-  photo: mapPhoto,
-  picklist: mapPicklist,
 };
 
-function mapByTransform(
-  target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): void {
+const TYPE_MAPPERS: Record<string, Mapper> = {
+  [QUESTION_TYPE.period]: mapPeriod,
+  [QUESTION_TYPE.rating]: mapRating,
+  [QUESTION_TYPE.photo]: mapPhoto,
+  [QUESTION_TYPE.picklist]: mapPicklist,
+};
+
+const mapByTransform: VoidMapper = (target, question, value) => {
   if (!question.map) return;
-  if (question.transform === "lines" && typeof value === "string") {
+  if (question.transform === TRANSFORM.lines && typeof value === "string") {
     setPath(target, question.map, splitLines(value));
     return;
   }
-  if (question.transform === "skills" && typeof value === "string") {
+  if (question.transform === TRANSFORM.skills && typeof value === "string") {
     setPath(
       target,
       question.map,
@@ -148,27 +126,19 @@ function mapByTransform(
     return;
   }
   setPath(target, question.map, value);
-}
+};
 
-function mapQuestion(
-  target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): void {
-  if (question.type === "group") {
+const mapQuestion: VoidMapper = (target, question, value) => {
+  if (isGroup(question.type)) {
     mapGroup(target, question, value);
     return;
   }
   if (isEmpty(value)) return;
   if (TYPE_MAPPERS[question.type]?.(target, question, value)) return;
   mapByTransform(target, question, value);
-}
+};
 
-function mapGroup(
-  target: Record<string, unknown>,
-  question: Question,
-  value: unknown,
-): void {
+const mapGroup: VoidMapper = (target, question, value) => {
   if (!Array.isArray(value)) return;
   const entries = value
     .map((entry) => mapGroupEntry(question, entry))
@@ -176,7 +146,7 @@ function mapGroup(
   if (entries.length > 0 && question.map) {
     setPath(target, question.map, entries);
   }
-}
+};
 
 function mapGroupEntry(
   group: Question,

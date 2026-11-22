@@ -1,12 +1,10 @@
-/** Naamgeving van exportbestanden. */
+const MAX_FILE_NAME_LENGTH = 80;
 
-/** Maakt van een vrije tekst een veilige bestandsnaam (max 80 tekens). */
 export function safeFileName(value: unknown): string {
   const name = String(value ?? "").trim() || "CV";
-  return name.replace(/[\\/:*?"<>|]/g, "-").slice(0, 80);
+  return name.replace(/[\\/:*?"<>|]/g, "-").slice(0, MAX_FILE_NAME_LENGTH);
 }
 
-/** Tijdstempel `JJJJ-MM-DD UUmm`, bruikbaar in bestandsnamen. */
 export function timestamp(now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${

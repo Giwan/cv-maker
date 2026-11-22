@@ -1,20 +1,9 @@
-/**
- * Vraag- en antwoordmodellen van de wizard. Het contract staat in
- * `docs/Datamodel CV-maker.md`.
- */
+import type { QUESTION_TYPE, TRANSFORM } from "../constants/questions.ts";
+import type { SCHEMA_VERSION } from "../constants/schema.ts";
 
-export type QuestionType =
-  | "text"
-  | "textarea"
-  | "radio"
-  | "select"
-  | "year"
-  | "date"
-  | "picklist"
-  | "period"
-  | "photo"
-  | "rating"
-  | "group";
+export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];
+
+export type Transform = (typeof TRANSFORM)[keyof typeof TRANSFORM];
 
 export interface Question {
   qid: string;
@@ -36,7 +25,7 @@ export interface Question {
   rows?: number;
   accept?: string[];
   maxBytes?: number;
-  transform?: "lines" | "skills";
+  transform?: Transform;
   questions?: Question[];
 }
 
@@ -48,7 +37,7 @@ export interface Step {
 }
 
 export interface QuestionSet {
-  schemaVersion: 1;
+  schemaVersion: typeof SCHEMA_VERSION;
   id: string;
   version: number;
   title: string;
@@ -57,9 +46,8 @@ export interface QuestionSet {
   steps: Step[];
 }
 
-/** Sessiestatus zoals opgeslagen in `.concept.json` (Datamodel §4). */
 export interface Concept {
-  schemaVersion: 1;
+  schemaVersion: typeof SCHEMA_VERSION;
   questions: { id: string; version: number };
   answers: Record<string, unknown>;
   ui: { lastStepId: string };

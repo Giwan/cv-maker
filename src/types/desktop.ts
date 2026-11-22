@@ -1,15 +1,3 @@
-/**
- * Structurele beschrijving van het deel van `Deno.BrowserWindow` dat de app
- * gebruikt. `Deno.BrowserWindow` bestaat alleen in de desktop-runtime en wordt
- * (nog) niet met `deno types` meegeleverd.
- *
- * De vormen zijn geverifieerd tegen de echte API van Deno 2.9.8:
- * - `setApplicationMenu(menu: MenuItem[])`
- * - `MenuItem` is een union van `{ item: {...} }` en `{ submenu: {...} }`
- * - `menuclick` levert `detail: { id }`
- * - `bind()` verwacht een async handler
- */
-
 export interface MenuItem {
   item?: {
     label: string;

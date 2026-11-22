@@ -1,12 +1,5 @@
-/**
- * PDF-renderer: zet een CV om naar een A4-document.
- *
- * Dit bestand is alleen de ingang. De opbouw staat in `src/pdf/`:
- * `layout.ts` (maten), `theme.ts` (kleuren), `header.ts` (band en zijbalk),
- * `leftColumn.ts` en `rightColumn.ts` (de inhoud) en `pagination.ts`.
- */
-
 import { PDFDocument } from "pdf-lib";
+import { HEADER_STYLE } from "./constants/pdf.ts";
 import type { Ctx, PdfResult, PhotoInput } from "./types/pdf.ts";
 import type { Resume } from "./types/resume.ts";
 import { embedFonts, embedPhoto } from "./pdf/fonts.ts";
@@ -17,16 +10,15 @@ import { drawRightColumn } from "./pdf/rightColumn.ts";
 import { A4 } from "./pdf/theme.ts";
 import { text } from "./pdf/text.ts";
 
-export async function renderPdf(
+async function createContext(
   resume: Resume,
   photo?: PhotoInput,
-): Promise<PdfResult> {
+): Promise<Ctx> {
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
   const image = await embedPhoto(doc, photo);
-
   const page = doc.addPage([A4.width, A4.height]);
-  const ctx: Ctx = {
+  return {
     doc,
     fonts,
     page,
@@ -35,18 +27,29 @@ export async function renderPdf(
     photo: image,
     name: text(resume.basics.name) || "CV",
   };
+}
 
-  drawPageChrome(ctx, "full");
-  // De kolommen hebben elk hun eigen cursor: de linkerkolom mag de
-  // rechterkolom niet naar beneden duwen.
+function drawColumns(ctx: Ctx, firstPage: Ctx["page"]): void {
+  drawPageChrome(ctx, HEADER_STYLE.full);
   drawLeftColumn(ctx);
-  ctx.page = page;
+  ctx.page = firstPage;
   ctx.y = contentTop();
   drawRightColumn(ctx);
+}
 
-  doc.setTitle(`CV - ${ctx.name}`);
-  doc.setAuthor(ctx.name);
+function setDocumentInfo(doc: Ctx["doc"], name: string): void {
+  doc.setTitle(`CV - ${name}`);
+  doc.setAuthor(name);
   doc.setCreator("CV-maker");
-  const bytes = await doc.save();
-  return { bytes, pageCount: doc.getPageCount() };
+}
+
+export async function renderPdf(
+  resume: Resume,
+  photo?: PhotoInput,
+): Promise<PdfResult> {
+  const ctx = await createContext(resume, photo);
+  drawColumns(ctx, ctx.page);
+  setDocumentInfo(ctx.doc, ctx.name);
+  const bytes = await ctx.doc.save();
+  return { bytes, pageCount: ctx.doc.getPageCount() };
 }

@@ -1,7 +1,9 @@
+import { QID } from "../constants/qids.ts";
 import { conceptPath } from "../paths.ts";
 import { readJson, removeFile, writeJsonAtomic } from "../storage.ts";
 import type { ConceptFile } from "../types/session.ts";
-import { deletePhoto, photoFileName } from "./photos.ts";
+import { photoFileName } from "../media.ts";
+import { deletePhoto } from "./photos.ts";
 
 export async function loadConcept(): Promise<ConceptFile | null> {
   return await readJson<ConceptFile>(conceptPath());
@@ -14,10 +16,9 @@ export async function saveConcept(concept: ConceptFile): Promise<void> {
   await writeJsonAtomic(conceptPath(), concept);
 }
 
-/** Verwijdert het concept én de bijbehorende foto. */
 export async function clearConcept(): Promise<void> {
   const concept = await loadConcept();
-  const photo = photoFileName(concept?.answers?.["basics.photo"]);
+  const photo = photoFileName(concept?.answers?.[QID.photo]);
   if (photo) await deletePhoto(photo);
   await removeFile(conceptPath());
 }

@@ -17,30 +17,27 @@ import type { Handlers } from "./types/bindings.ts";
 import type { BrowserWindow } from "./types/desktop.ts";
 import type { BridgeHandler } from "./types/transport.ts";
 
+function asOk<Args extends unknown[]>(
+  handler: (...args: Args) => Promise<void>,
+): (...args: Args) => Promise<{ ok: true }> {
+  return async (...args) => {
+    await handler(...args);
+    return { ok: true };
+  };
+}
+
 export function createHandlers(): Handlers {
   return {
     loadState,
-    saveConcept: async (concept) => {
-      await saveConcept(concept);
-      return { ok: true };
-    },
-    clearConcept: async () => {
-      await clearConcept();
-      return { ok: true };
-    },
+    saveConcept: asOk(saveConcept),
+    clearConcept: asOk(clearConcept),
     renderPdf: renderSession,
     exportSession,
     finishSession,
     savePhoto: (input) => savePhoto(input.bytes, input.mime),
     loadPhoto,
-    deletePhoto: async (file) => {
-      await deletePhoto(file);
-      return { ok: true };
-    },
-    saveQuestions: async (questions) => {
-      await saveQuestions(questions);
-      return { ok: true };
-    },
+    deletePhoto: asOk(deletePhoto),
+    saveQuestions: asOk(saveQuestions),
     exportQuestions,
     importQuestions,
   };

@@ -1,49 +1,46 @@
-/**
- * Teksthelpers voor de PDF-renderer: waarden omzetten naar tekst, datums
- * formatteren, regels afbreken en tekst tekenen.
- */
-
 import type { PDFFont } from "pdf-lib";
 import type { Ctx, WrapOptions } from "../types/pdf.ts";
 import { INK, MUTED } from "./theme.ts";
 
-/** Zet een onbekende waarde om naar tekst; `null` en `undefined` worden leeg. */
 export function text(value: unknown): string {
   if (value === undefined || value === null) return "";
   return String(value);
 }
 
-/** "2022-05" → "2022-05"; een volledige datum wordt tot maand ingekort. */
 export function formatDate(value: unknown): string {
   const raw = text(value).trim();
   const match = raw.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/);
   return match ? `${match[1]}-${match[2]}` : raw;
 }
 
-/**
- * "2020 – heden" als er geen einddatum is. Zonder startdatum blijft het leeg:
- * een lege periode is geen "heden".
- */
+import { PRESENT } from "../constants/answers.ts";
+
 export function periodText(start: unknown, end: unknown): string {
   const from = formatDate(start);
   const to = formatDate(end);
   if (!from) return to;
-  if (!to) return `${from} – heden`;
+  if (!to) return `${from} – ${PRESENT}`;
   return `${from} – ${to}`;
 }
 
-/** Breekt een tekst af op de opgegeven breedte. */
+function wordsOf(value: string): string[] {
+  return value.replace(/\s+/g, " ").trim().split(" ");
+}
+
+function joinWord(line: string, word: string): string {
+  return line ? `${line} ${word}` : word;
+}
+
 export function wrap(
   value: string,
   font: PDFFont,
   size: number,
   maxWidth: number,
 ): string[] {
-  const words = value.replace(/\s+/g, " ").trim().split(" ");
   const lines: string[] = [];
   let line = "";
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
+  for (const word of wordsOf(value)) {
+    const candidate = joinWord(line, word);
     if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
       line = candidate;
       continue;
@@ -55,7 +52,6 @@ export function wrap(
   return lines;
 }
 
-/** Tekent een tekst afgebroken over meerdere regels en schuift de cursor op. */
 export function drawWrapped(
   ctx: Ctx,
   value: string,
@@ -73,7 +69,6 @@ export function drawWrapped(
   }
 }
 
-/** Rechts uitgelijnde meta-tekst (bijv. een periode) op de huidige regel. */
 export function drawRightAligned(
   ctx: Ctx,
   value: string,

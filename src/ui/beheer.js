@@ -1,17 +1,11 @@
-/**
- * CV-maker — vraageditor (`/beheer`).
- *
- * Beheert `cv-vragen.json`: stappen, vragen, opties en de koppeling naar JSON
- * Resume. Import/export gaat via de exportmap; bij import worden antwoorden op
- * bestaande `qid`'s hergebruikt (zie docs/Datamodel CV-maker.md §7).
- *
- * De invoerelementen en de editor voor één vraag staan in `editor.js`.
- */
 (() => {
   "use strict";
 
+  const { TOAST_KIND } = globalThis.cvConstants;
+
   const api = globalThis.cv.call;
-  const { ICONS, svg, h, toast } = globalThis.cvDom;
+  const { ICONS, svg, h, toast, button, iconButton } = globalThis.cvDom;
+  const { emptyQuestion } = globalThis.cvHelpers;
   const app = document.getElementById("app");
 
   const state = {
@@ -23,12 +17,10 @@
     h,
     svg,
     ICONS,
+    button,
+    emptyQuestion,
     render: () => render(),
   });
-
-  // -------------------------------------------------------------------------
-  // Schermonderdelen
-  // -------------------------------------------------------------------------
 
   const renderHeader = () =>
     h(
@@ -54,25 +46,17 @@
     h(
       "div",
       { class: "editor-toolbar" },
-      h(
-        "button",
-        {
-          type: "button",
-          class: "filled-button",
-          onclick: () => void save(),
-        },
-        svg(ICONS.save, 18),
+      iconButton(
+        { class: "filled-button", onclick: () => void save() },
+        ICONS.save,
         "Opslaan",
+        18,
       ),
-      h(
-        "button",
-        {
-          type: "button",
-          class: "outlined-button",
-          onclick: () => void exportQuestions(),
-        },
-        svg(ICONS.download, 18),
+      iconButton(
+        { class: "outlined-button", onclick: () => void exportQuestions() },
+        ICONS.download,
         "Exporteren",
+        18,
       ),
       h(
         "label",
@@ -91,31 +75,22 @@
     );
 
   const addQuestionButton = (step) =>
-    h(
-      "button",
+    iconButton(
       {
-        type: "button",
         class: "text-button",
         onclick: () => {
           const qid = `vraag-${step.questions.length + 1}`;
-          step.questions.push({
-            qid,
-            type: "text",
-            label: "",
-            map: `custom.${qid}`,
-          });
+          step.questions.push(emptyQuestion(qid));
           render();
         },
       },
-      svg(ICONS.add, 16),
+      ICONS.add,
       "Vraag toevoegen",
     );
 
   const removeStepButton = (questions, step, stepIndex) =>
-    h(
-      "button",
+    iconButton(
       {
-        type: "button",
         class: "text-button",
         onclick: () => {
           if (!confirm(`Stap "${step.title}" verwijderen?`)) return;
@@ -123,7 +98,7 @@
           render();
         },
       },
-      svg(ICONS.trash, 16),
+      ICONS.trash,
       "Stap verwijderen",
     );
 
@@ -197,10 +172,8 @@
     h(
       "div",
       { class: "actions" },
-      h(
-        "button",
+      iconButton(
         {
-          type: "button",
           class: "text-button",
           onclick: () => {
             questions.steps.push({
@@ -211,7 +184,7 @@
             render();
           },
         },
-        svg(ICONS.add, 16),
+        ICONS.add,
         "Stap toevoegen",
       ),
     );
@@ -233,10 +206,6 @@
     );
   };
 
-  // -------------------------------------------------------------------------
-  // Acties
-  // -------------------------------------------------------------------------
-
   const save = async () => {
     if (state.busy) return;
     state.busy = true;
@@ -244,10 +213,10 @@
       state.questions.version = (Number(state.questions.version) || 0) + 1;
       state.questions.updatedAt = new Date().toISOString();
       await api("saveQuestions", state.questions);
-      toast("Vragen opgeslagen.", "ok");
+      toast("Vragen opgeslagen.", TOAST_KIND.ok);
       render();
     } catch (error) {
-      toast(`Opslaan mislukt: ${error.message}`, "error");
+      toast(`Opslaan mislukt: ${error.message}`, TOAST_KIND.error);
     } finally {
       state.busy = false;
     }
@@ -256,9 +225,9 @@
   const exportQuestions = async () => {
     try {
       const result = await api("exportQuestions");
-      toast(`Geëxporteerd naar ${result.path}`, "ok");
+      toast(`Geëxporteerd naar ${result.path}`, TOAST_KIND.ok);
     } catch (error) {
-      toast(`Exporteren mislukt: ${error.message}`, "error");
+      toast(`Exporteren mislukt: ${error.message}`, TOAST_KIND.error);
     }
   };
 
@@ -285,17 +254,13 @@
       const summary = await api("importQuestions", await file.text());
       state.questions = summary.questions;
       render();
-      toast(summarizeImport(summary), "ok");
+      toast(summarizeImport(summary), TOAST_KIND.ok);
     } catch (error) {
-      toast(`Importeren mislukt: ${error.message}`, "error");
+      toast(`Importeren mislukt: ${error.message}`, TOAST_KIND.error);
     } finally {
       input.value = "";
     }
   };
-
-  // -------------------------------------------------------------------------
-  // Opstarten
-  // -------------------------------------------------------------------------
 
   const renderBootError = (error) => {
     app.replaceChildren(

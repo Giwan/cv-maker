@@ -1,21 +1,16 @@
+import { QUESTION_TYPES } from "./constants/questions.ts";
+import { SCHEMA_VERSION } from "./constants/schema.ts";
+import { isGroup, isOptionQuestion } from "./question-type.ts";
 import { isRecord } from "./guards.ts";
 import type { ValidationError } from "./types/validation.ts";
 
-const KNOWN_TYPES = new Set([
-  "text",
-  "textarea",
-  "radio",
-  "select",
-  "year",
-  "date",
-  "picklist",
-  "period",
-  "photo",
-  "rating",
-  "group",
-]);
+const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
 
-const OPTION_TYPES = new Set(["radio", "select", "picklist", "rating"]);
+type QuestionContext = {
+  question: Record<string, unknown>;
+  path: string;
+  errors: ValidationError[];
+};
 
 function addError(
   errors: ValidationError[],
@@ -25,15 +20,22 @@ function addError(
   errors.push({ path, message });
 }
 
-// ---------------------------------------------------------------------------
-// Vragen
-// ---------------------------------------------------------------------------
+function validateSchemaVersion(
+  value: Record<string, unknown>,
+  errors: ValidationError[],
+): void {
+  if (value.schemaVersion !== SCHEMA_VERSION) {
+    addError(
+      errors,
+      "schemaVersion",
+      `Verwacht schemaVersion ${SCHEMA_VERSION}.`,
+    );
+  }
+}
 
 function validateQid(
-  question: Record<string, unknown>,
-  path: string,
+  { question, path, errors }: QuestionContext,
   seen: Set<string>,
-  errors: ValidationError[],
 ): void {
   const qid = question.qid;
   if (typeof qid !== "string" || qid.length === 0) {
@@ -46,9 +48,7 @@ function validateQid(
 }
 
 function validateQuestionType(
-  question: Record<string, unknown>,
-  path: string,
-  errors: ValidationError[],
+  { question, path, errors }: QuestionContext,
 ): void {
   if (typeof question.type !== "string" || !KNOWN_TYPES.has(question.type)) {
     addError(
@@ -60,43 +60,29 @@ function validateQuestionType(
 }
 
 function validateQuestionLabel(
-  question: Record<string, unknown>,
-  path: string,
-  errors: ValidationError[],
+  { question, path, errors }: QuestionContext,
 ): void {
   if (typeof question.label !== "string" || question.label.length === 0) {
     addError(errors, `${path}.label`, "label is verplicht.");
   }
 }
 
-function validateMap(
-  question: Record<string, unknown>,
-  path: string,
-  errors: ValidationError[],
-): void {
-  if (question.type === "group") return;
+function validateMap({ question, path, errors }: QuestionContext): void {
+  if (isGroup(question.type)) return;
   if (typeof question.map !== "string" || question.map.length === 0) {
     addError(errors, `${path}.map`, "map is verplicht voor een niet-groep.");
   }
 }
 
-function validateOptions(
-  question: Record<string, unknown>,
-  path: string,
-  errors: ValidationError[],
-): void {
-  if (typeof question.type !== "string" || !OPTION_TYPES.has(question.type)) {
-    return;
-  }
+function validateOptions({ question, path, errors }: QuestionContext): void {
+  if (!isOptionQuestion(question.type)) return;
   if (!Array.isArray(question.options) || question.options.length === 0) {
     addError(errors, `${path}.options`, "Dit vraagtype heeft opties nodig.");
   }
 }
 
 function validateGroupChildren(
-  question: Record<string, unknown>,
-  path: string,
-  errors: ValidationError[],
+  { question, path, errors }: QuestionContext,
 ): void {
   if (!Array.isArray(question.questions) || question.questions.length === 0) {
     addError(
@@ -106,7 +92,6 @@ function validateGroupChildren(
     );
     return;
   }
-  // Child-qid's zijn uniek binnen hun eigen groep, niet wereldwijd.
   const childSeen = new Set<string>();
   question.questions.forEach((child, index) => {
     validateQuestion(child, `${path}.questions[${index}]`, childSeen, errors);
@@ -123,20 +108,17 @@ function validateQuestion(
     addError(errors, path, "Vraag moet een object zijn.");
     return;
   }
-  validateQid(question, path, seen, errors);
-  validateQuestionType(question, path, errors);
-  validateQuestionLabel(question, path, errors);
-  if (question.type === "group") {
-    validateGroupChildren(question, path, errors);
+  const context: QuestionContext = { question, path, errors };
+  validateQid(context, seen);
+  validateQuestionType(context);
+  validateQuestionLabel(context);
+  if (isGroup(question.type)) {
+    validateGroupChildren(context);
   } else {
-    validateMap(question, path, errors);
+    validateMap(context);
   }
-  validateOptions(question, path, errors);
+  validateOptions(context);
 }
-
-// ---------------------------------------------------------------------------
-// Stappen en verzameling
-// ---------------------------------------------------------------------------
 
 function validateStepMeta(
   step: Record<string, unknown>,
@@ -176,9 +158,7 @@ function validateQuestionSetMeta(
   value: Record<string, unknown>,
   errors: ValidationError[],
 ): void {
-  if (value.schemaVersion !== 1) {
-    addError(errors, "schemaVersion", "Verwacht schemaVersion 1.");
-  }
+  validateSchemaVersion(value, errors);
   if (typeof value.id !== "string" || value.id.length === 0) {
     addError(errors, "id", "id is verplicht.");
   }
@@ -204,18 +184,12 @@ export function validateQuestionSet(value: unknown): ValidationError[] {
   return errors;
 }
 
-// ---------------------------------------------------------------------------
-// Concept
-// ---------------------------------------------------------------------------
-
 export function validateConcept(value: unknown): ValidationError[] {
   if (!isRecord(value)) {
     return [{ path: "", message: "Het concept moet een object zijn." }];
   }
   const errors: ValidationError[] = [];
-  if (value.schemaVersion !== 1) {
-    addError(errors, "schemaVersion", "Verwacht schemaVersion 1.");
-  }
+  validateSchemaVersion(value, errors);
   if (typeof value.questionsId !== "string") {
     addError(errors, "questionsId", "questionsId is verplicht.");
   }

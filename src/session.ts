@@ -1,8 +1,3 @@
-/**
- * Facade voor de sessielaag. De opslag, export en import wonen in aparte
- * bestanden; hier komt alleen `loadState` samen.
- */
-
 import { exportDir } from "./paths.ts";
 import { loadConcept } from "./store/concept.ts";
 import { loadQuestions } from "./store/questions.ts";
@@ -20,7 +15,6 @@ export {
   importQuestions,
 } from "./questions-io.ts";
 
-/** Alles wat de UI bij het opstarten nodig heeft. */
 export async function loadState(): Promise<LoadedState> {
   return {
     questions: await loadQuestions(),

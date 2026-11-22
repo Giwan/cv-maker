@@ -1,6 +1,6 @@
+import { ANSWER_YES, PRESENT } from "../src/constants/answers.ts";
 import type { Resume } from "../src/types/resume.ts";
 
-/** Voorbeeld-cv waarmee `deno task sample` de PDF-renderer test. */
 export const sampleResume: Resume = {
   basics: {
     name: "Richard Sanchez",
@@ -11,7 +11,7 @@ export const sampleResume: Resume = {
       "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
     location: { city: "Amsterdam" },
     custom: {
-      driversLicense: "Ja",
+      driversLicense: ANSWER_YES,
       driversLicenseDetails: "B — Nederland",
     },
   },
@@ -20,7 +20,7 @@ export const sampleResume: Resume = {
       name: "Beacule Studio",
       position: "Marketing Manager & Specialist",
       startDate: "2020",
-      endDate: "heden",
+      endDate: PRESENT,
       highlights: [
         "Develop and execute comprehensive marketing strategies and campaigns.",
         "Lead, mentor, and manage a high-performing marketing team.",
@@ -55,13 +55,13 @@ export const sampleResume: Resume = {
       institution: "Wardenia University",
       studyType: "Master of Business Management",
       endDate: "2021",
-      custom: { diploma: "Ja" },
+      custom: { diploma: ANSWER_YES },
     },
     {
       institution: "Wardenia University",
       studyType: "Bachelor of Business Management",
       endDate: "2019",
-      custom: { diploma: "Ja" },
+      custom: { diploma: ANSWER_YES },
     },
   ],
   skills: [

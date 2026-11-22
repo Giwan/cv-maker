@@ -1,8 +1,4 @@
-/**
- * De linkerkolom: contact, vaardigheden, talen en certificaten. Alles tekent
- * binnen het tekstvak van de grijze zijbalk.
- */
-
+import { ANSWER_YES } from "../constants/answers.ts";
 import type { Ctx } from "../types/pdf.ts";
 import { LEFT_COLUMN } from "./layout.ts";
 import { ensureSpace } from "./pagination.ts";
@@ -12,15 +8,15 @@ import { drawWrapped, formatDate, text } from "./text.ts";
 
 const { x: LEFT_X, width: LEFT_WIDTH } = LEFT_COLUMN;
 
-/** "Rijbewijs: B — Nederland" als de klant er een heeft. */
+const isYes = (value: unknown): boolean => value === ANSWER_YES;
+
 function driversLicenseLine(basics: Record<string, unknown>): string | null {
   const custom = basics.custom as Record<string, unknown> | undefined;
-  if (custom?.driversLicense !== "Ja") return null;
-  const details = text(custom.driversLicenseDetails).trim();
+  if (!isYes(custom?.driversLicense)) return null;
+  const details = text(custom?.driversLicenseDetails).trim();
   return details ? `Rijbewijs: ${details}` : "Rijbewijs";
 }
 
-/** De regels onder CONTACT, in de volgorde van het voorbeeld. */
 function contactLines(basics: Record<string, unknown>): string[] {
   const location = basics.location as Record<string, unknown> | undefined;
   return [
@@ -61,10 +57,6 @@ function drawSkillsSection(ctx: Ctx): void {
   ctx.y -= 12;
 }
 
-/**
- * Vijf niveaustippen, rechts uitgelijnd en van links naar rechts gevuld:
- * niveau 4 kleurt de vier linker stippen. Stip 0 staat dus links.
- */
 function drawLevelDots(ctx: Ctx, level: number, y: number): void {
   for (let index = 0; index < 5; index++) {
     ctx.page.drawCircle({
@@ -124,7 +116,6 @@ function drawCertificatesSection(ctx: Ctx): void {
   for (const certificate of certificates) drawCertificate(ctx, certificate);
 }
 
-/** Tekent de vier secties van de linkerkolom, van boven naar beneden. */
 export function drawLeftColumn(ctx: Ctx): void {
   drawContactSection(ctx);
   drawSkillsSection(ctx);

@@ -1,8 +1,4 @@
-/**
- * De rechterkolom: profiel, werkervaring en opleiding. Alles tekent binnen het
- * tekstvak naast de grijze zijbalk.
- */
-
+import { ANSWER_NO } from "../constants/answers.ts";
 import type { Ctx } from "../types/pdf.ts";
 import { RIGHT_COLUMN } from "./layout.ts";
 import { ensureSpace } from "./pagination.ts";
@@ -11,6 +7,8 @@ import { MUTED } from "./theme.ts";
 import { drawWrapped, periodText, text } from "./text.ts";
 
 const { x: RIGHT_X, width: RIGHT_WIDTH } = RIGHT_COLUMN;
+
+const isNo = (value: unknown): boolean => value === ANSWER_NO;
 
 function drawSummarySection(ctx: Ctx): void {
   const summary = text(ctx.resume.basics.summary);
@@ -21,8 +19,7 @@ function drawSummarySection(ctx: Ctx): void {
   ctx.y -= 10;
 }
 
-function drawWorkEntry(ctx: Ctx, job: Record<string, unknown>): void {
-  ensureSpace(ctx, 70);
+function drawWorkHeading(ctx: Ctx, job: Record<string, unknown>): void {
   drawEntryHeading(
     ctx,
     text(job.name),
@@ -30,18 +27,29 @@ function drawWorkEntry(ctx: Ctx, job: Record<string, unknown>): void {
     RIGHT_X,
     RIGHT_WIDTH,
   );
-  const position = text(job.position);
-  if (position) {
-    drawWrapped(ctx, position, RIGHT_X, RIGHT_WIDTH, {
-      size: 9,
-      font: ctx.fonts.italic,
-      color: MUTED,
-    });
-  }
-  for (const highlight of (job.highlights ?? []) as string[]) {
+}
+
+function drawWorkPosition(ctx: Ctx, position: string): void {
+  if (!position) return;
+  drawWrapped(ctx, position, RIGHT_X, RIGHT_WIDTH, {
+    size: 9,
+    font: ctx.fonts.italic,
+    color: MUTED,
+  });
+}
+
+function drawHighlights(ctx: Ctx, highlights: string[]): void {
+  for (const highlight of highlights) {
     ensureSpace(ctx, 16);
     drawBullet(ctx, text(highlight), RIGHT_X, RIGHT_WIDTH);
   }
+}
+
+function drawWorkEntry(ctx: Ctx, job: Record<string, unknown>): void {
+  ensureSpace(ctx, 70);
+  drawWorkHeading(ctx, job);
+  drawWorkPosition(ctx, text(job.position));
+  drawHighlights(ctx, (job.highlights ?? []) as string[]);
   ctx.y -= 12;
 }
 
@@ -53,8 +61,7 @@ function drawWorkSection(ctx: Ctx): void {
   for (const job of work) drawWorkEntry(ctx, job);
 }
 
-function drawEducationEntry(ctx: Ctx, study: Record<string, unknown>): void {
-  ensureSpace(ctx, 55);
+function drawEducationHeading(ctx: Ctx, study: Record<string, unknown>): void {
   drawEntryHeading(
     ctx,
     text(study.institution),
@@ -62,25 +69,39 @@ function drawEducationEntry(ctx: Ctx, study: Record<string, unknown>): void {
     RIGHT_X,
     RIGHT_WIDTH,
   );
-  const area = [text(study.studyType), text(study.area)]
-    .filter(Boolean)
-    .join(" ");
-  if (area) {
-    drawWrapped(ctx, area, RIGHT_X, RIGHT_WIDTH, { size: 9, color: MUTED });
-  }
-  if (study.score) {
-    drawWrapped(ctx, `Cijfer: ${text(study.score)}`, RIGHT_X, RIGHT_WIDTH, {
-      size: 8.5,
-      color: MUTED,
-    });
-  }
+}
+
+function drawEducationArea(ctx: Ctx, study: Record<string, unknown>): void {
+  const area = [text(study.studyType), text(study.area)].filter(Boolean).join(
+    " ",
+  );
+  if (!area) return;
+  drawWrapped(ctx, area, RIGHT_X, RIGHT_WIDTH, { size: 9, color: MUTED });
+}
+
+function drawEducationScore(ctx: Ctx, study: Record<string, unknown>): void {
+  if (!study.score) return;
+  drawWrapped(ctx, `Cijfer: ${text(study.score)}`, RIGHT_X, RIGHT_WIDTH, {
+    size: 8.5,
+    color: MUTED,
+  });
+}
+
+function drawNoDiploma(ctx: Ctx, study: Record<string, unknown>): void {
   const custom = study.custom as Record<string, unknown> | undefined;
-  if (custom?.diploma === "Nee") {
-    drawWrapped(ctx, "Geen diploma", RIGHT_X, RIGHT_WIDTH, {
-      size: 8.5,
-      color: MUTED,
-    });
-  }
+  if (!isNo(custom?.diploma)) return;
+  drawWrapped(ctx, "Geen diploma", RIGHT_X, RIGHT_WIDTH, {
+    size: 8.5,
+    color: MUTED,
+  });
+}
+
+function drawEducationEntry(ctx: Ctx, study: Record<string, unknown>): void {
+  ensureSpace(ctx, 55);
+  drawEducationHeading(ctx, study);
+  drawEducationArea(ctx, study);
+  drawEducationScore(ctx, study);
+  drawNoDiploma(ctx, study);
   ctx.y -= 12;
 }
 
@@ -92,7 +113,6 @@ function drawEducationSection(ctx: Ctx): void {
   for (const study of education) drawEducationEntry(ctx, study);
 }
 
-/** Tekent de drie secties van de rechterkolom, van boven naar beneden. */
 export function drawRightColumn(ctx: Ctx): void {
   drawSummarySection(ctx);
   drawWorkSection(ctx);

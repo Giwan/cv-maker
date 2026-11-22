@@ -1,11 +1,3 @@
-/**
- * Ronde foto's op een PDF-pagina.
- *
- * pdf-lib heeft geen `drawImage`-optie voor een ronde uitsnede. Het kan wel via
- * de tekenoperatoren: een cirkelpad als clip zetten, de foto tekenen en de
- * graphics-state weer sluiten. Dat is precies wat dit bestand doet.
- */
-
 import {
   appendBezierCurve,
   clip,
@@ -20,18 +12,15 @@ import {
 } from "pdf-lib";
 import type { PhotoBox, RoundPhotoOptions } from "../types/pdf.ts";
 
-/** Benadering van een kwartcirkel met één Bezier-segment (standaardwaarde). */
 const CIRCLE_KAPPA = 0.5522847498;
 
 const WHITE = rgb(1, 1, 1);
 
-/** Middelpunt van het vierkant waarin de foto staat. */
 export function circleCenter(box: PhotoBox): { x: number; y: number } {
   const half = box.size / 2;
   return { x: box.x + half, y: box.y + half };
 }
 
-/** Zet een cirkelvormig clip-pad; de caller sluit het met `endCircleClip`. */
 export function clipToCircle(page: PDFPage, box: PhotoBox): void {
   const radius = box.size / 2;
   const { x, y } = circleCenter(box);
@@ -49,12 +38,10 @@ export function clipToCircle(page: PDFPage, box: PhotoBox): void {
   );
 }
 
-/** Heft het clip-pad van `clipToCircle` op. */
 export function endCircleClip(page: PDFPage): void {
   page.pushOperators(popGraphicsState());
 }
 
-/** Tekent de lichte ring achter de foto, zodat een donkere foto niet wegvalt. */
 function drawRing(
   page: PDFPage,
   box: PhotoBox,
@@ -71,10 +58,6 @@ function drawRing(
   });
 }
 
-/**
- * Tekent een foto cirkelvormig uitgesneden, optioneel met een lichte ring
- * eromheen. Zonder foto doet de functie niets.
- */
 export function drawRoundPhoto(
   page: PDFPage,
   image: PDFImage,

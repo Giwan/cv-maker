@@ -1,24 +1,12 @@
-/**
- * Paden per besturingssysteem. Geen hardgecodeerde paden: de app-datamap en de
- * exportmap worden bij het starten bepaald.
- *
- * `CV_MAKER_DATA_DIR` en `CV_MAKER_EXPORT_DIR` overschrijven de standaardpaden.
- * Dat is bedoeld voor tests en voor `deno task dev:web`, niet voor de app.
- */
-
-/** Leest een omgevingsvariabele; ontbreekt hij, dan is het resultaat leeg. */
-function env(name: string): string {
-  return Deno.env.get(name) ?? "";
-}
-
-function pathSeparator(): string {
-  return Deno.build.os === "windows" ? "\\" : "/";
-}
+import { ENV_VAR } from "./constants/environment.ts";
+import { readEnv } from "./env.ts";
+import { hasContent } from "./guards.ts";
+import { isMacOs, isWindows, pathSeparator } from "./platform.ts";
 
 export function joinPath(...parts: string[]): string {
   const separator = pathSeparator();
   return parts
-    .filter((part) => part !== "")
+    .filter(hasContent)
     .map((part, index) => {
       if (index === 0) return part.replace(/[\\/]+$/, "");
       return part.replace(/^[\\/]+|[\\/]+$/g, "");
@@ -32,25 +20,27 @@ export function dirOf(path: string): string {
 }
 
 function homeDir(): string {
-  return env("HOME") || env("USERPROFILE");
+  return readEnv(ENV_VAR.home) || readEnv(ENV_VAR.userProfile);
 }
 
 export function appDataDir(): string {
-  const override = env("CV_MAKER_DATA_DIR");
+  const override = readEnv(ENV_VAR.dataDir);
   if (override) return override;
-  if (Deno.build.os === "darwin") {
+  if (isMacOs()) {
     return joinPath(homeDir(), "Library", "Application Support", "CV-maker");
   }
-  if (Deno.build.os === "windows") {
-    const appData = env("APPDATA") || joinPath(homeDir(), "AppData", "Roaming");
+  if (isWindows()) {
+    const appData = readEnv(ENV_VAR.appData) ||
+      joinPath(homeDir(), "AppData", "Roaming");
     return joinPath(appData, "CV-maker");
   }
-  const xdg = env("XDG_DATA_HOME") || joinPath(homeDir(), ".local", "share");
+  const xdg = readEnv(ENV_VAR.xdgDataHome) ||
+    joinPath(homeDir(), ".local", "share");
   return joinPath(xdg, "cv-maker");
 }
 
 export function exportDir(): string {
-  const override = env("CV_MAKER_EXPORT_DIR");
+  const override = readEnv(ENV_VAR.exportDir);
   if (override) return override;
   return joinPath(homeDir(), "Documents", "CV-exports");
 }

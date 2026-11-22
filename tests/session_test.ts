@@ -16,7 +16,6 @@ import type { ConceptFile } from "../src/types/session.ts";
 import { conceptPath, photoPath } from "../src/paths.ts";
 import { ensureDir } from "../src/storage.ts";
 
-// Elke test krijgt een eigen, tijdelijke datamap en exportmap.
 const dataDir = await Deno.makeTempDir({ prefix: "cv-maker-data-" });
 const exportDirectory = await Deno.makeTempDir({ prefix: "cv-maker-export-" });
 Deno.env.set("CV_MAKER_DATA_DIR", dataDir);
@@ -45,7 +44,6 @@ Deno.test("concept wordt atomaar opgeslagen en gelezen", async () => {
   await saveConcept(concept({ "basics.name": "Ada" }));
   const loaded = await loadConcept();
   assertEquals(loaded?.answers["basics.name"], "Ada");
-  // Het tijdelijke bestand is opgeruimd.
   const entries = [...Deno.readDirSync(dataDir)].map((entry) => entry.name);
   assert(
     !entries.includes(".concept.json.tmp"),
@@ -74,7 +72,6 @@ Deno.test("renderSession levert een PDF met paginanummer", async () => {
   assert(result.bytes instanceof Uint8Array);
   assert(result.bytes.length > 1000, "PDF lijkt leeg");
   assertEquals(result.pageCount, 1);
-  // PDF-magic.
   assertEquals(String.fromCharCode(...result.bytes.slice(0, 5)), "%PDF-");
 });
 
@@ -124,12 +121,10 @@ Deno.test("importQuestions hergebruikt antwoorden op qid", async () => {
   assertEquals(summary.changed, ["basics.name"]);
   assertEquals(summary.removed, []);
 
-  // De antwoorden staan er nog; een nieuw qid is simpelweg leeg.
   const stored = await loadConcept();
   assertEquals(stored?.answers["basics.name"], "Ada");
   assertEquals(stored?.answers["basics.website"], undefined);
 
-  // Versie is opgehoogd en het bestand is geldig.
   const questions = await loadQuestions();
   assertEquals(questions.version, 2);
   assertEquals(questions.steps[0].questions[0].label, "Je volledige naam");
@@ -149,7 +144,6 @@ Deno.test("diffQuestions vergelijkt op qid", () => {
   const current = defaultQuestions();
   const next = defaultQuestions();
   next.steps[0].questions[0].label = "Anders";
-  // Verwijder bewust de foto, ongeacht de positie in de stap.
   next.steps[0].questions = next.steps[0].questions.filter((question) =>
     question.qid !== "basics.photo"
   );

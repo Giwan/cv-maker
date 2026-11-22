@@ -1,3 +1,6 @@
+import { QUESTION_EXPORT_KIND } from "./constants/questions.ts";
+import { SCHEMA_VERSION } from "./constants/schema.ts";
+import { isGroup } from "./question-type.ts";
 import { timestamp } from "./naming.ts";
 import { exportDir } from "./paths.ts";
 import { uniquePath } from "./storage.ts";
@@ -10,8 +13,8 @@ import { APP_NAME, APP_VERSION } from "./version.ts";
 export async function exportQuestions(): Promise<{ path: string }> {
   const questions = await loadQuestions();
   const envelope: QuestionExport = {
-    kind: "cv-maker-questions",
-    schemaVersion: 1,
+    kind: QUESTION_EXPORT_KIND,
+    schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     source: { app: APP_NAME, appVersion: APP_VERSION },
     questions,
@@ -25,17 +28,13 @@ export async function exportQuestions(): Promise<{ path: string }> {
   return { path };
 }
 
-/**
- * Verzamelt alle vragen op hun volledige `qid`-pad, zodat geneste groepen
- * uniek te vergelijken zijn.
- */
 function collectQuestionIds(set: QuestionSet): Map<string, Question> {
   const result = new Map<string, Question>();
   const walk = (questions: Question[], prefix: string): void => {
     for (const question of questions) {
       const key = prefix ? `${prefix}/${question.qid}` : question.qid;
       result.set(key, question);
-      if (question.type === "group" && question.questions) {
+      if (isGroup(question.type) && question.questions) {
         walk(question.questions, key);
       }
     }
@@ -44,7 +43,6 @@ function collectQuestionIds(set: QuestionSet): Map<string, Question> {
   return result;
 }
 
-/** Vergelijkt het huidige en het nieuwe vragenbestand op `qid`. */
 export function diffQuestions(
   current: QuestionSet,
   next: QuestionSet,
@@ -76,10 +74,9 @@ function parseImportPayload(json: string): unknown {
   }
 }
 
-/** Accepteert zowel een export-envelop als een los vragenbestand. */
 function unwrapQuestionSet(parsed: unknown): unknown {
   const envelope = parsed as { kind?: string; questions?: unknown };
-  return envelope?.kind === "cv-maker-questions" ? envelope.questions : parsed;
+  return envelope?.kind === QUESTION_EXPORT_KIND ? envelope.questions : parsed;
 }
 
 function asValidQuestionSet(candidate: unknown): QuestionSet {
@@ -90,12 +87,6 @@ function asValidQuestionSet(candidate: unknown): QuestionSet {
   return candidate as QuestionSet;
 }
 
-/**
- * Leest een export-envelop (of een los vragenbestand), valideert en bewaart
- * het. Antwoorden blijven op `qid` in het concept staan: bestaande `qid`'s
- * hergebruiken hun antwoord, nieuwe beginnen leeg, verdwenen `qid`'s blijven
- * bewaard maar verschijnen niet meer in de wizard.
- */
 export async function importQuestions(json: string): Promise<ImportSummary> {
   const next = asValidQuestionSet(unwrapQuestionSet(parseImportPayload(json)));
   const current = await loadQuestions();

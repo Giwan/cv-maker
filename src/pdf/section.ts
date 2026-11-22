@@ -1,13 +1,7 @@
-/**
- * Sectiekoppen, opsommingstekens en de kopregel van een werk- of
- * opleidingsregel.
- */
-
 import type { Ctx, SectionTitleOptions } from "../types/pdf.ts";
 import { INK, LINE, NAVY } from "./theme.ts";
 import { drawRightAligned, drawWrapped } from "./text.ts";
 
-/** Kop in kapitalen met een dunne lijn eronder. */
 export function drawSectionTitle(
   ctx: Ctx,
   title: string,
@@ -32,7 +26,6 @@ export function drawSectionTitle(
   ctx.y -= 14;
 }
 
-/** Opsommingsteken met tekst die over de volle breedte mag afbreken. */
 export function drawBullet(
   ctx: Ctx,
   value: string,
@@ -43,7 +36,6 @@ export function drawBullet(
   drawWrapped(ctx, value, x + 12, width - 12, { size: 9 });
 }
 
-/** Kop van een werk- of opleidingsregel: titel links, periode rechts. */
 export function drawEntryHeading(
   ctx: Ctx,
   title: string,

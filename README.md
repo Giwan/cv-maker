@@ -54,9 +54,12 @@ simplecv/
 │   ├── bindings.ts          # één contract voor beide transports (bindings + REST)
 │   ├── desktop.ts           # accessor voor Deno.BrowserWindow
 │   ├── exporter.ts          # PDF renderen en exporteren
+│   ├── env.ts               # omgevingsvariabelen lezen
 │   ├── guards.ts            # gedeelde type- en leegtechecks
+│   ├── media.ts             # MIME-type en extensie van een foto
 │   ├── naming.ts            # veilige bestandsnamen en tijdstempels
 │   ├── paths.ts             # app-datamap en exportmap per OS
+│   ├── platform.ts          # OS-detectie op één plek
 │   ├── pdf.ts               # PDF-sjabloon: alleen de ingang (pdf-lib)
 │   ├── pdf/                 # opbouw van het PDF-sjabloon
 │   │   ├── layout.ts        # maten: band, zijbalk, kolommen, foto
@@ -69,6 +72,7 @@ simplecv/
 │   │   ├── leftColumn.ts    # contact, vaardigheden, talen, certificaten
 │   │   ├── rightColumn.ts   # profiel, werkervaring, opleiding
 │   │   └── pagination.ts    # nieuwe pagina als de cursor onderaan komt
+│   ├── question-type.ts     # predicaten: isGroup, isPicklist, …
 │   ├── questions.ts         # de standaardset (7 stappen)
 │   ├── questions-io.ts      # vragen importeren en exporteren
 │   ├── resume.ts            # antwoorden → JSON Resume
@@ -76,8 +80,22 @@ simplecv/
 │   ├── session.ts           # facade: loadState + re-exports
 │   ├── storage.ts           # atomaire schrijf/lees van JSON
 │   ├── ui.ts                # UI-bestanden inlezen
+│   ├── ui-constants.ts      # /constants.js genereren uit src/constants/
 │   ├── validate.ts          # validatie van vragenbestand en concept
 │   ├── version.ts           # app-versie en -naam
+│   ├── constants/           # strings die je vergelijkt (één bron van waarheid)
+│   │   ├── answers.ts       # Ja, Nee, heden
+│   │   ├── bindings.ts      # namen van de bindings
+│   │   ├── environment.ts   # omgevingsvariabelen, /api, POST
+│   │   ├── media.ts         # image/jpeg, image/png, 5 MB
+│   │   ├── menu.ts          # paginapaden en menu-id's
+│   │   ├── pdf.ts           # full en slim
+│   │   ├── qids.ts          # qid's die de code zelf gebruikt
+│   │   ├── questions.ts     # vraagtypes en transforms
+│   │   ├── schema.ts        # SCHEMA_VERSION
+│   │   ├── screens.ts       # loading, wizard, resume, done, shutdown
+│   │   ├── transport.ts     # BYTES_KEY (__bytes)
+│   │   └── ui.ts            # PREVIEW_TITLE, TOAST_KIND
 │   ├── types/               # alle losse type-definities
 │   │   ├── api.ts
 │   │   ├── bindings.ts
@@ -99,8 +117,27 @@ simplecv/
 │   └── ui/
 │       ├── index.html       # wizard
 │       ├── beheer.html      # vragenbeheer
-│       ├── app.js           # wizard-schermen en status
-│       ├── fields.js        # invoervelden van de wizard
+│       ├── question-type.js # dezelfde predicaten, voor de webview
+│       ├── app/             # wizard, één bestand per scherm
+│       │   ├── core.js      # status, opslaan, foto's en render-dispatch
+│       │   ├── boot.js      # opstarten en het venster afvangen
+│       │   ├── resume.js    # concept hervatten
+│       │   ├── wizard.js    # staprail, kaarten en navigatie
+│       │   ├── preview.js   # PDF maken, tonen en opslaan
+│       │   ├── done.js      # eindscherm
+│       │   └── shutdown.js  # afsluitscherm
+│       ├── fields/          # invoervelden, één bestand per veldsoort
+│       │   ├── core.js      # context, kaartschil en dispatch
+│       │   ├── text.js      # tekst en textarea
+│       │   ├── year.js      # jaartal met cijfermasker
+│       │   ├── date.js      # datum
+│       │   ├── radio.js     # radiogroep
+│       │   ├── select.js    # keuzelijst
+│       │   ├── picklist.js  # meerkeuze
+│       │   ├── period.js    # periode (van/tot/heden)
+│       │   ├── photo.js     # foto
+│       │   ├── rating.js    # niveau
+│       │   └── group.js     # herhaalbaar blok
 │       ├── helpers.js       # pure hulpjes (leegte, slug)
 │       ├── beheer.js        # editor-scherm
 │       ├── editor.js        # vraageditor-onderdelen
@@ -112,7 +149,9 @@ simplecv/
 │   ├── render-photo-sample.ts # voorbeeld-PDF met een foto
 │   └── sample-resume.ts     # de dummytekst
 ├── tests/                   # deno test: mapper, validator, opslag, transport
-└── docs/                    # planning, architectuur, datamodel, design
+│   ├── conventions_test.ts  # bewaakt de codeconventies
+│   └── source-scan.ts       # scanner achter de conventiecheck
+└── docs/                    # planning, architectuur, datamodel, design, conventies
 ```
 
 ## Architectuur
@@ -146,16 +185,33 @@ Zo werkt een foto opslaan en laden identiek in de desktop-app en in de browser.
 
 ### Codeconventies
 
+De volledige regels staan in `docs/conventies.md`. In het kort:
+
 - **Kleine functies met duidelijke namen.** Elke functie doet één ding; de
   bovenliggende functie leest als een verhaal.
-- **Types in `src/types/`.** Losse `type`- en `interface`-definities staan nooit
-  inline in een `.ts`-bestand; ze staan per domein in een eigen bestand.
 - **Eén verantwoordelijkheid per bestand.** Opslag, export, encodering en
   schermlogica staan in aparte bestanden met een naam die zegt wat erin zit.
-- **Pure hulpjes eerst.** Bestaat er al een helper (leegte, slug, pad), gebruik
+- **Types in `src/types/`.** Losse `type`- en `interface`-definities staan nooit
+  inline in een `.ts`-bestand; ze staan per domein in een eigen bestand.
+- **Strings in `src/constants/`.** Elke string die je vergelijkt is een
+  constante: vraagtypes, schermnamen, `Ja`/`Nee`, MIME-types, env-namen. De
+  webview krijgt ze geserveerd uit dezelfde bron (`src/ui-constants.ts`).
+- **Classificaties via predicaten.** Schrijf `isPicklist(question.type)`, niet
+  `question.type === QUESTION_TYPE.picklist`; ook als het maar één keer
+  voorkomt. Hetzelfde voor `isPresent`, `isYes`, `isFullHeader`, `isDoneScreen`,
+  `isPng`. Vraagtypes staan in `src/question-type.ts` en
+  `src/ui/question-type.js`.
+- **Pure hulpjes eerst.** Bestaat er al een helper (leegte, pad, MIME), gebruik
   die dan in plaats van nieuwe inline-logica.
-- **UI in vier lagen.** `helpers.js` (puur), `fields.js` (invoervelden),
-  `app.js` (wizard) en `editor.js` + `beheer.js` (vragenbeheer).
+- **UI in vier lagen.** `helpers.js` (puur), `fields/` (invoervelden, één
+  bestand per veldsoort), `app/` (wizard, één bestand per scherm) en
+  `editor.js` + `beheer.js` (vragenbeheer). De server voegt `fields/` samen tot
+  `/fields.js` en `app/` tot `/app.js`.
+
+Drie regels worden automatisch gecontroleerd door `tests/conventions_test.ts`:
+typen buiten `src/types/`, losse stringvergelijkingen en commentaar in de
+broncode. Een overtreding laat de test falen met bestand, regelnummer en de
+regel zelf. `deno task verify` draait alles in één keer.
 
 ### Handlers
 
@@ -247,13 +303,18 @@ deno task sample     # → sample.pdf in de projectmap
 | `deno task check`     | `deno check` op `main.ts`, UI, scripts, tests |
 | `deno task lint`      | `deno lint`                                   |
 | `deno task fmt`       | `deno fmt`                                    |
+| `deno task verify`    | fmt-check + lint + check + test in één keer   |
 | `deno task sample`    | Voorbeeld-PDF met dummytekst                  |
 
 ## Verificatie
 
 ```sh
-deno task check && deno task lint && deno fmt --check && deno task test
+deno task verify
 ```
+
+Dat is `deno fmt --check`, `deno lint`, `deno task check` en `deno task test`
+achter elkaar. De conventiecheck (typen op de juiste plek, strings in
+constanten) zit in de testtaak.
 
 De smoke-test door de echte webview (CI):
 
@@ -309,9 +370,38 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
 | `docs/Technisch Architectuurdocument CV-maker PoC.md` | architectuur en keuzes       |
 | `docs/Datamodel CV-maker.md`                          | bestanden, `qid`'s, mapping  |
 | `docs/design.md`                                      | ontwerp en styling           |
+| `docs/conventies.md`                                  | codeconventies en handhaving |
 | `schema.json`                                         | JSON Resume-schema           |
 
 ## Wijzigingen
+
+### Commentaar weg, herhaling minder
+
+- Alle commentaar uit `src/`, `scripts/`, `tests/` en `main.ts` verwijderd;
+  `tests/conventions_test.ts` scant er nu op. Een functie met een duidelijke
+  naam vervangt de uitleg.
+- Gedeelde knopbouwers in `src/ui/dom.js`: `button` en `iconButton`. De wizard,
+  de schermen, de velden en de vragenbeheerder gebruiken ze.
+- Gedeelde schermhelpers in `src/ui/app/core.js`: `cardHead`, `narrowPage`,
+  `stackedActions`, `startFresh`.
+- `src/ui/helpers.js` heeft `emptyQuestion`; beheer en editor gebruiken
+  hetzelfde lege vraagobject.
+- `src/validate.ts` bundelt de vraagvelden in een `QuestionContext` en deelt
+  `validateSchemaVersion` tussen de twee validators.
+- `src/resume.ts` gebruikt `Mapper`-typen in plaats van herhaalde
+  functiehandtekeningen.
+
+### App opgesplitst per scherm
+
+- `src/ui/app.js` (768 regels) is opgesplitst in `src/ui/app/`: `core.js`
+  (gedeelde status, opslaan, foto's, render-dispatch), `wizard.js`,
+  `preview.js`, `resume.js`, `done.js`, `shutdown.js` en `boot.js`. De server
+  voegt ze samen tot één `/app.js`, net als bij `fields/`.
+- De volgorde ligt vast: `core.js` vooraan, `boot.js` achteraan, de rest
+  alfabetisch. Zo bestaan de gedeelde context en alle schermen voordat de app
+  start.
+- Nieuwe test: de geserveerde `/app.js` moet alle schermen registreren.
+- Schermen gebruiken `screens.goToStep` in plaats van een lokale verwijzing.
 
 ### Verfijning na feedback
 
@@ -353,6 +443,30 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
   de uitlijning van de naam.
 - Beide schermen hebben een favicon (`src/ui/favicon.svg`), zodat de browser
   geen 404 meer meldt bij het laden.
+
+### Huishouding — codeconventies vastgelegd
+
+- Alle strings die de app vergelijkt staan nu in `src/constants/` (vraagtypes,
+  schermnamen, `Ja`/`Nee`, `heden`, MIME-types, omgevingsvariabelen, `full`/
+  `slim`, de bindingnaam `closeApp` en de qid's `basics.name`/`basics.photo`).
+  De webview krijgt ze geserveerd uit dezelfde bron (`src/ui-constants.ts`).
+- Nieuwe helpers met één verantwoordelijkheid: `src/platform.ts` (OS-detectie),
+  `src/media.ts` (MIME-type en extensie van een foto) en `src/env.ts`
+  (omgevingsvariabelen lezen). `src/paths.ts`, `src/resume.ts`,
+  `src/store/photos.ts` en `main.ts` gebruiken ze in plaats van eigen
+  inline-logica.
+- Een uitzondering op de stringregel is geen commentaartje maar een benoemde
+  helperfunctie die de rest hergebruikt: `isWindows()` en `isMacOs()` staan als
+  enige op de lijst in `tests/source-scan.ts`.
+- Elke typevergelijking is een benoemd predicaat (`isGroup(question.type)`), ook
+  als hij maar één keer voorkomt. `src/question-type.ts` en
+  `src/ui/question-type.js` hebben dezelfde set; een test bewaakt dat.
+- De regels staan in `docs/conventies.md` en kort in `AGENTS.md`.
+  `tests/conventions_test.ts` controleert automatisch dat typen in `src/types/`
+  staan en dat er geen losse stringvergelijkingen in de broncode zitten; de
+  webview-constanten moeten gelijk blijven aan `src/constants/`.
+- Nieuwe taak `deno task verify`: fmt-controle, lint, typecheck en tests in één
+  keer.
 
 ### Mijlpaal 4 — vragenbeheer
 

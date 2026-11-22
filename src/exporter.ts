@@ -1,3 +1,4 @@
+import { QID } from "./constants/qids.ts";
 import { safeFileName, timestamp } from "./naming.ts";
 import { exportDir } from "./paths.ts";
 import { renderPdf } from "./pdf.ts";
@@ -13,7 +14,6 @@ import type {
   SessionResult,
 } from "./types/session.ts";
 
-/** Rendert het concept naar een PDF (met foto) zonder iets te bewaren. */
 export async function renderSession(
   concept: ConceptFile,
   questions?: QuestionSet,
@@ -25,12 +25,11 @@ export async function renderSession(
   return { bytes, pageCount };
 }
 
-/** Schrijft de PDF naar de exportmap onder een unieke naam. */
 export async function exportSession(
   concept: ConceptFile,
 ): Promise<SessionResult> {
   const { bytes, pageCount } = await renderSession(concept);
-  const name = safeFileName(concept.answers?.["basics.name"]);
+  const name = safeFileName(concept.answers?.[QID.name]);
   const path = await uniquePath(
     exportDir(),
     `CV - ${name} - ${timestamp()}`,
@@ -40,7 +39,6 @@ export async function exportSession(
   return { path, pageCount };
 }
 
-/** Exporteert en wist daarna het concept en de foto. */
 export async function finishSession(
   concept: ConceptFile,
 ): Promise<SessionResult> {

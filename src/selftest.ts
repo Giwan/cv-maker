@@ -1,13 +1,5 @@
-/**
- * Rooktest voor de desktop-webview. Alleen actief als `CV_SELFTEST=1` bij het
- * starten. Bewijst dat de bindings, de wizard en het afsluitscherm werken in de
- * echte webview — iets wat een headless browser niet kan aantonen.
- *
- * `executeJs` levert alleen eenvoudige waarden terug (geen promises), dus elke
- * stap is een eigen aanroep met een korte wachttijd ertussen.
- */
-
 import { clearConcept, loadConcept } from "./session.ts";
+import { QID } from "./constants/qids.ts";
 import type { BrowserWindow } from "./types/desktop.ts";
 import type { JsRunner, Recorder } from "./types/selftest.ts";
 
@@ -15,7 +7,6 @@ const SELFTEST_NAME = "Selftest Persoon";
 const WIZARD_TIMEOUT_TRIES = 60;
 const STEP_RETRY_LIMIT = 8;
 
-/** 1×1 png; klein genoeg om de fotostap in elke run te herhalen. */
 const TINY_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -35,10 +26,6 @@ function runInWebview(win: BrowserWindow): JsRunner {
     }
   };
 }
-
-// ---------------------------------------------------------------------------
-// Webview-hulpjes
-// ---------------------------------------------------------------------------
 
 async function screenTitle(js: JsRunner): Promise<unknown> {
   return await js(
@@ -83,7 +70,6 @@ async function fillName(js: JsRunner, name: string): Promise<void> {
   })()`);
 }
 
-/** Zet een echte File op de verborgen foto-input, zoals een gebruiker doet. */
 async function uploadPhoto(js: JsRunner): Promise<void> {
   await js(`(() => {
     const bin = atob(${JSON.stringify(TINY_PNG_BASE64)});
@@ -99,10 +85,6 @@ async function uploadPhoto(js: JsRunner): Promise<void> {
     return true;
   })()`);
 }
-
-// ---------------------------------------------------------------------------
-// Controles
-// ---------------------------------------------------------------------------
 
 async function checkTransport(js: JsRunner, record: Recorder): Promise<void> {
   record("transport", await js(`typeof globalThis.bindings`));
@@ -146,13 +128,7 @@ async function checkWorkStep(js: JsRunner, record: Recorder): Promise<void> {
   );
 }
 
-async function checkEducationStep(
-  js: JsRunner,
-  record: Recorder,
-): Promise<void> {
-  await clickFilledButton(js);
-  await sleep(500);
-  record("titel opleiding", await screenTitle(js));
+async function checkLayout(js: JsRunner, record: Recorder): Promise<void> {
   record(
     "layout: rail links",
     await js(`JSON.stringify({
@@ -172,6 +148,12 @@ async function checkEducationStep(
   record("titel na stapnavigatie", await screenTitle(js));
   await clickRailStep(js, "Opleiding");
   await sleep(500);
+}
+
+async function checkEducationFields(
+  js: JsRunner,
+  record: Recorder,
+): Promise<void> {
   await clickButtonWithText(js, "Opleiding toevoegen");
   await sleep(600);
   record(
@@ -183,6 +165,17 @@ async function checkEducationStep(
       Boolean(document.querySelector("input[name='radio-education-0-diploma']")),
     ])`),
   );
+  record(
+    "jaarveld",
+    await js(`JSON.stringify({
+      type: document.querySelector("#veld-education-0-year")?.getAttribute("type"),
+      inputmode: document.querySelector("#veld-education-0-year")?.getAttribute("inputmode"),
+      maxlength: document.querySelector("#veld-education-0-year")?.getAttribute("maxlength"),
+    })`),
+  );
+}
+
+async function checkRects(js: JsRunner, record: Recorder): Promise<void> {
   record(
     "rects",
     await js(`JSON.stringify((() => {
@@ -202,14 +195,18 @@ async function checkEducationStep(
       };
     })())`),
   );
-  record(
-    "jaarveld",
-    await js(`JSON.stringify({
-      type: document.querySelector("#veld-education-0-year")?.getAttribute("type"),
-      inputmode: document.querySelector("#veld-education-0-year")?.getAttribute("inputmode"),
-      maxlength: document.querySelector("#veld-education-0-year")?.getAttribute("maxlength"),
-    })`),
-  );
+}
+
+async function checkEducationStep(
+  js: JsRunner,
+  record: Recorder,
+): Promise<void> {
+  await clickFilledButton(js);
+  await sleep(500);
+  record("titel opleiding", await screenTitle(js));
+  await checkLayout(js, record);
+  await checkEducationFields(js, record);
+  await checkRects(js, record);
 }
 
 async function checkSkillsStep(js: JsRunner, record: Recorder): Promise<void> {
@@ -240,25 +237,17 @@ async function checkShutdownScreen(
   record("na terug", await screenTitle(js));
 }
 
-async function checkPreviewScreen(
-  js: JsRunner,
-  record: Recorder,
-): Promise<void> {
+async function waitForPreview(js: JsRunner): Promise<void> {
   for (let poging = 0; poging < STEP_RETRY_LIMIT; poging++) {
     const titel = String(await screenTitle(js));
-    if (titel.includes("Controleer")) break;
+    if (titel.includes("Controleer")) return;
     await clickFilledButton(js);
     await sleep(500);
   }
-  await sleep(1500);
-  record("preview", await screenTitle(js));
-  record(
-    "melding",
-    await js(`document.querySelector(".notice")?.textContent?.trim() ?? null`),
-  );
-  record(
-    "pdf in iframe",
-    await js(`(() => {
+}
+
+async function readPreviewFrame(js: JsRunner): Promise<unknown> {
+  return await js(`(() => {
       const frame = document.querySelector("iframe");
       if (!frame) return "geen iframe";
       const src = frame.getAttribute("src") ?? "";
@@ -269,24 +258,27 @@ async function checkPreviewScreen(
         inhoud = "niet toegankelijk";
       }
       return JSON.stringify({ src: src.slice(0, 5), inhoud });
-    })()`),
-  );
+    })()`);
 }
 
-// ---------------------------------------------------------------------------
-// Opruimen en ingang
-// ---------------------------------------------------------------------------
+async function checkPreviewScreen(
+  js: JsRunner,
+  record: Recorder,
+): Promise<void> {
+  await waitForPreview(js);
+  await sleep(1500);
+  record("preview", await screenTitle(js));
+  record(
+    "melding",
+    await js(`document.querySelector(".notice")?.textContent?.trim() ?? null`),
+  );
+  record("pdf in iframe", await readPreviewFrame(js));
+}
 
 async function cleanupOwnConcept(): Promise<void> {
-  // Alleen opruimen wat deze test zelf heeft aangemaakt; bestaand werk van
-  // een ontwikkelaar blijft staan.
-  try {
-    const concept = await loadConcept();
-    if (concept?.answers?.["basics.name"] === SELFTEST_NAME) {
-      await clearConcept();
-    }
-  } catch {
-    // Opruimen is best effort.
+  const concept = await loadConcept().catch(() => null);
+  if (concept?.answers?.[QID.name] === SELFTEST_NAME) {
+    await clearConcept().catch(() => {});
   }
 }
 

@@ -18,10 +18,6 @@ export async function readJson<T>(path: string): Promise<T | null> {
   }
 }
 
-/**
- * Schrijft eerst naar een tijdelijk bestand en hernoemt daarna. Een crash
- * halverwege laat het oude bestand intact.
- */
 export async function writeJsonAtomic(
   path: string,
   value: unknown,
@@ -32,7 +28,6 @@ export async function writeJsonAtomic(
   await Deno.rename(temp, path);
 }
 
-/** Vindt een vrij pad: `basis.ext`, en anders `basis-2.ext`, `basis-3.ext`, … */
 export async function uniquePath(
   directory: string,
   base: string,

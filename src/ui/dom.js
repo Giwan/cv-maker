@@ -1,10 +1,7 @@
-/**
- * Kleine DOM-hulpjes, gedeeld door de wizard en de vraageditor. Geen framework:
- * `h()` maakt elementen, `svg()` levert de inline iconen (Q4) en `toast()`
- * toont een korte melding in de statusregel.
- */
 (() => {
   "use strict";
+
+  const { TOAST_KIND } = globalThis.cvConstants;
 
   const ICONS = {
     check:
@@ -45,13 +42,15 @@
     return element;
   };
 
+  const PROP = { class: "class", text: "text", dataset: "dataset" };
+
   const h = (tag, props = {}, ...children) => {
     const element = document.createElement(tag);
     for (const [key, value] of Object.entries(props || {})) {
       if (value === undefined || value === null || value === false) continue;
-      if (key === "class") element.className = value;
-      else if (key === "text") element.textContent = value;
-      else if (key === "dataset") Object.assign(element.dataset, value);
+      if (key === PROP.class) element.className = value;
+      else if (key === PROP.text) element.textContent = value;
+      else if (key === PROP.dataset) Object.assign(element.dataset, value);
       else if (key.startsWith("on") && typeof value === "function") {
         element.addEventListener(key.slice(2).toLowerCase(), value);
       } else if (value === true) element.setAttribute(key, "");
@@ -66,8 +65,9 @@
     return element;
   };
 
+  const TOAST_DURATION_MS = 4800;
   let toastTimer = 0;
-  const toast = (message, kind = "info") => {
+  const toast = (message, kind = TOAST_KIND.info) => {
     const element = document.getElementById("toast");
     if (!element) return;
     element.textContent = message;
@@ -75,8 +75,14 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       element.className = "toast";
-    }, 4800);
+    }, TOAST_DURATION_MS);
   };
 
-  globalThis.cvDom = { ICONS, svg, h, toast };
+  const button = (props = {}, ...children) =>
+    h("button", { type: "button", ...props }, ...children);
+
+  const iconButton = (props, icon, label, size = 16) =>
+    button(props, svg(icon, size), label);
+
+  globalThis.cvDom = { ICONS, svg, h, toast, button, iconButton };
 })();

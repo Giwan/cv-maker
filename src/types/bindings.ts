@@ -7,11 +7,6 @@ import type {
   SessionResult,
 } from "./session.ts";
 
-/**
- * Eén contract voor beide transports: de webview ziet deze functies als
- * `bindings.<naam>()` (desktop) of via `POST /api` (browser-dev). Dezelfde
- * handlers, dus geen dubbele logica.
- */
 export interface Handlers {
   loadState(): Promise<LoadedState>;
   saveConcept(concept: ConceptFile): Promise<{ ok: true }>;
