@@ -109,6 +109,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .rail-step {
@@ -247,7 +250,7 @@ body {
   font: inherit;
   color: var(--on-surface);
   background: var(--surface-container);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: 8px;
 }
 
@@ -344,7 +347,7 @@ body {
   gap: 8px;
   min-height: 44px;
   padding: 4px 12px;
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -483,10 +486,23 @@ button:disabled {
 button:focus-visible,
 .button:focus-visible,
 .filled-button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.choice:has(input:focus-visible),
+.rating-option:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.screen-title:focus {
+  outline: none;
 }
 
 .wizard-nav {
@@ -609,7 +625,7 @@ textarea:focus-visible {
     width: auto;
     min-height: 36px;
     padding: 6px 14px;
-    border: 1px solid var(--outline-variant);
+    border: 1px solid var(--outline);
     border-radius: 999px;
     font-size: 13px;
     white-space: nowrap;
@@ -648,7 +664,7 @@ textarea:focus-visible {
   }
 
   .wizard-nav {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
   }
 
@@ -670,7 +686,7 @@ textarea:focus-visible {
   font: inherit;
   color: var(--on-surface);
   background: var(--surface-container);
-  border: 1px solid var(--outline-variant);
+  border: 1px solid var(--outline);
   border-radius: 8px;
 }
 

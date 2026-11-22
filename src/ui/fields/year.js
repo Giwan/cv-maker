@@ -8,7 +8,7 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.year = (ctx) => {
-    const { h, fieldId, hasContent, scheduleSave } = ctx;
+    const { h, fieldId, cardTitleId, hasContent, scheduleSave } = ctx;
 
     return (question, value, set, scope = "") => {
       const id = fieldId("veld", scope, question.qid);
@@ -22,6 +22,7 @@
         maxlength: String(YEAR_LENGTH),
         placeholder: question.placeholder ?? "JJJJ",
         autocomplete: "off",
+        "aria-labelledby": cardTitleId(scope, question.qid),
         "aria-describedby": `${id}-fout`,
       });
       input.value = value === undefined || value === null ? "" : String(value);

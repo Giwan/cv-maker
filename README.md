@@ -375,6 +375,48 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
 
 ## Wijzigingen
 
+### Toegankelijkheid (WCAG 2.x)
+
+- Elk invoerveld heeft nu een programmeerbare naam: kaarttitels krijgen een `id`
+  (`titel-<qid>`) en tekst-, datum-, select- en jaartalvelden verwijzen daarnaar
+  met `aria-labelledby`. Voorheen stonden de velden in een leeg `<label>` en las
+  een schermlezer alleen "invoerveld" voor.
+- Focusbeheer per scherm: na elke render landt de focus op de schermtitel (`h1`
+  met `tabindex="-1"`), niet langer op de knop "Volgende". Bij groepen komt de
+  focus na "Toevoegen" in het eerste veld van het nieuwe item en na
+  "Verwijderen" terug op de toevoegknop; bij foto en keuzelijst gelijksoortige
+  focusreturnen.
+- De verborgen bestandsinvoer (foto, import in `/beheer`) staat niet meer in de
+  tabvolgorde én is verborgen voor hulptechnologie; een echte `<button>` opent
+  de kiezer met `input.click()`.
+- De staprail is nu `nav > ol > li > button` met `aria-current="step"` en het
+  stapnummer als `aria-hidden`. De voortgangsbalk heeft `aria-valuetext` ("Stap
+  x van y").
+- `#app` is een `<main>`; groepen (periode, keuzelijst, rating, foto en geneste
+  groepen) zijn `role="group"`/`radiogroup` met een benoemde titel.
+- De mobiele wizard-navigatie gebruikt `column` in plaats van `column-reverse`,
+  zodat de visuele volgorde gelijk is aan de tabvolgorde.
+- Randen van invoervelden, rating-pills en rail-stappen gebruiken `--outline` in
+  plaats van `--outline-variant` (ca. 4,5:1 i.p.v. 1,6:1), zodat
+  bedieningselementen aan WCAG 1.4.11 voldoen.
+- Focusstijlen voor alle bedieningselementen, inclusief `summary`, links,
+  selecties en optierijen (`:has(input:focus-visible)`).
+- Foutmeldingen: fouttoastjes zijn `role="alert"` (assertief), foutkaarten idem,
+  laadschermen `role="status"`. Elk scherm zet `document.title`.
+- De "Verwijderen"-knoppen van groepitems hebben een beschrijvend `aria-label`
+  ("Werkervaring 2 verwijderen"). De verwijderknop in een `<summary>` togglet de
+  `<details>` niet meer mee.
+- Het eigen-antwoordveld van de keuzelijst accepteert Enter via een `<form>` en
+  zet daarna de focus op de nieuwe optie.
+- De macOS-webview (WKWebView) slaat zonder de systeeminstelling
+  "Toetsenbordnavigatie" alles over behalve tekstvelden en lijsten: Tab bereikte
+  knoppen, keuzerondjes, aankruisvakjes en `summary` niet. `h()` in
+  `src/ui/dom.js` geeft die elementen nu standaard `tabindex="0"` — expliciete
+  tabindex neemt WebKit áltijd in de tabvolgorde op, ongeacht de OS-instelling —
+  tenzij de aanroeper zelf een `tabindex` meegeeft.
+- Bug hersteld: `YEAR_PATTERN` stond niet in `cvHelpers`, waardoor
+  `isYearFilled` crashte op jaartalvelden; helpers exporteert hem nu.
+
 ### Commentaar weg, herhaling minder
 
 - Alle commentaar uit `src/`, `scripts/`, `tests/` en `main.ts` verwijderd;

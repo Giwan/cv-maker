@@ -8,6 +8,7 @@
       actions,
       button,
       card,
+      focusTitle,
       h,
       narrowPage,
       showScreen,
@@ -32,6 +33,7 @@
         ),
       ),
     );
+    focusTitle();
   };
 
   screens.renderDone = renderDone;

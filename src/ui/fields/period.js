@@ -7,26 +7,33 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.period = (ctx) => {
-    const { h, slug, toDateInputValue, scheduleSave } = ctx;
+    const { h, slug, cardTitleId, toDateInputValue, scheduleSave } = ctx;
 
     return (question, value, set, scope = "") => {
       const period = value && typeof value === "object" ? value : {};
       const base = `periode-${scope}${slug(question.qid)}`;
+      const titleId = cardTitleId(scope, question.qid);
       const van = h("input", {
         id: `${base}-van`,
         type: "date",
         autocomplete: "off",
+        "aria-labelledby": `${titleId} ${base}-van-label`,
       });
       van.value = toDateInputValue(period.van);
       const tot = h("input", {
         id: `${base}-tot`,
         type: "date",
         autocomplete: "off",
+        "aria-labelledby": `${titleId} ${base}-tot-label`,
       });
       tot.value = toDateInputValue(
         period.tot && !isPresent(period.tot) ? period.tot : "",
       );
-      const heden = h("input", { id: `${base}-heden`, type: "checkbox" });
+      const heden = h("input", {
+        id: `${base}-heden`,
+        type: "checkbox",
+        "aria-labelledby": `${titleId} ${base}-heden-label`,
+      });
       heden.checked = isPresent(period.tot);
 
       const update = () => {
@@ -49,24 +56,32 @@
 
       return h(
         "div",
-        { class: "period" },
+        { class: "period", role: "group", "aria-labelledby": titleId },
         h(
           "label",
           { class: "field", for: `${base}-van` },
-          h("span", { class: "field-label", text: "Van" }),
+          h("span", {
+            id: `${base}-van-label`,
+            class: "field-label",
+            text: "Van",
+          }),
           van,
         ),
         h(
           "label",
           { class: "field", for: `${base}-tot` },
-          h("span", { class: "field-label", text: "Tot" }),
+          h("span", {
+            id: `${base}-tot-label`,
+            class: "field-label",
+            text: "Tot",
+          }),
           tot,
         ),
         h(
           "label",
           { class: "choice period-heden", for: `${base}-heden` },
           heden,
-          h("span", { text: "Nog bezig (heden)" }),
+          h("span", { id: `${base}-heden-label`, text: "Nog bezig (heden)" }),
         ),
       );
     };

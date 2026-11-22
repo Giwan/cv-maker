@@ -4,17 +4,27 @@
   const screens = globalThis.cvAppScreens ??= {};
 
   const groupSection = (ctx, question, body, hideTitle = false) => {
-    const { h } = ctx;
+    const { h, slug } = ctx;
+    const titleId = `titel-${slug(question.qid)}`;
+    const showTitle = !hideTitle;
     return h(
       "section",
-      { class: "group-section", dataset: { qid: question.qid } },
-      hideTitle && !question.help ? null : h(
+      {
+        class: "group-section",
+        dataset: { qid: question.qid },
+        "aria-labelledby": showTitle ? titleId : null,
+        "aria-label": showTitle ? null : question.label,
+      },
+      !showTitle && !question.help ? null : h(
         "div",
         { class: "group-section-head" },
-        hideTitle ? null : h("h2", {
-          class: "group-section-title",
-          text: question.label,
-        }),
+        showTitle
+          ? h("h2", {
+            id: titleId,
+            class: "group-section-title",
+            text: question.label,
+          })
+          : null,
         question.help
           ? h("p", { class: "card-help", text: question.help })
           : null,
@@ -26,23 +36,31 @@
   const stepRail = (ctx) => {
     const { h, button, steps, state } = ctx;
     const list = steps();
-    const nav = h("nav", { class: "step-rail", "aria-label": "Stappen" });
+    const rail = h("ol", { class: "step-rail" });
     for (let index = 0; index < list.length; index++) {
       const step = list[index];
       const current = index === state.stepIndex;
-      nav.append(
-        button(
-          {
-            class: current ? "rail-step rail-step--current" : "rail-step",
-            "aria-current": current ? "step" : null,
-            onclick: () => goToStep(ctx, index),
-          },
-          h("span", { class: "rail-step__number", text: String(index + 1) }),
-          h("span", { class: "rail-step__title", text: step.title }),
+      rail.append(
+        h(
+          "li",
+          {},
+          button(
+            {
+              class: current ? "rail-step rail-step--current" : "rail-step",
+              "aria-current": current ? "step" : null,
+              onclick: () => goToStep(ctx, index),
+            },
+            h("span", {
+              class: "rail-step__number",
+              "aria-hidden": "true",
+              text: String(index + 1),
+            }),
+            h("span", { class: "rail-step__title", text: step.title }),
+          ),
         ),
       );
     }
-    return nav;
+    return h("nav", { "aria-label": "Stappen" }, rail);
   };
 
   const progressBar = (ctx) => {
@@ -60,6 +78,7 @@
           "aria-valuemin": "0",
           "aria-valuemax": "100",
           "aria-valuenow": String(percent),
+          "aria-valuetext": `Stap ${state.stepIndex + 1} van ${total}`,
           "aria-label": "Voortgang",
         },
         h("div", { class: "progress-bar", style: `width:${percent}%` }),
@@ -112,7 +131,7 @@
   };
 
   const renderWizard = (ctx) => {
-    const { h, currentStep, screenHeader, showScreen, app } = ctx;
+    const { h, currentStep, screenHeader, showScreen, focusTitle } = ctx;
     const step = currentStep();
     const content = h(
       "div",
@@ -123,9 +142,7 @@
       wizardNav(ctx),
     );
     showScreen(h("div", { class: "shell" }, stepRail(ctx), content));
-    app.querySelector(".wizard-nav .filled-button")?.focus({
-      preventScroll: true,
-    });
+    focusTitle();
   };
 
   const goToStep = async (ctx, index) => {

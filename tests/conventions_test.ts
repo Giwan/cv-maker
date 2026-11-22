@@ -209,6 +209,7 @@ function runAppScript(source: string): Record<string, unknown> {
       svg: () => null,
       h: () => null,
       toast: () => {},
+      focusTitle: () => {},
     },
     cvHelpers: {
       isEmpty: () => true,

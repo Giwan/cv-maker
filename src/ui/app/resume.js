@@ -10,6 +10,7 @@
       button,
       card,
       cardHead,
+      focusTitle,
       narrowPage,
       QID,
       render,
@@ -75,6 +76,7 @@
         ),
       ),
     );
+    focusTitle();
   };
 
   screens.renderResume = renderResume;

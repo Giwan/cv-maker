@@ -10,6 +10,7 @@
       screenHeader,
       actions,
       showScreen,
+      focusTitle,
       state,
       PREVIEW_TITLE,
     } = ctx;
@@ -19,7 +20,7 @@
       screenHeader(PREVIEW_TITLE),
       h(
         "div",
-        { class: "card card--error" },
+        { class: "card card--error", role: "alert" },
         h("p", { text: `PDF maken mislukt: ${message}` }),
       ),
       actions(
@@ -31,6 +32,7 @@
       ),
     );
     showScreen(h("div", { class: "shell" }, screens.stepRail(ctx), content));
+    focusTitle();
   };
 
   const pageNotice = (ctx, pageCount) => {
@@ -63,13 +65,19 @@
       PREVIEW_TITLE,
       screenHeader,
       showScreen,
+      focusTitle,
       state,
     } = ctx;
 
     showScreen(
       screenHeader(PREVIEW_TITLE, PREVIEW_SUBTITLE),
-      h("p", { class: "loading", text: "PDF wordt gemaakt…" }),
+      h("p", {
+        class: "loading",
+        role: "status",
+        text: "PDF wordt gemaakt…",
+      }),
     );
+    focusTitle();
 
     let result;
     try {
@@ -115,6 +123,7 @@
       ),
     );
     showScreen(h("div", { class: "shell" }, screens.stepRail(ctx), content));
+    focusTitle();
   };
 
   const exportPdf = async (ctx, finish) => {

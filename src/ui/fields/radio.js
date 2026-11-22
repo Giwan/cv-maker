@@ -3,14 +3,14 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.radio = (ctx) => {
-    const { h, fieldId, radioInput, slug } = ctx;
+    const { h, fieldId, cardTitleId, radioInput, slug } = ctx;
 
     return (question, value, set, scope = "") => {
       const name = fieldId("radio", scope, question.qid);
       const group = h("div", {
         class: "choices",
         role: "radiogroup",
-        "aria-label": question.label,
+        "aria-labelledby": cardTitleId(scope, question.qid),
       });
       for (const option of question.options ?? []) {
         const id = `${name}-${slug(option)}`;

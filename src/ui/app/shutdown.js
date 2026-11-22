@@ -5,10 +5,10 @@
 
   const renderShutdown = (ctx) => {
     const {
-      app,
       button,
       card,
       cardHead,
+      focusTitle,
       narrowPage,
       render,
       SCREEN,
@@ -51,7 +51,7 @@
         ),
       ),
     );
-    app.querySelector(".filled-button")?.focus();
+    focusTitle();
   };
 
   const closeApp = async (ctx, clear) => {

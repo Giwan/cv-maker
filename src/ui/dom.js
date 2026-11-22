@@ -44,8 +44,21 @@
 
   const PROP = { class: "class", text: "text", dataset: "dataset" };
 
+  const LINK_TAGS = new Set(["a"]);
+  const INPUT_TAGS = new Set(["input"]);
+  const TAB_RESTRICTED_TAGS = new Set(["button", "summary"]);
+  const TAB_RESTRICTED_INPUT_TYPES = new Set(["checkbox", "radio"]);
+
+  const needsTabindex = (tag, props) => {
+    if (props.tabindex !== undefined && props.tabindex !== null) return false;
+    if (LINK_TAGS.has(tag)) return props.href !== undefined;
+    if (INPUT_TAGS.has(tag)) return TAB_RESTRICTED_INPUT_TYPES.has(props.type);
+    return TAB_RESTRICTED_TAGS.has(tag);
+  };
+
   const h = (tag, props = {}, ...children) => {
     const element = document.createElement(tag);
+    if (needsTabindex(tag, props)) element.setAttribute("tabindex", "0");
     for (const [key, value] of Object.entries(props || {})) {
       if (value === undefined || value === null || value === false) continue;
       if (key === PROP.class) element.className = value;
@@ -70,6 +83,9 @@
   const toast = (message, kind = TOAST_KIND.info) => {
     const element = document.getElementById("toast");
     if (!element) return;
+    const isError = kind === TOAST_KIND.error;
+    element.setAttribute("role", isError ? "alert" : "status");
+    element.setAttribute("aria-live", isError ? "assertive" : "polite");
     element.textContent = message;
     element.className = `toast toast--${kind} toast--visible`;
     clearTimeout(toastTimer);
@@ -78,11 +94,14 @@
     }, TOAST_DURATION_MS);
   };
 
+  const focusTitle = () =>
+    document.querySelector(".screen-title")?.focus({ preventScroll: true });
+
   const button = (props = {}, ...children) =>
     h("button", { type: "button", ...props }, ...children);
 
   const iconButton = (props, icon, label, size = 16) =>
     button(props, svg(icon, size), label);
 
-  globalThis.cvDom = { ICONS, svg, h, toast, button, iconButton };
+  globalThis.cvDom = { ICONS, svg, h, toast, button, iconButton, focusTitle };
 })();

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const { isPeriod, isTextarea } = globalThis.cvQuestionType;
+  const { isGroup, isPeriod, isTextarea } = globalThis.cvQuestionType;
 
   const cardShell = (
     ctx,
@@ -9,7 +9,8 @@
     body,
     { onValid, value, scope = "" } = {},
   ) => {
-    const { h, svg, ICONS, isFilled, answerFor } = ctx;
+    const { h, svg, ICONS, isFilled, answerFor, cardTitleId } = ctx;
+    const titleId = cardTitleId(scope, question.qid);
     const check = h(
       "span",
       { class: "check", "aria-hidden": "true" },
@@ -21,7 +22,11 @@
       h(
         "div",
         {},
-        h("h2", { class: "card-title", text: question.label }),
+        h("h2", {
+          id: titleId,
+          class: "card-title",
+          text: question.label,
+        }),
         question.help
           ? h("p", { class: "card-help", text: question.help })
           : null,
@@ -34,6 +39,8 @@
       {
         class: `card ${wide ? "card--full" : "card--half"}`,
         dataset: { qid: `${scope}${question.qid}` },
+        role: isGroup(question.type) ? "group" : null,
+        "aria-labelledby": isGroup(question.type) ? titleId : null,
       },
       head,
       body,
@@ -54,6 +61,8 @@
     const fieldId = (prefix, scope, qid) =>
       `${prefix}-${scope}${deps.slug(qid)}`;
 
+    const cardTitleId = (scope, qid) => `titel-${scope}${deps.slug(qid)}`;
+
     const radioInput = (name, id, value, set, checked) => {
       const input = deps.h("input", { type: "radio", name, id, value });
       input.checked = checked;
@@ -66,7 +75,7 @@
       return input;
     };
 
-    const ctx = { ...deps, fieldId, radioInput };
+    const ctx = { ...deps, fieldId, cardTitleId, radioInput };
     const built = {};
 
     const renderInput = (question, value, set, scope = "") => {

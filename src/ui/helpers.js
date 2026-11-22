@@ -13,6 +13,8 @@
 
   const slug = (value) => String(value).replace(/[^a-z0-9]/gi, "-");
 
+  const YEAR_PATTERN = /^\d{4}$/;
+
   const toDateInputValue = (value) => {
     const raw = String(value ?? "").trim();
     if (/^\d{4}$/.test(raw)) return `${raw}-01-01`;
@@ -31,6 +33,7 @@
     hasContent,
     isEmpty,
     slug,
+    YEAR_PATTERN,
     toDateInputValue,
     emptyQuestion,
   };

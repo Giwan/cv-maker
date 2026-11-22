@@ -4,7 +4,8 @@
   const { TOAST_KIND } = globalThis.cvConstants;
 
   const api = globalThis.cv.call;
-  const { ICONS, svg, h, toast, button, iconButton } = globalThis.cvDom;
+  const { ICONS, svg, h, toast, button, iconButton, focusTitle } =
+    globalThis.cvDom;
   const { emptyQuestion } = globalThis.cvHelpers;
   const app = document.getElementById("app");
 
@@ -27,7 +28,11 @@
       "header",
       { class: "app-header" },
       h("p", { class: "eyebrow", text: "CV-maker" }),
-      h("h1", { class: "screen-title", text: "Vragen beheren" }),
+      h("h1", {
+        class: "screen-title",
+        tabindex: "-1",
+        text: "Vragen beheren",
+      }),
       h("p", {
         class: "screen-subtitle",
         text:
@@ -42,10 +47,19 @@
       `Verzameling "${questions.title}" (${questions.id}), versie ${questions.version}.`,
     );
 
-  const renderToolbar = () =>
-    h(
+  const renderToolbar = () => {
+    const importInput = h("input", {
+      id: "import-bestand",
+      type: "file",
+      accept: "application/json,.json",
+      class: "visually-hidden",
+      tabindex: "-1",
+      "aria-hidden": "true",
+      onchange: (event) => void importQuestions(event.target),
+    });
+    return h(
       "div",
-      { class: "editor-toolbar" },
+      { class: "editor-toolbar", role: "toolbar", "aria-label": "Acties" },
       iconButton(
         { class: "filled-button", onclick: () => void save() },
         ICONS.save,
@@ -58,21 +72,16 @@
         "Exporteren",
         18,
       ),
-      h(
-        "label",
-        { class: "outlined-button", for: "import-bestand" },
-        svg(ICONS.upload, 18),
+      iconButton(
+        { class: "outlined-button", onclick: () => importInput.click() },
+        ICONS.upload,
         "Importeren",
+        18,
       ),
-      h("input", {
-        id: "import-bestand",
-        type: "file",
-        accept: "application/json,.json",
-        class: "visually-hidden",
-        onchange: (event) => void importQuestions(event.target),
-      }),
+      importInput,
       h("a", { class: "text-button", href: "/" }, "Naar de wizard"),
     );
+  };
 
   const addQuestionButton = (step) =>
     iconButton(
@@ -193,7 +202,11 @@
     const questions = state.questions;
     if (!questions) {
       app.replaceChildren(
-        h("p", { class: "loading", text: "Bezig met laden…" }),
+        h("p", {
+          class: "loading",
+          role: "status",
+          text: "Bezig met laden…",
+        }),
       );
       return;
     }
@@ -204,6 +217,7 @@
       renderSteps(questions),
       renderAddStep(questions),
     );
+    focusTitle();
   };
 
   const save = async () => {
@@ -264,12 +278,18 @@
 
   const renderBootError = (error) => {
     app.replaceChildren(
-      h("h1", { class: "screen-title", text: "Vragen beheren" }),
+      h("h1", {
+        class: "screen-title",
+        tabindex: "-1",
+        text: "Vragen beheren",
+      }),
       h("p", {
         class: "card card--error",
+        role: "alert",
         text: `Laden mislukt: ${error.message}`,
       }),
     );
+    focusTitle();
   };
 
   const boot = async () => {

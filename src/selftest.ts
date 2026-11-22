@@ -116,6 +116,24 @@ async function checkContactStep(
   record("titel na volgende", await screenTitle(js));
 }
 
+async function checkTabStops(js: JsRunner, record: Recorder): Promise<void> {
+  record("titel profiel", await screenTitle(js));
+  record(
+    "elementen zonder tabindex",
+    await js(`JSON.stringify([...document.querySelectorAll(
+      "button, summary, a[href], input[type=checkbox], input[type=radio]"
+    )].filter((el) => el.getAttribute("tabindex") === null)
+      .map((el) => el.tagName.toLowerCase() + ":" + (el.textContent ?? "").trim().slice(0, 24)))`),
+  );
+  record(
+    "profiel focusbaar in webkit",
+    await js(`JSON.stringify({
+      textarea: document.querySelector("textarea")?.tagName ?? null,
+      vorige: [...document.querySelectorAll(".wizard-nav button")].map((b) => b.getAttribute("tabindex")),
+    })`),
+  );
+}
+
 async function checkWorkStep(js: JsRunner, record: Recorder): Promise<void> {
   await clickFilledButton(js);
   await sleep(500);
@@ -291,6 +309,7 @@ export async function runSmokeTest(win: BrowserWindow): Promise<void> {
     await waitForWizard(js);
     await checkTransport(js, record);
     await checkContactStep(js, record);
+    await checkTabStops(js, record);
     await checkWorkStep(js, record);
     await checkEducationStep(js, record);
     await checkSkillsStep(js, record);

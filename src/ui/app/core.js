@@ -2,8 +2,9 @@
   "use strict";
 
   const api = globalThis.cv.call;
-  const { ICONS, svg, h, toast, button, iconButton } = globalThis.cvDom;
-  const { isEmpty, hasContent, YEAR_PATTERN } = globalThis.cvHelpers;
+  const { ICONS, svg, h, toast, button, iconButton, focusTitle } =
+    globalThis.cvDom;
+  const { isEmpty, hasContent, slug, YEAR_PATTERN } = globalThis.cvHelpers;
   const {
     BINDING,
     SCREEN,
@@ -161,18 +162,20 @@
     state.photoUrl = await photoUrlFor(name, photoMime(current) ?? MIME_JPEG);
   };
 
-  const screenHeader = (title, subtitle) =>
-    h(
+  const screenHeader = (title, subtitle) => {
+    document.title = `${title} — CV-maker`;
+    return h(
       "header",
       { class: "app-header" },
       h(
         "div",
         {},
         h("p", { class: "eyebrow", text: "CV-maker" }),
-        h("h1", { class: "screen-title", text: title }),
+        h("h1", { class: "screen-title", tabindex: "-1", text: title }),
         subtitle ? h("p", { class: "screen-subtitle", text: subtitle }) : null,
       ),
     );
+  };
 
   const cardHead = (title, help) =>
     h(
@@ -201,7 +204,13 @@
   };
 
   const renderLoading = () => {
-    showScreen(h("p", { class: "loading", text: "Bezig met laden…" }));
+    showScreen(
+      h("p", {
+        class: "loading",
+        role: "status",
+        text: "Bezig met laden…",
+      }),
+    );
   };
 
   const ctx = {
@@ -210,8 +219,10 @@
     svg,
     h,
     toast,
+    focusTitle,
     isEmpty,
     hasContent,
+    slug,
     BINDING,
     SCREEN,
     MIME_JPEG,
@@ -292,8 +303,9 @@
     api,
     hasContent,
     isEmpty,
-    slug: globalThis.cvHelpers.slug,
+    slug,
     toDateInputValue: globalThis.cvHelpers.toDateInputValue,
+    focusTitle,
     isFilled,
     answerFor,
     scheduleSave,

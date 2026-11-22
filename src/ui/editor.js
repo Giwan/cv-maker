@@ -207,7 +207,9 @@
         {
           class: "text-button",
           title: "Vraag verwijderen",
-          onclick: () => {
+          onclick: (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             if (confirm(`Vraag "${question.label}" verwijderen?`)) onRemove?.();
           },
         },

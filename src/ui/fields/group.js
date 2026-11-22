@@ -9,11 +9,42 @@
       h,
       ICONS,
       isEmpty,
+      focusTitle,
       render,
       renderInput,
       scheduleSave,
       svg,
     } = ctx;
+
+    const groupRoot = (scope, qid) =>
+      document.querySelector(`[data-qid="${scope}${qid}"] > .group`);
+
+    const instances = (scope, qid) =>
+      groupRoot(scope, qid)?.querySelectorAll(":scope > .group-instance") ??
+        [];
+
+    const firstField = (block) =>
+      block.querySelector("input, select, textarea") ??
+        block.querySelector("button");
+
+    const focus = (target) => {
+      if (target) target.focus();
+      else focusTitle();
+    };
+
+    const focusNewInstance = (scope, qid) => {
+      const blocks = instances(scope, qid);
+      focus(blocks[blocks.length - 1] && firstField(blocks[blocks.length - 1]));
+    };
+
+    const focusGroupControl = (scope, qid) => {
+      const add = groupRoot(scope, qid)
+        ?.querySelector(":scope > .group-add");
+      const blocks = instances(scope, qid);
+      const lastRemove = blocks[blocks.length - 1]
+        ?.querySelector(".group-instance-head button");
+      focus(add ?? lastRemove);
+    };
 
     return (question, value, set, scope = "") => {
       const entries = Array.isArray(value) ? value : [];
@@ -48,12 +79,14 @@
             button(
               {
                 class: "text-button",
+                "aria-label": `${question.label} ${index + 1} verwijderen`,
                 onclick: () => {
                   const list = Array.isArray(value) ? [...value] : [];
                   list.splice(index, 1);
                   set(list.length > 0 ? list : null);
                   scheduleSave();
                   render();
+                  focusGroupControl(scope, question.qid);
                 },
               },
               svg(ICONS.trash, 18),
@@ -91,6 +124,7 @@
                 set(list);
                 scheduleSave();
                 render();
+                focusNewInstance(scope, question.qid);
               },
             },
             svg(ICONS.add, 18),

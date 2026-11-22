@@ -3,13 +3,13 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.rating = (ctx) => {
-    const { h, fieldId, radioInput } = ctx;
+    const { h, fieldId, cardTitleId, radioInput } = ctx;
 
     return (question, value, set, scope = "") => {
       const wrapper = h("div", {
         class: "rating",
         role: "radiogroup",
-        "aria-label": question.label,
+        "aria-labelledby": cardTitleId(scope, question.qid),
       });
       const name = fieldId("rating", scope, question.qid);
       for (const [index, option] of (question.options ?? []).entries()) {

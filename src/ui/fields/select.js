@@ -3,11 +3,14 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.select = (ctx) => {
-    const { h, fieldId, scheduleSave } = ctx;
+    const { h, fieldId, cardTitleId, scheduleSave } = ctx;
 
     return (question, value, set, scope = "") => {
       const id = fieldId("veld", scope, question.qid);
-      const element = h("select", { id });
+      const element = h("select", {
+        id,
+        "aria-labelledby": cardTitleId(scope, question.qid),
+      });
       if (question.placeholder) {
         element.append(
           h("option", { value: "", text: question.placeholder }),

@@ -2,12 +2,12 @@
   "use strict";
 
   const renderBootError = (ctx, error) => {
-    const { actions, button, h, screenHeader, showScreen } = ctx;
+    const { actions, button, focusTitle, h, screenHeader, showScreen } = ctx;
     showScreen(
       screenHeader("Er ging iets mis"),
       h(
         "div",
-        { class: "card card--error" },
+        { class: "card card--error", role: "alert" },
         h("p", { text: String(error.message ?? error) }),
       ),
       actions(
@@ -18,6 +18,7 @@
         }),
       ),
     );
+    focusTitle();
   };
 
   const adoptLoadedState = async (ctx, loaded) => {

@@ -3,11 +3,25 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.picklist = (ctx) => {
-    const { h, svg, ICONS, fieldId, slug, scheduleSave, render, button } = ctx;
+    const {
+      h,
+      svg,
+      ICONS,
+      fieldId,
+      cardTitleId,
+      slug,
+      scheduleSave,
+      render,
+      button,
+    } = ctx;
 
     return (question, value, set, scope = "") => {
       const selected = Array.isArray(value) ? [...value] : [];
-      const wrapper = h("div", { class: "picklist" });
+      const wrapper = h("div", {
+        class: "picklist",
+        role: "group",
+        "aria-labelledby": cardTitleId(scope, question.qid),
+      });
       const list = h("div", { class: "choices" });
 
       const options = [...(question.options ?? [])];
@@ -49,26 +63,32 @@
           type: "text",
           placeholder: "Eigen toevoegen",
           autocomplete: "off",
+          "aria-label": "Eigen optie toevoegen",
         });
         const add = button(
-          {
-            class: "text-button",
-            onclick: () => {
-              const name = custom.value.trim();
-              if (!name) return;
-              if (!selected.includes(name)) selected.push(name);
-              custom.value = "";
-              sync();
-              render();
-            },
-          },
+          { class: "text-button", type: "submit" },
           svg(ICONS.add, 16),
           "Toevoegen",
         );
+        const submit = (event) => {
+          event.preventDefault();
+          const name = custom.value.trim();
+          if (!name) return;
+          if (!selected.includes(name)) selected.push(name);
+          const focusId = fieldId(
+            "pick",
+            scope,
+            `${question.qid}-${name}`,
+          );
+          custom.value = "";
+          sync();
+          render();
+          document.getElementById(focusId)?.focus();
+        };
         wrapper.append(
           h(
-            "div",
-            { class: "picklist-custom" },
+            "form",
+            { class: "picklist-custom", onsubmit: submit },
             h("label", { class: "field", for: id }, custom),
             add,
           ),

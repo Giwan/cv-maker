@@ -8,6 +8,7 @@
     const {
       api,
       button,
+      cardTitleId,
       fieldId,
       getPhotoUrl,
       h,
@@ -21,19 +22,27 @@
       toast,
     } = ctx;
 
-    const remove = async (current) => {
-      const name = typeof current === "object" ? current.file : current;
-      set(null);
-      if (name) {
-        await api("deletePhoto", name).catch(() => {});
-      }
-      revokePhoto();
-      scheduleSave();
-      render();
-    };
+    const refocusTrigger = (triggerId) =>
+      document.getElementById(triggerId)?.focus();
 
     return (question, value, set, scope = "") => {
-      const wrapper = h("div", { class: "photo" });
+      const remove = async (current) => {
+        const name = typeof current === "object" ? current.file : current;
+        set(null);
+        if (name) {
+          await api("deletePhoto", name).catch(() => {});
+        }
+        revokePhoto();
+        scheduleSave();
+        render();
+        refocusTrigger(triggerId);
+      };
+
+      const wrapper = h("div", {
+        class: "photo",
+        role: "group",
+        "aria-labelledby": cardTitleId(scope, question.qid),
+      });
       const current = value && typeof value === "object" ? value.file : value;
       const preview = h("div", { class: "photo-preview" });
       if (getPhotoUrl()) {
@@ -43,11 +52,14 @@
       }
 
       const id = fieldId("foto", scope, question.qid);
+      const triggerId = `${id}-kiezen`;
       const input = h("input", {
         id,
         type: "file",
         accept: (question.accept ?? PHOTO_MIME_TYPES).join(","),
         class: "visually-hidden",
+        tabindex: "-1",
+        "aria-hidden": "true",
       });
       input.addEventListener("change", async () => {
         const file = input.files?.[0];
@@ -63,6 +75,7 @@
           set({ file: saved.file, mime: saved.mime });
           scheduleSave();
           render();
+          refocusTrigger(triggerId);
           if (previous && previous !== saved.file) {
             await api("deletePhoto", previous).catch(() => {});
           }
@@ -73,9 +86,12 @@
 
       const actions = h("div", { class: "photo-actions" });
       actions.append(
-        h(
-          "label",
-          { class: "filled-button", for: id },
+        button(
+          {
+            id: triggerId,
+            class: "filled-button",
+            onclick: () => input.click(),
+          },
           svg(ICONS.photo, 18),
           "Foto kiezen",
         ),
