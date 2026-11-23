@@ -9,6 +9,7 @@
       card,
       cardHead,
       focusTitle,
+      hasContent,
       narrowPage,
       render,
       SCREEN,
@@ -17,10 +18,9 @@
       state,
     } = ctx;
 
-    const help =
-      state.concept && Object.keys(state.concept.answers ?? {}).length > 0
-        ? "Je concept wordt van deze computer verwijderd. Een al opgeslagen PDF blijft staan."
-        : "Er is nog niets ingevuld. Je kunt gewoon sluiten.";
+    const help = hasContent(state.concept?.answers)
+      ? "Je concept wordt van deze computer verwijderd. Een al opgeslagen PDF blijft staan."
+      : "Er is nog niets ingevuld. Je kunt gewoon sluiten.";
 
     showScreen(
       narrowPage(

@@ -1,7 +1,7 @@
 import { PRESENT } from "./constants/answers.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { isGroup } from "./question-type.ts";
-import { isEmpty } from "./guards.ts";
+import { hasContent, isEmpty } from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { photoPath } from "./paths.ts";
 import { isWindows } from "./platform.ts";
@@ -53,7 +53,7 @@ function splitLines(value: string): string[] {
   return value
     .split("\n")
     .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+    .filter(hasContent);
 }
 
 const mapPeriod: Mapper = (target, _question, value) => {
@@ -143,7 +143,7 @@ const mapGroup: VoidMapper = (target, question, value) => {
   const entries = value
     .map((entry) => mapGroupEntry(question, entry))
     .filter((entry) => !isEmpty(entry));
-  if (entries.length > 0 && question.map) {
+  if (hasContent(entries) && question.map) {
     setPath(target, question.map, entries);
   }
 };

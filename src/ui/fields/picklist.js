@@ -9,6 +9,7 @@
       ICONS,
       fieldId,
       cardTitleId,
+      hasContent,
       slug,
       scheduleSave,
       render,
@@ -30,7 +31,7 @@
       }
 
       const sync = () => {
-        set(selected.length > 0 ? [...selected] : null);
+        set(hasContent(selected) ? [...selected] : null);
         scheduleSave();
         wrapper.dispatchEvent(new Event("change", { bubbles: true }));
       };

@@ -12,15 +12,22 @@ const ALLOWED_LITERALS: Record<string, string[]> = {
   "src/platform.ts": ["isWindows", "isMacOs"],
 };
 
+const ALLOWED_EMPTY_CHECKS: Record<string, string[]> = {
+  "src/guards.ts": ["hasContent"],
+  "src/ui/helpers.js": ["hasContent"],
+};
+
 const TYPE_DECLARATION = /^(?:export\s+)?(?:type|interface)\s+\w+/;
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*)/;
 const IMPORT_OPEN = /^import\s*(?:type\s*)?\{/;
 const IMPORT_CLOSE = /^\}\s*from\s*["']/;
 const STRING_COMPARISON = /(?:===|!==)\s*["']/;
+const RAW_EMPTY_CHECK =
+  /\.length\s*(?:===?\s*0|!==?\s*0|>\s*0|>=\s*1|<=?\s*0)|\.filter\(\s*Boolean\s*\)/;
 const FUNCTION_DECLARATION =
-  /^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)/;
+  /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)/;
 const ARROW_DECLARATION =
-  /^(?:export\s+)?(?:const|let)\s+([A-Za-z0-9_]+)\s*=\s*(?:async\s*)?\(/;
+  /^\s*(?:export\s+)?(?:const|let)\s+([A-Za-z0-9_]+)\s*=\s*(?:async\s*)?\(/;
 const BLOCK_END = /^\}/;
 
 function isSourceFile(name: string): boolean {
@@ -111,6 +118,16 @@ function enclosingFunction(line: string, state: ScanState): string {
 
 function isAllowedLiteral(path: string, name: string): boolean {
   return ALLOWED_LITERALS[path]?.includes(name) ?? false;
+}
+
+export function findRawEmptyChecks(files: SourceFile[]): Violation[] {
+  return files.flatMap((file) =>
+    violationsOf(file, (line, _previous, state) => {
+      const name = enclosingFunction(line, state);
+      if (!RAW_EMPTY_CHECK.test(line)) return false;
+      return !(ALLOWED_EMPTY_CHECKS[file.path]?.includes(name) ?? false);
+    })
+  );
 }
 
 export function findComments(files: SourceFile[]): Violation[] {

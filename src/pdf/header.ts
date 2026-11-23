@@ -1,5 +1,6 @@
 import type { PDFPage } from "pdf-lib";
 import { HEADER_STYLE } from "../constants/pdf.ts";
+import { isEmpty, isPresent } from "../guards.ts";
 import type { Ctx, HeaderStyle } from "../types/pdf.ts";
 import {
   BAND_HEIGHT,
@@ -25,7 +26,7 @@ function drawBand(page: PDFPage, height: number): void {
 }
 
 function drawHeaderPhoto(ctx: Ctx): void {
-  if (!ctx.photo) return;
+  if (!isPresent(ctx.photo)) return;
   drawRoundPhoto(ctx.page, ctx.photo, photoBox(), {
     ringWidth: PHOTO_RING_WIDTH,
   });
@@ -41,7 +42,7 @@ function drawFullHeaderText(ctx: Ctx): void {
     color: WHITE,
   });
   const label = text(ctx.resume.basics.label);
-  if (!label) return;
+  if (isEmpty(label)) return;
   ctx.page.drawText(label.toUpperCase(), {
     x,
     y: titleY,

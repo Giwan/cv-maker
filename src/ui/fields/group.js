@@ -8,6 +8,7 @@
       cardShell,
       h,
       ICONS,
+      hasContent,
       isEmpty,
       focusTitle,
       render,
@@ -55,10 +56,8 @@
         list[index] = list[index] ?? {};
         if (isEmpty(childValue)) delete list[index][child.qid];
         else list[index][child.qid] = childValue;
-        const filled = list.filter((entry) =>
-          Object.keys(entry ?? {}).length > 0
-        );
-        set(filled.length > 0 ? list : null);
+        const filled = list.filter(hasContent);
+        set(hasContent(filled) ? list : null);
         scheduleSave();
       };
 
@@ -83,7 +82,7 @@
                 onclick: () => {
                   const list = Array.isArray(value) ? [...value] : [];
                   list.splice(index, 1);
-                  set(list.length > 0 ? list : null);
+                  set(hasContent(list) ? list : null);
                   scheduleSave();
                   render();
                   focusGroupControl(scope, question.qid);

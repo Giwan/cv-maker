@@ -15,10 +15,14 @@ in `docs/conventies.md`; dit is de korte versie.
 4. **Strings die je vergelijkt staan in `src/constants/`.** Gebruik
    `QUESTION_TYPE.group`, niet `"group"`. Delen de webview en Deno de waarde,
    voeg hem dan toe aan `browserConstants()` in `src/ui-constants.ts`.
-5. **Classificaties via predicaten.** Schrijf `isGroup(question.type)`, nooit
-   `question.type === QUESTION_TYPE.group`; ook bij één gebruik. Geldt ook voor
-   `isPresent`, `isYes`, `isFullHeader`, `isDoneScreen`, `isPng`. Vraagtypes
-   staan in `src/question-type.ts` en `src/ui/question-type.js`.
+5. **Classificaties en leeg-checks via predicaten.** Schrijf
+   `isGroup(question.type)`, nooit `question.type === QUESTION_TYPE.group`; ook
+   bij één gebruik. Geldt ook voor `isPresent`, `isYes`, `isFullHeader`,
+   `isDoneScreen`, `isPng`. Vraagtypes staan in `src/question-type.ts` en
+   `src/ui/question-type.js`. Leeg-checks horen in `isEmpty`, `hasContent` en
+   `isPresent` (`src/guards.ts`; in de webview `cvHelpers`): schrijf
+   `isEmpty(items)`, nooit `items.length === 0` of `.filter(Boolean)`. De
+   scanner laat kale leeg-checks falen.
 6. **Hergebruik gaat voor nieuw.** Zoek eerst in `src/guards.ts`,
    `src/platform.ts`, `src/media.ts`, `src/ui/helpers.js` en `src/ui/dom.js`.
 7. **Geen commentaar in de code.** Voel je de neiging om iets uit te leggen,

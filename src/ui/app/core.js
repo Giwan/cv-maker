@@ -67,7 +67,7 @@
     Boolean(value && String(value.van ?? "").trim());
 
   const isPicklistFilled = (_question, value) =>
-    Array.isArray(value) && value.length > 0;
+    Array.isArray(value) && hasContent(value);
 
   const isYearFilled = (question, value) => {
     const text = String(value ?? "").trim();
@@ -91,10 +91,7 @@
     state.concept.ui.lastStepId = currentStep()?.id ?? "";
   };
 
-  const hasAnswers = () =>
-    Boolean(
-      state.concept && Object.keys(state.concept.answers ?? {}).length > 0,
-    );
+  const hasAnswers = () => hasContent(state.concept?.answers);
 
   const save = async () => {
     if (state.saving) {
@@ -277,7 +274,7 @@
     if (isResumeScreen(state.screen)) return screens.renderResume(ctx);
     if (isShutdownScreen(state.screen)) return screens.renderShutdown(ctx);
     const step = currentStep();
-    if (!step || step.questions.length === 0) {
+    if (!step || isEmpty(step.questions)) {
       void screens.renderPreview(ctx);
       return;
     }

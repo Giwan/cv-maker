@@ -42,18 +42,21 @@ export function endCircleClip(page: PDFPage): void {
   page.pushOperators(popGraphicsState());
 }
 
+function hasRing(options: RoundPhotoOptions): boolean {
+  return (options.ringWidth ?? 0) > 0;
+}
+
 function drawRing(
   page: PDFPage,
   box: PhotoBox,
   options: RoundPhotoOptions,
 ): void {
-  const ringWidth = options.ringWidth ?? 0;
-  if (ringWidth <= 0) return;
+  if (!hasRing(options)) return;
   const { x, y } = circleCenter(box);
   page.drawCircle({
     x,
     y,
-    size: box.size / 2 + ringWidth,
+    size: box.size / 2 + (options.ringWidth ?? 0),
     color: options.ringColor ?? WHITE,
   });
 }

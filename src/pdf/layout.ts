@@ -20,6 +20,22 @@ export const PHOTO_RING_WIDTH = 3;
 
 export const HEADER_INDENT = 0;
 
+export const ITEM_GAP = 6;
+
+export const CONTACT_ITEM_GAP = 10;
+
+export const CERTIFICATE_ITEM_GAP = 10;
+
+export const POSITION_GAP = 6;
+
+export const WORK_ENTRY_GAP = 19;
+
+export const EDUCATION_ENTRY_GAP = 12;
+
+export const SECTION_GAP = 28;
+
+export const SIDEBAR_SECTION_GAP = 22;
+
 export const LEFT_COLUMN: Column = {
   x: SIDEBAR_PADDING,
   width: SIDEBAR_WIDTH - 2 * SIDEBAR_PADDING,
@@ -61,5 +77,5 @@ export function headerText(): HeaderText {
 }
 
 export function contentTop(): number {
-  return A4.height - BAND_HEIGHT - 28;
+  return A4.height - BAND_HEIGHT - 38;
 }

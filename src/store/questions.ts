@@ -1,3 +1,4 @@
+import { hasContent, isEmpty } from "../guards.ts";
 import { questionsPath } from "../paths.ts";
 import { defaultQuestions } from "../questions.ts";
 import { readJson, writeJsonAtomic } from "../storage.ts";
@@ -6,14 +7,14 @@ import { validateQuestionSet } from "../validate.ts";
 
 function assertValidQuestionSet(questions: QuestionSet): void {
   const errors = validateQuestionSet(questions);
-  if (errors.length > 0) {
+  if (hasContent(errors)) {
     throw new Error(`Ongeldig vragenbestand: ${errors[0].message}`);
   }
 }
 
 export async function loadQuestions(): Promise<QuestionSet> {
   const stored = await readJson<QuestionSet>(questionsPath());
-  if (stored && validateQuestionSet(stored).length === 0) return stored;
+  if (stored && isEmpty(validateQuestionSet(stored))) return stored;
   return defaultQuestions();
 }
 

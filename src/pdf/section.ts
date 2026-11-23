@@ -2,6 +2,19 @@ import type { Ctx, SectionTitleOptions } from "../types/pdf.ts";
 import { INK, LINE, NAVY } from "./theme.ts";
 import { drawRightAligned, drawWrapped } from "./text.ts";
 
+export function hasNext(index: number, count: number): boolean {
+  return index < count - 1;
+}
+
+export function gapToNext(
+  ctx: Ctx,
+  index: number,
+  count: number,
+  gap: number,
+): void {
+  if (hasNext(index, count)) ctx.y -= gap;
+}
+
 export function drawSectionTitle(
   ctx: Ctx,
   title: string,
@@ -16,14 +29,14 @@ export function drawSectionTitle(
     font: ctx.fonts.bold,
     color: NAVY,
   });
-  ctx.y -= 8;
+  ctx.y -= 11;
   ctx.page.drawLine({
     start: { x, y: ctx.y },
     end: { x: x + width, y: ctx.y },
     thickness: 0.7,
     color: options.ruleColor ?? LINE,
   });
-  ctx.y -= 14;
+  ctx.y -= 15;
 }
 
 export function drawBullet(
@@ -51,5 +64,5 @@ export function drawEntryHeading(
     color: INK,
   });
   drawRightAligned(ctx, period, x, width);
-  ctx.y -= 13;
+  ctx.y -= 14;
 }

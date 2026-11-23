@@ -1,9 +1,16 @@
 import { ANSWER_YES } from "../constants/answers.ts";
+import { hasContent, isEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
-import { LEFT_COLUMN } from "./layout.ts";
+import {
+  CERTIFICATE_ITEM_GAP,
+  CONTACT_ITEM_GAP,
+  ITEM_GAP,
+  LEFT_COLUMN,
+  SIDEBAR_SECTION_GAP,
+} from "./layout.ts";
 import { ensureSpace } from "./pagination.ts";
-import { drawBullet, drawSectionTitle } from "./section.ts";
-import { INK, LINE, MUTED, NAVY, SIDEBAR_RULE } from "./theme.ts";
+import { drawBullet, drawSectionTitle, gapToNext } from "./section.ts";
+import { LINE, MUTED, NAVY, SIDEBAR_RULE } from "./theme.ts";
 import { drawWrapped, formatDate, text } from "./text.ts";
 
 const { x: LEFT_X, width: LEFT_WIDTH } = LEFT_COLUMN;
@@ -14,7 +21,7 @@ function driversLicenseLine(basics: Record<string, unknown>): string | null {
   const custom = basics.custom as Record<string, unknown> | undefined;
   if (!isYes(custom?.driversLicense)) return null;
   const details = text(custom?.driversLicenseDetails).trim();
-  return details ? `Rijbewijs: ${details}` : "Rijbewijs";
+  return hasContent(details) ? `Rijbewijs: ${details}` : "Rijbewijs";
 }
 
 function contactLines(basics: Record<string, unknown>): string[] {
@@ -26,35 +33,35 @@ function contactLines(basics: Record<string, unknown>): string[] {
     basics.url,
     driversLicenseLine(basics),
   ]
-    .filter(Boolean)
+    .filter(hasContent)
     .map(text);
 }
 
 function drawContactSection(ctx: Ctx): void {
   const lines = contactLines(ctx.resume.basics);
-  if (lines.length === 0) return;
+  if (isEmpty(lines)) return;
   drawSectionTitle(ctx, "Contact", LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     drawWrapped(ctx, line, LEFT_X, LEFT_WIDTH, { size: 9 });
-    ctx.y -= 3;
+    gapToNext(ctx, index, lines.length, CONTACT_ITEM_GAP);
   }
-  ctx.y -= 12;
+  ctx.y -= SIDEBAR_SECTION_GAP;
 }
 
 function drawSkillsSection(ctx: Ctx): void {
   const skills = ctx.resume.skills ?? [];
-  if (skills.length === 0) return;
+  if (isEmpty(skills)) return;
   drawSectionTitle(ctx, "Vaardigheden", LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
-  for (const skill of skills) {
+  for (const [index, skill] of skills.entries()) {
     ensureSpace(ctx, 16);
     drawBullet(ctx, text(skill.name), LEFT_X, LEFT_WIDTH);
-    ctx.y -= 3;
+    gapToNext(ctx, index, skills.length, ITEM_GAP);
   }
-  ctx.y -= 12;
+  ctx.y -= SIDEBAR_SECTION_GAP;
 }
 
 function drawLevelDots(ctx: Ctx, level: number, y: number): void {
@@ -70,26 +77,23 @@ function drawLevelDots(ctx: Ctx, level: number, y: number): void {
 
 function drawLanguage(ctx: Ctx, language: Record<string, unknown>): void {
   ensureSpace(ctx, 18);
-  ctx.page.drawText(text(language.language), {
-    x: LEFT_X,
-    y: ctx.y,
-    size: 9,
-    font: ctx.fonts.regular,
-    color: INK,
-  });
+  const baseline = ctx.y;
+  drawWrapped(ctx, text(language.language), LEFT_X, LEFT_WIDTH, { size: 9 });
   const custom = language.custom as Record<string, unknown> | undefined;
-  drawLevelDots(ctx, Number(custom?.level ?? 0), ctx.y + 3);
-  ctx.y -= 18;
+  drawLevelDots(ctx, Number(custom?.level ?? 0), baseline + 3);
 }
 
 function drawLanguagesSection(ctx: Ctx): void {
   const languages = ctx.resume.languages ?? [];
-  if (languages.length === 0) return;
+  if (isEmpty(languages)) return;
   drawSectionTitle(ctx, "Talen", LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
-  for (const language of languages) drawLanguage(ctx, language);
-  ctx.y -= 12;
+  for (const [index, language] of languages.entries()) {
+    drawLanguage(ctx, language);
+    gapToNext(ctx, index, languages.length, ITEM_GAP);
+  }
+  ctx.y -= SIDEBAR_SECTION_GAP;
 }
 
 function drawCertificate(ctx: Ctx, certificate: Record<string, unknown>): void {
@@ -99,21 +103,23 @@ function drawCertificate(ctx: Ctx, certificate: Record<string, unknown>): void {
     font: ctx.fonts.bold,
   });
   const meta = [text(certificate.issuer), formatDate(certificate.date)]
-    .filter(Boolean)
+    .filter(hasContent)
     .join(" · ");
-  if (meta) {
+  if (hasContent(meta)) {
     drawWrapped(ctx, meta, LEFT_X, LEFT_WIDTH, { size: 8, color: MUTED });
   }
-  ctx.y -= 6;
 }
 
 function drawCertificatesSection(ctx: Ctx): void {
   const certificates = ctx.resume.certificates ?? [];
-  if (certificates.length === 0) return;
+  if (isEmpty(certificates)) return;
   drawSectionTitle(ctx, "Certificaten", LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
-  for (const certificate of certificates) drawCertificate(ctx, certificate);
+  for (const [index, certificate] of certificates.entries()) {
+    drawCertificate(ctx, certificate);
+    gapToNext(ctx, index, certificates.length, CERTIFICATE_ITEM_GAP);
+  }
 }
 
 export function drawLeftColumn(ctx: Ctx): void {

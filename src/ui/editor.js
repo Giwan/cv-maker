@@ -6,7 +6,7 @@
     globalThis.cvQuestionType;
 
   const createEditor = (deps) => {
-    const { h, svg, ICONS, render, button, emptyQuestion } = deps;
+    const { h, svg, ICONS, render, button, emptyQuestion, hasContent } = deps;
 
     const fieldLabel = (label, control) =>
       h(
@@ -133,7 +133,7 @@
         (question.options ?? []).join("\n"),
         (value) => {
           question.options = value.split("\n").map((line) => line.trim())
-            .filter(Boolean);
+            .filter(hasContent);
           update();
         },
       );

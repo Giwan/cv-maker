@@ -6,7 +6,7 @@
   const api = globalThis.cv.call;
   const { ICONS, svg, h, toast, button, iconButton, focusTitle } =
     globalThis.cvDom;
-  const { emptyQuestion } = globalThis.cvHelpers;
+  const { emptyQuestion, hasContent } = globalThis.cvHelpers;
   const app = document.getElementById("app");
 
   const state = {
@@ -20,6 +20,7 @@
     ICONS,
     button,
     emptyQuestion,
+    hasContent,
     render: () => render(),
   });
 

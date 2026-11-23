@@ -1,9 +1,10 @@
 import type { PDFFont } from "pdf-lib";
+import { hasContent, isEmpty, isPresent } from "../guards.ts";
 import type { Ctx, WrapOptions } from "../types/pdf.ts";
 import { INK, MUTED } from "./theme.ts";
 
 export function text(value: unknown): string {
-  if (value === undefined || value === null) return "";
+  if (!isPresent(value)) return "";
   return String(value);
 }
 
@@ -18,8 +19,8 @@ import { PRESENT } from "../constants/answers.ts";
 export function periodText(start: unknown, end: unknown): string {
   const from = formatDate(start);
   const to = formatDate(end);
-  if (!from) return to;
-  if (!to) return `${from} – ${PRESENT}`;
+  if (isEmpty(from)) return to;
+  if (isEmpty(to)) return `${from} – ${PRESENT}`;
   return `${from} – ${to}`;
 }
 
@@ -28,7 +29,16 @@ function wordsOf(value: string): string[] {
 }
 
 function joinWord(line: string, word: string): string {
-  return line ? `${line} ${word}` : word;
+  return hasContent(line) ? `${line} ${word}` : word;
+}
+
+function fitsWidth(
+  value: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+): boolean {
+  return font.widthOfTextAtSize(value, size) <= maxWidth;
 }
 
 export function wrap(
@@ -41,14 +51,14 @@ export function wrap(
   let line = "";
   for (const word of wordsOf(value)) {
     const candidate = joinWord(line, word);
-    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+    if (fitsWidth(candidate, font, size, maxWidth)) {
       line = candidate;
       continue;
     }
-    if (line) lines.push(line);
+    if (hasContent(line)) lines.push(line);
     line = word;
   }
-  if (line) lines.push(line);
+  if (hasContent(line)) lines.push(line);
   return lines;
 }
 
@@ -75,7 +85,7 @@ export function drawRightAligned(
   x: number,
   width: number,
 ): void {
-  if (!value) return;
+  if (isEmpty(value)) return;
   const size = 8;
   const textWidth = ctx.fonts.regular.widthOfTextAtSize(value, size);
   ctx.page.drawText(value, {

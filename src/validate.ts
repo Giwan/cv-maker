@@ -1,7 +1,7 @@
 import { QUESTION_TYPES } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { isGroup, isOptionQuestion } from "./question-type.ts";
-import { isRecord } from "./guards.ts";
+import { isEmpty, isRecord } from "./guards.ts";
 import type { ValidationError } from "./types/validation.ts";
 
 const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
@@ -38,7 +38,7 @@ function validateQid(
   seen: Set<string>,
 ): void {
   const qid = question.qid;
-  if (typeof qid !== "string" || qid.length === 0) {
+  if (typeof qid !== "string" || isEmpty(qid)) {
     addError(errors, `${path}.qid`, "qid is verplicht.");
   } else if (seen.has(qid)) {
     addError(errors, `${path}.qid`, `qid "${qid}" is niet uniek.`);
@@ -62,21 +62,21 @@ function validateQuestionType(
 function validateQuestionLabel(
   { question, path, errors }: QuestionContext,
 ): void {
-  if (typeof question.label !== "string" || question.label.length === 0) {
+  if (typeof question.label !== "string" || isEmpty(question.label)) {
     addError(errors, `${path}.label`, "label is verplicht.");
   }
 }
 
 function validateMap({ question, path, errors }: QuestionContext): void {
   if (isGroup(question.type)) return;
-  if (typeof question.map !== "string" || question.map.length === 0) {
+  if (typeof question.map !== "string" || isEmpty(question.map)) {
     addError(errors, `${path}.map`, "map is verplicht voor een niet-groep.");
   }
 }
 
 function validateOptions({ question, path, errors }: QuestionContext): void {
   if (!isOptionQuestion(question.type)) return;
-  if (!Array.isArray(question.options) || question.options.length === 0) {
+  if (!Array.isArray(question.options) || isEmpty(question.options)) {
     addError(errors, `${path}.options`, "Dit vraagtype heeft opties nodig.");
   }
 }
@@ -84,7 +84,7 @@ function validateOptions({ question, path, errors }: QuestionContext): void {
 function validateGroupChildren(
   { question, path, errors }: QuestionContext,
 ): void {
-  if (!Array.isArray(question.questions) || question.questions.length === 0) {
+  if (!Array.isArray(question.questions) || isEmpty(question.questions)) {
     addError(
       errors,
       `${path}.questions`,
@@ -125,10 +125,10 @@ function validateStepMeta(
   path: string,
   errors: ValidationError[],
 ): void {
-  if (typeof step.id !== "string" || step.id.length === 0) {
+  if (typeof step.id !== "string" || isEmpty(step.id)) {
     addError(errors, `${path}.id`, "id is verplicht.");
   }
-  if (typeof step.title !== "string" || step.title.length === 0) {
+  if (typeof step.title !== "string" || isEmpty(step.title)) {
     addError(errors, `${path}.title`, "title is verplicht.");
   }
 }
@@ -159,7 +159,7 @@ function validateQuestionSetMeta(
   errors: ValidationError[],
 ): void {
   validateSchemaVersion(value, errors);
-  if (typeof value.id !== "string" || value.id.length === 0) {
+  if (typeof value.id !== "string" || isEmpty(value.id)) {
     addError(errors, "id", "id is verplicht.");
   }
   if (typeof value.version !== "number" || !Number.isInteger(value.version)) {
@@ -173,7 +173,7 @@ export function validateQuestionSet(value: unknown): ValidationError[] {
   }
   const errors: ValidationError[] = [];
   validateQuestionSetMeta(value, errors);
-  if (!Array.isArray(value.steps) || value.steps.length === 0) {
+  if (!Array.isArray(value.steps) || isEmpty(value.steps)) {
     addError(errors, "steps", "steps moet een niet-lege lijst zijn.");
     return errors;
   }

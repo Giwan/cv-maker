@@ -1,6 +1,7 @@
 import { QUESTION_EXPORT_KIND } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { isGroup } from "./question-type.ts";
+import { hasContent } from "./guards.ts";
 import { timestamp } from "./naming.ts";
 import { exportDir } from "./paths.ts";
 import { uniquePath } from "./storage.ts";
@@ -81,7 +82,7 @@ function unwrapQuestionSet(parsed: unknown): unknown {
 
 function asValidQuestionSet(candidate: unknown): QuestionSet {
   const errors = validateQuestionSet(candidate);
-  if (errors.length > 0) {
+  if (hasContent(errors)) {
     throw new Error(`Ongeldig vragenbestand: ${errors[0].message}`);
   }
   return candidate as QuestionSet;

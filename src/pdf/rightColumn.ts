@@ -1,8 +1,20 @@
 import { ANSWER_NO } from "../constants/answers.ts";
+import { hasContent, isEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
-import { RIGHT_COLUMN } from "./layout.ts";
+import {
+  EDUCATION_ENTRY_GAP,
+  POSITION_GAP,
+  RIGHT_COLUMN,
+  SECTION_GAP,
+  WORK_ENTRY_GAP,
+} from "./layout.ts";
 import { ensureSpace } from "./pagination.ts";
-import { drawBullet, drawEntryHeading, drawSectionTitle } from "./section.ts";
+import {
+  drawBullet,
+  drawEntryHeading,
+  drawSectionTitle,
+  gapToNext,
+} from "./section.ts";
 import { MUTED } from "./theme.ts";
 import { drawWrapped, periodText, text } from "./text.ts";
 
@@ -12,11 +24,11 @@ const isNo = (value: unknown): boolean => value === ANSWER_NO;
 
 function drawSummarySection(ctx: Ctx): void {
   const summary = text(ctx.resume.basics.summary);
-  if (!summary) return;
+  if (isEmpty(summary)) return;
   ensureSpace(ctx, 60);
   drawSectionTitle(ctx, "Profiel", RIGHT_X, RIGHT_WIDTH);
   drawWrapped(ctx, summary, RIGHT_X, RIGHT_WIDTH, { size: 9.2 });
-  ctx.y -= 10;
+  ctx.y -= SECTION_GAP;
 }
 
 function drawWorkHeading(ctx: Ctx, job: Record<string, unknown>): void {
@@ -30,12 +42,13 @@ function drawWorkHeading(ctx: Ctx, job: Record<string, unknown>): void {
 }
 
 function drawWorkPosition(ctx: Ctx, position: string): void {
-  if (!position) return;
+  if (isEmpty(position)) return;
   drawWrapped(ctx, position, RIGHT_X, RIGHT_WIDTH, {
     size: 9,
     font: ctx.fonts.italic,
     color: MUTED,
   });
+  ctx.y -= POSITION_GAP;
 }
 
 function drawHighlights(ctx: Ctx, highlights: string[]): void {
@@ -50,15 +63,18 @@ function drawWorkEntry(ctx: Ctx, job: Record<string, unknown>): void {
   drawWorkHeading(ctx, job);
   drawWorkPosition(ctx, text(job.position));
   drawHighlights(ctx, (job.highlights ?? []) as string[]);
-  ctx.y -= 12;
 }
 
 function drawWorkSection(ctx: Ctx): void {
   const work = ctx.resume.work ?? [];
-  if (work.length === 0) return;
+  if (isEmpty(work)) return;
   ensureSpace(ctx, 40);
   drawSectionTitle(ctx, "Werkervaring", RIGHT_X, RIGHT_WIDTH);
-  for (const job of work) drawWorkEntry(ctx, job);
+  for (const [index, job] of work.entries()) {
+    drawWorkEntry(ctx, job);
+    gapToNext(ctx, index, work.length, WORK_ENTRY_GAP);
+  }
+  ctx.y -= SECTION_GAP;
 }
 
 function drawEducationHeading(ctx: Ctx, study: Record<string, unknown>): void {
@@ -72,15 +88,14 @@ function drawEducationHeading(ctx: Ctx, study: Record<string, unknown>): void {
 }
 
 function drawEducationArea(ctx: Ctx, study: Record<string, unknown>): void {
-  const area = [text(study.studyType), text(study.area)].filter(Boolean).join(
-    " ",
-  );
-  if (!area) return;
+  const area = [text(study.studyType), text(study.area)].filter(hasContent)
+    .join(" ");
+  if (isEmpty(area)) return;
   drawWrapped(ctx, area, RIGHT_X, RIGHT_WIDTH, { size: 9, color: MUTED });
 }
 
 function drawEducationScore(ctx: Ctx, study: Record<string, unknown>): void {
-  if (!study.score) return;
+  if (isEmpty(study.score)) return;
   drawWrapped(ctx, `Cijfer: ${text(study.score)}`, RIGHT_X, RIGHT_WIDTH, {
     size: 8.5,
     color: MUTED,
@@ -102,15 +117,17 @@ function drawEducationEntry(ctx: Ctx, study: Record<string, unknown>): void {
   drawEducationArea(ctx, study);
   drawEducationScore(ctx, study);
   drawNoDiploma(ctx, study);
-  ctx.y -= 12;
 }
 
 function drawEducationSection(ctx: Ctx): void {
   const education = ctx.resume.education ?? [];
-  if (education.length === 0) return;
+  if (isEmpty(education)) return;
   ensureSpace(ctx, 40);
   drawSectionTitle(ctx, "Opleiding", RIGHT_X, RIGHT_WIDTH);
-  for (const study of education) drawEducationEntry(ctx, study);
+  for (const [index, study] of education.entries()) {
+    drawEducationEntry(ctx, study);
+    gapToNext(ctx, index, education.length, EDUCATION_ENTRY_GAP);
+  }
 }
 
 export function drawRightColumn(ctx: Ctx): void {

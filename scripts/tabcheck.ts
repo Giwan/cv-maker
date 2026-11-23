@@ -1,4 +1,5 @@
 import { DOMParser, Element, Node } from "deno-dom";
+import { hasContent } from "../src/guards.ts";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const BASE = "http://127.0.0.1:8765";
@@ -140,7 +141,7 @@ function checkTabStops(
   const { skipped, order } = tabStopsOf(doc);
   check(
     `${scope}: webkit-overgeslagen elementen hebben tabindex=0`,
-    skipped.length > 0 &&
+    hasContent(skipped) &&
       skipped.every((el) => el.getAttribute("tabindex") === TAB_ON),
     skipped.filter((el) => el.getAttribute("tabindex") !== TAB_ON)
       .map(describe).join(", ") || `${skipped.length} elementen`,

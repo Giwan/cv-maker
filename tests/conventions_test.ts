@@ -3,6 +3,7 @@ import {
   describeViolations,
   findComments,
   findMisplacedTypes,
+  findRawEmptyChecks,
   findRawStringComparisons,
   readSourceFiles,
 } from "./source-scan.ts";
@@ -170,6 +171,35 @@ Deno.test("de scanner herkent een type buiten src/types/", () => {
     },
   ]);
   assertEquals(violations.length, 1);
+});
+
+Deno.test("lege checks gaan via predicaten", () => {
+  const violations = findRawEmptyChecks(files);
+  assert(
+    violations.length === 0,
+    `Gebruik isEmpty, hasContent of isPresent uit src/guards.ts (of cvHelpers in de webview):\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent een kale leeg-check", () => {
+  const violations = findRawEmptyChecks([
+    {
+      path: "src/probe.ts",
+      text: "if (items.length === 0) return;\nlist.filter(Boolean);",
+    },
+    {
+      path: "src/probe.ts",
+      text: "if (hasContent(items)) return;\nif (items.length > 1) grow();",
+    },
+    {
+      path: "src/guards.ts",
+      text:
+        "export function hasContent(value) {\n  return value.length > 0;\n}",
+    },
+  ]);
+  assertEquals(violations.length, 2);
 });
 
 Deno.test("de scanner herkent een losse stringvergelijking", () => {

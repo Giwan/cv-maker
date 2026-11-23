@@ -128,6 +128,29 @@ dezelfde namen in `src/ui/question-type.js`, gevoed door
 kanten dezelfde `isX`-functies hebben en dezelfde uitkomst geven. Een vraagtype
 toevoegen? Zet het predicaat in beide bestanden.
 
+### Lege checks worden predicaten
+
+Vraag "is dit leeg" nooit met `.length` of truthiness — gebruik `isEmpty`,
+`hasContent` of `isPresent` uit `src/guards.ts`. In de webview staan dezelfde
+namen op `globalThis.cvHelpers`.
+
+```ts
+// Fout
+if (items.length === 0) return;
+question.options = lines.filter(Boolean);
+
+// Goed
+if (isEmpty(items)) return;
+question.options = lines.filter(hasContent);
+```
+
+`isEmpty` en `hasContent` kijken naar inhoud (strings worden getrimd),
+`isPresent` alleen naar aanwezigheid (`undefined`/`null`) — die laatste is ook
+een type guard. De scanner (`tests/source-scan.ts`) laat kale leeg-checks falen;
+alleen `hasContent` zelf mag de primitieve bevatten (`ALLOWED_EMPTY_CHECKS`).
+Past geen van de drie? Maak dan een nieuwe benoemde helper en zet die op de
+lijst, zoals bij `ALLOWED_LITERALS`.
+
 ### Een nieuwe constante toevoegen
 
 1. Zet de waarde in het juiste bestand onder `src/constants/`.
@@ -176,13 +199,13 @@ taal zelf al kent, en worden door de scanner overgeslagen.
 Zoek eerst of er al een helper bestaat voordat je iets inline schrijft. De vaste
 plekken:
 
-| Helper              | Waarvoor                                |
-| ------------------- | --------------------------------------- |
-| `src/guards.ts`     | `isRecord`, `hasContent`, `isEmpty`     |
-| `src/platform.ts`   | `isWindows`, `isMacOs`, `pathSeparator` |
-| `src/media.ts`      | `extensionForMime`, `mimeForFile`       |
-| `src/ui/helpers.js` | `isEmpty`, `slug`, `toDateInputValue`   |
-| `src/ui/dom.js`     | `h`, `svg`, `toast`                     |
+| Helper              | Waarvoor                                         |
+| ------------------- | ------------------------------------------------ |
+| `src/guards.ts`     | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
+| `src/platform.ts`   | `isWindows`, `isMacOs`, `pathSeparator`          |
+| `src/media.ts`      | `extensionForMime`, `mimeForFile`                |
+| `src/ui/helpers.js` | `isEmpty`, `slug`, `toDateInputValue`            |
+| `src/ui/dom.js`     | `h`, `svg`, `toast`                              |
 
 Staat dezelfde logica twee keer in het bestand, dan wordt het een functie met
 een naam. Staat ze in twee bestanden, dan verhuist ze naar een gedeelde plek.

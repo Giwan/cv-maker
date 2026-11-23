@@ -24,6 +24,7 @@
   const adoptLoadedState = async (ctx, loaded) => {
     const {
       api,
+      hasContent,
       isWizardScreen,
       newConcept,
       restorePhoto,
@@ -34,8 +35,7 @@
     state.questions = loaded.questions;
     state.appVersion = loaded.appVersion ?? "";
     state.exportDirectory = loaded.exportDirectory ?? "";
-    const hasStoredConcept = loaded.concept &&
-      Object.keys(loaded.concept.answers ?? {}).length > 0;
+    const hasStoredConcept = hasContent(loaded.concept?.answers);
     if (hasStoredConcept) {
       state.concept = loaded.concept;
       state.screen = SCREEN.resume;
