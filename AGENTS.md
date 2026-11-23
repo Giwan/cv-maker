@@ -68,6 +68,22 @@ test falen met bestand en regelnummer.
   en `app/` tot `/app.js`.
 - `tests/` — `deno test`; `scripts/` — losse hulpmiddelen.
 
+## Platformfeit: de webview is WKWebView
+
+De desktop-app draait in `laufey_webview`, dat op macOS WKWebView embedt.
+Gevolgen:
+
+- Zonder de systeeminstelling "Toetsenbordnavigatie" slaat WebKit bij Tab álles
+  over behalve tekstvelden en lijsten — knoppen, keuzerondjes, aankruisvakjes en
+  `summary` zijn dan onbereikbaar. Daarom zet `h()` in `src/ui/dom.js`
+  `tabindex="0"` op die elementen; een expliciete tabindex neemt WebKit altijd
+  op in de tabvolgorde.
+- Verifieer tabvolgorde structureel (DOM + tabindex-attributen), niet met
+  gesimuleerde `KeyboardEvent`s — die verplaatsen nooit de echte focus. Echte
+  toetsaanslagen test je alleen handmatig in de draaiende app.
+- `CV_SELFTEST=1` werkt momenteel niet in `deno desktop`: de gecompileerde
+  runtime kan het dynamisch geïmporteerde `src/selftest.ts` niet parsen.
+
 ## Documentatie bijwerken
 
 Wijzig je gedrag of bestanden? Werk `README.md` (bestandsboom, taken,
