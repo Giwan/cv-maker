@@ -83,6 +83,9 @@ Gevolgen:
   toetsaanslagen test je alleen handmatig in de draaiende app.
 - `CV_SELFTEST=1` werkt momenteel niet in `deno desktop`: de gecompileerde
   runtime kan het dynamisch geïmporteerde `src/selftest.ts` niet parsen.
+- `Deno.serve` leest `DENO_SERVE_ADDRESS`; het formaat is `tcp:host:poort`
+  (`tcp:127.0.0.1:8765`). `host:poort`, `http://` en `tcp://` worden geweigerd.
+  `scripts/tabcheck.ts` gebruikt dit om een eigen poort te kiezen.
 
 ## Documentatie bijwerken
 

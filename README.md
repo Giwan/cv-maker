@@ -147,9 +147,11 @@ simplecv/
 ├── scripts/
 │   ├── render-sample.ts     # voorbeeld-PDF met dummytekst
 │   ├── render-photo-sample.ts # voorbeeld-PDF met een foto
+│   ├── tabcheck.ts          # structurele tabvolgorde-check (webview-a11y)
 │   └── sample-resume.ts     # de dummytekst
 ├── tests/                   # deno test: mapper, validator, opslag, transport
 │   ├── conventions_test.ts  # bewaakt de codeconventies
+│   ├── tabindex_test.ts     # bewaakt tabindex op webkit-overgeslagen elementen
 │   └── source-scan.ts       # scanner achter de conventiecheck
 └── docs/                    # planning, architectuur, datamodel, design, conventies
 ```
@@ -305,6 +307,8 @@ deno task sample     # → sample.pdf in de projectmap
 | `deno task fmt`       | `deno fmt`                                    |
 | `deno task verify`    | fmt-check + lint + check + test in één keer   |
 | `deno task sample`    | Voorbeeld-PDF met dummytekst                  |
+| `deno task tabcheck`  | Tabvolgorde-check: start eigen server,        |
+|                       | controleert tabindex op elke stap + beheer    |
 
 ## Verificatie
 
