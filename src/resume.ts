@@ -1,7 +1,7 @@
 import { PRESENT } from "./constants/answers.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { isGroup } from "./question-type.ts";
-import { hasContent, isEmpty } from "./guards.ts";
+import { hasContent, isEmpty, isNonNullObject } from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { photoPath } from "./paths.ts";
 import { isWindows } from "./platform.ts";
@@ -30,7 +30,7 @@ function setPath(
   for (let index = 0; index < parts.length - 1; index++) {
     const key = parts[index];
     const next = current[key];
-    if (typeof next !== "object" || next === null || Array.isArray(next)) {
+    if (!isNonNullObject(next) || Array.isArray(next)) {
       current[key] = {};
     }
     current = current[key] as Record<string, unknown>;
@@ -45,7 +45,7 @@ function fileUri(path: string): string {
   return `file://${path}`;
 }
 
-function isPresent(value: unknown): boolean {
+function isPresentMarker(value: unknown): boolean {
   return value === PRESENT;
 }
 
@@ -59,7 +59,7 @@ function splitLines(value: string): string[] {
 const mapPeriod: Mapper = (target, _question, value) => {
   const period = value as { van?: string; tot?: string };
   if (period.van) setPath(target, "startDate", period.van);
-  if (period.tot && !isPresent(period.tot)) {
+  if (period.tot && !isPresentMarker(period.tot)) {
     setPath(target, "endDate", period.tot);
   }
   return true;
@@ -111,13 +111,19 @@ const TYPE_MAPPERS: Record<string, Mapper> = {
   [QUESTION_TYPE.picklist]: mapPicklist,
 };
 
+const isLinesTransform = (transform: unknown): boolean =>
+  transform === TRANSFORM.lines;
+
+const isSkillsTransform = (transform: unknown): boolean =>
+  transform === TRANSFORM.skills;
+
 const mapByTransform: VoidMapper = (target, question, value) => {
   if (!question.map) return;
-  if (question.transform === TRANSFORM.lines && typeof value === "string") {
+  if (isLinesTransform(question.transform) && typeof value === "string") {
     setPath(target, question.map, splitLines(value));
     return;
   }
-  if (question.transform === TRANSFORM.skills && typeof value === "string") {
+  if (isSkillsTransform(question.transform) && typeof value === "string") {
     setPath(
       target,
       question.map,
@@ -153,7 +159,7 @@ function mapGroupEntry(
   entry: unknown,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
-  if (typeof entry !== "object" || entry === null) return result;
+  if (!isNonNullObject(entry)) return result;
   const record = entry as Record<string, unknown>;
   for (const child of group.questions ?? []) {
     mapQuestion(result, child, record[child.qid]);

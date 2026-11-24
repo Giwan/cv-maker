@@ -11,6 +11,12 @@
 
   const isEmpty = (value) => !hasContent(value);
 
+  const isPresent = (value) => value !== undefined && value !== null;
+
+  const isPhotoObject = (value) => value !== null && typeof value === "object";
+
+  const allowsCustom = (question) => question.allowCustom !== false;
+
   const slug = (value) => String(value).replace(/[^a-z0-9]/gi, "-");
 
   const YEAR_PATTERN = /^\d{4}$/;
@@ -32,6 +38,9 @@
   globalThis.cvHelpers = {
     hasContent,
     isEmpty,
+    isPresent,
+    isPhotoObject,
+    allowsCustom,
     slug,
     YEAR_PATTERN,
     toDateInputValue,

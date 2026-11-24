@@ -1,3 +1,4 @@
+import { isError } from "./guards.ts";
 import { clearConcept, loadConcept } from "./session.ts";
 import { QID } from "./constants/qids.ts";
 import type { BrowserWindow } from "./types/desktop.ts";
@@ -22,7 +23,7 @@ function runInWebview(win: BrowserWindow): JsRunner {
       }
       return result;
     } catch (error) {
-      return `fout: ${error instanceof Error ? error.message : String(error)}`;
+      return `fout: ${isError(error) ? error.message : String(error)}`;
     }
   };
 }

@@ -1,10 +1,18 @@
 import { dirOf, joinPath } from "./paths.ts";
 
+function isAlreadyExists(error: unknown): boolean {
+  return error instanceof Deno.errors.AlreadyExists;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof Deno.errors.NotFound;
+}
+
 export async function ensureDir(path: string): Promise<void> {
   try {
     await Deno.mkdir(path, { recursive: true });
   } catch (error) {
-    if (!(error instanceof Deno.errors.AlreadyExists)) throw error;
+    if (!isAlreadyExists(error)) throw error;
   }
 }
 
@@ -13,7 +21,7 @@ export async function readJson<T>(path: string): Promise<T | null> {
     const text = await Deno.readTextFile(path);
     return JSON.parse(text) as T;
   } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return null;
+    if (isNotFound(error)) return null;
     throw error;
   }
 }
@@ -56,6 +64,6 @@ export async function removeFile(path: string): Promise<void> {
   try {
     await Deno.remove(path);
   } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
+    if (!isNotFound(error)) throw error;
   }
 }

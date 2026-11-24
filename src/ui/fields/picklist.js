@@ -7,6 +7,7 @@
       h,
       svg,
       ICONS,
+      allowsCustom,
       fieldId,
       cardTitleId,
       hasContent,
@@ -57,7 +58,7 @@
       }
       wrapper.append(list);
 
-      if (question.allowCustom !== false) {
+      if (allowsCustom(question)) {
         const id = `pick-custom-${scope}${slug(question.qid)}`;
         const custom = h("input", {
           id,

@@ -2,9 +2,25 @@
   "use strict";
 
   const api = globalThis.cv.call;
-  const { ICONS, svg, h, toast, button, iconButton, focusTitle } =
-    globalThis.cvDom;
-  const { isEmpty, hasContent, slug, YEAR_PATTERN } = globalThis.cvHelpers;
+  const {
+    ICONS,
+    svg,
+    h,
+    toast,
+    button,
+    iconButton,
+    focusTitle,
+    confirmDialog,
+  } = globalThis.cvDom;
+  const {
+    isEmpty,
+    hasContent,
+    isPresent,
+    isPhotoObject,
+    allowsCustom,
+    slug,
+    YEAR_PATTERN,
+  } = globalThis.cvHelpers;
   const {
     BINDING,
     SCREEN,
@@ -73,8 +89,8 @@
     const text = String(value ?? "").trim();
     if (!YEAR_PATTERN.test(text)) return false;
     const year = Number(text);
-    if (question.min !== undefined && year < question.min) return false;
-    if (question.max !== undefined && year > question.max) return false;
+    if (isPresent(question.min) && year < question.min) return false;
+    if (isPresent(question.max) && year > question.max) return false;
     return true;
   };
 
@@ -147,7 +163,6 @@
     }
   };
 
-  const isPhotoObject = (value) => value && typeof value === "object";
   const photoName = (value) => isPhotoObject(value) ? value.file : value;
   const photoMime = (value) => isPhotoObject(value) ? value.mime : null;
 
@@ -244,6 +259,7 @@
     narrowPage,
     button,
     iconButton,
+    confirmDialog,
     state,
     steps,
     currentStep,
@@ -300,6 +316,9 @@
     api,
     hasContent,
     isEmpty,
+    isPresent,
+    isPhotoObject,
+    allowsCustom,
     slug,
     toDateInputValue: globalThis.cvHelpers.toDateInputValue,
     focusTitle,

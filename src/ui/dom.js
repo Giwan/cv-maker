@@ -2,6 +2,14 @@
   "use strict";
 
   const { TOAST_KIND } = globalThis.cvConstants;
+  const {
+    isAbsent,
+    isNode,
+    hasHref,
+    isEventProp,
+    isEscapeKey,
+    isTabKey,
+  } = globalThis.cvPredicates;
 
   const ICONS = {
     check:
@@ -50,8 +58,8 @@
   const TAB_RESTRICTED_INPUT_TYPES = new Set(["checkbox", "radio"]);
 
   const needsTabindex = (tag, props) => {
-    if (props.tabindex !== undefined && props.tabindex !== null) return false;
-    if (LINK_TAGS.has(tag)) return props.href !== undefined;
+    if (!isAbsent(props.tabindex)) return false;
+    if (LINK_TAGS.has(tag)) return hasHref(props);
     if (INPUT_TAGS.has(tag)) return TAB_RESTRICTED_INPUT_TYPES.has(props.type);
     return TAB_RESTRICTED_TAGS.has(tag);
   };
@@ -60,30 +68,32 @@
     const element = document.createElement(tag);
     if (needsTabindex(tag, props)) element.setAttribute("tabindex", "0");
     for (const [key, value] of Object.entries(props || {})) {
-      if (value === undefined || value === null || value === false) continue;
+      if (isAbsent(value) || value === false) continue;
       if (key === PROP.class) element.className = value;
       else if (key === PROP.text) element.textContent = value;
       else if (key === PROP.dataset) Object.assign(element.dataset, value);
-      else if (key.startsWith("on") && typeof value === "function") {
+      else if (isEventProp(key) && typeof value === "function") {
         element.addEventListener(key.slice(2).toLowerCase(), value);
       } else if (value === true) element.setAttribute(key, "");
       else element.setAttribute(key, String(value));
     }
     for (const child of children.flat(Infinity)) {
-      if (child === null || child === undefined || child === false) continue;
+      if (isAbsent(child) || child === false) continue;
       element.append(
-        child instanceof Node ? child : document.createTextNode(String(child)),
+        isNode(child) ? child : document.createTextNode(String(child)),
       );
     }
     return element;
   };
+
+  const isErrorToast = (kind) => kind === TOAST_KIND.error;
 
   const TOAST_DURATION_MS = 4800;
   let toastTimer = 0;
   const toast = (message, kind = TOAST_KIND.info) => {
     const element = document.getElementById("toast");
     if (!element) return;
-    const isError = kind === TOAST_KIND.error;
+    const isError = isErrorToast(kind);
     element.setAttribute("role", isError ? "alert" : "status");
     element.setAttribute("aria-live", isError ? "assertive" : "polite");
     element.textContent = message;
@@ -103,5 +113,110 @@
   const iconButton = (props, icon, label, size = 16) =>
     button(props, svg(icon, size), label);
 
-  globalThis.cvDom = { ICONS, svg, h, toast, button, iconButton, focusTitle };
+  const FOCUSABLE =
+    'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+  const focusableIn = (root) =>
+    [...root.querySelectorAll(FOCUSABLE)].filter(
+      (element) => !element.hasAttribute("disabled"),
+    );
+
+  const focusEdges = (root) => {
+    const items = focusableIn(root);
+    return { first: items[0], last: items[items.length - 1] };
+  };
+
+  const keepFocusIn = (event, root) => {
+    if (!isTabKey(event)) return;
+    const { first, last } = focusEdges(root);
+    const goingBackwards = event.shiftKey;
+    const leavingEdge = goingBackwards ? first : last;
+    if (document.activeElement !== leavingEdge) return;
+    event.preventDefault();
+    (goingBackwards ? last : first).focus();
+  };
+
+  const dialogKeydown = (event, panel, finish) => {
+    if (isEscapeKey(event)) {
+      finish(false);
+      return;
+    }
+    keepFocusIn(event, panel);
+  };
+
+  const dialogActions = (cancelText, confirmText, finish) =>
+    h(
+      "div",
+      { class: "dialog__actions" },
+      button({
+        class: "text-button",
+        text: cancelText,
+        onclick: () => finish(false),
+      }),
+      button({
+        class: "filled-button",
+        text: confirmText,
+        onclick: () => finish(true),
+      }),
+    );
+
+  const dialogPanel = ({ title, message, confirmText, cancelText }, finish) => {
+    const panel = h(
+      "div",
+      {
+        class: "dialog",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "dialog-title",
+        "aria-describedby": "dialog-message",
+      },
+      h("h2", {
+        class: "dialog__title",
+        id: "dialog-title",
+        text: title,
+      }),
+      h("p", {
+        class: "dialog__message",
+        id: "dialog-message",
+        text: message,
+      }),
+      dialogActions(cancelText, confirmText, finish),
+    );
+    panel.addEventListener(
+      "keydown",
+      (event) => dialogKeydown(event, panel, finish),
+    );
+    return panel;
+  };
+
+  const confirmDialog = (content) =>
+    new Promise((resolve) => {
+      const previousFocus = document.activeElement;
+      let finished = false;
+
+      const finish = (choice) => {
+        if (finished) return;
+        finished = true;
+        backdrop.parentNode?.removeChild(backdrop);
+        previousFocus?.focus?.({ preventScroll: true });
+        resolve(choice);
+      };
+
+      const panel = dialogPanel(content, finish);
+      const backdrop = h("div", { class: "dialog-backdrop" }, panel);
+
+      document.body.append(backdrop);
+      focusableIn(panel)[0]?.focus?.({ preventScroll: true });
+    });
+
+  globalThis.cvDom = {
+    ICONS,
+    svg,
+    h,
+    toast,
+    button,
+    iconButton,
+    focusTitle,
+    confirmDialog,
+  };
 })();

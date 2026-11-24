@@ -3,7 +3,7 @@
 
   const { PRESENT } = globalThis.cvConstants;
 
-  const isPresent = (value) => value === PRESENT;
+  const isPresentMarker = (value) => value === PRESENT;
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.period = (ctx) => {
@@ -27,14 +27,14 @@
         "aria-labelledby": `${titleId} ${base}-tot-label`,
       });
       tot.value = toDateInputValue(
-        period.tot && !isPresent(period.tot) ? period.tot : "",
+        period.tot && !isPresentMarker(period.tot) ? period.tot : "",
       );
       const heden = h("input", {
         id: `${base}-heden`,
         type: "checkbox",
         "aria-labelledby": `${titleId} ${base}-heden-label`,
       });
-      heden.checked = isPresent(period.tot);
+      heden.checked = isPresentMarker(period.tot);
 
       const update = () => {
         const next = {

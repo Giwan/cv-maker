@@ -2,8 +2,16 @@ export function isPresent<T>(value: T | null | undefined): value is T {
   return value !== undefined && value !== null;
 }
 
+export function isError(value: unknown): value is Error {
+  return value instanceof Error;
+}
+
+export function isNonNullObject(value: unknown): boolean {
+  return typeof value === "object" && value !== null;
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return isNonNullObject(value) && !Array.isArray(value);
 }
 
 export function hasContent(value: unknown): boolean {

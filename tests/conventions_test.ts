@@ -25,6 +25,7 @@ import { SCHEMA_VERSION } from "../src/constants/schema.ts";
 import { SCREEN } from "../src/constants/screens.ts";
 import { BYTES_KEY } from "../src/constants/transport.ts";
 import {
+  DIALOG_KEY,
   PREVIEW_SUBTITLE,
   PREVIEW_TITLE,
   TOAST_KIND,
@@ -57,6 +58,7 @@ const SHARED_CONSTANTS: Record<string, unknown> = {
   PREVIEW_TITLE,
   PREVIEW_SUBTITLE,
   TOAST_KIND,
+  DIALOG_KEY,
 };
 
 function runServedScript(

@@ -17,12 +17,15 @@ const doc = new DOMParser().parseFromString(
 const globals: Record<string, unknown> = {
   cvConstants: browserConstants(),
 };
-new Function(
-  "globalThis",
-  "document",
-  "Node",
-  await Deno.readTextFile(new URL("../src/ui/dom.js", import.meta.url)),
-)(globals, doc, Object);
+const runScript = async (name: string) =>
+  new Function(
+    "globalThis",
+    "document",
+    "Node",
+    await Deno.readTextFile(new URL(`../src/ui/${name}`, import.meta.url)),
+  )(globals, doc, Object);
+await runScript("predicates.js");
+await runScript("dom.js");
 
 const cvDom = globals.cvDom as {
   h: (tag: string, props?: Record<string, unknown>, ...children: unknown[]) => {

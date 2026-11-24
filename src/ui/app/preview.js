@@ -118,7 +118,7 @@
         button({
           class: "filled-button",
           text: "Afronden en gegevens wissen",
-          onclick: () => void exportPdf(ctx, true),
+          onclick: () => void finishWithConfirmation(ctx),
         }),
       ),
     );
@@ -147,10 +147,23 @@
     }
   };
 
+  const finishWithConfirmation = async (ctx) => {
+    const { confirmDialog } = ctx;
+    const confirmed = await confirmDialog({
+      title: "Gegevens wissen?",
+      message:
+        "Bij afronden worden je gegevens van deze computer verwijderd. Alleen de opgeslagen PDF blijft over; die kan niet opnieuw in de app worden ingelezen.",
+      confirmText: "Ja, afronden",
+      cancelText: "Annuleren",
+    });
+    if (confirmed) await exportPdf(ctx, true);
+  };
+
   Object.assign(screens, {
     renderPdfError,
     pageNotice,
     renderPreview,
     exportPdf,
+    finishWithConfirmation,
   });
 })();

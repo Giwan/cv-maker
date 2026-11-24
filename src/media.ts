@@ -4,8 +4,12 @@ export function extensionForMime(mime: string): string {
   return PHOTO_EXTENSION[mime] ?? "jpg";
 }
 
+function isPngFile(fileName: string): boolean {
+  return fileName.toLowerCase().endsWith(".png");
+}
+
 export function mimeForFile(fileName: string): string {
-  return fileName.toLowerCase().endsWith(".png") ? MIME_PNG : MIME_JPEG;
+  return isPngFile(fileName) ? MIME_PNG : MIME_JPEG;
 }
 
 export function photoFileName(value: unknown): string | null {

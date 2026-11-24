@@ -100,9 +100,8 @@
         (next) => setAnswer(question, next),
       );
       if (isGroup(question.type)) {
-        cards.append(
-          groupSection(ctx, question, body, step.title === question.label),
-        );
+        const isGroupTitle = step.title === question.label;
+        cards.append(groupSection(ctx, question, body, isGroupTitle));
       } else {
         cards.append(cardShell(question, body));
       }

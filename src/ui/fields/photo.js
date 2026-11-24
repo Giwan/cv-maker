@@ -13,6 +13,7 @@
       getPhotoUrl,
       h,
       ICONS,
+      isPhotoObject,
       photoUrlFor,
       render,
       revokePhoto,
@@ -27,7 +28,7 @@
 
     return (question, value, set, scope = "") => {
       const remove = async (current) => {
-        const name = typeof current === "object" ? current.file : current;
+        const name = isPhotoObject(current) ? current.file : current;
         set(null);
         if (name) {
           await api("deletePhoto", name).catch(() => {});
@@ -43,7 +44,7 @@
         role: "group",
         "aria-labelledby": cardTitleId(scope, question.qid),
       });
-      const current = value && typeof value === "object" ? value.file : value;
+      const current = isPhotoObject(value) ? value.file : value;
       const preview = h("div", { class: "photo-preview" });
       if (getPhotoUrl()) {
         preview.append(h("img", { src: getPhotoUrl(), alt: "Gekozen foto" }));
@@ -66,9 +67,7 @@
         if (!file) return;
         try {
           const bytes = new Uint8Array(await file.arrayBuffer());
-          const previous = typeof current === "object" && current
-            ? current.file
-            : current;
+          const previous = isPhotoObject(current) ? current.file : current;
           const saved = await api("savePhoto", { bytes, mime: file.type });
           revokePhoto();
           setPhotoUrl(await photoUrlFor(saved.file, saved.mime));

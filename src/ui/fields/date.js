@@ -3,7 +3,7 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.date = (ctx) => {
-    const { h, fieldId, cardTitleId, scheduleSave } = ctx;
+    const { h, fieldId, cardTitleId, isPresent, scheduleSave } = ctx;
 
     return (question, value, set, scope = "") => {
       const id = fieldId("veld", scope, question.qid);
@@ -13,7 +13,7 @@
         autocomplete: "off",
         "aria-labelledby": cardTitleId(scope, question.qid),
       });
-      input.value = value === undefined || value === null ? "" : String(value);
+      input.value = isPresent(value) ? String(value) : "";
       input.addEventListener("input", () => {
         set(input.value);
         scheduleSave();

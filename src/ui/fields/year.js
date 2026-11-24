@@ -8,7 +8,8 @@
 
   globalThis.cvFieldBuilders ??= {};
   globalThis.cvFieldBuilders.year = (ctx) => {
-    const { h, fieldId, cardTitleId, hasContent, scheduleSave } = ctx;
+    const { h, fieldId, cardTitleId, hasContent, isPresent, scheduleSave } =
+      ctx;
 
     return (question, value, set, scope = "") => {
       const id = fieldId("veld", scope, question.qid);
@@ -25,7 +26,7 @@
         "aria-labelledby": cardTitleId(scope, question.qid),
         "aria-describedby": `${id}-fout`,
       });
-      input.value = value === undefined || value === null ? "" : String(value);
+      input.value = isPresent(value) ? String(value) : "";
       const error = h("p", {
         id: `${id}-fout`,
         class: "field-error",

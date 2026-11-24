@@ -164,6 +164,7 @@ async function checkWizard(base: string) {
   const doc = await makePage(base, "/", [
     "constants.js",
     "question-type.js",
+    "predicates.js",
     "dom.js",
     "transport.js",
     "helpers.js",
@@ -204,6 +205,7 @@ async function checkBeheer(base: string) {
   const doc = await makePage(base, "/beheer.html", [
     "constants.js",
     "question-type.js",
+    "predicates.js",
     "dom.js",
     "transport.js",
     "helpers.js",

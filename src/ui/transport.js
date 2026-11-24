@@ -5,6 +5,9 @@
 
   const CHUNK = 0x8000;
 
+  const isRecord = (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+
   const encode = (value) => {
     if (value instanceof Uint8Array) {
       let binary = "";
@@ -14,7 +17,7 @@
       return { [BYTES_KEY]: btoa(binary) };
     }
     if (Array.isArray(value)) return value.map(encode);
-    if (value && typeof value === "object") {
+    if (isRecord(value)) {
       const result = {};
       for (const [key, item] of Object.entries(value)) {
         result[key] = encode(item);
@@ -27,7 +30,7 @@
   const decode = (value) => {
     if (value instanceof Uint8Array) return value;
     if (Array.isArray(value)) return value.map(decode);
-    if (value && typeof value === "object") {
+    if (isRecord(value)) {
       if (typeof value[BYTES_KEY] === "string") {
         const binary = atob(value[BYTES_KEY]);
         const bytes = new Uint8Array(binary.length);

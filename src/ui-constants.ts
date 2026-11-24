@@ -11,7 +11,12 @@ import { QID } from "./constants/qids.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { SCREEN } from "./constants/screens.ts";
 import { BYTES_KEY } from "./constants/transport.ts";
-import { PREVIEW_SUBTITLE, PREVIEW_TITLE, TOAST_KIND } from "./constants/ui.ts";
+import {
+  DIALOG_KEY,
+  PREVIEW_SUBTITLE,
+  PREVIEW_TITLE,
+  TOAST_KIND,
+} from "./constants/ui.ts";
 
 export function browserConstants(): Record<string, unknown> {
   return {
@@ -33,6 +38,7 @@ export function browserConstants(): Record<string, unknown> {
     PREVIEW_TITLE,
     PREVIEW_SUBTITLE,
     TOAST_KIND,
+    DIALOG_KEY,
   };
 }
 

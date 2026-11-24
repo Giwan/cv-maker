@@ -7,3 +7,8 @@ export const TOAST_KIND = {
   ok: "ok",
   error: "error",
 } as const;
+
+export const DIALOG_KEY = {
+  escape: "Escape",
+  tab: "Tab",
+} as const;

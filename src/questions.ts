@@ -2,6 +2,7 @@ import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "./constants/media.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { QID } from "./constants/qids.ts";
+import { isPresent } from "./guards.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import type { Question, QuestionSet, Step } from "./types/questions.ts";
 
@@ -44,7 +45,7 @@ function groupQuestion(options: {
     type: QUESTION_TYPE.group,
     repeatable: true,
     min: 0,
-    ...(columns === undefined ? {} : { columns }),
+    ...(isPresent(columns) ? { columns } : {}),
     ...rest,
   };
 }

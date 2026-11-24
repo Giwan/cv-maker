@@ -118,6 +118,7 @@ simplecv/
 │       ├── index.html       # wizard
 │       ├── beheer.html      # vragenbeheer
 │       ├── question-type.js # dezelfde predicaten, voor de webview
+│       ├── predicates.js    # DOM-predicaten via cvPredicates
 │       ├── app/             # wizard, één bestand per scherm
 │       │   ├── core.js      # status, opslaan, foto's en render-dispatch
 │       │   ├── boot.js      # opstarten en het venster afvangen
@@ -378,6 +379,13 @@ Gatekeeper geblokkeerd — zip plus instructie, of notarisatie regelen.
 | `schema.json`                                         | JSON Resume-schema           |
 
 ## Wijzigingen
+
+### Bevestiging bij afronden
+
+- De knop "Afronden en gegevens wissen" opent eerst een dialoog met de
+  waarschuwing dat de gegevens worden gewist en alleen de PDF overblijft. Bij
+  "Annuleren" of Escape gebeurt niets;"Ja, afronden" roept `finishSession` aan.
+- De dialoog is een herbruikbare `confirmDialog` in `src/ui/dom.js`.
 
 ### Toegankelijkheid (WCAG 2.x)
 

@@ -215,3 +215,9 @@ toont die in een `<iframe>`/`<embed>` met een blob-URL. De preview is read-only.
   betreffende stap; de preview ververst na elke wijziging.
 - **Export:** de knop "Opslaan als PDF en gegevens wissen" gebruikt exact
   dezelfde PDF-bytes als de preview.
+- **Bevestiging:** "Afronden en gegevens wissen" opent eerst een M3-basic dialog
+  (shape 28 px, titel 24 px, supporting text, actions rechtsonder) met
+  "Annuleren" en "Ja, afronden". De waarschuwing zegt dat de gegevens van de
+  computer worden verwijderd, dat alleen de PDF overblijft en dat die PDF niet
+  opnieuw in de app is in te lezen. Annuleren of Escape breekt het afronden af;
+  de focus blijft in de dialoog en keert daarna terug naar de knop.

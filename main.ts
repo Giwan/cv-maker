@@ -11,6 +11,7 @@ import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { readEnv } from "./src/env.ts";
+import { isError, isPresent } from "./src/guards.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
   BrowserWindow,
@@ -42,7 +43,7 @@ const assetCache = new Map<string, string>();
 
 async function asset(name: string): Promise<string> {
   const cached = assetCache.get(name);
-  if (cached !== undefined) return cached;
+  if (isPresent(cached)) return cached;
   const text = await readUiFile(name);
   assetCache.set(name, text);
   return text;
@@ -78,22 +79,25 @@ async function servePage(pathname: string): Promise<Response | null> {
   return htmlResponse(await asset(file));
 }
 
+const GENERATED_ASSETS = new Map<string, () => string | Promise<string>>([
+  [ASSET_PATH.constants, renderConstantsScript],
+  [ASSET_PATH.fields, readFieldScripts],
+  [ASSET_PATH.app, readAppScripts],
+]);
+
 async function serveGenerated(pathname: string): Promise<Response | null> {
-  if (pathname === ASSET_PATH.constants) {
-    return assetResponse(renderConstantsScript(), CONTENT_TYPES[".js"]);
-  }
-  if (pathname === ASSET_PATH.fields) {
-    return assetResponse(await readFieldScripts(), CONTENT_TYPES[".js"]);
-  }
-  if (pathname === ASSET_PATH.app) {
-    return assetResponse(await readAppScripts(), CONTENT_TYPES[".js"]);
-  }
-  return null;
+  const build = GENERATED_ASSETS.get(pathname);
+  if (!build) return null;
+  return assetResponse(await build(), CONTENT_TYPES[".js"]);
+}
+
+function hasPathTraversal(name: string): boolean {
+  return name.includes("..");
 }
 
 async function serveAsset(pathname: string): Promise<Response | null> {
   const name = pathname.replace(/^\/+/, "");
-  if (!name || name.includes("..")) return null;
+  if (!name || hasPathTraversal(name)) return null;
   const contentType = CONTENT_TYPES[extensionOf(name)];
   if (!contentType) return null;
   try {
@@ -251,9 +255,13 @@ async function invokeHandler(
     const result = await handler(...(args as never[]));
     return Response.json({ ok: true, result: encodeValue(result) });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = isError(error) ? error.message : String(error);
     return Response.json({ ok: false, error: message }, { status: 500 });
   }
+}
+
+function isCloseAppCall(name: string): boolean {
+  return name === BINDING.closeApp;
 }
 
 async function handleApi(request: Request): Promise<Response> {
@@ -263,7 +271,7 @@ async function handleApi(request: Request): Promise<Response> {
       status: 400,
     });
   }
-  if (call.name === BINDING.closeApp) {
+  if (isCloseAppCall(call.name)) {
     return await handleCloseAppRequest(call.args);
   }
   const handler = handlerFor(call.name);
@@ -276,13 +284,15 @@ async function handleApi(request: Request): Promise<Response> {
   return await invokeHandler(handler, call.args);
 }
 
+function isApiPost(pathname: string, method: string): boolean {
+  return pathname === API_PATH && method === HTTP_METHOD.post;
+}
+
 async function serveApi(
   request: Request,
   pathname: string,
 ): Promise<Response | null> {
-  if (pathname !== API_PATH || request.method !== HTTP_METHOD.post) {
-    return null;
-  }
+  if (!isApiPost(pathname, request.method)) return null;
   if (isDesktop) {
     return Response.json(
       { ok: false, error: "Het API-transport is alleen voor ontwikkeling." },

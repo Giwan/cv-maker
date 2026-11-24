@@ -4,6 +4,7 @@
   const { QUESTION_TYPES, TRANSFORM } = globalThis.cvConstants;
   const { isGroup, isOptionQuestion, isPicklist, isTextarea } =
     globalThis.cvQuestionType;
+  const { allowsCustom } = globalThis.cvHelpers;
 
   const createEditor = (deps) => {
     const { h, svg, ICONS, render, button, emptyQuestion, hasContent } = deps;
@@ -141,7 +142,7 @@
     const picklistFields = (question, update) => [
       checkbox(
         "Eigen toevoeging toestaan",
-        question.allowCustom !== false,
+        allowsCustom(question),
         (checked) => {
           question.allowCustom = checked;
           update();
