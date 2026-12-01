@@ -306,7 +306,7 @@ export function defaultQuestions(): QuestionSet {
     schemaVersion: SCHEMA_VERSION,
     id: "nl-standaard",
     version: 1,
-    title: "CV-maker standaardvragen",
+    title: "CV-Maker standaardvragen",
     locale: "nl-NL",
     updatedAt: new Date().toISOString(),
     steps: [

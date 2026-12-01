@@ -1,6 +1,6 @@
 # Design document — CV-maker PoC (wizard-stijl)
 
-_Versie 2.1 — 19 november 2026. Designsysteme: **Material Design 3**
+_Versie 2.2 — 25 november 2026. Designsysteme: **Material Design 3**
 (m3.material.io), met de Google Forms-look als uitgangspunt: purper als primair,
 kaarten met outline, filled text fields._
 
@@ -157,6 +157,10 @@ vraag, knoppen onder elkaar.
   npm-package `material-symbols` (bevat uitsluitend fonts + CSS) of het
   variabele font van fonts.google.com/icons, gebundeld in de app-map. Benodigde
   iconen: `check_circle`, `close`, eventueel `photo_camera`.
+- **Logo:** een wit document met een profielsilhouet op een paarse achtergrond.
+  De vormen zijn groot en vlak, zodat het merkteken ook op favicon- en
+  dock-formaat leesbaar blijft. `src/ui/favicon.svg` is de vectorbron;
+  `assets/icons/` bevat de gerenderde app-iconen.
 - **Roboto:** zelfde principe — Roboto woff2 meebundelen, of als pragmatische
   PoC-keuze het systeemfont als fallback accepteren
   (`font-family: Roboto, Arial, sans-serif`). Op veel Windows-systemen is Roboto

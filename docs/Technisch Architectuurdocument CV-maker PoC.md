@@ -1,17 +1,10 @@
 # Technisch Architectuurdocument — CV-maker PoC
 
-_Versie 1.3 — 19 november 2026. Beknopte versie voor de pilot; uitbreidingen
-voor latere versies staan apart genoemd._
-
-_Vastgestelde keuzes: communicatie via in-process bindings (`win.bind()`);
-cv-datamodel = JSON Resume (`schema.json`); vragen in `cv-vragen.json` met
-stabiele `qid`'s; permissies `--allow-read --allow-write --allow-env`;
-bevestiging bij afsluiten voor het wissen van gegevens. Interactiemodel hybride
-(stap + kaarten); concept in de app-datamap; PDF-sjabloon volgens
-`docs/voorbeeld-sjabloon-cv.jpg`; iconen als inline SVG met systeemfont; foto in
-de app-datamap; preview als echte PDF; tests met `deno test` voor de pure
-logica; concept als platte JSON (wissen bij afronden/afsluiten). Later:
-netwerk-update van vragen en een 24-uurs privacy-timer._
+_Ontwerpdocument uit de pilotfase: de redenering achter de app, vastgelegd vóór
+de bouw. De beschreven keuzes zijn gebouwd; de actuele stand van de code staat
+in [architecture.md](architecture.md), de gegevenscontracten in het
+[Datamodel](Datamodel%20CV-maker.md) en de ontwerpbeslissingen in §9 daarvan.
+Dit document wordt niet meer bijgehouden._
 
 ---
 

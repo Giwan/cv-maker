@@ -1,4 +1,5 @@
 import { createHandlers, registerBindings } from "./src/bindings.ts";
+import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
 import {
@@ -152,7 +153,7 @@ function menuItem(label: string, id: string, accelerator: string): MenuItem {
 function appMenu(): MenuItem {
   return {
     submenu: {
-      label: "CV-maker",
+      label: APP_NAME,
       items: [menuItem("Afsluiten", MENU_ID.quit, "CmdOrCtrl+Q")],
     },
   };
@@ -207,7 +208,7 @@ function maybeRunSelftest(target: BrowserWindow): void {
 }
 
 function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
-  win = new ctor({ title: "CV-maker", width: 1120, height: 900 });
+  win = new ctor({ title: APP_NAME, width: 1120, height: 900 });
   registerBindings(win, handlers);
   installCloseGuard(win);
   installMenu(win);

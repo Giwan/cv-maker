@@ -8,6 +8,7 @@ dist/
 *.rpm
 
 # Tijdens ontwikkelen
+.laufey-dev/
 sample.pdf
 sample-photo.pdf
 sample-page-1.png

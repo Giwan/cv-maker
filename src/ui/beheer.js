@@ -28,7 +28,7 @@
     h(
       "header",
       { class: "app-header" },
-      h("p", { class: "eyebrow", text: "CV-maker" }),
+      h("p", { class: "eyebrow", text: "CV-Maker" }),
       h("h1", {
         class: "screen-title",
         tabindex: "-1",

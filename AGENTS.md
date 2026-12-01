@@ -74,25 +74,39 @@ test falen met bestand en regelnummer.
 
 ## Platformfeit: de webview is WKWebView
 
-De desktop-app draait in `laufey_webview`, dat op macOS WKWebView embedt.
-Gevolgen:
+De desktop-app draait in `laufey_webview`, dat op macOS WKWebView embedt. De
+valkuilen staan in `docs/architecture.md` (§2.5, §7); de twee die het testen
+raken:
 
-- Zonder de systeeminstelling "Toetsenbordnavigatie" slaat WebKit bij Tab álles
-  over behalve tekstvelden en lijsten — knoppen, keuzerondjes, aankruisvakjes en
-  `summary` zijn dan onbereikbaar. Daarom zet `h()` in `src/ui/dom.js`
-  `tabindex="0"` op die elementen; een expliciete tabindex neemt WebKit altijd
-  op in de tabvolgorde.
 - Verifieer tabvolgorde structureel (DOM + tabindex-attributen), niet met
   gesimuleerde `KeyboardEvent`s — die verplaatsen nooit de echte focus. Echte
   toetsaanslagen test je alleen handmatig in de draaiende app.
 - `CV_SELFTEST=1` werkt momenteel niet in `deno desktop`: de gecompileerde
   runtime kan het dynamisch geïmporteerde `src/selftest.ts` niet parsen.
-- `Deno.serve` leest `DENO_SERVE_ADDRESS`; het formaat is `tcp:host:poort`
-  (`tcp:127.0.0.1:8765`). `host:poort`, `http://` en `tcp://` worden geweigerd.
-  `scripts/tabcheck.ts` gebruikt dit om een eigen poort te kiezen.
+
+## Desktopidentiteit controleren
+
+Bij wijzigingen aan desktopbranding, launcher, backendvoorbereiding of Deno:
+
+- `deno task verify` bewaakt configuratie en pure regressies zonder GUI.
+- `deno task desktop:check` opent op macOS een eigen tijdelijke test-app,
+  controleert bundelregistratie en venster, en ruimt alleen eigen processen op.
+- `deno task desktop:doctor` onderzoekt aanwezige bundels en draaiende
+  projectinstanties zonder ze te wijzigen. Zonder actieve app is de diagnose
+  niet volledig en volgt exitcode 1.
+- Deno-upgrade: herhaal de native controle; `LAUFEY_DEV_DIR` is intern. De
+  referentieversie staat in `src/constants/app.ts`; afwijkingen waarschuwen.
+- Correcte procesmetadata is **geen bewijs voor de zichtbare Cmd+Tab-naam**.
+  Controleer geregistreerd én fysiek bundelpad en bestandsweergavenaam.
+  Beoordeel Cmd+Tab, Dock en applicatiemenu handmatig voor dev én productie
+  volgens `docs/Planning CV-maker.md`.
+
+Native taken vereisen macOS/Swift; verbreed de rechten van `verify` niet om ze
+mee te draaien. Gebruik nooit Dock-/LaunchServices-resets als automatische
+reparatie en beëindig geen gebruikersinstanties bij een test.
 
 ## Documentatie bijwerken
 
-Wijzig je gedrag of bestanden? Werk `README.md` (bestandsboom, taken,
-wijzigingen) en het relevante document in `docs/` bij. De UI en de documentatie
-zijn Nederlands.
+Wijzig je gedrag of bestanden? Werk `README.md` (status, taken, openstaande
+punten), `docs/architecture.md` (as-built) en het relevante document in `docs/`
+bij. De UI en de documentatie zijn Nederlands.

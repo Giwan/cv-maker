@@ -3,8 +3,10 @@
   "version": "0.2.0",
   "exports": "./main.ts",
   "tasks": {
-    "dev": "deno desktop --hmr --allow-read --allow-write --allow-env --include src/ui main.ts",
+    "dev": "deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
     "dev:web": "deno run --allow-read --allow-write --allow-env --allow-net main.ts",
+    "desktop:doctor": "deno run --allow-read --allow-env --allow-run scripts/desktop-doctor.ts",
+    "desktop:check": "deno run --allow-read --allow-write --allow-env --allow-run scripts/desktop-check.ts",
     "build": "deno desktop --allow-read --allow-write --allow-env --include src/ui main.ts",
     "build:all": "deno desktop --all-targets --allow-read --allow-write --allow-env --include src/ui main.ts",
     "test": "deno test --allow-read --allow-write --allow-env",
@@ -17,12 +19,16 @@
   },
   "desktop": {
     "app": {
-      "name": "CV-maker",
-      "identifier": "com.simplecv.cv-maker"
+      "name": "CV-Maker",
+      "identifier": "com.simplecv.cv-maker",
+      "icons": {
+        "macos": "./assets/icons/app.png",
+        "windows": "./assets/icons/app.ico"
+      }
     },
     "output": {
-      "macos": "./dist/CV-maker",
-      "windows": "./dist/CV-maker"
+      "macos": "./dist/CV-Maker",
+      "windows": "./dist/CV-Maker"
     }
   },
   "imports": {

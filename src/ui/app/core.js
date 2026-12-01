@@ -175,14 +175,14 @@
   };
 
   const screenHeader = (title, subtitle) => {
-    document.title = `${title} — CV-maker`;
+    document.title = `${title} — CV-Maker`;
     return h(
       "header",
       { class: "app-header" },
       h(
         "div",
         {},
-        h("p", { class: "eyebrow", text: "CV-maker" }),
+        h("p", { class: "eyebrow", text: "CV-Maker" }),
         h("h1", { class: "screen-title", tabindex: "-1", text: title }),
         subtitle ? h("p", { class: "screen-subtitle", text: subtitle }) : null,
       ),

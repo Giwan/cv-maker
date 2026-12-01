@@ -40,7 +40,7 @@ function drawColumns(ctx: Ctx, firstPage: Ctx["page"]): void {
 function setDocumentInfo(doc: Ctx["doc"], name: string): void {
   doc.setTitle(`CV - ${name}`);
   doc.setAuthor(name);
-  doc.setCreator("CV-maker");
+  doc.setCreator("CV-Maker");
 }
 
 export async function renderPdf(
