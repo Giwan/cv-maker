@@ -1,6 +1,7 @@
 import type { QuestionSet } from "./questions.ts";
 import type {
   ConceptFile,
+  ImportedCv,
   ImportSummary,
   LoadedState,
   RenderedPdf,
@@ -22,4 +23,5 @@ export interface Handlers {
   saveQuestions(questions: QuestionSet): Promise<{ ok: true }>;
   exportQuestions(): Promise<{ path: string }>;
   importQuestions(json: string): Promise<ImportSummary>;
+  importCv(bytes: Uint8Array): Promise<ImportedCv>;
 }

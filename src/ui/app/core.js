@@ -25,6 +25,7 @@
     BINDING,
     SCREEN,
     MIME_JPEG,
+    MIME_PDF,
     PREVIEW_SUBTITLE,
     PREVIEW_TITLE,
     QID,
@@ -33,9 +34,16 @@
   const { isGroup, isPeriod, isPicklist, isYear } = globalThis.cvQuestionType;
 
   const isDoneScreen = (screen) => screen === SCREEN.done;
-  const isResumeScreen = (screen) => screen === SCREEN.resume;
+  const isStartScreen = (screen) => screen === SCREEN.start;
   const isShutdownScreen = (screen) => screen === SCREEN.shutdown;
   const isWizardScreen = (screen) => screen === SCREEN.wizard;
+
+  const stepIndexFor = (concept) => {
+    const index = steps().findIndex((step) =>
+      step.id === concept?.ui?.lastStepId
+    );
+    return index >= 0 ? index : 0;
+  };
 
   const app = document.getElementById("app");
   const screens = globalThis.cvAppScreens ??= {};
@@ -238,6 +246,7 @@
     BINDING,
     SCREEN,
     MIME_JPEG,
+    MIME_PDF,
     PREVIEW_TITLE,
     PREVIEW_SUBTITLE,
     QID,
@@ -247,9 +256,10 @@
     isPicklist,
     isYear,
     isDoneScreen,
-    isResumeScreen,
+    isStartScreen,
     isShutdownScreen,
     isWizardScreen,
+    stepIndexFor,
     app,
     showScreen,
     actions,
@@ -287,7 +297,7 @@
       else renderLoading();
       return;
     }
-    if (isResumeScreen(state.screen)) return screens.renderResume(ctx);
+    if (isStartScreen(state.screen)) return screens.renderStart(ctx);
     if (isShutdownScreen(state.screen)) return screens.renderShutdown(ctx);
     const step = currentStep();
     if (!step || isEmpty(step.questions)) {

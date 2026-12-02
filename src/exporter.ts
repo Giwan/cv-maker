@@ -21,7 +21,7 @@ export async function renderSession(
   const set = questions ?? (await loadQuestions());
   const resume = toResume(concept, set);
   const photo = await readPhotoFor(concept);
-  const { bytes, pageCount } = await renderPdf(resume, photo);
+  const { bytes, pageCount } = await renderPdf(resume, photo, concept);
   return { bytes, pageCount };
 }
 

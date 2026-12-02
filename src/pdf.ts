@@ -2,6 +2,8 @@ import { PDFDocument } from "pdf-lib";
 import { HEADER_STYLE } from "./constants/pdf.ts";
 import type { Ctx, PdfResult, PhotoInput } from "./types/pdf.ts";
 import type { Resume } from "./types/resume.ts";
+import type { ConceptFile } from "./types/session.ts";
+import { embedCvData } from "./pdf/data.ts";
 import { embedFonts, embedPhoto } from "./pdf/fonts.ts";
 import { drawPageChrome } from "./pdf/header.ts";
 import { contentTop } from "./pdf/layout.ts";
@@ -46,10 +48,12 @@ function setDocumentInfo(doc: Ctx["doc"], name: string): void {
 export async function renderPdf(
   resume: Resume,
   photo?: PhotoInput,
+  concept?: ConceptFile,
 ): Promise<PdfResult> {
   const ctx = await createContext(resume, photo);
   drawColumns(ctx, ctx.page);
   setDocumentInfo(ctx.doc, ctx.name);
+  if (concept) await embedCvData(ctx.doc, concept, photo);
   const bytes = await ctx.doc.save();
   return { bytes, pageCount: ctx.doc.getPageCount() };
 }

@@ -4,6 +4,7 @@ import {
   exportQuestions,
   exportSession,
   finishSession,
+  importCvPdf,
   importQuestions,
   loadPhoto,
   loadState,
@@ -40,6 +41,7 @@ export function createHandlers(): Handlers {
     saveQuestions: asOk(saveQuestions),
     exportQuestions,
     importQuestions,
+    importCv: importCvPdf,
   };
 }
 

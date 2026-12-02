@@ -85,6 +85,12 @@ een sectie uitzetten) en kiest of het één of meerdere pagina's wordt. Ideaal i
 één pagina; meerdere pagina's zijn toegestaan. Bestandsnaam:
 `CV - <naam> - <yyyy-mm-dd HHmm>.pdf`; er wordt nooit stilzwijgend overschreven.
 
+Elke PDF draagt de ingevulde gegevens mee als ingebedde bijlagen: het concept
+als `cv-data.json` en — indien aanwezig — de foto als `cv-foto`. Op het
+startscherm kan de klant zo'n PDF opnieuw openen (**Bestaande cv openen**) om
+verder te bewerken; antwoorden en foto worden dan hersteld. Het startscherm
+toont ook een eventueel lokaal concept en de keuze om opnieuw te beginnen.
+
 Een voorbeeld-PDF met dummytekst maken:
 
 ```sh

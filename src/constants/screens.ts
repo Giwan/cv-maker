@@ -1,7 +1,7 @@
 export const SCREEN = {
   loading: "loading",
   wizard: "wizard",
-  resume: "resume",
+  start: "start",
   done: "done",
   shutdown: "shutdown",
 } as const;

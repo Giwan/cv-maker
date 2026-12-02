@@ -25,30 +25,22 @@
     const {
       api,
       hasContent,
-      isWizardScreen,
       newConcept,
-      restorePhoto,
       SCREEN,
       state,
-      steps,
+      stepIndexFor,
     } = ctx;
     state.questions = loaded.questions;
     state.appVersion = loaded.appVersion ?? "";
     state.exportDirectory = loaded.exportDirectory ?? "";
-    const hasStoredConcept = hasContent(loaded.concept?.answers);
-    if (hasStoredConcept) {
+    if (hasContent(loaded.concept?.answers)) {
       state.concept = loaded.concept;
-      state.screen = SCREEN.resume;
     } else {
       if (loaded.concept) await api("clearConcept");
       state.concept = newConcept();
-      state.screen = SCREEN.wizard;
     }
-    const index = steps().findIndex((step) =>
-      step.id === state.concept?.ui?.lastStepId
-    );
-    state.stepIndex = index >= 0 ? index : 0;
-    if (isWizardScreen(state.screen)) await restorePhoto();
+    state.stepIndex = stepIndexFor(state.concept);
+    state.screen = SCREEN.start;
   };
 
   const boot = async (ctx) => {

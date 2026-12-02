@@ -11,9 +11,11 @@ import { ANSWER_NO, ANSWER_YES, PRESENT } from "../src/constants/answers.ts";
 import { BINDING } from "../src/constants/bindings.ts";
 import {
   MIME_JPEG,
+  MIME_PDF,
   MIME_PNG,
   PHOTO_MIME_TYPES,
 } from "../src/constants/media.ts";
+import { MAX_PDF_BYTES } from "../src/constants/pdf.ts";
 import {
   OPTION_QUESTION_TYPES,
   QUESTION_TYPE,
@@ -52,6 +54,8 @@ const SHARED_CONSTANTS: Record<string, unknown> = {
   QID,
   MIME_JPEG,
   MIME_PNG,
+  MIME_PDF,
+  MAX_PDF_BYTES,
   PHOTO_MIME_TYPES,
   SCHEMA_VERSION,
   BYTES_KEY,
@@ -267,7 +271,7 @@ Deno.test("de geserveerde app registreert alle schermen", async () => {
   for (
     const name of [
       "renderDone",
-      "renderResume",
+      "renderStart",
       "renderShutdown",
       "renderPreview",
       "renderWizard",

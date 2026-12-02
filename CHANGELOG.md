@@ -1,5 +1,18 @@
 # Wijzigingen
 
+## Bewerkbare pdf-cv's
+
+- Elke gegenereerde pdf — preview én export — bevat de conceptgegevens als
+  ingebedde bijlage (`cv-data.json`) en de foto als aparte bijlage
+  (`cv-foto.jpg/png`) met ruwe bytes.
+- Het nieuwe startscherm vervangt het oude hervat-scherm: de klant kiest bij
+  elke start tussen een nieuwe cv, een eerder geëxporteerde pdf openen en een
+  lokaal concept hervatten of wissen.
+- **Bestaande cv openen** leest de bijlagen uit de pdf via de nieuwe binding
+  `importCv`: antwoorden en foto worden hersteld en de wizard opent op de laatst
+  bezochte stap. Ongeldige of vreemde pdf's geven Nederlandse foutmeldingen; te
+  grote bestanden worden geweigerd.
+
 ## Desktopidentiteit en diagnose
 
 - `desktop:doctor` toont configuratie, bundel-, executable- en procesidentiteit,

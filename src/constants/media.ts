@@ -1,5 +1,7 @@
 export const MIME_JPEG = "image/jpeg";
 export const MIME_PNG = "image/png";
+export const MIME_JSON = "application/json";
+export const MIME_PDF = "application/pdf";
 
 export const PHOTO_MIME_TYPES = [MIME_JPEG, MIME_PNG];
 

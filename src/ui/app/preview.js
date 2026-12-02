@@ -61,6 +61,7 @@
       api,
       button,
       h,
+      MIME_PDF,
       PREVIEW_SUBTITLE,
       PREVIEW_TITLE,
       screenHeader,
@@ -88,7 +89,7 @@
     }
 
     if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
-    const blob = new Blob([result.bytes], { type: "application/pdf" });
+    const blob = new Blob([result.bytes], { type: MIME_PDF });
     state.previewUrl = URL.createObjectURL(blob);
     state.previewPages = result.pageCount;
 
@@ -152,7 +153,7 @@
     const confirmed = await confirmDialog({
       title: "Gegevens wissen?",
       message:
-        "Bij afronden worden je gegevens van deze computer verwijderd. Alleen de opgeslagen PDF blijft over; die kan niet opnieuw in de app worden ingelezen.",
+        "Bij afronden worden je gegevens van deze computer verwijderd. Alleen de opgeslagen PDF blijft over. Die kun je later opnieuw openen in de app om verder te bewerken.",
       confirmText: "Ja, afronden",
       cancelText: "Annuleren",
     });

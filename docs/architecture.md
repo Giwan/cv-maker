@@ -142,6 +142,12 @@ niet in welk bestand de opslag echt zit.
   `renderSession()` bouwt JSON Resume via `src/resume.ts`, haalt de foto op en
   roept `src/pdf.ts` aan. `exportSession()` kiest een unieke bestandsnaam in de
   exportmap; `finishSession()` wist daarna het concept.
+- **`src/cv-import.ts`** leest een eerder geëxporteerde PDF weer in:
+  `importCvPdf()` haalt de ingebedde conceptgegevens en foto uit de bijlagen,
+  slaat de foto opnieuw op in de fotostore en zet het foto-antwoord terug. Pdf's
+  groter dan `MAX_PDF_BYTES` (20 MB) en foto's groter dan `MAX_PHOTO_BYTES`
+  worden geweigerd met een Nederlandse fout; een afwijkende `kind` of
+  `schemaVersion` in de bijlage krijgt een eigen melding.
 - **`src/questions-io.ts`** doet import/export van het vragenbestand en
   hergebruikt antwoorden op `qid`. `src/validate.ts` valideert zowel het
   vragenbestand als het concept.
@@ -164,9 +170,21 @@ bestand per verantwoordelijkheid:
 | `leftColumn.ts`                     | Contact, vaardigheden, talen, certificaten           |
 | `rightColumn.ts`                    | Profiel, werkervaring, opleiding                     |
 | `pagination.ts`                     | Nieuwe pagina wanneer de cursor onderaan komt        |
+| `data.ts`                           | Ingebedde bijlagen: concept-JSON en foto             |
 
 Preview en export gebruiken dezelfde `renderSession()` en dus dezelfde
 `pdf-lib`-code; er bestaat geen tweede, vereenvoudigde preview-renderder.
+
+**Bewerkbare PDF.** `renderPdf` krijgt naast het `Resume` en de foto ook het
+`ConceptFile` mee. `src/pdf/data.ts` embedt die gegevens met `doc.attach()` als
+twee bijlagen: `cv-data.json` (het concept in een `CvExport`-envelop met `kind`
+`cv-maker/cv`, naar het patroon van `QuestionExport`) en `cv-foto.<ext>` met de
+ruwe fotobytes — efficiënter dan base64 in de JSON. Het uitlezen gebruikt de
+`Names`/`EmbeddedFiles`-boom van de PDF-catalogus; pdf-lib heeft daarvoor geen
+publieke API, dus `findAttachment()` loopt de naam-array zelf met `PDFDict`,
+`PDFArray` en `decodePDFRawStream`. Alleen de platte array die pdf-lib zelf
+schrijft wordt ondersteund; afwijkende of ontbrekende structuren geven een
+Nederlandse fout.
 
 ### 2.5 De webview-UI in vier lagen
 
@@ -178,7 +196,7 @@ zet, zodat de volgende laag hem kan gebruiken.
    `select`, `picklist`, `period`, `photo`, `rating`, `group`) plus `core.js`
    voor de kaartschil en de dispatch.
 3. **`app/`** — één bestand per scherm: `core.js` (gedeelde status, opslaan,
-   foto's, render-dispatch), `boot.js` (opstarten), `resume.js`, `wizard.js`,
+   foto's, render-dispatch), `boot.js` (opstarten), `start.js`, `wizard.js`,
    `preview.js`, `done.js`, `shutdown.js`.
 4. **`editor.js` + `beheer.js`** — de vrageditor op `/beheer`.
 
@@ -213,8 +231,17 @@ toetsaanslagen — die verplaatsen de echte focus niet.
 ## 3. De belangrijkste stromen
 
 **Opstarten.** De webview vraagt `loadState`. De façade leest het vragenbestand
-en het concept en geeft de exportmap en app-versie mee. `boot.js` kiest het
-resume-scherm als er een concept met antwoorden is, anders de wizard.
+en het concept en geeft de exportmap en app-versie mee. `boot.js` toont altijd
+het startscherm (`start.js`): een nieuwe cv beginnen, een eerder geëxporteerde
+PDF openen, of — als er een concept met antwoorden is — dat concept hervatten of
+wissen.
+
+**Bestaande cv openen.** Het startscherm biedt een bestandskeuze voor een PDF.
+De bytes gaan naar de binding `importCv` (`src/cv-import.ts`): de bijlagen
+worden uitgelezen, de foto gaat terug de fotostore in en het antwoord
+`basics.photo` verwijst weer naar dat bestand. De webview zet het concept in de
+state, herstelt de fotovoorvertoning, slaat op en opent de wizard op de laatst
+bezochte stap.
 
 **Invullen en autosave.** Elke veldwijziging schrijft het antwoord op `qid` in
 `state.concept.answers` (`src/ui/app/core.js`). `scheduleSave()` wacht 400 ms
@@ -260,6 +287,7 @@ schema.json              JSON Resume-schema
 assets/icons/            gegenereerde app-iconen voor macOS en Windows
 src/
 ├── bindings.ts          handler-contract voor beide transports
+├── cv-import.ts         geëxporteerde PDF weer inlezen
 ├── desktop.ts           accessor voor Deno.BrowserWindow
 ├── exporter.ts          renderen en exporteren
 ├── env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts

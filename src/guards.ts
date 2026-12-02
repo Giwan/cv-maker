@@ -1,3 +1,7 @@
+export function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
 export function isPresent<T>(value: T | null | undefined): value is T {
   return value !== undefined && value !== null;
 }

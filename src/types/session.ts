@@ -1,3 +1,4 @@
+import type { CV_EXPORT_KIND } from "../constants/pdf.ts";
 import type { QUESTION_EXPORT_KIND } from "../constants/questions.ts";
 import type { SCHEMA_VERSION } from "../constants/schema.ts";
 import type { Concept, QuestionSet } from "./questions.ts";
@@ -34,4 +35,16 @@ export interface QuestionExport {
   exportedAt: string;
   source: { app: string; appVersion: string };
   questions: QuestionSet;
+}
+
+export interface CvExport {
+  kind: typeof CV_EXPORT_KIND;
+  schemaVersion: typeof SCHEMA_VERSION;
+  exportedAt: string;
+  source: { app: string; appVersion: string };
+  concept: ConceptFile;
+}
+
+export interface ImportedCv {
+  concept: ConceptFile;
 }

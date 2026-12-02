@@ -9,6 +9,7 @@ export { loadQuestions, saveQuestions } from "./store/questions.ts";
 export { clearConcept, loadConcept, saveConcept } from "./store/concept.ts";
 export { deletePhoto, loadPhoto, savePhoto } from "./store/photos.ts";
 export { exportSession, finishSession, renderSession } from "./exporter.ts";
+export { importCvPdf } from "./cv-import.ts";
 export {
   diffQuestions,
   exportQuestions,
