@@ -2,6 +2,7 @@
   "name": "cv-maker",
   "version": "0.2.0",
   "exports": "./main.ts",
+  "nodeModulesDir": "none",
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
@@ -19,7 +20,9 @@
     "fmt": "deno fmt",
     "verify": "deno fmt --check && deno lint && deno task check && deno task test",
     "sample": "deno run --allow-write scripts/render-sample.ts",
-    "tabcheck": "deno run --allow-net --allow-run --allow-env scripts/tabcheck.ts"
+    "tabcheck": "deno run --allow-net --allow-run --allow-env scripts/tabcheck.ts",
+    "build:web-probe": "npm --prefix web-probe run build:web-probe --silent",
+    "preview:web-probe": "npm --prefix web-probe run preview:web-probe --silent"
   },
   "desktop": {
     "app": {
@@ -37,6 +40,9 @@
   },
   "imports": {
     "pdf-lib": "npm:pdf-lib@1.17.1",
-    "deno-dom": "jsr:@b-fuze/deno-dom@0.1.56"
+    "deno-dom": "jsr:@b-fuze/deno-dom@0.1.56",
+    "preact": "npm:preact@10.29.8",
+    "preact/hooks": "npm:preact@10.29.8/hooks",
+    "preact/jsx-runtime": "npm:preact@10.29.8/jsx-runtime"
   }
 }

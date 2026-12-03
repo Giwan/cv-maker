@@ -7,7 +7,7 @@ import type {
 
 const ROOT = new URL("../", import.meta.url);
 const SCAN_DIRS = ["src", "scripts"];
-const SCAN_FILES = ["main.ts"];
+const SCAN_FILES = ["main.ts", "web-probe/vite-probe.config.js"];
 const TYPES_DIR = "src/types/";
 const ALLOWED_LITERALS: Record<string, string[]> = {
   "src/platform.ts": ["isWindows", "isMacOs"],

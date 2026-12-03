@@ -1,0 +1,15 @@
+{
+  "name": "simplecv-web-probe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web-probe": "vite build --config vite-probe.config.js",
+    "preview:web-probe": "vite preview --config vite-probe.config.js --host 127.0.0.1"
+  },
+  "dependencies": {
+    "preact": "10.29.8"
+  },
+  "devDependencies": {
+    "vite": "8.4.0"
+  }
+}

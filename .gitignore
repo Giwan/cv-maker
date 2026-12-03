@@ -8,6 +8,7 @@ dist/
 *.rpm
 
 # Tijdens ontwikkelen
+node_modules/
 .laufey-dev/
 sample.pdf
 sample-photo.pdf

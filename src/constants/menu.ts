@@ -13,4 +13,5 @@ export const MENU_ID = {
   quit: "quit",
   beheer: "beheer",
   wizard: "wizard",
+  probe: "probe",
 } as const;

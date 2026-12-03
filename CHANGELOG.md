@@ -1,5 +1,22 @@
 # Wijzigingen
 
+## Isolated Preact/Vite probe
+
+- Added a strictly scoped D3 toolchain probe for the Profile step:
+  `basics.summary` is a controlled Preact textarea driven directly by
+  `src/application/session-controller.ts`, without legacy `ctx` or globals.
+- Added the isolated npm toolchain in `web-probe/`: exact Preact `10.29.8` and
+  Vite `8.4.0` pins, npm-owned `package-lock.json`, and a static build into
+  ignored `dist/web-probe/`.
+- `deno task check` now typechecks real TSX, while the conventions scanner
+  covers TSX and the Vite probe config. New probe tests cover controller state,
+  exact pins, lockfile ownership and ignored outputs.
+- Added the opt-in development route `/probe/` and menu item **Profielprobe**,
+  both active only with `CV_UI_PROBE=1`; without that variable the probe route
+  is absent and existing wizard behaviour is unchanged.
+- Browser and WKWebView probe evidence, remaining manual checks and packaging
+  requirements are documented in `docs/preact-probe.md`.
+
 ## Bewerkbare pdf-cv's
 
 - Elke gegenereerde pdf — preview én export — bevat de conceptgegevens als

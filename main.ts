@@ -3,6 +3,11 @@ import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
 import {
+  PROBE_ASSET_DIRECTORY,
+  PROBE_PATH,
+  PROBE_REDIRECT_PATH,
+} from "./src/constants/probe.ts";
+import {
   API_PATH,
   ENV_VAR,
   HTTP_METHOD,
@@ -12,7 +17,8 @@ import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { readEnv } from "./src/env.ts";
-import { isError, isPresent } from "./src/guards.ts";
+import { hasContent, isError, isPresent } from "./src/guards.ts";
+import { joinPath } from "./src/paths.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
   BrowserWindow,
@@ -108,6 +114,40 @@ async function serveAsset(pathname: string): Promise<Response | null> {
   }
 }
 
+function isUiProbeEnabled(): boolean {
+  return hasContent(readEnv(ENV_VAR.uiProbe));
+}
+
+function redirectToProbe(): Response {
+  return new Response(null, {
+    status: 308,
+    headers: { location: PROBE_PATH },
+  });
+}
+
+function probeAssetName(pathname: string): string {
+  if (pathname === PROBE_PATH) return "probe.html";
+  return pathname.slice(PROBE_PATH.length);
+}
+
+async function serveProbeAsset(name: string): Promise<Response | null> {
+  const contentType = CONTENT_TYPES[extensionOf(name)];
+  if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
+  const path = joinPath(Deno.cwd(), PROBE_ASSET_DIRECTORY, name);
+  try {
+    return assetResponse(await Deno.readTextFile(path), contentType);
+  } catch {
+    return null;
+  }
+}
+
+async function serveProbe(pathname: string): Promise<Response | null> {
+  if (!isUiProbeEnabled()) return null;
+  if (pathname === PROBE_REDIRECT_PATH) return redirectToProbe();
+  if (!pathname.startsWith(PROBE_PATH)) return null;
+  return await serveProbeAsset(probeAssetName(pathname));
+}
+
 let win: BrowserWindow | null = null;
 let allowClose = false;
 
@@ -142,6 +182,7 @@ function menuActions(): Record<string, (target: BrowserWindow) => void> {
   return {
     [MENU_ID.beheer]: (target) => target.navigate(localUrl(PAGE.beheer)),
     [MENU_ID.wizard]: (target) => target.navigate(localUrl(PAGE.wizard)),
+    [MENU_ID.probe]: (target) => target.navigate(localUrl(PROBE_PATH)),
     [MENU_ID.quit]: () => void requestShutdown(),
   };
 }
@@ -159,6 +200,11 @@ function appMenu(): MenuItem {
   };
 }
 
+function probeMenuItems(): MenuItem[] {
+  if (!isUiProbeEnabled()) return [];
+  return [menuItem("Profielprobe", MENU_ID.probe, "CmdOrCtrl+3")];
+}
+
 function questionsMenu(): MenuItem {
   return {
     submenu: {
@@ -166,6 +212,7 @@ function questionsMenu(): MenuItem {
       items: [
         menuItem("Vragen beheren…", MENU_ID.beheer, "CmdOrCtrl+Shift+E"),
         menuItem("Terug naar de wizard", MENU_ID.wizard, "CmdOrCtrl+1"),
+        ...probeMenuItems(),
       ],
     },
   };
@@ -307,6 +354,7 @@ async function handle(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   return await serveApi(request, pathname) ??
     await serveGenerated(pathname) ??
+    await serveProbe(pathname) ??
     await servePage(pathname) ??
     await serveAsset(pathname) ??
     notFound();

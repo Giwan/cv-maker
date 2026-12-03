@@ -1,7 +1,9 @@
 # PWA execution — work packages, gates and collaboration
 
-> 🚧 **Status: design document — phase 0.** Nothing described here is built yet.
-> Product code may only be written after separate D0 approval.
+> 🚧 **Status: execution design; D3 probe in progress.** Only the isolated
+> Profile/`basics.summary` toolchain probe described in
+> [preact-probe.md](preact-probe.md) exists. The gates and batches below are not
+> complete.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -83,7 +85,8 @@ permission.
 | ------------------- | ----------------------------------------------------- | --------------------------------------------------- |
 | Existing, mandatory | `deno task verify`                                    | fmt, lint, typecheck, tests, conventions scan       |
 | Existing macOS      | `deno task desktop:check`, `deno task desktop:doctor` | desktop runtime/build/lifecycle changes             |
-| Proposed 🚧         | TSX typecheck                                         | in `verify` from D3                                 |
+| Existing, probe     | TSX typecheck in `deno task check`                    | probe TSX below `src/` typechecked                  |
+| Existing, probe     | `build:web-probe`, `preview:web-probe`                | isolated static probe output                        |
 | Proposed 🚧         | `build:web`, `build:site`                             | static outputs from D6/D7                           |
 | Proposed 🚧         | `test:browser`, `test:pwa`                            | isolated profiles/servers; no added `verify` rights |
 
@@ -116,57 +119,58 @@ release 1. Export save-dialog direction is in
 [distribution.md](distribution.md). `✅ prov.` means provisionally settled; `⏸`
 means explicitly deferred.
 
-| Id    | Question           | Proposed direction                      | Owner doc    | Status     |
-| ----- | ------------------ | --------------------------------------- | ------------ | ---------- |
-| D0-01 | Active concept     | One active per origin; drafts resumable | privacy      | ✅ decided |
-| D0-02 | Tab coordination   | BroadcastChannel + heartbeat fallback   | privacy      | ❓         |
-| D0-03 | Photo layout       | Separate IndexedDB record; wipe both    | privacy      | ✅ prov.   |
-| D0-04 | Conflict UI        | Continue by qid or cancel               | privacy      | ❓         |
-| D0-05 | Draft summary      | Time/progress only                      | privacy      | ❓         |
-| D0-06 | Persist request    | Ask; never promise permanence           | privacy      | ❓         |
-| D0-07 | Transition matrix  | Matrix as documented                    | privacy      | ✅ settled |
-| D0-08 | Browser harness    | D1 probe; isolated tasks                | verification | ❓         |
-| D0-09 | Canary coverage    | Binary/text markers; network layer      | verification | ❓         |
-| D0-10 | Tab-test clocks    | Injectable clock; real smoke only       | verification | ❓         |
-| D0-11 | PDF assertions     | Text/attachments/pages/photo size       | verification | ❓         |
-| D0-12 | Evidence artefacts | Synthetic; CI artefacts private         | verification | ❓         |
-| D0-13 | Browser matrix     | Fix at D8 on current versions           | verification | ❓         |
-| D0-14 | Folder names       | One integrator confirms proposal        | architecture | ❓         |
-| D0-15 | Dev `/api`         | Remove once composition proven          | architecture | ❓         |
-| D0-16 | Vite toolchain     | Pin versions in D3 probe                | architecture | ❓         |
-| D0-17 | Contract names     | `InitialRuntimeState`/`ExportResult`    | architecture | ✅ settled |
-| D0-18 | First slice        | Profile summary + TextField proof       | ui           | ❓         |
-| D0-19 | TSX scanner        | Extend before component growth          | ui           | ❓         |
-| D0-20 | Legacy entry       | Separate entry, exclusive DOM root      | ui           | ❓         |
-| D0-21 | Lifecycle          | Write during interaction, not unload    | ui           | ❓         |
-| D0-22 | Editor helpers     | Named list plus removal owner           | ui           | ❓         |
-| D0-23 | Desktop editor     | Isolated legacy entry initially         | ui           | ❓         |
-| D0-24 | Legacy tests       | Behaviour tests before removal          | ui           | ❓         |
-| D0-25 | D3 criteria        | Measure bundle/UX/assets/pdf-lib        | ui           | ❓         |
-| D0-26 | Editor copy        | Release exclusion fixed; copy open      | ui           | ❓         |
-| D0-27 | Fallback           | New contracts; expiry-dated flags       | ui           | ❓         |
-| D0-28 | Repo owner/name    | Owner arranges with Pages setup         | distribution | ⏸ owner    |
-| D0-29 | Target origin      | Dedicated custom domain                 | distribution | ✅ decided |
-| D0-30 | Site/app origins   | Weigh shared-storage impact             | distribution | ❓         |
-| D0-31 | Base-path truth    | One input for manifest/worker/links     | distribution | ❓         |
-| D0-32 | Install polish     | End goal fixed; v1 depth open           | distribution | ❓         |
-| D0-33 | Routing            | Internal state; direct links real files | distribution | ❓         |
-| D0-34 | Meta-CSP           | Determine/test in target browsers       | distribution | ❓         |
-| D0-35 | Update prompt      | Notify; user chooses reload moment      | distribution | ❓         |
-| D0-36 | Package matrix     | Only built and tested artefacts         | distribution | ❓         |
-| D0-37 | Signing            | Decide per platform late                | distribution | ⏸ late     |
-| D0-38 | Release identity   | SHA256SUMS, tag/commit, labels          | distribution | ❓         |
-| D0-39 | Self-hosting       | Test minimum; rest hoster-owned         | distribution | ❓         |
-| D0-40 | Deploy approvals   | Protected environment/reviewers         | distribution | ❓         |
-| D0-41 | Site build         | HTML/Markdown unless Astro justified    | site         | ❓         |
-| D0-42 | Page scope         | Minimum scope in site doc               | site         | ❓         |
-| D0-43 | Reporting channel  | Public channel; no backend form         | site         | ❓         |
-| D0-44 | Content reviewer   | Named before publication                | site         | ❓         |
-| D0-45 | Fictional examples | Clearly fictional personas/screens      | site         | ❓         |
-| D0-46 | Linked platforms   | Tested only; rest marked untested       | site         | ❓         |
+| Id    | Question           | Proposed direction                                                 | Owner doc    | Status     |
+| ----- | ------------------ | ------------------------------------------------------------------ | ------------ | ---------- |
+| D0-01 | Active concept     | One active per origin; drafts resumable                            | privacy      | ✅ decided |
+| D0-02 | Tab coordination   | BroadcastChannel + heartbeat fallback                              | privacy      | ❓         |
+| D0-03 | Photo layout       | Separate IndexedDB record; wipe both                               | privacy      | ✅ prov.   |
+| D0-04 | Conflict UI        | Continue by qid or cancel                                          | privacy      | ❓         |
+| D0-05 | Draft summary      | Time/progress only                                                 | privacy      | ❓         |
+| D0-06 | Persist request    | Ask; never promise permanence                                      | privacy      | ❓         |
+| D0-07 | Transition matrix  | Matrix as documented                                               | privacy      | ✅ settled |
+| D0-08 | Browser harness    | D1 probe; isolated tasks                                           | verification | ❓         |
+| D0-09 | Canary coverage    | Binary/text markers; network layer                                 | verification | ❓         |
+| D0-10 | Tab-test clocks    | Injectable clock; real smoke only                                  | verification | ❓         |
+| D0-11 | PDF assertions     | Text/attachments/pages/photo size                                  | verification | ❓         |
+| D0-12 | Evidence artefacts | Synthetic; CI artefacts private                                    | verification | ❓         |
+| D0-13 | Browser matrix     | Fix at D8 on current versions                                      | verification | ❓         |
+| D0-14 | Folder names       | One integrator confirms proposal                                   | architecture | ❓         |
+| D0-15 | Dev `/api`         | Remove once composition proven                                     | architecture | ❓         |
+| D0-16 | Vite toolchain     | Probe pins/facts recorded; decision ready for review               | architecture | ❓         |
+| D0-17 | Contract names     | `InitialRuntimeState`/`ExportResult`                               | architecture | ✅ settled |
+| D0-18 | First slice        | Probe proves Profile summary only                                  | ui           | ❓         |
+| D0-19 | TSX scanner        | Probe TSX scanning/typecheck active                                | ui           | ❓         |
+| D0-20 | Legacy entry       | Probe is opt-in separate route/root; production entry open         | ui           | ❓         |
+| D0-21 | Lifecycle          | Write during interaction, not unload                               | ui           | ❓         |
+| D0-22 | Editor helpers     | Named list plus removal owner                                      | ui           | ❓         |
+| D0-23 | Desktop editor     | Isolated legacy entry initially                                    | ui           | ❓         |
+| D0-24 | Legacy tests       | Behaviour tests before removal                                     | ui           | ❓         |
+| D0-25 | D3 criteria        | Probe report records size/UX and remaining assets/pdf-lib evidence | ui           | ❓         |
+| D0-26 | Editor copy        | Release exclusion fixed; copy open                                 | ui           | ❓         |
+| D0-27 | Fallback           | New contracts; expiry-dated flags                                  | ui           | ❓         |
+| D0-28 | Repo owner/name    | Owner arranges with Pages setup                                    | distribution | ⏸ owner    |
+| D0-29 | Target origin      | Dedicated custom domain                                            | distribution | ✅ decided |
+| D0-30 | Site/app origins   | Weigh shared-storage impact                                        | distribution | ❓         |
+| D0-31 | Base-path truth    | One input for manifest/worker/links                                | distribution | ❓         |
+| D0-32 | Install polish     | End goal fixed; v1 depth open                                      | distribution | ❓         |
+| D0-33 | Routing            | Internal state; direct links real files                            | distribution | ❓         |
+| D0-34 | Meta-CSP           | Determine/test in target browsers                                  | distribution | ❓         |
+| D0-35 | Update prompt      | Notify; user chooses reload moment                                 | distribution | ❓         |
+| D0-36 | Package matrix     | Only built and tested artefacts                                    | distribution | ❓         |
+| D0-37 | Signing            | Decide per platform late                                           | distribution | ⏸ late     |
+| D0-38 | Release identity   | SHA256SUMS, tag/commit, labels                                     | distribution | ❓         |
+| D0-39 | Self-hosting       | Test minimum; rest hoster-owned                                    | distribution | ❓         |
+| D0-40 | Deploy approvals   | Protected environment/reviewers                                    | distribution | ❓         |
+| D0-41 | Site build         | HTML/Markdown unless Astro justified                               | site         | ❓         |
+| D0-42 | Page scope         | Minimum scope in site doc                                          | site         | ❓         |
+| D0-43 | Reporting channel  | Public channel; no backend form                                    | site         | ❓         |
+| D0-44 | Content reviewer   | Named before publication                                           | site         | ❓         |
+| D0-45 | Fictional examples | Clearly fictional personas/screens                                 | site         | ❓         |
+| D0-46 | Linked platforms   | Tested only; rest marked untested                                  | site         | ❓         |
 
-## Phase 0 boundary and status
+## Phase boundary and status
 
-Phase 0 is documentation-only: no product code, installs, framework proof or
-user-data changes. D0 approval never authorises pushing, publishing or account
-changes. Gates D0–D8: 🔲 open; D9: 🔲 separate exploration.
+The PWA/storage/browser composition remains unbuilt. The D3 Preact probe is a
+narrow toolchain proof only and does not complete D3. No approval here
+authorises pushing, publishing or account changes. D3: ⏳ in progress; D9: 🔲
+separate exploration.

@@ -3,8 +3,10 @@
 Desktop application in which a client composes a CV in a short wizard and
 exports it as a PDF. Built with
 [`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9), plain
-HTML/CSS/TypeScript, without frameworks and without npm packages — except
-`pdf-lib`, which renders the PDF template. The app runs on Windows and macOS.
+HTML/CSS/TypeScript, without frameworks in the production wizard and without
+runtime npm packages — except `pdf-lib`, which renders the PDF template. A
+separate, opt-in Preact/Vite toolchain probe exists for the migration research
+(see below). The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -28,9 +30,9 @@ OS.
 There is a design for a static browser/PWA release on GitHub Pages alongside the
 existing desktop app, plus a separate public information site, with
 privacy-first storage (temporary by default, remembering as opt-in) and MIT as
-the intended licence. **Status: design (phase 0). None of it has been built yet;
-product code follows only after separate D0 approval.** The design documents are
-the source of truth:
+the intended licence. **Status: design documents plus an isolated D3 toolchain
+probe.** The production wizard, storage model and packaging have not migrated.
+The design documents are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
@@ -120,22 +122,24 @@ deno task sample     # → sample.pdf in the project folder
 
 ## Tasks
 
-| Task                       | Does                                               |
-| -------------------------- | -------------------------------------------------- |
-| `deno task dev`            | Desktop app with HMR                               |
-| `deno task dev:web`        | Browser dev mode                                   |
-| `deno task desktop:doctor` | Read-only diagnosis of desktop identity on macOS   |
-| `deno task desktop:check`  | Isolated macOS startup check with temporary window |
-| `deno task build`          | Desktop build for the current platform             |
-| `deno task build:all`      | Cross-compile to all targets                       |
-| `deno task test`           | `deno test` (mapper, validator, storage, qid)      |
-| `deno task check`          | `deno check` on `main.ts`, `src`, scripts, tests   |
-| `deno task lint`           | `deno lint`                                        |
-| `deno task fmt`            | `deno fmt`                                         |
-| `deno task verify`         | fmt-check + lint + check + test in one go          |
-| `deno task sample`         | Sample PDF with dummy text                         |
-| `deno task tabcheck`       | Tab order check: starts its own server,            |
-|                            | verifies tabindex on every step + management       |
+| Task                          | Does                                               |
+| ----------------------------- | -------------------------------------------------- |
+| `deno task dev`               | Desktop app with HMR                               |
+| `deno task dev:web`           | Browser dev mode                                   |
+| `deno task desktop:doctor`    | Read-only diagnosis of desktop identity on macOS   |
+| `deno task desktop:check`     | Isolated macOS startup check with temporary window |
+| `deno task build`             | Desktop build for the current platform             |
+| `deno task build:all`         | Cross-compile to all targets                       |
+| `deno task build:web-probe`   | Build the isolated Preact probe                    |
+| `deno task preview:web-probe` | Serve the built probe in a plain browser           |
+| `deno task test`              | `deno test` (mapper, validator, storage, qid)      |
+| `deno task check`             | `deno check` on `main.ts`, `src`, scripts, tests   |
+| `deno task lint`              | `deno lint`                                        |
+| `deno task fmt`               | `deno fmt`                                         |
+| `deno task verify`            | fmt-check + lint + check + test in one go          |
+| `deno task sample`            | Sample PDF with dummy text                         |
+| `deno task tabcheck`          | Tab order check: starts its own server,            |
+|                               | verifies tabindex on every step + management       |
 
 ## Verification
 
@@ -145,10 +149,10 @@ deno task verify
 
 The conventions check is part of the test task; the rules and their enforcement
 are in [docs/conventions.md](docs/conventions.md) and
-[docs/architecture.md](docs/architecture.md). The check task already includes
-future `.tsx` files below `src/`; `deno.json` selects the automatic JSX runtime
-with `preact` as the import source. Preact itself is intentionally not installed
-yet.
+[docs/architecture.md](docs/architecture.md). The check task includes the `.tsx`
+probe files below `src/`; `deno.json` selects the automatic JSX runtime with
+`preact` as the import source. The exact probe toolchain, evidence and remaining
+manual checks are in [docs/preact-probe.md](docs/preact-probe.md).
 
 ### Desktop identity on macOS
 
@@ -268,6 +272,7 @@ plus instructions, or arrange notarisation.
 | `docs/design.md`                     | design and styling               |
 | `docs/pwa-architecture.md`           | design: target architecture PWA  |
 | `docs/ui-migration.md`               | design: Preact/TSX migration     |
+| `docs/preact-probe.md`               | as-built probe evidence          |
 | `docs/privacy-and-storage.md`        | design: privacy and storage      |
 | `docs/pwa-contracts.md`              | design: session contracts        |
 | `docs/pwa-verification.md`           | design: evidence per claim       |

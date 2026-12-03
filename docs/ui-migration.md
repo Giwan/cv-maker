@@ -1,10 +1,12 @@
 # UI migration to Preact/TSX — design for phase 0
 
-> 🚧 **Status: design document, phase 0, nothing built yet.** No Preact,
-> TypeScript/TSX or Vite implementation exists. All proposed folders, batches
-> and checks are design, not existing code. Product code only after separate D0
-> approval. As-built present: [architecture.md](architecture.md) (Dutch); target
-> architecture: [pwa-architecture.md](pwa-architecture.md).
+> 🚧 **Status: design document with one isolated D3 toolchain probe.** The
+> production wizard has not migrated. `src/ui-preact/` contains only the
+> Profile/`basics.summary` probe; batches, screens, storage composition and
+> packaging remain design/open. Probe evidence:
+> [preact-probe.md](preact-probe.md). As-built present:
+> [architecture.md](architecture.md); target architecture:
+> [pwa-architecture.md](pwa-architecture.md).
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture

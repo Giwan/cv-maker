@@ -1,0 +1,41 @@
+import { assert, assertEquals } from "./assert.ts";
+import { readSourceFiles } from "./source-scan.ts";
+
+async function readJson(path: string): Promise<Record<string, unknown>> {
+  return JSON.parse(await Deno.readTextFile(path)) as Record<string, unknown>;
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value as Record<string, unknown>;
+}
+
+Deno.test("the probe toolchain uses exact pins and separate lockfile ownership", async () => {
+  const packageJson = await readJson("web-probe/package.json");
+  const packageLock = await readJson("web-probe/package-lock.json");
+  const denoJson = await readJson("deno.json");
+
+  assertEquals(record(packageJson.dependencies).preact, "10.29.8");
+  assertEquals(record(packageJson.devDependencies).vite, "8.4.0");
+  assertEquals(packageLock.lockfileVersion, 3);
+  assertEquals(record(record(packageLock.packages)[""]).dependencies, {
+    preact: "10.29.8",
+  });
+  assertEquals(record(record(packageLock.packages)[""]).devDependencies, {
+    vite: "8.4.0",
+  });
+  assertEquals(record(denoJson.imports).preact, "npm:preact@10.29.8");
+  assertEquals(denoJson.nodeModulesDir, "none");
+});
+
+Deno.test("probe build output and node modules stay out of the repository", async () => {
+  const ignore = await Deno.readTextFile(".gitignore");
+
+  assert(ignore.includes("dist/"));
+  assert(ignore.includes("node_modules/"));
+});
+
+Deno.test("the conventions scanner includes the vite build file", async () => {
+  const paths = (await readSourceFiles()).map((file) => file.path);
+
+  assert(paths.includes("web-probe/vite-probe.config.js"));
+});

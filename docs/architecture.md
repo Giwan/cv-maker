@@ -41,6 +41,7 @@ contract in `src/bindings.ts`.
 | Application       | `src/application/`                                                                                           | Pure draft, validation, session and PDF use cases         |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
 | Webview UI        | `src/ui/`                                                                                                    | Screens, fields, question management, styling             |
+| Preact probe      | `src/ui-preact/`, `web-probe/`                                                                               | Isolated D3 toolchain slice; not the production wizard    |
 | Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
 
 ### 2.1 Entry point — `main.ts`
@@ -52,12 +53,15 @@ handlers are registered, the menu and close confirmation are installed, and
 in browser development mode.
 
 `Deno.serve(handle)` serves the UI files in both cases. The router tries, in
-turn: `/api` (only in development mode), the generated scripts, the two pages,
-the individual assets, and finally 404. The server therefore contains no
-business logic: every action goes through a handler. `Deno.serve` reads
-`DENO_SERVE_ADDRESS` in the format `tcp:host:port` (`tcp:127.0.0.1:8765`);
-`host:port`, `http://` and `tcp://` are rejected. `scripts/tabcheck.ts` uses
-this to choose its own port.
+turn: `/api` (only in development mode), the generated scripts, the opt-in
+Preact probe route, the two pages, the individual assets, and finally 404. The
+probe route exists only when `CV_UI_PROBE` has content; it reads the already
+built `dist/web-probe/` below the current working directory and is not desktop
+packaging. With that same variable the Questions menu contains **Profielprobe**.
+The server therefore contains no business logic: every action goes through a
+handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in the format `tcp:host:port`
+(`tcp:127.0.0.1:8765`); `host:port`, `http://` and `tcp://` are rejected.
+`scripts/tabcheck.ts` uses this to choose its own port.
 
 Two special cases live in `main.ts` rather than in the handler set:
 
@@ -260,6 +264,26 @@ default; an explicitly supplied `tabindex` wins. Tab order is tested
 structurally (`tests/tabindex_test.ts`, `deno task tabcheck`), not with
 simulated key presses — those do not move the real focus.
 
+### 2.6 Isolated Preact/Vite probe
+
+`src/ui-preact/` contains one deliberately small probe, not a parallel wizard:
+`probe-main.tsx` creates the framework-independent session controller from
+`src/application/`, starts a draft, selects the real Profile step and mounts
+`SessionProbe`. `session-probe.tsx` shows the controller revision and whether
+the answer exists; `summary-field.tsx` is one controlled textarea for the real
+`basics.summary` question; `use-session-snapshot.ts` only subscribes to the
+controller. Component prop types live in `src/types/ui-probe.ts` and probe copy
+and paths in `src/constants/probe.ts`.
+
+The npm toolchain is isolated in `web-probe/`: `package.json`,
+`package-lock.json` and `vite-probe.config.js`. `deno task build:web-probe`
+builds static files into ignored `dist/web-probe/`;
+`deno task
+preview:web-probe` serves them for a plain browser. The nested
+package keeps npm's lockfile ownership separate from `deno.lock`. Evidence,
+versions, honest limits and packaging requirements are in
+[preact-probe.md](preact-probe.md).
+
 ## 3. The main flows
 
 **Start-up.** The webview requests `loadState`. The façade reads the questions
@@ -345,6 +369,7 @@ src/
 ├── transport/           bridge and encoding for both transports
 ├── pdf.ts               PDF entry point
 ├── pdf/                 one file per drawing element
+├── ui-preact/           isolated Preact probe (not the production wizard)
 └── ui/
     ├── index.html, beheer.html, styles.css
     ├── favicon.svg      vector source of the logo and favicon
@@ -361,6 +386,7 @@ scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
                          desktop-diagnostics.ts + desktop-inspect.swift,
                          example PDFs and tab-order check
 tests/                   deno test, scanner and webview helpers
+web-probe/               isolated npm/Vite probe toolchain and lockfile
 docs/                    planning, architecture, data model, design, conventions
 ```
 
@@ -373,16 +399,16 @@ scanner in `tests/source-scan.ts`:
 - strings you compare belong in `src/constants/`, and classifications are used
   through predicates (`isGroup`, `isPresent`, `isYes`, `isDoneScreen`, `isPng`,
   …);
-- no comments in `src/`, `scripts/` and `main.ts`.
+- no comments in `src/`, `scripts/`, `main.ts` and the scanned Vite probe
+  config.
 
-The same source rules apply to `.tsx` files as soon as they appear;
-`tests/scan-tsx_test.ts` proves that scanner path with fixtures. In addition,
-the scanner checks bare empty checks (`.length === 0`, `.filter(Boolean)`),
-maintains a short list of permitted language-fact literals (`isWindows`,
-`isMacOs` in `src/platform.ts`), and compares the served `/constants.js` and the
-question-type predicates on both sides. Violations fail with file, line number
-and rule. The full rules are in [conventions.md](conventions.md) and briefly in
-`AGENTS.md`.
+The same source rules apply to the `.tsx` probe files; `tests/scan-tsx_test.ts`
+proves that scanner path with fixtures. In addition, the scanner checks bare
+empty checks (`.length === 0`, `.filter(Boolean)`), maintains a short list of
+permitted language-fact literals (`isWindows`, `isMacOs` in `src/platform.ts`),
+and compares the served `/constants.js` and the question-type predicates on both
+sides. Violations fail with file, line number and rule. The full rules are in
+[conventions.md](conventions.md) and briefly in `AGENTS.md`.
 
 `tests/boundary-scan_test.ts` also scans static imports transitively. Under
 `src/application/`, imports from `src/ui*`, `deno-dom` or a DOM/framework

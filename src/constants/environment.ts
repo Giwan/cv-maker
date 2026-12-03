@@ -6,6 +6,7 @@ export const ENV_VAR = {
   dataDir: "CV_MAKER_DATA_DIR",
   exportDir: "CV_MAKER_EXPORT_DIR",
   selftest: "CV_SELFTEST",
+  uiProbe: "CV_UI_PROBE",
   denoDir: "DENO_DIR",
   serveAddress: "DENO_SERVE_ADDRESS",
 } as const;

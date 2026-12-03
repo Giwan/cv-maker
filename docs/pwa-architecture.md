@@ -1,11 +1,11 @@
 # PWA architecture — design for phase 0
 
-> 🚧 **Status: design document, phase 0, nothing built yet.** This document
-> describes a target architecture; the folders, contracts and runtime parts
-> mentioned do **not** exist. The as-built present is described in
-> [architecture.md](architecture.md) (Dutch) and not duplicated here. This
-> document grants no permission for product code, dependency installation or
-> publication; product code only after separate D0 approval.
+> 🚧 **Status: target design; only an isolated D3 toolchain probe exists.** The
+> runtime composition, storage adapters, PWA and production packaging described
+> here do **not** exist. `src/ui-preact/` currently contains only the documented
+> probe slice, not the target wizard. The as-built present is described in
+> [architecture.md](architecture.md); probe evidence is in
+> [preact-probe.md](preact-probe.md).
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -164,10 +164,12 @@ removal or dev-only retention is D0-15 after the browser composition is proven.
 | Fresh                       | Possible later server/portal choice once real requirements exist                                | Not for the wizard, not for the Pages release ✅                                                                   |
 | Astro or simple static HTML | Candidate for the separate public site                                                          | ❓ Choice open (D0-41), see [docs/public-site.md](public-site.md)                                                  |
 
-⚠️ If Vite requires a Node build runtime, Node is build tooling, not a server
-requirement. D0 fixes selection criteria only — pinned versions, dependencies at
-least seven days old, named lockfile ownership, no weakened security policy
-(D0-16); concrete versions are pinned in the phase-3 trial.
+⚠️ Vite requires a Node build runtime. The probe confirms Node is build tooling,
+not a server requirement: system Node `v24.11.1` and npm `11.21.2`; Preact
+`10.29.8` and Vite `8.4.0` are exact pins, both more than seven days old when
+probed. `web-probe/package-lock.json` owns the Node tree; `deno.lock` owns Deno
+resolution and only records Preact for TSX typechecking. Evidence:
+[preact-probe.md](preact-probe.md).
 
 ## 8. PDF preservation invariants 🧩
 

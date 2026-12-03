@@ -236,8 +236,8 @@ const value = onlyDigits(input.value, YEAR_LENGTH);
 
 Comments that merely describe a file or directory may be removed: the filename
 and directory structure do that work. `tests/conventions_test.ts` scans `src/`,
-`scripts/` and `main.ts` for comment lines; a violation fails the test with the
-file and line number.
+`scripts/`, `main.ts` and the Vite probe config for comment lines; a violation
+fails the test with the file and line number.
 
 ## 8. One level of abstraction per function
 
@@ -356,8 +356,9 @@ produces a failing test with the file, line number and the rule itself. The
 scanner has its own tests: a synthetic violation must always be found, otherwise
 nobody notices that the guard is broken.
 
-The scanner covers `src/`, `scripts/` and `main.ts`, including `.tsx` when such
-files appear. `tests/` is deliberately exempted: a literal may appear in tests
-to pin down behaviour. The UI files in `src/ui/` are scanned.
-`tests/boundary-scan_test.ts` separately guards the application/PDF import
-boundaries described in [architecture.md](architecture.md).
+The scanner covers `src/`, `scripts/`, `main.ts` and
+`web-probe/vite-probe.config.js`, including the `.tsx` probe files. `tests/` is
+deliberately exempted: a literal may appear in tests to pin down behaviour. The
+UI files in `src/ui/` are scanned. `tests/boundary-scan_test.ts` separately
+guards the application/PDF import boundaries described in
+[architecture.md](architecture.md).
