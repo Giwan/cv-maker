@@ -1,0 +1,30 @@
+import type { WizardShellProps } from "../types/ui/wizard.ts";
+import { StepRail } from "./wizard-chrome.tsx";
+import { WizardStep } from "./wizard-step.tsx";
+
+export function WizardShell(
+  {
+    step,
+    steps,
+    stepIndex,
+    answers,
+    showRequiredErrors,
+    onAnswer,
+    onGoToStep,
+  }: WizardShellProps,
+) {
+  return (
+    <div class="shell">
+      <StepRail steps={steps} stepIndex={stepIndex} onGoToStep={onGoToStep} />
+      <WizardStep
+        step={step}
+        stepIndex={stepIndex}
+        totalSteps={steps.length}
+        answers={answers}
+        showRequiredErrors={showRequiredErrors}
+        onAnswer={onAnswer}
+        onGoToStep={onGoToStep}
+      />
+    </div>
+  );
+}

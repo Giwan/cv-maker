@@ -14,6 +14,7 @@ export interface AnswerFieldProps {
 export interface FieldCardProps {
   question: Question;
   filled: boolean;
+  requiredError?: boolean;
   scope?: string;
   children: ComponentChildren;
 }
@@ -37,6 +38,9 @@ export interface TextButtonProps {
   iconSize?: number;
   label: string;
   ariaLabel?: string;
+  disabled?: boolean;
+  current?: boolean;
+  children?: ComponentChildren;
   onClick?: () => void;
 }
 

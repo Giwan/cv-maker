@@ -8,10 +8,14 @@ import {
   isYearAnswerComplete,
   isYearInputValid,
 } from "../src/application/answer-validation.ts";
+import {
+  hasMissingRequiredQuestions,
+  missingRequiredQuestions,
+} from "../src/application/step-validation.ts";
 import { PRESENT } from "../src/constants/answers.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import type { Clock } from "../src/types/clock.ts";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, Step } from "../src/types/questions.ts";
 
 const fixedClock: Clock = {
   now: () => new Date("2026-02-03T04:05:06.000Z"),
@@ -135,4 +139,36 @@ Deno.test("isAnswerFilled dispatches by question type with the legacy semantics"
   assertEquals(isAnswerFilled(question(QUESTION_TYPE.text), "Tekst"), true);
   assertEquals(isAnswerFilled(question(QUESTION_TYPE.text), "  "), false);
   assertEquals(isAnswerFilled(question(QUESTION_TYPE.text), false), true);
+});
+
+Deno.test("step validation: only top-level required questions with incomplete answers are reported", () => {
+  const requiredName = question(QUESTION_TYPE.text, {
+    qid: "naam",
+    required: true,
+  });
+  const optionalCity = question(QUESTION_TYPE.text, { qid: "stad" });
+  const requiredYear = question(QUESTION_TYPE.year, {
+    qid: "jaar",
+    required: true,
+    min: 2000,
+  });
+  const step: Step = {
+    id: "teststap",
+    title: "Teststap",
+    questions: [requiredName, optionalCity, requiredYear],
+  };
+
+  assertEquals(
+    missingRequiredQuestions(step, {}).map((item) => item.qid),
+    ["naam", "jaar"],
+  );
+  assertEquals(hasMissingRequiredQuestions(step, { naam: "Ada" }), true);
+  assertEquals(
+    hasMissingRequiredQuestions(step, { naam: "Ada", jaar: "1999" }),
+    true,
+  );
+  assertEquals(
+    hasMissingRequiredQuestions(step, { naam: "Ada", jaar: "2005" }),
+    false,
+  );
 });

@@ -5,8 +5,8 @@ exports it as a PDF. Built with
 [`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9), plain
 HTML/CSS/TypeScript, without frameworks in the production wizard and without
 runtime npm packages — except `pdf-lib`, which renders the PDF template. A
-separate, opt-in Preact/Vite toolchain probe exists for the migration research
-(see below). The app runs on Windows and macOS.
+separate, opt-in Preact/Vite wizard probe exists for the migration research (see
+below). The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -30,9 +30,10 @@ OS.
 There is a design for a static browser/PWA release on GitHub Pages alongside the
 existing desktop app, plus a separate public information site, with
 privacy-first storage (temporary by default, remembering as opt-in) and MIT as
-the intended licence. **Status: design documents plus an isolated D3 toolchain
-probe.** The production wizard, storage model and packaging have not migrated.
-The design documents are the source of truth:
+the intended licence. **Status: design documents plus an opt-in Preact probe in
+which the migrated fields and wizard shell run over all default steps.** The
+production wizard, storage model, browser packaging and preview/start/export
+screens have not migrated. The design documents are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite

@@ -1,11 +1,13 @@
+import { useState } from "preact/hooks";
+import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
 import { PROBE_COPY } from "../constants/probe.ts";
 import { assert, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
-import type { WizardSliceProps } from "../types/ui/wizard.ts";
 import type { Step } from "../types/questions.ts";
-import { groupStepIndex, hasNameAnswer } from "./probe-state.ts";
+import type { WizardSliceProps } from "../types/ui/wizard.ts";
+import { hasNameAnswer } from "./probe-state.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
-import { WizardStep } from "./wizard-step.tsx";
+import { WizardShell } from "./wizard-shell.tsx";
 
 function presenceText(hasAnswer: boolean): string {
   return hasAnswer ? PROBE_COPY.yes : PROBE_COPY.no;
@@ -21,25 +23,46 @@ function answersOf(snapshot: SessionSnapshot): Record<string, unknown> {
   return snapshot.concept?.answers ?? {};
 }
 
-function groupStep(snapshot: SessionSnapshot): Step {
-  const step = snapshot.questions.steps[groupStepIndex(snapshot.questions)];
-  assert(isPresent(step), "De groepswizardstap ontbreekt.");
-  return step;
+function scrollToTop(): void {
+  const scroll = (globalThis as {
+    scrollTo?: (options: { top: number }) => void;
+  }).scrollTo;
+  scroll?.({ top: 0 });
 }
 
-export function WizardSlice({ controller }: WizardSliceProps) {
+function addValidatedStepId(stepIds: string[], stepId: string): string[] {
+  return stepIds.includes(stepId) ? stepIds : [...stepIds, stepId];
+}
+
+export function WizardSlice({ controller, saveNow }: WizardSliceProps) {
   const snapshot = useSessionSnapshot(controller);
+  const [validatedStepIds, setValidatedStepIds] = useState<string[]>([]);
+  const step = currentStep(snapshot);
+  const answers = answersOf(snapshot);
+
+  const goToStep = (targetIndex: number) => {
+    const missingRequired = hasMissingRequiredQuestions(step, answers);
+    if (targetIndex > snapshot.stepIndex && missingRequired) {
+      setValidatedStepIds((current) => addValidatedStepId(current, step.id));
+    }
+    const previousIndex = snapshot.stepIndex;
+    controller.goToStep(targetIndex);
+    if (controller.snapshot().stepIndex !== previousIndex) {
+      void saveNow?.();
+      scrollToTop();
+    }
+  };
+
   return (
     <main>
-      <WizardStep
-        step={currentStep(snapshot)}
-        answers={answersOf(snapshot)}
+      <WizardShell
+        step={step}
+        steps={snapshot.questions.steps}
+        stepIndex={snapshot.stepIndex}
+        answers={answers}
+        showRequiredErrors={validatedStepIds.includes(step.id)}
         onAnswer={controller.setAnswer}
-      />
-      <WizardStep
-        step={groupStep(snapshot)}
-        answers={answersOf(snapshot)}
-        onAnswer={controller.setAnswer}
+        onGoToStep={goToStep}
       />
       <dl>
         <dt>{PROBE_COPY.revision}</dt>

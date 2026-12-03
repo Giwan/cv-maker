@@ -1,3 +1,4 @@
+import { WIZARD_COPY } from "../../constants/wizard.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
@@ -8,9 +9,16 @@ function isWide(question: Question): boolean {
   return isTextarea(question.type) || isPeriod(question.type);
 }
 
-function cardClass(question: Question, filled: boolean): string {
+function cardClass(
+  question: Question,
+  filled: boolean,
+  requiredError: boolean,
+): string {
   const width = isWide(question) ? "card--full" : "card--half";
-  return `card ${width}${filled ? " card--filled" : ""}`;
+  const state = `${filled ? " card--filled" : ""}${
+    requiredError ? " card--error" : ""
+  }`;
+  return `card ${width}${state}`;
 }
 
 function checkVisibility(filled: boolean): string {
@@ -22,13 +30,14 @@ export function cardDataQid(scope: string, qid: string): string {
 }
 
 export function FieldCard(
-  { question, filled, scope = "", children }: FieldCardProps,
+  { question, filled, requiredError = false, scope = "", children }:
+    FieldCardProps,
 ) {
   const titleId = cardTitleId(scope, question.qid);
   const grouped = isGroup(question.type);
   return (
     <div
-      class={cardClass(question, filled)}
+      class={cardClass(question, filled, requiredError)}
       data-qid={cardDataQid(scope, question.qid)}
       role={grouped ? "group" : undefined}
       aria-labelledby={grouped ? titleId : undefined}
@@ -47,6 +56,9 @@ export function FieldCard(
         </span>
       </div>
       {children}
+      {requiredError
+        ? <p class="field-error">{WIZARD_COPY.requiredFieldNotice}</p>
+        : null}
     </div>
   );
 }

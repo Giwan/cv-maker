@@ -19,7 +19,7 @@ import { WizardSlice } from "../src/ui-preact/wizard-slice.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import { contactStepIndex } from "../src/ui-preact/probe-state.ts";
+import { groupStepIndex } from "../src/ui-preact/probe-state.ts";
 import type { Question } from "../src/types/questions.ts";
 
 const CHILDREN = [
@@ -330,14 +330,14 @@ Deno.test("preact group field: nested typing in choice and period children write
   assertEquals(last[0].keuze, "Ja");
 });
 
-function renderSlice() {
+function renderSlice(targetStep?: number) {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
     appVersion: "parity-test",
   });
   controller.startNewConcept();
-  controller.goToStep(contactStepIndex(questions));
+  controller.goToStep(targetStep ?? groupStepIndex(questions));
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
@@ -482,7 +482,7 @@ Deno.test("preact wizard slice: removing the only entry removes the answer and f
 });
 
 Deno.test("preact wizard slice: the harness-critical name input stays the first text input", async () => {
-  const { root } = renderSlice();
+  const { root } = renderSlice(0);
   await flushEffects();
   const first = must(
     root.querySelector('input[type="text"]'),

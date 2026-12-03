@@ -1,14 +1,14 @@
 # UI migration to Preact/TSX — design for phase 0
 
 > 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
-> (choice fields plus date and period) and V4 (repeatable groups) have landed
-> behind the probe route.** The production wizard has not migrated: the legacy
-> wizard remains production truth. `src/ui-preact/` contains the migrated field
-> components plus a wizard-step renderer showing the real Contact and
-> Werkervaring steps behind `CV_UI_PROBE`; photo, screens, storage composition
-> and packaging remain design/open. Probe evidence and the component test
-> harness: [preact-probe.md](preact-probe.md). As-built present:
-> [architecture.md](architecture.md); target architecture:
+> (choice fields plus date and period), V4 (repeatable groups) and S2 (the
+> wizard shell) have landed behind the probe route.** The production wizard has
+> not migrated: the legacy wizard remains production truth. `src/ui-preact/`
+> contains the migrated field components plus a navigable wizard shell over all
+> default steps behind `CV_UI_PROBE`; photo, preview/start/export screens,
+> browser storage composition and packaging remain design/open. Probe evidence
+> and the component test harness: [preact-probe.md](preact-probe.md). As-built
+> present: [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
@@ -359,11 +359,11 @@ _Defect decisions._
 4. **Double `scheduleSave` per nested keystroke — non-issue in the new
    architecture.** Legacy fired the debounce once from the child field and once
    from the group write. Migrated fields carry no save scheduling at all: they
-   report answer intents to the controller and nothing else. Saves are not wired
-   yet in the probe slice — there is no persistence layer behind it — so there
-   is nothing to double-fire. When the save coordinator lands with the screen
-   batches it will subscribe to controller revisions, and the integration test
-   already pins exactly one revision per nested keystroke.
+   report answer intents to the controller and nothing else. At the V4 landing
+   saves were not wired yet, so there was nothing to double-fire. Since batch S2
+   the save coordinator subscribes to controller revisions, and the integration
+   test still pins exactly one revision — therefore one debounced save intent —
+   per nested keystroke.
 
 _Report-shape parity._ The three legacy report shapes are preserved exactly:
 typing reports the full array when any entry has content and `null` otherwise;
@@ -383,15 +383,84 @@ _Harness note._ The deno-dom harness style patch learned `setProperty` because
 Preact sets CSS custom properties (`--group-columns`) through that API; plain
 property assignment covers all other style writes.
 
+**Batch S2 notes — wizard shell, validation and autosave wiring.**
+
+_Shell parity._ The probe slice is no longer two fixed steps rendered together.
+`WizardShell` renders one controller-selected step inside the legacy shell
+shape: step rail (`nav[aria-label="Stappen"]`, `.rail-step`, `aria-current`),
+the rounded percentage progressbar with Dutch `Stap x van y` text, screen title
+focus, previous/next buttons and `scrollTo({top: 0})` after an accepted step
+change. All seven steps of `defaultQuestions()` are navigable through the rail
+and previous/next controls. The final empty **Afronden** step deliberately shows
+an honest migration notice instead of the legacy automatic preview: preview is
+batch S3, so the automatic iframe behaviour is explicitly not claimed as parity
+yet.
+
+_Defect fix — `lastStepId`._ Legacy saved the step being left because `goToStep`
+called `saveNow()` before changing `state.stepIndex`. The extracted session
+controller already writes the target step id atomically in `goToStep`; the
+migrated shell now relies on that contract. Navigation and save payloads
+therefore carry the step navigated **to** (`profiel` after leaving Contact),
+pinned in `tests/ui-preact-wizard_test.ts` and
+`tests/seam-save-coordinator_test.ts`. The legacy wizard is unchanged while it
+remains production truth.
+
+_Defect fix — navigation validation._ This document did not prescribe blocking
+or warning semantics, so the batch fallback applies: forward navigation remains
+**allowed**. Attempting forward navigation while a top-level required question
+on the current step is incomplete according to `isAnswerFilled` marks that step
+as validated. The navigation itself still happens; when the user returns to the
+marked step, a Dutch alert explains that not all required fields are filled and
+each missing required card gets `card--error` plus a visible field error.
+Filling the answer clears the marking without a remount, while emptying it again
+on an already validated step makes the marking visible again. Backward
+navigation never activates validation. Requiredness inside repeatable group
+entries is deliberately out of scope for this first semantics because the
+validation model only defines group content as a whole. Legacy never validates
+or marks progression; that behaviour is a defect and is not carried over.
+
+_Save coordinator seam._ `src/application/save-coordinator.ts` is
+runtime-neutral and subscribes to controller revisions. It keeps the legacy
+semantics that still apply: 400 ms debounce, repeated revisions coalesce into
+one settled write, no write for a concept without answers, `saveNow()` bypasses
+the debounce, one follow-up write is queued when a save is already in flight,
+and several queued requests collapse into one follow-up. An accepted step change
+invokes `saveNow()` after the controller has atomically moved to the target
+step: save-on-step-change therefore remains immediate while the payload carries
+the corrected target `lastStepId`. Ordinary answer revisions remain debounced.
+Persistence goes through the injected `ConceptSavePort`; errors and successful
+writes are reported through injected callbacks. The probe composition plugs in
+`src/runtime/desktop/bindings-save-port.ts`, a narrow adapter over the existing
+`saveConcept` binding, so the desktop/probe path really persists without the
+application layer knowing bindings. A future browser adapter can implement the
+same port without changing the coordinator or components. Error presentation in
+the probe is deliberately minimal and generic (`Opslaan mislukt.`) and clears
+after a later successful write; the full persistence status model remains part
+of the storage/privacy batches.
+
+_Parity proof._ `tests/ui-preact-wizard_test.ts` pins the rail, progress ARIA
+contract, focus, navigation disabled states, immediate `saveNow()` wiring on an
+accepted step change, rail jumps, final-step notice, scroll behaviour and the
+validation activation, persistence and clearing semantics.
+`tests/seam-save-coordinator_test.ts` mirrors the revision-driven autosave
+characterisations that apply to this batch with an injected fake scheduler and
+save port, plus cancellation/disposal and the new target-step payload.
+`beforeunload` remains lifecycle wiring for the shutdown batch; the coordinator
+already exposes the immediate `saveNow()` primitive for it.
+`tests/seam-bindings-save-port_test.ts` pins the desktop binding seam and the
+absent-port browser-shaped case. The packaged WKWebView harness contract is
+unchanged: `basics.name` is still the first text input in DOM order and each
+keystroke still raises exactly one controller revision.
+
 ### 10.3 Screen batches
 
-| Batch                        | Sources                                   | Scope                                                                      |
-| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
-| S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft                            |
-| S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll                |
-| S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup                       |
-| S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success |
-| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | close intent, keep/wipe choice, native fallback, editor navigation         |
+| Batch                        | Sources                                   | Scope                                                                                                                                                                                               |
+| ---------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft                                                                                                                                                     |
+| S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll — **landed behind the probe route; shell/autosave tests in `tests/ui-preact-wizard_test.ts` and `tests/seam-save-coordinator_test.ts`** |
+| S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup                                                                                                                                                |
+| S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success                                                                                                                          |
+| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | close intent, keep/wipe choice, native fallback, editor navigation                                                                                                                                  |
 
 Preview and shutdown migrate only after stable resource and session contracts.
 

@@ -54,14 +54,15 @@ function patchCreateElement(doc: Document): void {
     tag: string,
   ) => {
     const element = original(tag);
+    const record = element as unknown as Record<string, unknown>;
     if (VALUE_TAGS.has(tag)) {
-      const record = element as unknown as Record<string, unknown>;
       record.value = "";
       if (tag === "input") {
         record.checked = false;
         record.disabled = false;
       }
     }
+    if (tag === "button") record.disabled = false;
     return element;
   };
   (doc as unknown as Record<string, unknown>).createElementNS = (

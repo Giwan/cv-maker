@@ -30,6 +30,29 @@ export interface SessionControllerOptions {
   initialConcept?: ConceptFile | null;
 }
 
+export interface ConceptSavePort {
+  save(concept: ConceptFile): Promise<void>;
+}
+
+export interface SaveScheduler {
+  setTimeout(callback: () => void, delayMs: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export interface SaveCoordinatorOptions {
+  controller: SessionController;
+  savePort: ConceptSavePort;
+  debounceMs?: number;
+  scheduler?: SaveScheduler;
+  onSaved?: () => void;
+  onError?: (error: unknown) => void;
+}
+
+export interface SaveCoordinator {
+  saveNow(): Promise<void>;
+  dispose(): void;
+}
+
 export interface ExportConceptPdfInput {
   concept: ConceptFile;
   questions: QuestionSet;

@@ -2,9 +2,12 @@ import type { Element } from "deno-dom";
 import { h } from "preact";
 import { assert, assertEquals } from "./assert.ts";
 import {
+  clickIn,
   createPreactDocument,
+  disabledOf,
   firstField,
   flushEffects,
+  focusedInHarness,
   inputValue,
   renderInto,
   typeIn,
@@ -106,7 +109,7 @@ Deno.test("preact card shell: non-group cards have no group role", () => {
   assertEquals(card.getAttribute("aria-labelledby"), null);
 });
 
-function renderWizardSlice() {
+function renderWizardSlice(saveNow?: () => Promise<void>) {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
@@ -117,7 +120,7 @@ function renderWizardSlice() {
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(WizardSlice as never, { controller }) as never,
+    h(WizardSlice as never, { controller, saveNow }) as never,
   );
   return { controller, root };
 }
@@ -201,4 +204,212 @@ Deno.test("preact wizard slice: clearing the answer flips the indicator back and
   assertEquals(styleOf(check).visibility, "hidden");
   const dds = root.querySelectorAll("dd");
   assertEquals(dds[1]?.textContent, "nee");
+});
+
+function railButtons(root: Element): Element[] {
+  return [...root.querySelectorAll(".rail-step")];
+}
+
+function navButtons(root: Element): Element[] {
+  return [...root.querySelectorAll(".wizard-nav button")];
+}
+
+async function fillName(root: Element): Promise<void> {
+  await typeIn(must(firstField(root), "naamveld"), "Giwan");
+}
+
+Deno.test("preact wizard shell: the rail lists every default step with aria-current on the active step", async () => {
+  const { root } = renderWizardSlice();
+  await flushEffects();
+  const rail = railButtons(root);
+  assertEquals(rail.length, 7);
+  assertEquals(rail[0].getAttribute("aria-current"), "step");
+  assertEquals(rail[1].getAttribute("aria-current"), null);
+  assert(rail[0].textContent.includes("Contactgegevens"));
+  assert(rail[6].textContent.includes("Afronden"));
+  assertEquals(
+    root.querySelector('nav[aria-label="Stappen"]') !== null,
+    true,
+  );
+});
+
+Deno.test("preact wizard shell: the progressbar exposes the legacy progress contract", async () => {
+  const { root } = renderWizardSlice();
+  await flushEffects();
+  const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
+  assertEquals(bar.getAttribute("aria-valuemin"), "0");
+  assertEquals(bar.getAttribute("aria-valuemax"), "100");
+  assertEquals(bar.getAttribute("aria-valuenow"), "14");
+  assertEquals(bar.getAttribute("aria-valuetext"), "Stap 1 van 7");
+  assertEquals(root.querySelector(".step-count")?.textContent, "Stap 1 van 7");
+  const fill = must(bar.querySelector(".progress-bar"), "voortgangsbalk");
+  assertEquals(styleOf(fill).width, "14%");
+});
+
+Deno.test("preact wizard shell: focus lands on the screen title after render", async () => {
+  renderWizardSlice();
+  await flushEffects();
+  const active = focusedInHarness();
+  assert(active);
+  assertEquals(active?.getAttribute("class"), "screen-title");
+  assertEquals(active?.getAttribute("tabindex"), "-1");
+});
+
+Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgende is enabled", async () => {
+  const { root } = renderWizardSlice();
+  await flushEffects();
+  const [previous, next] = navButtons(root);
+  assertEquals(disabledOf(previous), true);
+  assertEquals(disabledOf(next), false);
+  assertEquals(next.textContent, "Volgende");
+});
+
+Deno.test("preact wizard validation: forward navigation stays allowed with an empty required field and marks the step", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await clickIn(navButtons(root)[1]);
+  assertEquals(controller.snapshot().stepIndex, 1);
+  assertEquals(root.querySelector('[role="alert"]'), null);
+  await clickIn(navButtons(root)[0]);
+  assertEquals(controller.snapshot().stepIndex, 0);
+  assertEquals(
+    root.querySelector('[role="alert"]')?.textContent,
+    "Nog niet alle verplichte velden zijn ingevuld.",
+  );
+  const card = must(
+    root.querySelector('[data-qid="basics.name"]'),
+    "naamkaart",
+  );
+  assertEquals(card.classList.contains("card--error"), true);
+  assert(
+    [...card.querySelectorAll(".field-error")].some((element) =>
+      element.textContent === "Dit veld is verplicht."
+    ),
+  );
+  assertEquals(
+    railButtons(root)[0].getAttribute("aria-current"),
+    "step",
+  );
+});
+
+Deno.test("preact wizard validation: filling the required answer clears the marking while navigation stays available", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await clickIn(navButtons(root)[1]);
+  await clickIn(navButtons(root)[0]);
+  await fillName(root);
+  const card = must(
+    root.querySelector('[data-qid="basics.name"]'),
+    "naamkaart",
+  );
+  assertEquals(card.classList.contains("card--error"), false);
+  assertEquals(root.querySelector('[role="alert"]'), null);
+  await clickIn(navButtons(root)[1]);
+  assertEquals(controller.snapshot().stepIndex, 1);
+  assertEquals(
+    controller.snapshot().concept?.ui.lastStepId,
+    "profiel",
+  );
+});
+
+Deno.test("preact wizard validation: emptying a validated required answer marks it again", async () => {
+  const { root } = renderWizardSlice();
+  await flushEffects();
+  await clickIn(navButtons(root)[1]);
+  await clickIn(navButtons(root)[0]);
+  await fillName(root);
+  await typeIn(must(firstField(root), "naamveld"), "");
+  const card = must(
+    root.querySelector('[data-qid="basics.name"]'),
+    "naamkaart",
+  );
+  assertEquals(card.classList.contains("card--error"), true);
+  assertEquals(
+    root.querySelector('[role="alert"]')?.textContent,
+    "Nog niet alle verplichte velden zijn ingevuld.",
+  );
+});
+
+Deno.test("preact wizard defect fix: navigation stores the step navigated to instead of the step being left", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(navButtons(root)[1]);
+  assertEquals(controller.snapshot().stepIndex, 1);
+  assertEquals(controller.snapshot().concept?.ui.lastStepId, "profiel");
+});
+
+Deno.test("preact wizard shell: an accepted step change invokes saveNow once", async () => {
+  let saves = 0;
+  const saveNow = () => {
+    saves += 1;
+    return Promise.resolve();
+  };
+  const { root } = renderWizardSlice(saveNow);
+  await flushEffects();
+  await fillName(root);
+  await clickIn(navButtons(root)[1]);
+  assertEquals(saves, 1);
+  await clickIn(railButtons(root)[1]);
+  assertEquals(saves, 1);
+});
+
+Deno.test("preact wizard shell: rail buttons jump straight to their step and progress follows", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[2]);
+  assertEquals(controller.snapshot().stepIndex, 2);
+  assertEquals(railButtons(root)[2].getAttribute("aria-current"), "step");
+  assertEquals(
+    root.querySelector(".screen-title")?.textContent,
+    "Werkervaring",
+  );
+  const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
+  assertEquals(bar.getAttribute("aria-valuenow"), "43");
+  assertEquals(bar.getAttribute("aria-valuetext"), "Stap 3 van 7");
+});
+
+Deno.test("preact wizard validation: backward navigation stays allowed when a required answer is missing", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(navButtons(root)[1]);
+  controller.removeAnswer(QID.name);
+  await flushEffects();
+  await clickIn(navButtons(root)[0]);
+  assertEquals(controller.snapshot().stepIndex, 0);
+});
+
+Deno.test("preact wizard shell: the final step is honestly navigable while preview migration is pending", async () => {
+  const { controller, root } = renderWizardSlice();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  assertEquals(controller.snapshot().stepIndex, 6);
+  assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
+  assert(
+    root.textContent.includes(
+      "De preview en export zijn nog niet gemigreerd naar de nieuwe opbouw.",
+    ),
+  );
+  const [, next] = navButtons(root);
+  assertEquals(disabledOf(next), true);
+});
+
+Deno.test("preact wizard shell: scrollTo is called with top zero after a step change", async () => {
+  const original = globalThis.scrollTo;
+  const scrolls: unknown[] = [];
+  (globalThis as Record<string, unknown>).scrollTo = (options: unknown) =>
+    scrolls.push(options);
+  try {
+    const { root } = renderWizardSlice();
+    await flushEffects();
+    await fillName(root);
+    await clickIn(navButtons(root)[1]);
+    await flushEffects();
+    assertEquals(scrolls, [{ top: 0 }]);
+  } finally {
+    (globalThis as Record<string, unknown>).scrollTo = original;
+  }
 });

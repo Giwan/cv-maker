@@ -23,6 +23,9 @@ export function TextButton(
     iconSize = 16,
     label,
     ariaLabel,
+    disabled = false,
+    current = false,
+    children,
     onClick,
   }: TextButtonProps,
 ) {
@@ -32,10 +35,12 @@ export function TextButton(
       tabindex={WEBKIT_TABINDEX}
       class={className}
       aria-label={ariaLabel}
+      aria-current={current ? "step" : undefined}
+      disabled={disabled}
       onClick={() => onClick?.()}
     >
       {iconPath ? <ButtonIcon path={iconPath} size={iconSize} /> : null}
-      {label}
+      {children ?? label}
     </button>
   );
 }

@@ -2,16 +2,16 @@
 
 > Status: **probe evidence, extended with packaged-desktop proof, 3 December
 > 2026; D4 field batches V1 (text, textarea, year), V2/V3 (choice fields, date,
-> period) and V4 (repeatable groups) landed afterwards**. This is not the
-> migrated wizard and not a PWA. The legacy wizard remains the production truth.
-> The probe asset path is now proven inside the packaged macOS app. The dev
-> slice behind `CV_UI_PROBE` renders the real Contact and Werkervaring steps
-> through the migrated field components — text inputs, the rijbewijs radio
-> group, the honest notice card for the unmigrated photo field and the
-> repeatable work-experience group with nested text, period and textarea
-> children. The webview harness types into the first text input (`basics.name`)
-> instead of the former summary textarea; the readouts (`dd` revision/presence)
-> keep their shape so `deno task probe:packaged` keeps its meaning.
+> period), V4 (repeatable groups) and S2 (wizard shell) landed afterwards**.
+> This is not the production wizard and not a PWA. The legacy wizard remains the
+> production truth. The probe asset path is proven inside the packaged macOS
+> app. The dev slice behind `CV_UI_PROBE` is now a navigable wizard shell over
+> all seven default steps: rail, progress, validation, previous/next navigation,
+> migrated fields, the honest notice card for the unmigrated photo field and an
+> honest final-step notice while preview remains unmigrated. The webview harness
+> types into the first text input (`basics.name`); the readouts (`dd`
+> revision/presence) keep their shape so `deno task probe:packaged` keeps its
+> meaning.
 
 ## 1. Toolchain facts
 
@@ -41,36 +41,43 @@ mainstream npm packages and the committed lockfile carries integrity hashes.
 
 ## 2. Probe inventory
 
-| Path                                    | Role                                                           |
-| --------------------------------------- | -------------------------------------------------------------- |
-| `web-probe/package.json`                | Exact Node build dependencies and probe scripts                |
-| `web-probe/package-lock.json`           | npm-owned lockfile                                             |
-| `web-probe/vite-probe.config.js`        | Vite static build, scanned by the conventions scanner          |
-| `src/ui-preact/probe.html`              | Static probe page                                              |
-| `src/ui-preact/probe-main.tsx`          | Composition root; creates the controller and mounts Preact     |
-| `src/ui-preact/wizard-slice.tsx`        | Dev slice page: wizard step plus harness readouts              |
-| `src/ui-preact/wizard-step.tsx`         | Step header, cards and per-question dispatch                   |
-| `src/ui-preact/fields/`                 | Migrated field components, period shape logic, card shell      |
-| `src/ui-preact/primitives/`             | Typed radio/checkbox/button primitives with WKWebView tabindex |
-| `src/ui-preact/use-local-mirror.ts`     | Local-state mirror for externally changed answers              |
-| `src/ui-preact/use-session-snapshot.ts` | Thin subscription hook; no second session store                |
-| `src/ui-preact/probe-state.ts`          | Pure question/snapshot selectors                               |
-| `src/types/ui/`                         | Component prop contracts (fields, wizard)                      |
-| `src/constants/probe.ts`                | Probe paths, root id and centralised Dutch copy                |
-| `src/constants/fields.ts`               | Field copy, id prefixes, icons and year defaults               |
-| `tests/probe-state_test.ts`             | Controller/selector behaviour                                  |
-| `tests/probe-toolchain_test.ts`         | Pin, lockfile ownership, ignore and scanner checks             |
-| `tests/preact-harness.ts`               | deno-dom render harness for Preact components                  |
-| `tests/ui-preact-fields_test.ts`        | V1 field parity proofs against the characterisation            |
-| `tests/ui-preact-choice-fields_test.ts` | Choice field parity proofs (radio, select, rating, picklist)   |
-| `tests/ui-preact-period-fields_test.ts` | Date/period parity proofs plus mirror sync semantics           |
-| `tests/ui-preact-wizard_test.ts`        | Card shell parity and wizard-slice integration                 |
-| `tests/ui-preact-group-fields_test.ts`  | Group parity proofs plus wizard-slice group integration        |
+| Path                                        | Role                                                            |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| `web-probe/package.json`                    | Exact Node build dependencies and probe scripts                 |
+| `web-probe/package-lock.json`               | npm-owned lockfile                                              |
+| `web-probe/vite-probe.config.js`            | Vite static build, scanned by the conventions scanner           |
+| `src/ui-preact/probe.html`                  | Static probe page                                               |
+| `src/ui-preact/probe-main.tsx`              | Composition root; controller, save port wiring and Preact mount |
+| `src/ui-preact/wizard-slice.tsx`            | Dev slice page: navigation validation plus harness readouts     |
+| `src/ui-preact/wizard-shell.tsx`            | Shell ownership: rail plus the controller-selected step         |
+| `src/ui-preact/wizard-chrome.tsx`           | Step rail, progress indicator and previous/next controls        |
+| `src/ui-preact/wizard-step.tsx`             | Step header, validation notices, cards and navigation           |
+| `src/ui-preact/fields/`                     | Migrated field components, period shape logic, card shell       |
+| `src/ui-preact/primitives/`                 | Typed radio/checkbox/button primitives with WKWebView tabindex  |
+| `src/ui-preact/use-local-mirror.ts`         | Local-state mirror for externally changed answers               |
+| `src/ui-preact/use-session-snapshot.ts`     | Thin subscription hook; no second session store                 |
+| `src/ui-preact/probe-state.ts`              | Pure question/snapshot selectors                                |
+| `src/application/save-coordinator.ts`       | Runtime-neutral revision-debounced save coordination            |
+| `src/runtime/desktop/bindings-save-port.ts` | Narrow probe adapter over the existing `saveConcept` binding    |
+| `src/types/ui/`                             | Component prop contracts (fields, wizard)                       |
+| `src/constants/probe.ts`                    | Probe paths, root id and centralised Dutch copy                 |
+| `src/constants/fields.ts`                   | Field copy, id prefixes, icons and year defaults                |
+| `tests/probe-state_test.ts`                 | Controller/selector behaviour                                   |
+| `tests/probe-toolchain_test.ts`             | Pin, lockfile ownership, ignore and scanner checks              |
+| `tests/preact-harness.ts`                   | deno-dom render harness for Preact components                   |
+| `tests/ui-preact-fields_test.ts`            | V1 field parity proofs against the characterisation             |
+| `tests/ui-preact-choice-fields_test.ts`     | Choice field parity proofs (radio, select, rating, picklist)    |
+| `tests/ui-preact-period-fields_test.ts`     | Date/period parity proofs plus mirror sync semantics            |
+| `tests/ui-preact-wizard_test.ts`            | Card shell, wizard shell, navigation and validation parity      |
+| `tests/ui-preact-group-fields_test.ts`      | Group parity proofs plus wizard-slice group integration         |
+| `tests/seam-save-coordinator_test.ts`       | Debounce, empty-draft, in-flight and target-step save proofs    |
+| `tests/seam-bindings-save-port_test.ts`     | Desktop binding save-port seam proof                            |
 
 The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
-`dist/` remains ignored. The measured production build on 3 December was
-`probe.html` 0.32 kB and one JavaScript asset of 21.86 kB (8.97 kB gzip as
-reported by Vite). Content hashes mean the file name changes with content.
+`dist/` remains ignored. The original 3 December slice measured `probe.html`
+0.32 kB and one JavaScript asset of 21.86 kB (8.97 kB gzip as reported by Vite);
+the wizard-shell build is larger and content hashes mean the file name changes
+with content.
 
 ## 3. What is proven
 
@@ -82,16 +89,17 @@ reported by Vite). Content hashes mean the file name changes with content.
 3. The component uses `createSessionController()` from `src/application/`
    directly. No legacy `ctx`, `globalThis.cv*` registration or legacy DOM helper
    is involved.
-4. The probe uses the real `basics.summary` question from `defaultQuestions()`,
-   starts a draft and moves the controller to the real Profile step.
-5. Browser proof: `vite preview` served `/probe.html`; the HTML referenced the
-   hashed asset and the asset returned HTTP 200 with 21,864 bytes. In a real
-   browser, typing `Ik scherp graag teksten aan.` updated the visible textarea,
-   revision `2` became `3`, and answer presence changed from `nee` to `ja`. The
-   textarea remained active with the caret at position 28 after the update.
-6. WKWebView proof: a temporary `Deno.BrowserWindow` harness navigated to the
-   probe route, dispatched a real `InputEvent` inside WKWebView and returned
-   `{"ok":true,"state":{"title":"Profielprobe","value":"WKWebView probe","revision":"3","presence":"ja"}}`.
+4. The probe uses the real `defaultQuestions()` set, starts a draft on the
+   Contact step and lets the controller drive every wizard step.
+5. Historic D3 browser proof: `vite preview` served `/probe.html`; the HTML
+   referenced the hashed asset and the asset returned HTTP 200. In a real
+   browser, typing updated the visible field, revision and answer presence, and
+   the field kept focus. That proof concerned the first vertical slice before
+   the full shell; a fresh manual browser pass for the shell remains open.
+6. Historic D3 WKWebView proof: a temporary `Deno.BrowserWindow` harness
+   navigated to the probe route, dispatched a real `InputEvent` and returned the
+   expected value, revision, presence and focus. The packaged proof below is the
+   current automated WKWebView evidence.
 7. Desktop-server integration is additive and opt-in: with `CV_UI_PROBE=1`,
    `/probe` redirects to `/probe/`, the HTML and hashed module return HTTP 200,
    and the legacy wizard still returns HTTP 200. Without the variable the probe
@@ -102,12 +110,17 @@ reported by Vite). Content hashes mean the file name changes with content.
    temporary directory, renames the repo's `dist/web-probe` for the entire run,
    starts the clone with `CV_UI_PROBE=1` and observes: wizard HTTP 200, probe
    redirect 308, probe HTML 200 with `no-store`, the hashed asset HTTP 200 with
-   `text/javascript`, an immutable cache header and the exact build byte size
-   (21,864 bytes). A separate WKWebView harness window then types
-   `Verpakte probe` character by character through real `InputEvent` dispatches
-   against the packaged server: the revision moves from `2` to exactly `16`
-   (fourteen keystrokes), answer presence becomes `ja` and the textarea keeps
-   focus.
+   `text/javascript`, an immutable cache header and the exact current build byte
+   size. A separate WKWebView harness window then types `Verpakte probe`
+   character by character through real `InputEvent` dispatches against the
+   packaged server: the revision rises by exactly one per keystroke from its
+   dynamically read initial value, answer presence becomes `ja` and the first
+   text input keeps focus. The harness window registers the same desktop
+   bindings against the isolated temporary data directory. After the final
+   keystroke it keeps the window alive for one second so the 400 ms debounce can
+   settle before the window closes; the check then waits for `.concept.json` and
+   proves the debounced autosave really wrote `Verpakte probe` through
+   `saveConcept`.
 
 ## 4. What is not proven
 
@@ -116,10 +129,12 @@ reported by Vite). Content hashes mean the file name changes with content.
   the menu navigation, focus and typing in the actual application window.
 - **No `pdf-lib` browser proof.** The bundle does not render or decode PDF bytes
   locally.
-- **No storage, privacy or PWA proof.** There is no IndexedDB consent flow,
-  service worker, offline proof, manifest or `/api` removal.
-- **No wizard parity.** There is no wizard chrome, validation presentation, save
-  coordinator, error path, photo/resource lifecycle or styling fidelity.
+- **No browser storage, privacy or PWA proof.** There is no IndexedDB consent
+  flow, service worker, offline proof, manifest or `/api` removal. The probe can
+  write through the existing desktop `saveConcept` binding, but that is not a
+  browser-storage or consent proof.
+- **No full wizard parity yet.** Photo/resource lifecycle, preview, start,
+  export/finish, shutdown, styling fidelity and production cutover remain open.
 - **No Windows/WebView2 proof.** The WKWebView evidence is macOS-only.
 - **No fast-refresh decision.** Omitting `@preact/preset-vite` builds correctly,
   but developer ergonomics have not been compared.
@@ -134,8 +149,11 @@ deno task build:web-probe
 deno task preview:web-probe
 ```
 
-Open `http://127.0.0.1:4173/probe.html`, type in the textarea and confirm that
-the revision and answer-presence values update.
+Open `http://127.0.0.1:4173/probe.html`, type in the first text input
+(`basics.name`) and confirm that the revision and answer-presence values update.
+Navigate with the rail and previous/next controls; without a name forward
+navigation remains possible, and returning to Contact shows the required-field
+marking.
 
 Packaged desktop probe (fully automated, requires a built app):
 
@@ -153,10 +171,11 @@ CV_UI_PROBE=1 deno task dev
 ```
 
 In the real application window choose **Vragen → Profielprobe**, type in the
-textarea and confirm the same updates. Also check real Tab behaviour and the
-return menu item **Terug naar de wizard**. This manual pass remains necessary
-because the automated harness proves WKWebView execution but not the visible
-menu or native keyboard behaviour of the real application.
+first text input and confirm the same updates plus step navigation. Also check
+real Tab behaviour and the return menu item **Terug naar de wizard**. This
+manual pass remains necessary because the automated harness proves WKWebView
+execution but not the visible menu or native keyboard behaviour of the real
+application.
 
 ## 6. Desktop packaging facts (as built)
 

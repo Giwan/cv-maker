@@ -267,14 +267,29 @@ simulated key presses — those do not move the real focus.
 
 ### 2.6 Isolated Preact/Vite probe
 
-`src/ui-preact/` contains one deliberately small probe, not a parallel wizard:
+`src/ui-preact/` contains an opt-in migration probe, not the production wizard:
 `probe-main.tsx` creates the framework-independent session controller from
-`src/application/`, starts a draft, selects the real Profile step and mounts
-`SessionProbe`. `session-probe.tsx` shows the controller revision and whether
-the answer exists; `summary-field.tsx` is one controlled textarea for the real
-`basics.summary` question; `use-session-snapshot.ts` only subscribes to the
-controller. Component prop types live in `src/types/ui-probe.ts` and probe copy
-and paths in `src/constants/probe.ts`.
+`src/application/`, starts a draft and mounts `WizardSlice`. The slice renders
+one controller-selected step of `defaultQuestions()` at a time. `wizard-shell`
+owns the rail/content split, `wizard-chrome.tsx` owns the rail, progressbar and
+previous/next controls, and `wizard-step.tsx` owns the step header, validation
+marking, cards and navigation. Migrated field components live below
+`src/ui-preact/fields/`; the photo type still renders an explicit unmigrated
+notice and the empty final step an explicit preview-pending notice. Forward
+navigation remains allowed with an incomplete required answer; the step is
+marked as validated and shows the missing required fields when the user returns.
+Prop types live in `src/types/ui/`; probe and wizard copy is centralised in
+`src/constants/probe.ts` and `src/constants/wizard.ts`.
+
+`src/application/save-coordinator.ts` subscribes to controller revisions and
+coordinates debounced writes through the injected `ConceptSavePort` from
+`src/types/application.ts`. An accepted step change additionally invokes the
+coordinator's immediate `saveNow()` after the controller has atomically adopted
+the target step. In the probe composition that port comes from
+`src/runtime/desktop/bindings-save-port.ts`, a narrow adapter over the existing
+`saveConcept` binding when the desktop binding exists. Plain browser preview has
+no storage adapter yet and therefore no persistence. The coordinator and Preact
+components do not know which runtime implements the port.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
 `package-lock.json` and `vite-probe.config.js`. `deno task build:web-probe`
@@ -317,11 +332,15 @@ Running a script in the webview runtime requires `--hmr` and an explicit
 probe redirect, the probe HTML and the hashed asset over HTTP including content
 types, cache policy and the exact byte size. It then compiles
 `scripts/probe-webview-harness.ts` into its own temporary bundle, navigates a
-real WKWebView window to the packaged server's probe route, types a sentence
+real WKWebView window to the packaged server's probe route, registers the same
+desktop bindings against the temporary data directory, types a sentence
 character by character through real `InputEvent` dispatches and asserts the
-revision increment, answer presence and focus. Only its own child processes are
-stopped; the temporary directory is removed and the rename is reverted in
-`finally`.
+revision increment, answer presence and focus. The harness keeps the window
+alive for one second after the final keystroke so the 400 ms debounce can settle
+before the window closes. The check then waits for the isolated `.concept.json`
+so the debounced autosave through `saveConcept` is proven end to end. Only its
+own child processes are stopped; the temporary directory is removed and the
+rename is reverted in `finally`.
 
 ## 3. The main flows
 

@@ -1,3 +1,4 @@
+import { createHandlers, registerBindings } from "../src/bindings.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
 import {
   PROBE_COPY,
@@ -16,6 +17,7 @@ import type {
 
 const TIMEOUT_MS = 20000;
 const POLL_MS = 250;
+const SAVE_SETTLE_MS = 1000;
 const PHASE_WAITING = "waiting";
 const PHASE_READING = "reading";
 
@@ -131,8 +133,10 @@ async function main(): Promise<void> {
     throw new Error("BrowserWindow of CV_PROBE_HARNESS_URL ontbreekt.");
   }
   const win = new ctor({ title: "probe-harness", width: 800, height: 600 });
+  registerBindings(win, createHandlers());
   win.navigate(url);
   const outcome = await pollProbe(win);
+  if (outcome.ok) await sleep(SAVE_SETTLE_MS);
   console.log(`${PROBE_HARNESS_MARKER} ${JSON.stringify(outcome)}`);
   win.close();
   Deno.exit(outcome.ok ? 0 : 1);

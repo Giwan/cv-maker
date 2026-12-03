@@ -3,6 +3,7 @@ import { ENV_VAR } from "../src/constants/environment.ts";
 import {
   PROBE_ASSET_DIRECTORY,
   PROBE_HARNESS_MARKER,
+  PROBE_HARNESS_TEXT,
   PROBE_PATH,
   PROBE_REDIRECT_PATH,
 } from "../src/constants/probe.ts";
@@ -16,6 +17,7 @@ const BACKEND_BINARY = joinPath("Contents", "MacOS", "laufey_webview");
 const HIDDEN_SUFFIX = ".hidden-for-proof";
 const BOOT_TIMEOUT_MS = 20000;
 const HARNESS_TIMEOUT_MS = 300000;
+const SAVE_TIMEOUT_MS = 5000;
 const TYPE_HTML = "text/html";
 const TYPE_JAVASCRIPT = "text/javascript";
 const IMMUTABLE = "immutable";
@@ -33,22 +35,32 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function captureOutput(child: Deno.ChildProcess): () => string {
+function captureOutput(child: Deno.ChildProcess) {
   let buffer = "";
-  const collect = () =>
-    new WritableStream<string>({
-      write(chunk) {
-        buffer += chunk;
-      },
-    });
+  const readers = [
+    child.stdout.pipeThrough(new TextDecoderStream()).getReader(),
+    child.stderr.pipeThrough(new TextDecoderStream()).getReader(),
+  ];
   const swallow = () => {};
-  child.stdout.pipeThrough(new TextDecoderStream()).pipeTo(collect()).catch(
-    swallow,
-  );
-  child.stderr.pipeThrough(new TextDecoderStream()).pipeTo(collect()).catch(
-    swallow,
-  );
-  return () => buffer;
+  const readAll = async (reader: ReadableStreamDefaultReader<string>) => {
+    try {
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) return;
+        buffer += chunk.value;
+      }
+    } catch {
+      return;
+    } finally {
+      reader.releaseLock();
+    }
+  };
+  const reading = readers.map((reader) => readAll(reader));
+  const close = async () => {
+    await Promise.all(readers.map((reader) => reader.cancel().catch(swallow)));
+    await Promise.allSettled(reading);
+  };
+  return { text: () => buffer, close };
 }
 
 const LISTENING_PATTERN = /Listening on (http:\/\/\S+)/;
@@ -175,8 +187,15 @@ async function probeHttpProof(
   );
 }
 
-function harnessEnvironment(url: string): Record<string, string> {
-  return { [ENV_VAR.probeHarnessUrl]: url };
+function harnessEnvironment(
+  url: string,
+  harnessOutputRoot: string,
+): Record<string, string> {
+  return {
+    [ENV_VAR.probeHarnessUrl]: url,
+    [ENV_VAR.dataDir]: joinPath(harnessOutputRoot, "data"),
+    [ENV_VAR.exportDir]: joinPath(harnessOutputRoot, "exports"),
+  };
 }
 
 async function runWebviewHarness(
@@ -195,7 +214,7 @@ async function runWebviewHarness(
       joinPath("scripts", "probe-webview-harness.ts"),
     ],
     cwd: ROOT,
-    env: harnessEnvironment(url),
+    env: harnessEnvironment(url, harnessOutputRoot),
     stdout: "piped",
     stderr: "piped",
   }).spawn();
@@ -230,6 +249,29 @@ async function runWebviewHarness(
     .filter((part) => typeof part === "string" && hasContent(part))
     .join(" — ");
   check("WKWebView typen in verpakte probe", outcome.ok, detail);
+}
+
+async function probePersistenceProof(tempRoot: string): Promise<void> {
+  const conceptFile = joinPath(tempRoot, "data", ".concept.json");
+  const deadline = Date.now() + SAVE_TIMEOUT_MS;
+  let detail = "geen conceptbestand";
+  while (Date.now() < deadline) {
+    try {
+      const parsed = JSON.parse(await Deno.readTextFile(conceptFile)) as {
+        answers?: Record<string, unknown>;
+      };
+      const savedName = parsed.answers?.["basics.name"];
+      if (savedName === PROBE_HARNESS_TEXT) {
+        check("probe-autosave via desktopbindings", true, conceptFile);
+        return;
+      }
+      detail = `naam: ${String(savedName)}`;
+    } catch {
+      detail = "conceptbestand nog niet leesbaar";
+    }
+    await sleep(100);
+  }
+  check("probe-autosave via desktopbindings", false, detail);
 }
 
 async function stopChild(child: Deno.ChildProcess): Promise<void> {
@@ -267,6 +309,7 @@ async function main(): Promise<void> {
     "dist/web-probe tijdelijk hernoemd; repo-afhankelijkheid uitgesloten",
   );
   let child: Deno.ChildProcess | null = null;
+  let output: ReturnType<typeof captureOutput> | null = null;
   try {
     const cloned = await cloneApp(appPath, tempRoot);
     child = new Deno.Command(joinPath(cloned, BACKEND_BINARY), {
@@ -279,15 +322,22 @@ async function main(): Promise<void> {
       stdout: "piped",
       stderr: "piped",
     }).spawn();
-    const output = captureOutput(child);
-    const base = await discoverBaseUrl(output);
-    check("verpakte server start", isPresent(base), output().slice(-300));
+    const captured = captureOutput(child);
+    output = captured;
+    const base = await discoverBaseUrl(() => captured.text());
+    check(
+      "verpakte server start",
+      isPresent(base),
+      captured.text().slice(-300),
+    );
     if (!isPresent(base)) return;
     check("wizard bereikbaar", await waitForServer(base), base);
     await probeHttpProof(base, sizes);
     await runWebviewHarness(`${base}${PROBE_PATH}`, tempRoot);
+    await probePersistenceProof(tempRoot);
   } finally {
     if (isPresent(child)) await stopChild(child);
+    if (isPresent(output)) await output.close();
     await restore();
     console.log("dist/web-probe hersteld");
     await Deno.remove(tempRoot, { recursive: true });
@@ -297,6 +347,7 @@ async function main(): Promise<void> {
     Deno.exit(1);
   }
   console.log("Alle verpakte-probecontroles geslaagd.");
+  Deno.exit(0);
 }
 
 if (import.meta.main) await main();
