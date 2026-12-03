@@ -5,6 +5,15 @@ import { isEmpty, isRecord } from "./guards.ts";
 import type { ValidationError } from "./types/validation.ts";
 
 const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
+const YEAR_PATTERN = /^\d{4}$/;
+
+export function isYearFormat(value: unknown): boolean {
+  return YEAR_PATTERN.test(String(value ?? "").trim());
+}
+
+export function yearNumber(value: unknown): number {
+  return Number(String(value ?? "").trim());
+}
 
 type QuestionContext = {
   question: Record<string, unknown>;

@@ -38,7 +38,7 @@ contract in `src/bindings.ts`.
 | Contract          | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | The list of handlers, defined once                        |
 | Transport         | `src/transport/`, `src/ui/transport.js`                                                                      | Calls and binary data across the boundary                 |
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
-| Application       | `src/application/`                                                                                           | Pure PDF render and decode use cases                      |
+| Application       | `src/application/`                                                                                           | Pure draft, validation, session and PDF use cases         |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
 | Webview UI        | `src/ui/`                                                                                                    | Screens, fields, question management, styling             |
 | Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
@@ -143,11 +143,24 @@ know in which file the storage actually resides.
 - **`src/application/render-concept-pdf.ts`** is the pure render use case: it
   maps a draft and question set to JSON Resume and renders bytes without reading
   a store or the filesystem.
+- **`src/application/draft-operations.ts`** contains the immutable draft
+  operations (create, answer, remove, timestamp and last step).
+  **`src/application/answer-validation.ts`** contains the pure completion and
+  year-input validation extracted from the legacy fields.
+  **`src/application/session-controller.ts`** is a small framework-independent
+  controller that publishes frozen snapshots with `revision`, `questions`,
+  `concept` and `stepIndex`; the legacy webview does not use it yet.
+- **`src/application/export-concept-pdf.ts`** renders and exports through the
+  `PdfExportPort` destination port. The port receives bytes, page count and a
+  suggested base name; `null` means the user cancelled destination selection.
+- **`src/runtime/desktop/pdf-export.ts`** is the desktop destination adapter: it
+  keeps the current export directory, timestamped file name, unique suffix and
+  byte write exactly as before.
 - **`src/exporter.ts`** is the desktop adapter for rendering and exporting:
   `renderSession()` loads the question set and photo and delegates to
-  `renderConceptPdf()`. `exportSession()` chooses a unique file name in the
-  export directory and writes through the `PdfWriter` port; `finishSession()`
-  then clears the draft through the `ConceptStore` port.
+  `renderConceptPdf()`. `exportSession()` delegates to `exportConceptPdf()` with
+  the desktop export port and preserves the `PdfWriter` injection seam;
+  `finishSession()` then clears the draft through the `ConceptStore` port.
 - **`src/application/decode-cv-pdf.ts`** decodes the embedded draft data and
   photo bytes without writing anything.
 - **`src/cv-import.ts`** is the persistence adapter for a decoded PDF:
@@ -156,10 +169,10 @@ know in which file the storage actually resides.
   `MAX_PDF_BYTES` (20 MB) and photos larger than `MAX_PHOTO_BYTES` are rejected
   with a Dutch error; a deviating `kind` or `schemaVersion` in the attachment
   gets its own message.
-- **`src/types/storage.ts`** describes the narrow `ConceptStore`, `PhotoStore`
-  and `PdfWriter` ports. `src/store/concept.ts`, `src/store/photos.ts` and the
-  export writer in `src/exporter.ts` implement them structurally for the desktop
-  filesystem.
+- **`src/types/storage.ts`** describes the narrow `ConceptStore`, `PhotoStore`,
+  `PdfWriter` and `PdfExportPort` ports. `src/store/concept.ts`,
+  `src/store/photos.ts` and `src/runtime/desktop/pdf-export.ts` implement them
+  structurally for the desktop filesystem.
 - **`src/questions-io.ts`** handles import/export of the questions file and
   reuses answers by `qid`. `src/validate.ts` validates both the questions file
   and the draft.
@@ -301,13 +314,13 @@ deno.json                tasks, app metadata, permissions, imports
 schema.json              JSON Resume schema
 assets/icons/            generated app icons for macOS and Windows
 src/
-├── application/         pure PDF render and decode use cases
+├── application/         pure draft, validation, session and PDF use cases
 ├── bindings.ts          handler contract for both transports
 ├── clock.ts             production system clock
 ├── cv-import.ts         persistence adapter for an imported PDF
 ├── desktop.ts           accessor for Deno.BrowserWindow
 ├── exporter.ts          desktop adapter for rendering and exporting
-├── env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts
+├── answers.ts, env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts
 ├── guards.ts            type and empty checks
 ├── question-type.ts     predicates for question types
 ├── questions.ts         default set (7 steps)
@@ -322,6 +335,7 @@ src/
 ├── constants/           values you compare (single source)
 ├── types/               all standalone type definitions per domain
 ├── store/               storage per domain: concept, photos, questions
+├── runtime/desktop/     desktop adapters behind runtime ports
 ├── transport/           bridge and encoding for both transports
 ├── pdf.ts               PDF entry point
 ├── pdf/                 one file per drawing element

@@ -19,6 +19,11 @@ export function dirOf(path: string): string {
   return index <= 0 ? "." : path.slice(0, index);
 }
 
+export function fileNameOf(path: string): string {
+  const index = path.lastIndexOf(pathSeparator());
+  return index < 0 ? path : path.slice(index + 1);
+}
+
 function homeDir(): string {
   return readEnv(ENV_VAR.home) || readEnv(ENV_VAR.userProfile);
 }

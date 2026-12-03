@@ -22,3 +22,18 @@ export interface PhotoStore {
 export interface PdfWriter {
   write(path: string, bytes: Uint8Array): Promise<void>;
 }
+
+export interface PdfExportInput {
+  suggestedBaseName: string;
+  bytes: Uint8Array;
+  pageCount: number;
+}
+
+export interface PdfExportDestination {
+  fileName: string;
+  path?: string;
+}
+
+export interface PdfExportPort {
+  exportPdf(input: PdfExportInput): Promise<PdfExportDestination | null>;
+}

@@ -1,4 +1,4 @@
-import { PRESENT } from "./constants/answers.ts";
+import { isPresentMarker } from "./answers.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { isGroup } from "./question-type.ts";
 import { hasContent, isEmpty, isNonNullObject } from "./guards.ts";
@@ -43,10 +43,6 @@ function fileUri(path: string): string {
     return `file:///${path.replace(/\\/g, "/")}`;
   }
   return `file://${path}`;
-}
-
-function isPresentMarker(value: unknown): boolean {
-  return value === PRESENT;
 }
 
 function splitLines(value: string): string[] {
