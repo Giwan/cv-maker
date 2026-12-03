@@ -1,0 +1,66 @@
+import { assert, assertEquals } from "./assert.ts";
+import {
+  fixtureConcept,
+  fixtureConceptWithoutPhoto,
+  TINY_PNG,
+  withTempDirs,
+} from "./char-pdf-fixtures.ts";
+import { exportSession } from "../src/exporter.ts";
+import { MIME_PNG } from "../src/constants/media.ts";
+import { timestamp } from "../src/naming.ts";
+import { joinPath, photoPath } from "../src/paths.ts";
+import { conceptStore } from "../src/store/concept.ts";
+import { savePhoto } from "../src/store/photos.ts";
+import type { Clock } from "../src/types/clock.ts";
+import type { PdfWriter } from "../src/types/storage.ts";
+
+const FIXED_MOMENT = new Date("2026-02-03T04:05:06.000Z");
+
+const fixedClock: Clock = {
+  now: () => new Date(FIXED_MOMENT.getTime()),
+};
+
+Deno.test("savePhoto uses the injected clock for the photo file name", async () => {
+  await withTempDirs(async () => {
+    const saved = await savePhoto(TINY_PNG, MIME_PNG, fixedClock);
+    const expected = `foto-${FIXED_MOMENT.getTime()}.png`;
+
+    assertEquals(saved.file, expected);
+    assertEquals([...await Deno.readFile(photoPath(expected))], [...TINY_PNG]);
+  });
+});
+
+Deno.test("conceptStore implements the narrow concept port against desktop storage", async () => {
+  await withTempDirs(async () => {
+    const concept = fixtureConcept();
+
+    assertEquals(await conceptStore.load(), null);
+    await conceptStore.save(concept);
+    assertEquals(await conceptStore.load(), concept);
+    await conceptStore.clear();
+    assertEquals(await conceptStore.load(), null);
+  });
+});
+
+Deno.test("exportSession writes through the PdfWriter port and uses the injected export clock", async () => {
+  await withTempDirs(async ({ exportDir }) => {
+    const writes: Array<{ path: string; bytes: Uint8Array }> = [];
+    const writer: PdfWriter = {
+      write: (path, bytes) => {
+        writes.push({ path, bytes });
+        return Promise.resolve();
+      },
+    };
+    const concept = fixtureConceptWithoutPhoto();
+    const result = await exportSession(concept, fixedClock, writer);
+    const expectedPath = joinPath(
+      exportDir,
+      `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
+    );
+
+    assertEquals(result.path, expectedPath);
+    assertEquals(writes.length, 1);
+    assertEquals(writes[0].path, expectedPath);
+    assert(writes[0].bytes.byteLength > 0);
+  });
+});

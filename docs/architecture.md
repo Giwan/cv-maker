@@ -38,6 +38,7 @@ contract in `src/bindings.ts`.
 | Contract          | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | The list of handlers, defined once                        |
 | Transport         | `src/transport/`, `src/ui/transport.js`                                                                      | Calls and binary data across the boundary                 |
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
+| Application       | `src/application/`                                                                                           | Pure PDF render and decode use cases                      |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
 | Webview UI        | `src/ui/`                                                                                                    | Screens, fields, question management, styling             |
 | Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
@@ -127,9 +128,9 @@ export therefore travel identically across both transports.
 ### 2.3 Façade and domain
 
 `src/session.ts` is a thin façade: it re-exports the functions from
-`src/store/`, `src/exporter.ts` and `src/questions-io.ts`, and adds
-`loadState()`. The handlers import only from this façade and do not know in
-which file the storage actually resides.
+`src/store/`, `src/application/`, `src/exporter.ts` and `src/questions-io.ts`,
+and adds `loadState()`. The handlers import only from this façade and do not
+know in which file the storage actually resides.
 
 - **`src/store/concept.ts`** reads and writes the draft file; clearing it also
   removes the associated photo.
@@ -139,16 +140,26 @@ which file the storage actually resides.
   steps) is in `src/questions.ts`.
 - **`src/storage.ts`** is the layer for atomic writes (temporary file + rename),
   reads and unique paths.
-- **`src/exporter.ts`** is the entry point for rendering and exporting:
-  `renderSession()` builds JSON Resume via `src/resume.ts`, retrieves the photo
-  and calls `src/pdf.ts`. `exportSession()` chooses a unique file name in the
-  export directory; `finishSession()` then clears the draft.
-- **`src/cv-import.ts`** reads a previously exported PDF back in:
-  `importCvPdf()` retrieves the embedded draft data and photo from the
-  attachments, saves the photo again in the photo store and restores the photo
-  answer. PDFs larger than `MAX_PDF_BYTES` (20 MB) and photos larger than
-  `MAX_PHOTO_BYTES` are rejected with a Dutch error; a deviating `kind` or
-  `schemaVersion` in the attachment gets its own message.
+- **`src/application/render-concept-pdf.ts`** is the pure render use case: it
+  maps a draft and question set to JSON Resume and renders bytes without reading
+  a store or the filesystem.
+- **`src/exporter.ts`** is the desktop adapter for rendering and exporting:
+  `renderSession()` loads the question set and photo and delegates to
+  `renderConceptPdf()`. `exportSession()` chooses a unique file name in the
+  export directory and writes through the `PdfWriter` port; `finishSession()`
+  then clears the draft through the `ConceptStore` port.
+- **`src/application/decode-cv-pdf.ts`** decodes the embedded draft data and
+  photo bytes without writing anything.
+- **`src/cv-import.ts`** is the persistence adapter for a decoded PDF:
+  `importCvPdf()` saves the photo again in the photo store through the
+  `PhotoStore` port and restores the photo answer. PDFs larger than
+  `MAX_PDF_BYTES` (20 MB) and photos larger than `MAX_PHOTO_BYTES` are rejected
+  with a Dutch error; a deviating `kind` or `schemaVersion` in the attachment
+  gets its own message.
+- **`src/types/storage.ts`** describes the narrow `ConceptStore`, `PhotoStore`
+  and `PdfWriter` ports. `src/store/concept.ts`, `src/store/photos.ts` and the
+  export writer in `src/exporter.ts` implement them structurally for the desktop
+  filesystem.
 - **`src/questions-io.ts`** handles import/export of the questions file and
   reuses answers by `qid`. `src/validate.ts` validates both the questions file
   and the draft.
@@ -156,7 +167,10 @@ which file the storage actually resides.
 Paths and environment are centralised: `src/paths.ts` (app data directory and
 export directory per OS), `src/platform.ts` (`isWindows`, `isMacOs`),
 `src/env.ts` (environment variables), `src/naming.ts` (safe file names) and
-`src/version.ts`.
+`src/version.ts`. `src/types/clock.ts` defines the small clock port and
+`src/clock.ts` provides the production system clock; PDF envelopes, imports,
+photo file names and export file names accept that clock for deterministic
+tests.
 
 ### 2.4 PDF rendering
 
@@ -243,11 +257,13 @@ points to that file again. The webview puts the draft in the state, restores the
 photo preview, saves and opens the wizard at the most recently visited step.
 
 **Filling in and autosave.** Every field change writes the answer by `qid` in
-`state.concept.answers` (`src/ui/app/core.js`). `scheduleSave()` waits 400 ms
-(debounce) and calls `saveConcept`; on a step change, the preview and shutdown,
-`saveNow()` runs immediately. `beforeunload` clears the timer and writes
-`saveConcept` directly. A `saving`/`pendingSave` flag prevents simultaneous
-write operations from losing a change.
+`state.concept.answers` (`src/ui/app/core.js`). The save ordering lives in
+`src/ui/app/save-coordinator.js`: `scheduleSave()` waits 400 ms (debounce) and
+calls `saveConcept`; on a step change, the preview and shutdown, `saveNow()`
+runs immediately. `beforeunload` clears the timer and writes `saveConcept`
+directly. A `saving`/`pendingSave` flag prevents simultaneous write operations
+from losing a change. The coordinator is a classic script concatenated before
+`core.js` by `src/ui.ts`; no module bundler is involved.
 
 **Preview and export.** `preview.js` requests `renderPdf` with the current draft
 and displays the bytes as a blob URL in an iframe. `exportSession` writes via
@@ -285,10 +301,12 @@ deno.json                tasks, app metadata, permissions, imports
 schema.json              JSON Resume schema
 assets/icons/            generated app icons for macOS and Windows
 src/
+├── application/         pure PDF render and decode use cases
 ├── bindings.ts          handler contract for both transports
-├── cv-import.ts         read an exported PDF back in
+├── clock.ts             production system clock
+├── cv-import.ts         persistence adapter for an imported PDF
 ├── desktop.ts           accessor for Deno.BrowserWindow
-├── exporter.ts          rendering and exporting
+├── exporter.ts          desktop adapter for rendering and exporting
 ├── env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts
 ├── guards.ts            type and empty checks
 ├── question-type.ts     predicates for question types
@@ -316,7 +334,7 @@ src/
     ├── question-type.js predicates for the webview
     ├── transport.js     bindings or REST, depending on environment
     ├── fields/          one file per field type
-    ├── app/             one file per screen
+    ├── app/             save coordinator plus one file per screen
     ├── editor.js        question editor components
     └── beheer.js        management screen
 scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,

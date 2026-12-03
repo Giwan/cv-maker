@@ -1,6 +1,7 @@
 import type { CV_EXPORT_KIND } from "../constants/pdf.ts";
 import type { QUESTION_EXPORT_KIND } from "../constants/questions.ts";
 import type { SCHEMA_VERSION } from "../constants/schema.ts";
+import type { PhotoInput } from "./pdf.ts";
 import type { Concept, QuestionSet } from "./questions.ts";
 
 export type ConceptFile = Concept;
@@ -47,4 +48,9 @@ export interface CvExport {
 
 export interface ImportedCv {
   concept: ConceptFile;
+}
+
+export interface DecodedCvPdf {
+  concept: ConceptFile;
+  photo: PhotoInput | null;
 }

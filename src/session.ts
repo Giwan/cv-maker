@@ -6,10 +6,22 @@ import { APP_VERSION } from "./version.ts";
 
 export { APP_VERSION } from "./version.ts";
 export { loadQuestions, saveQuestions } from "./store/questions.ts";
-export { clearConcept, loadConcept, saveConcept } from "./store/concept.ts";
-export { deletePhoto, loadPhoto, savePhoto } from "./store/photos.ts";
+export {
+  clearConcept,
+  conceptStore,
+  loadConcept,
+  saveConcept,
+} from "./store/concept.ts";
+export {
+  deletePhoto,
+  loadPhoto,
+  photoStore,
+  savePhoto,
+} from "./store/photos.ts";
 export { exportSession, finishSession, renderSession } from "./exporter.ts";
-export { importCvPdf } from "./cv-import.ts";
+export { renderConceptPdf } from "./application/render-concept-pdf.ts";
+export { decodeCvPdf } from "./application/decode-cv-pdf.ts";
+export { importCvPdf, persistDecodedCv } from "./cv-import.ts";
 export {
   diffQuestions,
   exportQuestions,

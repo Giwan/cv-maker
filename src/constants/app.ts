@@ -1,4 +1,5 @@
 export const APP_SCRIPT = {
+  saveCoordinator: "save-coordinator.js",
   core: "core.js",
   boot: "boot.js",
 } as const;

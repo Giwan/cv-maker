@@ -1,4 +1,5 @@
 import { type Document, DOMParser, Element } from "deno-dom";
+import { APP_SCRIPT } from "../src/constants/app.ts";
 import { browserConstants } from "../src/ui-constants.ts";
 import { readFieldScripts } from "../src/ui.ts";
 
@@ -119,7 +120,11 @@ export async function loadApp(
   globals: Record<string, unknown>,
   doc: Document,
 ): Promise<void> {
-  await loadUiScript(globals, doc, "app/core.js");
+  const saveCoordinator = await Deno.readTextFile(
+    uiUrl(`app/${APP_SCRIPT.saveCoordinator}`),
+  );
+  const core = await Deno.readTextFile(uiUrl(`app/${APP_SCRIPT.core}`));
+  await runScript(globals, doc, [saveCoordinator, core].join("\n"));
   for (const name of APP_SCREENS) await loadUiScript(globals, doc, name);
 }
 

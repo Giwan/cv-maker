@@ -117,41 +117,15 @@
 
   const hasAnswers = () => hasContent(state.concept?.answers);
 
-  const save = async () => {
-    if (state.saving) {
-      state.pendingSave = true;
-      return;
-    }
-    if (!hasAnswers()) return;
-    touch();
-    state.saving = true;
-    try {
-      await api("saveConcept", state.concept);
-      state.lastSaved = new Date();
-    } catch (error) {
-      toast(`Opslaan mislukt: ${error.message}`, TOAST_KIND.error);
-    } finally {
-      state.saving = false;
-      if (state.pendingSave) {
-        state.pendingSave = false;
-        void save();
-      }
-    }
-  };
-
-  const SAVE_DEBOUNCE_MS = 400;
-
-  const scheduleSave = () => {
-    clearTimeout(state.saveTimer);
-    state.saveTimer = setTimeout(() => {
-      void save();
-    }, SAVE_DEBOUNCE_MS);
-  };
-
-  const saveNow = async () => {
-    clearTimeout(state.saveTimer);
-    await save();
-  };
+  const { save, SAVE_DEBOUNCE_MS, scheduleSave, saveNow } =
+    _createSaveCoordinator({
+      api,
+      hasAnswers,
+      state,
+      toast,
+      toastKind: TOAST_KIND.error,
+      touch,
+    });
 
   const revokePhoto = () => {
     if (state.photoUrl) {

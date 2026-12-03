@@ -2,6 +2,7 @@ import { QID } from "../constants/qids.ts";
 import { conceptPath } from "../paths.ts";
 import { readJson, removeFile, writeJsonAtomic } from "../storage.ts";
 import type { ConceptFile } from "../types/session.ts";
+import type { ConceptStore } from "../types/storage.ts";
 import { photoFileName } from "../media.ts";
 import { deletePhoto } from "./photos.ts";
 
@@ -22,3 +23,9 @@ export async function clearConcept(): Promise<void> {
   if (photo) await deletePhoto(photo);
   await removeFile(conceptPath());
 }
+
+export const conceptStore: ConceptStore = {
+  load: loadConcept,
+  save: saveConcept,
+  clear: clearConcept,
+};

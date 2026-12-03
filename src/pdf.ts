@@ -1,5 +1,7 @@
 import { PDFDocument } from "pdf-lib";
+import { systemClock } from "./clock.ts";
 import { HEADER_STYLE } from "./constants/pdf.ts";
+import type { Clock } from "./types/clock.ts";
 import type { Ctx, PdfResult, PhotoInput } from "./types/pdf.ts";
 import type { Resume } from "./types/resume.ts";
 import type { ConceptFile } from "./types/session.ts";
@@ -49,11 +51,12 @@ export async function renderPdf(
   resume: Resume,
   photo?: PhotoInput,
   concept?: ConceptFile,
+  clock: Clock = systemClock,
 ): Promise<PdfResult> {
   const ctx = await createContext(resume, photo);
   drawColumns(ctx, ctx.page);
   setDocumentInfo(ctx.doc, ctx.name);
-  if (concept) await embedCvData(ctx.doc, concept, photo);
+  if (concept) await embedCvData(ctx.doc, concept, photo, clock);
   const bytes = await ctx.doc.save();
   return { bytes, pageCount: ctx.doc.getPageCount() };
 }

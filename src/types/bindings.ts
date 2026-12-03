@@ -1,3 +1,4 @@
+import type { PhotoInput } from "./pdf.ts";
 import type { QuestionSet } from "./questions.ts";
 import type {
   ConceptFile,
@@ -7,6 +8,7 @@ import type {
   RenderedPdf,
   SessionResult,
 } from "./session.ts";
+import type { StoredPhotoReference } from "./storage.ts";
 
 export interface Handlers {
   loadState(): Promise<LoadedState>;
@@ -15,9 +17,7 @@ export interface Handlers {
   renderPdf(concept: ConceptFile): Promise<RenderedPdf>;
   exportSession(concept: ConceptFile): Promise<SessionResult>;
   finishSession(concept: ConceptFile): Promise<SessionResult>;
-  savePhoto(
-    input: { bytes: Uint8Array; mime: string },
-  ): Promise<{ file: string; mime: string }>;
+  savePhoto(input: PhotoInput): Promise<StoredPhotoReference>;
   loadPhoto(file: string): Promise<Uint8Array | null>;
   deletePhoto(file: string): Promise<{ ok: true }>;
   saveQuestions(questions: QuestionSet): Promise<{ ok: true }>;

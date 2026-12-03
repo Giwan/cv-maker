@@ -32,19 +32,26 @@ export async function readFieldScripts(): Promise<string> {
   return [...scripts.values()].join("\n");
 }
 
+const APP_SHELL_SCRIPTS: string[] = [
+  APP_SCRIPT.saveCoordinator,
+  APP_SCRIPT.core,
+  APP_SCRIPT.boot,
+];
+
 function isScreenScript(name: string): boolean {
-  return name !== APP_SCRIPT.core && name !== APP_SCRIPT.boot;
+  return !APP_SHELL_SCRIPTS.includes(name);
 }
 
 export async function readAppScripts(): Promise<string> {
   const scripts = await readScripts(APP_DIR);
+  const saveCoordinator = scripts.get(APP_SCRIPT.saveCoordinator);
   const core = scripts.get(APP_SCRIPT.core);
   const boot = scripts.get(APP_SCRIPT.boot);
-  if (!isPresent(core) || !isPresent(boot)) {
-    throw new Error("src/ui/app/ mist core.js of boot.js");
+  if (!isPresent(saveCoordinator) || !isPresent(core) || !isPresent(boot)) {
+    throw new Error("src/ui/app/ mist save-coordinator.js, core.js of boot.js");
   }
   const middle = [...scripts.entries()]
     .filter(([name]) => isScreenScript(name))
     .map(([, source]) => source);
-  return [core, ...middle, boot].join("\n");
+  return [saveCoordinator, core, ...middle, boot].join("\n");
 }

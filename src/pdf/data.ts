@@ -8,6 +8,7 @@ import {
   PDFRawStream,
   PDFRef,
 } from "pdf-lib";
+import { systemClock } from "../clock.ts";
 import { MIME_JSON, PHOTO_MIME_TYPES } from "../constants/media.ts";
 import {
   CV_EXPORT_KIND,
@@ -18,15 +19,19 @@ import {
 import { SCHEMA_VERSION } from "../constants/schema.ts";
 import { assert, isPresent, isRecord } from "../guards.ts";
 import { extensionForMime, mimeForFile } from "../media.ts";
+import type { Clock } from "../types/clock.ts";
 import type { PhotoInput } from "../types/pdf.ts";
 import type { ConceptFile, CvExport } from "../types/session.ts";
 import { APP_NAME, APP_VERSION } from "../version.ts";
 
-export function cvExportEnvelope(concept: ConceptFile): CvExport {
+export function cvExportEnvelope(
+  concept: ConceptFile,
+  clock: Clock = systemClock,
+): CvExport {
   return {
     kind: CV_EXPORT_KIND,
     schemaVersion: SCHEMA_VERSION,
-    exportedAt: new Date().toISOString(),
+    exportedAt: clock.now().toISOString(),
     source: { app: APP_NAME, appVersion: APP_VERSION },
     concept,
   };
@@ -46,9 +51,10 @@ export async function embedCvData(
   doc: PDFDocument,
   concept: ConceptFile,
   photo?: PhotoInput,
+  clock: Clock = systemClock,
 ): Promise<void> {
   const json = new TextEncoder().encode(
-    JSON.stringify(cvExportEnvelope(concept)),
+    JSON.stringify(cvExportEnvelope(concept, clock)),
   );
   await doc.attach(json, PDF_ATTACHMENT.data, {
     mimeType: MIME_JSON,

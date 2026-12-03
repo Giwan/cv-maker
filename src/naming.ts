@@ -1,3 +1,5 @@
+import { systemClock } from "./clock.ts";
+
 const MAX_FILE_NAME_LENGTH = 80;
 
 export function safeFileName(value: unknown): string {
@@ -5,7 +7,7 @@ export function safeFileName(value: unknown): string {
   return name.replace(/[\\/:*?"<>|]/g, "-").slice(0, MAX_FILE_NAME_LENGTH);
 }
 
-export function timestamp(now = new Date()): string {
+export function timestamp(now = systemClock.now()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${
     pad(now.getDate())
