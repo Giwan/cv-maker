@@ -1,6 +1,6 @@
 import type { SCREEN } from "../../constants/screens.ts";
 
-export type ProbeScreen =
+export type WizardScreen =
   | typeof SCREEN.loading
   | typeof SCREEN.start
   | typeof SCREEN.wizard

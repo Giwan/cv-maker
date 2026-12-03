@@ -27,7 +27,7 @@ import type { ConceptFile } from "../types/session.ts";
 import type { PhotoServices } from "../types/ui/fields.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
 import type { ExportServices } from "../types/ui/export.ts";
-import type { ProbeScreen } from "../types/ui/screens.ts";
+import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
 import { APP_VERSION } from "../version.ts";
 import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
@@ -36,23 +36,23 @@ import { registerLifecycleFlush } from "./lifecycle-flush.ts";
 import { browserObjectUrls } from "./object-urls.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
 import { StartScreen } from "./start-screen.tsx";
-import { WizardSlice } from "./wizard-slice.tsx";
+import { Wizard } from "./wizard.tsx";
 
-function probePhotoServices(): PhotoServices | null {
+function wizardPhotoServices(): PhotoServices | null {
   const port = createBindingsPhotoPort();
   const urls = browserObjectUrls();
   if (!isPresent(port) || !isPresent(urls)) return null;
   return { port, urls };
 }
 
-function probePreviewServices(): PreviewServices | null {
+function wizardPreviewServices(): PreviewServices | null {
   const port = createBindingsRenderPort();
   const urls = browserObjectUrls();
   if (!isPresent(port) || !isPresent(urls)) return null;
   return { port, urls };
 }
 
-function probeExportServices(): ExportServices | null {
+function wizardExportServices(): ExportServices | null {
   const port = createBindingsExportPort();
   if (!isPresent(port)) return null;
   return { port };
@@ -66,13 +66,13 @@ function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
 }
 
-export function ProbeApp() {
+export function WizardApp() {
   const [saveFailed, setSaveFailed] = useState(false);
-  const [screen, setScreen] = useState<ProbeScreen>(SCREEN.loading);
+  const [screen, setScreen] = useState<WizardScreen>(SCREEN.loading);
   const [bootError, setBootError] = useState<string | null>(null);
   const [storedConcept, setStoredConcept] = useState<ConceptFile | null>(null);
   const [shutdownError, setShutdownError] = useState<string | null>(null);
-  const returnScreen = useRef<ProbeScreen>(SCREEN.start);
+  const returnScreen = useRef<WizardScreen>(SCREEN.start);
   const [session] = useState(() => {
     const controller: SessionController = createSessionController({
       questions: defaultQuestions(),
@@ -92,9 +92,9 @@ export function ProbeApp() {
       saveCoordinator,
       startPort: createBindingsStartPort(),
       shutdownPort: createBindingsShutdownPort(),
-      photo: probePhotoServices(),
-      preview: probePreviewServices(),
-      exportServices: probeExportServices(),
+      photo: wizardPhotoServices(),
+      preview: wizardPreviewServices(),
+      exportServices: wizardExportServices(),
     };
   });
 
@@ -129,7 +129,7 @@ export function ProbeApp() {
     const target = globalThis as Record<string, unknown>;
     target[CV_SHUTDOWN_GLOBAL] = () => {
       setShutdownError(null);
-      setScreen((current: ProbeScreen) => {
+      setScreen((current: WizardScreen) => {
         if (current !== SCREEN.shutdown) returnScreen.current = current;
         return SCREEN.shutdown;
       });
@@ -235,7 +235,7 @@ export function ProbeApp() {
       {saveFailed
         ? <p class="field-error" role="alert">{WIZARD_COPY.saveFailedNotice}</p>
         : null}
-      <WizardSlice
+      <Wizard
         controller={session.controller}
         saveNow={session.saveCoordinator?.saveNow}
         photo={session.photo ?? undefined}

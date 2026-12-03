@@ -140,14 +140,14 @@ means explicitly deferred.
 | D0-17 | Contract names     | `InitialRuntimeState`/`ExportResult`                               | architecture | ✅ settled |
 | D0-18 | First slice        | Probe proves Profile summary only                                  | ui           | ❓         |
 | D0-19 | TSX scanner        | Probe TSX scanning/typecheck active                                | ui           | ❓         |
-| D0-20 | Legacy entry       | Probe is opt-in separate route/root; production entry open         | ui           | ❓         |
+| D0-20 | Legacy entry       | Probe expired; `/` serves the Preact wizard                        | ui           | ✅ decided |
 | D0-21 | Lifecycle          | Write during interaction, not unload                               | ui           | ❓         |
-| D0-22 | Editor helpers     | Named list plus removal owner                                      | ui           | ❓         |
-| D0-23 | Desktop editor     | Isolated legacy entry initially                                    | ui           | ❓         |
-| D0-24 | Legacy tests       | Behaviour tests before removal                                     | ui           | ❓         |
+| D0-22 | Editor helpers     | Named list in ui-migration §17.1; owner: editor migration          | ui           | ✅ decided |
+| D0-23 | Desktop editor     | Isolated legacy entry on `/beheer`, as implemented in the cutover  | ui           | ✅ decided |
+| D0-24 | Legacy tests       | Retirements documented per file in ui-migration §17.2              | ui           | ✅ decided |
 | D0-25 | D3 criteria        | Probe report records size/UX and remaining assets/pdf-lib evidence | ui           | ❓         |
 | D0-26 | Editor copy        | Release exclusion fixed; copy open                                 | ui           | ❓         |
-| D0-27 | Fallback           | New contracts; expiry-dated flags                                  | ui           | ❓         |
+| D0-27 | Fallback           | No flags; rollback is a git revert of the cutover                  | ui           | ✅ decided |
 | D0-28 | Repo owner/name    | Owner arranges with Pages setup                                    | distribution | ⏸ owner    |
 | D0-29 | Target origin      | Dedicated custom domain                                            | distribution | ✅ decided |
 | D0-30 | Site/app origins   | Weigh shared-storage impact                                        | distribution | ❓         |
@@ -170,7 +170,9 @@ means explicitly deferred.
 
 ## Phase boundary and status
 
-The PWA/storage/browser composition remains unbuilt. The D3 Preact probe is a
-narrow toolchain proof only and does not complete D3. No approval here
-authorises pushing, publishing or account changes. D3: ⏳ in progress; D9: 🔲
-separate exploration.
+The PWA/storage/browser composition remains unbuilt. The desktop cutover has
+landed: the Preact wizard is the production truth on `/` and the legacy wizard
+renderer is removed (ui-migration §17); the browser composition, storage
+adapters and the editor migration remain open. No approval here authorises
+pushing, publishing or account changes. D3: ⏳ in progress; D9: 🔲 separate
+exploration.

@@ -274,7 +274,7 @@ Deno.test("native wiring: main.ts keeps the close guard, the cvShutdown intent a
   assertIncludes(source, "window.cvShutdown && window.cvShutdown()");
   assertIncludes(source, "BINDING.closeApp");
   assertIncludes(source, "Gegevens wissen en afsluiten?");
-  const probeSource = await Deno.readTextFile("src/ui-preact/probe-app.tsx");
-  assertIncludes(probeSource, "CV_SHUTDOWN_GLOBAL");
-  assertIncludes(probeSource, "createBindingsShutdownPort");
+  const appSource = await Deno.readTextFile("src/ui-preact/wizard-app.tsx");
+  assertIncludes(appSource, "CV_SHUTDOWN_GLOBAL");
+  assertIncludes(appSource, "createBindingsShutdownPort");
 });

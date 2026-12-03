@@ -1,9 +1,3 @@
-export const APP_SCRIPT = {
-  saveCoordinator: "save-coordinator.js",
-  core: "core.js",
-  boot: "boot.js",
-} as const;
-
 export const APP_NAME = "CV-Maker";
 
 export const APP_IDENTIFIER = "com.simplecv.cv-maker";

@@ -24,10 +24,10 @@ import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import { contactStepIndex } from "../src/ui-preact/probe-state.ts";
+import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
-import { WizardSlice } from "../src/ui-preact/wizard-slice.tsx";
+import { Wizard } from "../src/ui-preact/wizard.tsx";
 import type { Question } from "../src/types/questions.ts";
 
 function makeQuestion(
@@ -148,7 +148,7 @@ function fakePreviewServices(
   return { port, urls: fakeObjectUrls() };
 }
 
-function renderWizardSlice(
+function renderWizard(
   saveNow?: () => Promise<void>,
   services: { photo?: PhotoServices; preview?: PreviewServices } = {},
 ) {
@@ -162,7 +162,7 @@ function renderWizardSlice(
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(WizardSlice as never, {
+    h(Wizard as never, {
       controller,
       saveNow,
       photo: services.photo,
@@ -173,7 +173,7 @@ function renderWizardSlice(
 }
 
 Deno.test("preact wizard slice: renders the real contact step with text inputs and the drivers-license radio", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   const title = must(root.querySelector(".screen-title"), "schermtitel");
   assertEquals(title.textContent, "Contactgegevens");
@@ -203,7 +203,7 @@ Deno.test("preact wizard slice: renders the real contact step with text inputs a
 });
 
 Deno.test("preact wizard slice: the photo card honestly reports a runtime without photo support", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   const photoCard = must(
     root.querySelector('[data-qid="basics.photo"]'),
@@ -218,7 +218,7 @@ Deno.test("preact wizard slice: the photo card honestly reports a runtime withou
 });
 
 Deno.test("preact wizard slice: the photo card renders the migrated photo field when services exist", async () => {
-  const { root } = renderWizardSlice(undefined, {
+  const { root } = renderWizard(undefined, {
     photo: fakePhotoServices(),
   });
   await flushEffects();
@@ -238,8 +238,8 @@ Deno.test("preact wizard slice: the photo card renders the migrated photo field 
   assert(choose.textContent.includes("Foto kiezen"));
 });
 
-Deno.test("preact wizard slice: typing drives the controller, revision and filled indicator", async () => {
-  const { controller, root } = renderWizardSlice();
+Deno.test("preact wizard: typing drives the controller, revision and filled indicator", async () => {
+  const { controller, root } = renderWizard();
   await flushEffects();
   const before = controller.snapshot().revision;
   const area = must(firstField(root), "tekstveld");
@@ -255,13 +255,10 @@ Deno.test("preact wizard slice: typing drives the controller, revision and fille
   assertEquals(styleOf(check).visibility, "visible");
   const card = must(root.querySelector(".card"), "kaart");
   assertEquals(card.classList.contains("card--filled"), true);
-  const dds = root.querySelectorAll("dd");
-  assertEquals(dds[0]?.textContent, String(snapshot.revision));
-  assertEquals(dds[1]?.textContent, "ja");
 });
 
-Deno.test("preact wizard slice: clearing the answer flips the indicator back and reports nee", async () => {
-  const { controller, root } = renderWizardSlice();
+Deno.test("preact wizard: clearing the answer flips the indicator back", async () => {
+  const { controller, root } = renderWizard();
   await flushEffects();
   const area = must(firstField(root), "tekstveld");
   await typeIn(area, "tekst");
@@ -270,8 +267,6 @@ Deno.test("preact wizard slice: clearing the answer flips the indicator back and
   assertEquals(snapshot.concept?.answers[QID.name], undefined);
   const check = must(root.querySelector(".check"), "vinkje");
   assertEquals(styleOf(check).visibility, "hidden");
-  const dds = root.querySelectorAll("dd");
-  assertEquals(dds[1]?.textContent, "nee");
 });
 
 function railButtons(root: Element): Element[] {
@@ -287,7 +282,7 @@ async function fillName(root: Element): Promise<void> {
 }
 
 Deno.test("preact wizard shell: the rail lists every default step with aria-current on the active step", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   const rail = railButtons(root);
   assertEquals(rail.length, 7);
@@ -302,7 +297,7 @@ Deno.test("preact wizard shell: the rail lists every default step with aria-curr
 });
 
 Deno.test("preact wizard shell: the progressbar exposes the legacy progress contract", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
   assertEquals(bar.getAttribute("aria-valuemin"), "0");
@@ -315,7 +310,7 @@ Deno.test("preact wizard shell: the progressbar exposes the legacy progress cont
 });
 
 Deno.test("preact wizard shell: focus lands on the screen title after render", async () => {
-  renderWizardSlice();
+  renderWizard();
   await flushEffects();
   const active = focusedInHarness();
   assert(active);
@@ -324,7 +319,7 @@ Deno.test("preact wizard shell: focus lands on the screen title after render", a
 });
 
 Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgende is enabled", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   const [previous, next] = navButtons(root);
   assertEquals(disabledOf(previous), true);
@@ -333,7 +328,7 @@ Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgend
 });
 
 Deno.test("preact wizard validation: forward navigation stays allowed with an empty required field and marks the step", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await clickIn(navButtons(root)[1]);
   assertEquals(controller.snapshot().stepIndex, 1);
@@ -361,7 +356,7 @@ Deno.test("preact wizard validation: forward navigation stays allowed with an em
 });
 
 Deno.test("preact wizard validation: filling the required answer clears the marking while navigation stays available", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await clickIn(navButtons(root)[1]);
   await clickIn(navButtons(root)[0]);
@@ -381,7 +376,7 @@ Deno.test("preact wizard validation: filling the required answer clears the mark
 });
 
 Deno.test("preact wizard validation: emptying a validated required answer marks it again", async () => {
-  const { root } = renderWizardSlice();
+  const { root } = renderWizard();
   await flushEffects();
   await clickIn(navButtons(root)[1]);
   await clickIn(navButtons(root)[0]);
@@ -399,7 +394,7 @@ Deno.test("preact wizard validation: emptying a validated required answer marks 
 });
 
 Deno.test("preact wizard defect fix: navigation stores the step navigated to instead of the step being left", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await fillName(root);
   await clickIn(navButtons(root)[1]);
@@ -413,7 +408,7 @@ Deno.test("preact wizard shell: an accepted step change invokes saveNow once", a
     saves += 1;
     return Promise.resolve();
   };
-  const { root } = renderWizardSlice(saveNow);
+  const { root } = renderWizard(saveNow);
   await flushEffects();
   await fillName(root);
   await clickIn(navButtons(root)[1]);
@@ -423,7 +418,7 @@ Deno.test("preact wizard shell: an accepted step change invokes saveNow once", a
 });
 
 Deno.test("preact wizard shell: rail buttons jump straight to their step and progress follows", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await fillName(root);
   await clickIn(railButtons(root)[2]);
@@ -439,7 +434,7 @@ Deno.test("preact wizard shell: rail buttons jump straight to their step and pro
 });
 
 Deno.test("preact wizard validation: backward navigation stays allowed when a required answer is missing", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await fillName(root);
   await clickIn(navButtons(root)[1]);
@@ -450,7 +445,7 @@ Deno.test("preact wizard validation: backward navigation stays allowed when a re
 });
 
 Deno.test("preact wizard shell: the final step honestly reports a runtime without preview support", async () => {
-  const { controller, root } = renderWizardSlice();
+  const { controller, root } = renderWizard();
   await flushEffects();
   await fillName(root);
   await clickIn(railButtons(root)[6]);
@@ -466,7 +461,7 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
 });
 
 Deno.test("preact wizard shell: the final step renders the real preview through the render port", async () => {
-  const { controller, root } = renderWizardSlice(undefined, {
+  const { controller, root } = renderWizard(undefined, {
     preview: fakePreviewServices(),
   });
   await flushEffects();
@@ -487,7 +482,7 @@ Deno.test("preact wizard shell: the final step renders the real preview through 
 });
 
 Deno.test("preact wizard shell: navigating back from the preview returns to the previous step and revokes on re-entry", async () => {
-  const { controller, root } = renderWizardSlice(undefined, {
+  const { controller, root } = renderWizard(undefined, {
     preview: fakePreviewServices(),
   });
   await flushEffects();
@@ -513,7 +508,7 @@ Deno.test("preact wizard shell: scrollTo is called with top zero after a step ch
   (globalThis as Record<string, unknown>).scrollTo = (options: unknown) =>
     scrolls.push(options);
   try {
-    const { root } = renderWizardSlice();
+    const { root } = renderWizard();
     await flushEffects();
     await fillName(root);
     await clickIn(navButtons(root)[1]);

@@ -8,9 +8,9 @@ import {
   hasNameAnswer,
   nameAnswer,
   nameQuestion,
-} from "../src/ui-preact/probe-state.ts";
+} from "../src/ui-preact/wizard-state.ts";
 
-Deno.test("the probe finds the real contact name question", () => {
+Deno.test("the wizard locators find the real contact name question", () => {
   const questions = defaultQuestions();
   const question = nameQuestion(questions);
 
@@ -19,7 +19,7 @@ Deno.test("the probe finds the real contact name question", () => {
   assert(isText(question.type));
 });
 
-Deno.test("the session controller drives the probe name state", () => {
+Deno.test("the session controller drives the wizard name state", () => {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,

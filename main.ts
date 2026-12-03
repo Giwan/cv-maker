@@ -2,7 +2,10 @@ import { createHandlers, registerBindings } from "./src/bindings.ts";
 import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
-import { PROBE_PATH, PROBE_REDIRECT_PATH } from "./src/constants/probe.ts";
+import {
+  WIZARD_ASSET_URL_PREFIX,
+  WIZARD_BUNDLE_INDEX,
+} from "./src/constants/wizard-bundle.ts";
 import {
   API_PATH,
   ENV_VAR,
@@ -14,7 +17,10 @@ import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { readEnv } from "./src/env.ts";
 import { hasContent, isError, isPresent } from "./src/guards.ts";
-import { isImmutableProbeAsset, readProbeAsset } from "./src/probe-assets.ts";
+import {
+  isImmutableWizardAsset,
+  readWizardAsset,
+} from "./src/wizard-assets.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
   BrowserWindow,
@@ -22,7 +28,7 @@ import type {
   MenuItem,
 } from "./src/types/desktop.ts";
 import type { ApiCall } from "./src/types/api.ts";
-import { readAppScripts, readFieldScripts, readUiFile } from "./src/ui.ts";
+import { readUiFile } from "./src/ui.ts";
 import { renderConstantsScript } from "./src/ui-constants.ts";
 
 const handlers = createHandlers();
@@ -38,7 +44,6 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 const PAGES: Record<string, string> = {
-  [PAGE.wizard]: "index.html",
   [PAGE.beheer]: "beheer.html",
 };
 
@@ -91,8 +96,6 @@ async function servePage(pathname: string): Promise<Response | null> {
 
 const GENERATED_ASSETS = new Map<string, () => string | Promise<string>>([
   [ASSET_PATH.constants, renderConstantsScript],
-  [ASSET_PATH.fields, readFieldScripts],
-  [ASSET_PATH.app, readAppScripts],
 ]);
 
 async function serveGenerated(pathname: string): Promise<Response | null> {
@@ -117,42 +120,41 @@ async function serveAsset(pathname: string): Promise<Response | null> {
   }
 }
 
-function isUiProbeEnabled(): boolean {
-  return hasContent(readEnv(ENV_VAR.uiProbe));
+function bundleMissing(): Response {
+  return new Response(
+    "De wizardbundle ontbreekt. Draai eerst deno task build:web-probe.",
+    { status: 503 },
+  );
 }
 
-function redirectToProbe(): Response {
-  return new Response(null, {
-    status: 308,
-    headers: { location: PROBE_PATH },
-  });
-}
-
-function probeAssetName(pathname: string): string {
-  if (pathname === PROBE_PATH) return "probe.html";
-  return pathname.slice(PROBE_PATH.length);
-}
-
-async function serveProbeAsset(name: string): Promise<Response | null> {
-  const contentType = CONTENT_TYPES[extensionOf(name)];
-  if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
+async function serveWizard(pathname: string): Promise<Response | null> {
+  if (pathname !== PAGE.wizard) return null;
   try {
-    const body = await readProbeAsset(name);
-    return assetResponse(body, contentType, probeCacheControl(name));
+    return htmlResponse(await readWizardAsset(WIZARD_BUNDLE_INDEX));
   } catch {
-    return null;
+    return bundleMissing();
   }
 }
 
-function probeCacheControl(name: string): string {
-  return isImmutableProbeAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
+function wizardAssetName(pathname: string): string {
+  return pathname.slice(1);
 }
 
-async function serveProbe(pathname: string): Promise<Response | null> {
-  if (!isUiProbeEnabled()) return null;
-  if (pathname === PROBE_REDIRECT_PATH) return redirectToProbe();
-  if (!pathname.startsWith(PROBE_PATH)) return null;
-  return await serveProbeAsset(probeAssetName(pathname));
+function wizardCacheControl(name: string): string {
+  return isImmutableWizardAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
+}
+
+async function serveWizardAsset(pathname: string): Promise<Response | null> {
+  if (!pathname.startsWith(WIZARD_ASSET_URL_PREFIX)) return null;
+  const name = wizardAssetName(pathname);
+  const contentType = CONTENT_TYPES[extensionOf(name)];
+  if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
+  try {
+    const body = await readWizardAsset(name);
+    return assetResponse(body, contentType, wizardCacheControl(name));
+  } catch {
+    return null;
+  }
 }
 
 let win: BrowserWindow | null = null;
@@ -189,7 +191,6 @@ function menuActions(): Record<string, (target: BrowserWindow) => void> {
   return {
     [MENU_ID.beheer]: (target) => target.navigate(localUrl(PAGE.beheer)),
     [MENU_ID.wizard]: (target) => target.navigate(localUrl(PAGE.wizard)),
-    [MENU_ID.probe]: (target) => target.navigate(localUrl(PROBE_PATH)),
     [MENU_ID.quit]: () => void requestShutdown(),
   };
 }
@@ -207,11 +208,6 @@ function appMenu(): MenuItem {
   };
 }
 
-function probeMenuItems(): MenuItem[] {
-  if (!isUiProbeEnabled()) return [];
-  return [menuItem("Profielprobe", MENU_ID.probe, "CmdOrCtrl+3")];
-}
-
 function questionsMenu(): MenuItem {
   return {
     submenu: {
@@ -219,7 +215,6 @@ function questionsMenu(): MenuItem {
       items: [
         menuItem("Vragen beheren…", MENU_ID.beheer, "CmdOrCtrl+Shift+E"),
         menuItem("Terug naar de wizard", MENU_ID.wizard, "CmdOrCtrl+1"),
-        ...probeMenuItems(),
       ],
     },
   };
@@ -361,7 +356,8 @@ async function handle(request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   return await serveApi(request, pathname) ??
     await serveGenerated(pathname) ??
-    await serveProbe(pathname) ??
+    await serveWizard(pathname) ??
+    await serveWizardAsset(pathname) ??
     await servePage(pathname) ??
     await serveAsset(pathname) ??
     notFound();

@@ -2,11 +2,10 @@
 
 Desktop application in which a client composes a CV in a short wizard and
 exports it as a PDF. Built with
-[`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9), plain
-HTML/CSS/TypeScript, without frameworks in the production wizard and without
-runtime npm packages — except `pdf-lib`, which renders the PDF template. A
-separate, opt-in Preact/Vite wizard probe exists for the migration research (see
-below). The app runs on Windows and macOS.
+[`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9); the
+wizard is Preact/TypeScript built with Vite, the question editor is still plain
+JavaScript. No runtime npm packages except `pdf-lib`, which renders the PDF
+template. The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -30,10 +29,11 @@ OS.
 There is a design for a static browser/PWA release on GitHub Pages alongside the
 existing desktop app, plus a separate public information site, with
 privacy-first storage (temporary by default, remembering as opt-in) and MIT as
-the intended licence. **Status: design documents plus an opt-in Preact probe in
-which the migrated fields and wizard shell run over all default steps.** The
-production wizard, storage model, browser packaging and preview/start/export
-screens have not migrated. The design documents are the source of truth:
+the intended licence. **Status: the cutover has landed — the Preact wizard is
+the production truth on desktop; the legacy wizard renderer is removed and the
+question editor still runs legacy in its own entrypoint.** Browser storage
+composition, browser packaging and the editor migration have not happened yet.
+The design documents are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
@@ -131,9 +131,9 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task desktop:check`     | Isolated macOS startup check with temporary window |
 | `deno task build`             | Desktop build for the current platform             |
 | `deno task build:all`         | Cross-compile to all targets                       |
-| `deno task build:web-probe`   | Build the isolated Preact probe                    |
-| `deno task preview:web-probe` | Serve the built probe in a plain browser           |
-| `deno task probe:packaged`    | Packaged-app probe proof on macOS (needs a build)  |
+| `deno task build:web-probe`   | Build the Preact wizard bundle with Vite           |
+| `deno task preview:web-probe` | Serve the built wizard bundle in a plain browser   |
+| `deno task wizard:packaged`   | Packaged-app wizard proof on macOS (needs a build) |
 | `deno task test`              | `deno test` (mapper, validator, storage, qid)      |
 | `deno task check`             | `deno check` on `main.ts`, `src`, scripts, tests   |
 | `deno task lint`              | `deno lint`                                        |
@@ -141,7 +141,7 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task verify`            | fmt-check + lint + check + test in one go          |
 | `deno task sample`            | Sample PDF with dummy text                         |
 | `deno task tabcheck`          | Tab order check: starts its own server,            |
-|                               | verifies tabindex on every step + management       |
+|                               | verifies tabindex in the question management       |
 
 ## Verification
 
@@ -152,9 +152,11 @@ deno task verify
 The conventions check is part of the test task; the rules and their enforcement
 are in [docs/conventions.md](docs/conventions.md) and
 [docs/architecture.md](docs/architecture.md). The check task includes the `.tsx`
-probe files below `src/`; `deno.json` selects the automatic JSX runtime with
-`preact` as the import source. The exact probe toolchain, evidence and remaining
-manual checks are in [docs/preact-probe.md](docs/preact-probe.md).
+wizard files below `src/`; `deno.json` selects the automatic JSX runtime with
+`preact` as the import source. The exact toolchain, the historical probe
+evidence and the remaining manual checks are in
+[docs/preact-probe.md](docs/preact-probe.md); the cutover record is in
+[docs/ui-migration.md](docs/ui-migration.md) §17.
 
 ### Desktop identity on macOS
 

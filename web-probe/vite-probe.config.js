@@ -31,7 +31,7 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     rollupOptions: {
-      input: "probe.html",
+      input: "index.html",
     },
   },
   oxc: {

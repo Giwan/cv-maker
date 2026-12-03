@@ -33,7 +33,7 @@ import {
   TOAST_KIND,
 } from "../src/constants/ui.ts";
 import * as questionType from "../src/question-type.ts";
-import { readAppScripts, readFieldScripts } from "../src/ui.ts";
+import { isAnswerFieldType } from "../src/ui-preact/fields/answer-field.tsx";
 import {
   browserConstants,
   renderConstantsScript,
@@ -88,24 +88,13 @@ const tsPredicates = Object.keys(questionType).filter((name) =>
   name.startsWith("is")
 ).sort();
 
-const fieldSandbox: Record<string, unknown> = {
-  cvConstants: browserConstants(),
-};
-runServedScript(
-  await Deno.readTextFile(
-    new URL("../src/ui/question-type.js", import.meta.url),
-  ),
-  fieldSandbox,
-);
-runServedScript(await readFieldScripts(), fieldSandbox);
-
-Deno.test("elk vraagtype heeft een veldbouwer", () => {
-  const builders = fieldSandbox.cvFieldBuilders as Record<string, unknown>;
-  assertEquals(
-    Object.keys(builders).sort(),
-    [...QUESTION_TYPES].sort(),
-    "Elk vraagtype in src/constants/questions.ts hoort een bouwer in src/ui/fields/ te hebben.",
-  );
+Deno.test("elk vraagtype heeft een Preact-veldcomponent", () => {
+  for (const type of QUESTION_TYPES) {
+    assert(
+      isAnswerFieldType(type),
+      `Vraagtype ${type} hoort een veldcomponent in src/ui-preact/fields/ te hebben.`,
+    );
+  }
 });
 
 Deno.test("elke vraagtype-predicaat bestaat in Deno én in de webview", () => {
@@ -229,64 +218,6 @@ Deno.test("de scanner herkent een losse stringvergelijking", () => {
     violations.length,
     2,
     "Alleen de aangewezen helperfunctie mag een literal vergelijken.",
-  );
-});
-
-function runAppScript(source: string): Record<string, unknown> {
-  const element = {
-    replaceChildren: () => {},
-    querySelector: () => null,
-  };
-  const sandbox: Record<string, unknown> = {
-    addEventListener: () => {},
-    cv: { call: () => new Promise(() => {}) },
-    cvDom: {
-      ICONS: {},
-      svg: () => null,
-      h: () => null,
-      toast: () => {},
-      focusTitle: () => {},
-    },
-    cvHelpers: {
-      isEmpty: () => true,
-      hasContent: () => false,
-      YEAR_PATTERN: /^\d{4}$/,
-      slug: () => "",
-      toDateInputValue: () => "",
-    },
-    cvConstants: browserConstants(),
-    cvQuestionType: webviewQuestionType,
-    cvFields: {
-      createFields: () => ({ renderInput: () => null, cardShell: () => null }),
-    },
-  };
-  const document = { getElementById: () => element };
-  new Function("document", "globalThis", source)(document, sandbox);
-  return sandbox;
-}
-
-Deno.test("de geserveerde app registreert alle schermen", async () => {
-  const sandbox = runAppScript(await readAppScripts());
-  const screens = sandbox.cvAppScreens as Record<string, unknown>;
-  for (
-    const name of [
-      "renderDone",
-      "renderStart",
-      "renderShutdown",
-      "renderPreview",
-      "renderWizard",
-      "stepRail",
-      "goToStep",
-    ]
-  ) {
-    assert(
-      typeof screens?.[name] === "function",
-      `Het scherm ${name} wordt niet geregistreerd in src/ui/app/.`,
-    );
-  }
-  assert(
-    typeof sandbox.cvApp === "object",
-    "core.js hoort globalThis.cvApp te zetten.",
   );
 });
 

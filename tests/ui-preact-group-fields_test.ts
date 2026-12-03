@@ -15,11 +15,11 @@ import {
 } from "./preact-harness.ts";
 import { GroupField } from "../src/ui-preact/fields/group-field.tsx";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
-import { WizardSlice } from "../src/ui-preact/wizard-slice.tsx";
+import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import { groupStepIndex } from "../src/ui-preact/probe-state.ts";
+import { groupStepIndex } from "../src/ui-preact/wizard-state.ts";
 import type { Question } from "../src/types/questions.ts";
 
 const CHILDREN = [
@@ -341,7 +341,7 @@ function renderSlice(targetStep?: number) {
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(WizardSlice as never, { controller }) as never,
+    h(Wizard as never, { controller }) as never,
   );
   return { controller, root };
 }

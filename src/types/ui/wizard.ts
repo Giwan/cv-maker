@@ -65,7 +65,7 @@ export interface WizardShellProps {
   onGoToStep: (stepIndex: number) => void;
 }
 
-export interface WizardSliceProps {
+export interface WizardProps {
   controller: SessionController;
   saveNow?: () => Promise<void>;
   photo?: PhotoServices;

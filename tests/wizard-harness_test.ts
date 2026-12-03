@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "./assert.ts";
-import { roundScript } from "../scripts/probe-webview-harness.ts";
+import { roundScript } from "../scripts/wizard-webview-harness.ts";
 
 Deno.test("the webview harness round script is syntactically valid JavaScript", () => {
   let error: unknown = null;
@@ -11,8 +11,8 @@ Deno.test("the webview harness round script is syntactically valid JavaScript", 
   assertEquals(error, null);
 });
 
-Deno.test("the webview harness round script targets the first text input", () => {
+Deno.test("the webview harness round script targets the production name input", () => {
   const script = roundScript();
-  assert(script.includes('input[type="text"]'));
-  assert(script.includes("probe-root"));
+  assert(script.includes("#veld-basics-name"));
+  assert(script.includes('getElementById("app")'));
 });

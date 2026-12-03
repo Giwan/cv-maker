@@ -6,10 +6,9 @@ export const ENV_VAR = {
   dataDir: "CV_MAKER_DATA_DIR",
   exportDir: "CV_MAKER_EXPORT_DIR",
   selftest: "CV_SELFTEST",
-  uiProbe: "CV_UI_PROBE",
   denoDir: "DENO_DIR",
   serveAddress: "DENO_SERVE_ADDRESS",
-  probeHarnessUrl: "CV_PROBE_HARNESS_URL",
+  wizardHarnessUrl: "CV_WIZARD_HARNESS_URL",
 } as const;
 
 export const SELFTEST_ENABLED = "1";

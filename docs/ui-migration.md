@@ -1,18 +1,19 @@
 # UI migration to Preact/TSX — design for phase 0
 
-> 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
-> (choice fields plus date and period), V4 (repeatable groups), V5 (photo) and
-> the screen batches S1 (start/import/resume), S2 (the wizard shell), S3
-> (preview), S4 (export/finish) and S5 (lifecycle flush **and** the native
-> shutdown screen) have landed behind the probe route, with the legacy
-> stylesheet embedded in the probe bundle.** The production wizard has not
-> migrated: the legacy wizard remains production truth. `src/ui-preact/` now
-> covers the complete core flow behind `CV_UI_PROBE` — boot, start screen with
-> PDF import and resume, the wizard over all default steps, preview with
-> separated export and finish, the done screen and the close-intent keep/wipe
-> screen. Browser storage composition and the cutover itself remain open; the
-> honest blocker list lives in §17. Probe evidence and the component test
-> harness: [preact-probe.md](preact-probe.md). As-built present:
+> ✅ **Status: the cutover has landed — the Preact wizard is the production
+> truth on desktop.** The batches V1 (text, textarea, year), V2/V3 (choice
+> fields plus date and period), V4 (repeatable groups), V5 (photo) and the
+> screen batches S1 (start/import/resume), S2 (the wizard shell), S3 (preview),
+> S4 (export/finish) and S5 (lifecycle flush and the native shutdown screen)
+> first landed behind the probe route; the cutover increment made the probe
+> composition the production wizard on `/`, removed the legacy wizard renderer
+> (`src/ui/app/`, `src/ui/fields/`, `src/ui/index.html`) and retired the probe
+> scaffolding (`CV_UI_PROBE`, the `/probe/` route, the menu item, the
+> diagnostics panel). The desktop question editor still runs legacy in its own
+> isolated entrypoint `/beheer` per §12. Remaining open work: browser storage
+> composition, the manual native verification pass and the editor migration; the
+> honest list lives in §17. Probe evidence and the component test harness:
+> [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
@@ -783,82 +784,130 @@ list; this document owns the substance of the points listed here.
 - functional parity assessed, but no public PWA-release claim or new privacy
   promise attached yet.
 
-## 17. Cutover readiness — status after the S5 completion batch 🚧
+## 17. Cutover — landed ✅
 
-With the shutdown screen landed, the probe composition covers the complete
-wizard core flow **and** the desktop lifecycle. This section is the honest
-remaining-blocker list for the cutover increment itself; it is updated per
-batch.
+The cutover increment made the Preact composition the production wizard. This
+section records the mechanics, the removals and their justification, and the
+honest remaining gaps.
 
-### 17.1 Landed in this batch
+### 17.1 Cutover mechanics
 
-1. **Native shutdown parity.** Close intent → keep/wipe choice screen → close
-   through the same `closeApp` binding contract; native confirm fallback on
-   failure; no `main.ts` change needed. Evidence:
-   `tests/ui-preact-shutdown_test.ts` (18 proofs) and the structural pin of the
-   native wiring in `main.ts`.
-2. **Stylesheet parity.** The probe bundle now embeds the exact legacy
-   `src/ui/styles.css` through the Vite build — imported as a `<link>` in
-   `probe.html`, hashed and served immutable like the script assets, zero style
-   rewrites. `probe.html` also mirrors the legacy shell facts that carry layout:
-   `<main id="app">` wraps `#probe-root` because the page layout (max-width,
-   centering, padding) hangs on the `#app` selector, and the `color-scheme` meta
-   plus favicon match `index.html`. Remaining visual differences are assessed in
-   §17.2.
-3. **Bundle split.** `pdf-lib` no longer inflates the entry chunk: the PDF
-   import use case loads through a dynamic `import()` in the composition, so the
-   entry chunk dropped from **477,248 bytes (one file) to 59,323 bytes** (20.5
-   kB gzip) plus a lazily loaded `pdf-import` chunk of 422 kB that only
-   downloads when the user actually opens a PDF. The stylesheet adds 10.8 kB
-   (2.8 kB gzip). `deno task probe:packaged` passes with the split output — the
-   harness asset proof reads its expected byte size dynamically from the build
-   output, so hashed multi-asset output needs no test change.
+1. **Production route.** `/` serves the built `index.html` of the Vite bundle
+   (`dist/web-probe/`, read through `src/wizard-assets.ts` against
+   `import.meta.url`, so the same code path serves real files in development and
+   embedded files in the packaged app). The bundle html is `no-store`; the
+   hashed assets below `/assets/` are served immutable. Without a built bundle
+   `/` answers 503 with the instruction to run `deno task build:web-probe`;
+   `deno task dev` and `deno task dev:web` run that build first.
+2. **Probe scaffolding expired** (D0-20, D0-27 — no permanent flags): the
+   `CV_UI_PROBE` environment variable, the `/probe/` route and its redirect, the
+   **Profielprobe** menu item, the `#probe-root` mount node and the
+   revision/presence diagnostics panel are removed. `CV_UI_PROBE` no longer has
+   any effect; `/probe/` answers 404, pinned in the packaged proof.
+3. **Renamed composition.** `probe.html` → `index.html` (titled **CV-Maker**),
+   `probe-main.tsx` → `wizard-main.tsx` mounting `WizardApp` (was `ProbeApp`)
+   directly into `<main id="app">`, `probe-app.tsx` → `wizard-app.tsx`,
+   `wizard-slice.tsx` → `wizard.tsx` (`Wizard`, was `WizardSlice`),
+   `probe-state.ts` → `wizard-state.ts`, `ProbeScreen` → `WizardScreen`.
+   `src/constants/probe.ts` is replaced by `src/constants/wizard-bundle.ts`
+   (bundle location facts) and `src/constants/harness.ts` (harness facts).
+4. **Legacy wizard renderer removed** per §13: `src/ui/index.html`,
+   `src/ui/app/` (boot, core, save-coordinator, start, wizard, preview, done,
+   shutdown) and `src/ui/fields/` (eleven field files) are deleted, together
+   with the generated routes `/app.js` and `/fields.js`, the concatenation logic
+   in `src/ui.ts` and the `APP_SCRIPT` constant. The removal criteria were met
+   per batch: behaviour parity pinned in the `ui-preact-*` tests, no hidden
+   editor dependency (the editor never used `cvFields`/`cvApp` or the generated
+   scripts), reviewed separately as this increment. Rollback is a git revert of
+   the cutover commit, not a feature flag (D0-27).
+5. **The editor keeps working legacy** per §12: `/beheer` serves `beheer.html`
+   with the same scripts as before — `/constants.js` (still generated by
+   `src/ui-constants.ts`), `question-type.js`, `predicates.js`, `dom.js`,
+   `transport.js`, `helpers.js`, `editor.js`, `beheer.js` — all still in
+   `src/ui/`. Navigation is unchanged: the menu items **Vragen beheren…** and
+   **Terug naar de wizard** navigate the window between `/beheer` and `/`, and
+   the editor's own _Naar de wizard_ link targets `/`. Because navigation is a
+   full page load in both directions, wizard and editor never share a DOM root
+   or a runtime. `tests/char-ui-editor_test.ts` still runs against the real
+   editor scripts; `deno task tabcheck` keeps the editor tab-order check (the
+   wizard half of that script was implementation-bound to the deleted served
+   scripts and is retired; the Preact tabindex facts are pinned in the component
+   tests).
+6. **Editor-dependent legacy helpers** (D0-22, the named list with the editor
+   migration as removal owner): `src/ui/dom.js`, `src/ui/helpers.js`,
+   `src/ui/transport.js`, `src/ui/predicates.js`, `src/ui/question-type.js`,
+   `src/ui/editor.js`, `src/ui/beheer.js`, `src/ui/beheer.html` and the
+   generated `/constants.js` from `src/ui-constants.ts`. These are now
+   editor-only; they phase out with the editor migration, not before.
+7. **Verification.** `deno task verify` is green. `deno task probe:packaged`
+   became `deno task wizard:packaged`: the same packaged proof now targets the
+   production route — it clones the built app, hides the repo `dist/web-probe`
+   so only embedded files can serve, checks `/` (html, hashed asset, cache
+   policy, exact byte size), proves `/probe/` and `/app.js` answer 404, types a
+   sentence into the real WKWebView wizard through `InputEvent` dispatches
+   (start screen → _Nieuwe cv maken_ → `#veld-basics-name`, focus retained) and
+   waits for the debounced autosave in the isolated `.concept.json`. The
+   revision/presence assertions of the probe era are retired with the
+   diagnostics panel; revision correctness is pinned in
+   `tests/ui-preact-wizard_test.ts` and `tests/seam-save-coordinator_test.ts`.
 
-### 17.2 Visual parity assessment — remaining differences
+### 17.2 Test retirements in the cutover (D0-24)
 
-The migrated components render the same class names as legacy (pinned per batch
-in the parity tests), so the shared stylesheet produces the same visual result
-by construction. Honest remaining differences:
+Implementation-bound legacy tests retired because parity behaviour is pinned in
+the named replacement tests:
 
-1. **No print styles exist anywhere** — `styles.css` has no `@media print` rules
-   in either wizard, so there is nothing to port and nothing lost. If print
-   output is ever desired it is new feature work for both wizards.
-2. **Focus outlines are inherited, not re-verified visually.** The
-   `:focus-visible` rules in the shared stylesheet apply automatically, but a
-   real-keyboard pass in the running app remains manual debt (§11).
-3. **Toasts are not migrated.** Inline `role="alert"`/`role="status"` messages
-   replace them; the toast element and its styles remain legacy-only. This is a
-   deliberate, documented deviation per batch, not a styling gap.
-4. **The wizard editor (`beheer`) styles are irrelevant here** — the editor
-   stays legacy in its own entrypoint and keeps serving `styles.css` directly.
-5. A side-by-side screenshot comparison of legacy and probe wizard has not been
-   produced; the parity argument is structural (same classes, same stylesheet),
-   which is strong but not pixel evidence. Recommended as a cheap manual step in
-   the cutover increment.
+| Retired                                                                 | Replacement pinning the behaviour                                                             |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `tests/char-ui-fields-text_test.ts` (text, textarea, year)              | `tests/ui-preact-fields_test.ts`                                                              |
+| `tests/char-ui-fields-choice_test.ts` (radio, select, picklist, rating) | `tests/ui-preact-choice-fields_test.ts`                                                       |
+| `tests/char-ui-fields-period_test.ts` (date, period)                    | `tests/ui-preact-period-fields_test.ts`                                                       |
+| `tests/char-ui-fields-group_test.ts` (repeatable groups)                | `tests/ui-preact-group-fields_test.ts`                                                        |
+| `tests/char-ui-fields-photo_test.ts` (photo)                            | `tests/ui-preact-photo-field_test.ts`                                                         |
+| `tests/char-ui-wizard_test.ts` (shell, navigation, steps)               | `tests/ui-preact-wizard_test.ts`                                                              |
+| `tests/char-ui-autosave_test.ts` (debounce, save-on-step-change)        | `tests/seam-save-coordinator_test.ts`                                                         |
+| `tests/char-ui-cards_test.ts` (card shell, check, widths, focusTitle)   | `tests/ui-preact-wizard_test.ts` (card facts at line-level parity) and the field parity tests |
+| the `finishWithConfirmation` half of `tests/dialog_test.ts`             | `tests/ui-preact-export-finish_test.ts` (confirmation dialog semantics)                       |
+| the wizard half of `scripts/tabcheck.ts`                                | tabindex facts in `tests/ui-preact-*` (structural, per component)                             |
 
-### 17.3 Remaining cutover blockers
+The `confirmDialog` half of `tests/dialog_test.ts` and `tests/tabindex_test.ts`
+stay: `dom.js` lives on for the editor. Two diagnostics assertions inside
+`tests/ui-preact-wizard_test.ts` (the probe `<dl>`) were replaced by direct
+controller/card assertions in the same tests. `tests/char-ui-fixtures.ts` lost
+the legacy field/app loaders; the editor characterisation test keeps using the
+remaining shared harness. One conventions test changed shape: _elk vraagtype
+heeft een veldbouwer_ (legacy builders) became _elk vraagtype heeft een
+Preact-veldcomponent_, pinning that every `QUESTION_TYPE` is covered by the
+`AnswerField` dispatch; per-type behaviour is pinned in the batch parity tests.
+The legacy screen-registration test (_de geserveerde app registreert alle
+schermen_) retired with `/app.js`; screen behaviour is pinned in the `ui-preact`
+screen tests.
 
-1. **The cutover itself** — route/entrypoint switching, DOM ownership transfer
-   of `#app`, expiry of `CV_UI_PROBE` (D0-20, D0-27), and removal phasing of the
-   legacy wizard renderer per §13. Nothing of that has started; the legacy
-   wizard remains production truth.
-2. **Browser storage composition** — the IndexedDB/consent adapter behind the
-   save/start/photo ports does not exist; the browser composition currently runs
-   without persistence. This is the privacy-and-storage work, not a wizard-ui
-   gap.
-3. **Manual native verification debt** — real close-intent behaviour
+### 17.3 Remaining gaps after the cutover
+
+1. **Browser storage composition** — the IndexedDB/consent adapter behind the
+   save/start/photo ports does not exist; a browser composition currently runs
+   without persistence. This is the privacy-and-storage work of phase 5, not a
+   wizard-ui gap.
+2. **Manual native verification debt** — real close-intent behaviour
    (Cmd+W/close button → shutdown screen → keep/wipe), real Tab order and the
    application menu in the running desktop app. The structural tests pin
-   everything automation can pin; the platform facts require one manual pass
-   before cutover.
-4. **Focus containment in dialogs** — the finish confirmation dialog reproduces
+   everything automation can pin; the platform facts require one manual pass.
+3. **Focus containment in dialogs** — the finish confirmation dialog reproduces
    structure and Escape but not the legacy `keepFocusIn` trap (recorded in the
-   S4 notes).
-5. **Windows/WebView2** — all packaged evidence is macOS-only.
-6. **Editor dependency classification** (D0-22) — the editor keeps using legacy
-   served scripts; the cutover plan must keep `src/ui.ts` serving them until the
-   editor migrates or is explicitly phased.
+   S4 notes); `confirmDialog` in `dom.js` still implements it for the editor.
+4. **Windows/WebView2** — all packaged evidence is macOS-only.
+5. **The editor migration itself** — the editor is the last legacy UI; §12
+   conditions apply until it migrates or is explicitly phased.
+6. **Build pipeline naming** — the npm/Vite toolchain keeps the `web-probe/`,
+   `dist/web-probe/` and `build:web-probe` working names; final folder naming is
+   open decision D0-14 and changes together with the browser composition.
+7. **The selftest** (`CV_SELFTEST=1`) already did not run in the compiled
+   `deno desktop` runtime before the cutover and is unchanged manual debt; it
+   does not click through the start screen.
+8. **One flaky test** — `preact photo field: unmounting revokes the object url`
+   failed once in a full-suite run during the cutover and passes in isolation
+   and on reruns; timing sensitivity recorded honestly, not yet diagnosed.
 
-Explicitly **not** blockers: print styles (nonexistent in both), pdf-lib bundle
-weight (split, §17.1), a second preview engine (never existed), bit-identical
-visuals (structural parity is the designed standard).
+Explicitly not gaps: print styles (nonexistent in both), pdf-lib bundle weight
+(split, §17.1 of the S5 batch), a second preview engine (never existed),
+bit-identical visuals (structural parity is the designed standard).

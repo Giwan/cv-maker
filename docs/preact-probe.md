@@ -1,17 +1,16 @@
 # Preact/Vite probe — D3 toolchain slice
 
-> Status: **probe evidence, extended with packaged-desktop proof, 3 December
-> 2026; D4 field batches V1 (text, textarea, year), V2/V3 (choice fields, date,
-> period), V4 (repeatable groups) and S2 (wizard shell) landed afterwards**.
-> This is not the production wizard and not a PWA. The legacy wizard remains the
-> production truth. The probe asset path is proven inside the packaged macOS
-> app. The dev slice behind `CV_UI_PROBE` is now a navigable wizard shell over
-> all seven default steps: rail, progress, validation, previous/next navigation,
-> migrated fields, the honest notice card for the unmigrated photo field and an
-> honest final-step notice while preview remains unmigrated. The webview harness
-> types into the first text input (`basics.name`); the readouts (`dd`
-> revision/presence) keep their shape so `deno task probe:packaged` keeps its
-> meaning.
+> Status: **historical probe evidence — the cutover has landed**. This document
+> records the D3 probe evidence as it was gathered: packaged-desktop proof,
+> toolchain pins and honest limits of the probe era. Since the cutover the probe
+> composition **is** the production wizard on `/`; the probe route,
+> `CV_UI_PROBE` flag, menu item, `#probe-root` and the revision/presence
+> diagnostics no longer exist. The packaged proof now lives in
+> `deno task wizard:packaged` against the production route. Read
+> [ui-migration.md](ui-migration.md) §17 for the cutover record and
+> [architecture.md](architecture.md) for the current as-built; the sections
+> below describe the probe as it was and are kept as evidence, not as a
+> description of the present.
 
 ## 1. Toolchain facts
 

@@ -9,7 +9,7 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-Deno.test("the probe toolchain uses exact pins and separate lockfile ownership", async () => {
+Deno.test("the web bundle toolchain uses exact pins and separate lockfile ownership", async () => {
   const packageJson = await readJson("web-probe/package.json");
   const packageLock = await readJson("web-probe/package-lock.json");
   const denoJson = await readJson("deno.json");
@@ -29,7 +29,7 @@ Deno.test("the probe toolchain uses exact pins and separate lockfile ownership",
   assertEquals(denoJson.nodeModulesDir, "none");
 });
 
-Deno.test("probe build output and node modules stay out of the repository", async () => {
+Deno.test("web bundle output and node modules stay out of the repository", async () => {
   const ignore = await Deno.readTextFile(".gitignore");
 
   assert(ignore.includes("dist/"));

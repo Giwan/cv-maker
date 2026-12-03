@@ -1,11 +1,11 @@
 # PWA architecture — design for phase 0
 
-> 🚧 **Status: target design; only an isolated D3 toolchain probe exists.** The
-> runtime composition, storage adapters, PWA and production packaging described
-> here do **not** exist. `src/ui-preact/` currently contains only the documented
-> probe slice, not the target wizard. The as-built present is described in
-> [architecture.md](architecture.md); probe evidence is in
-> [preact-probe.md](preact-probe.md).
+> 🚧 **Status: target design; the desktop wizard has migrated, the browser
+> composition has not.** `src/ui-preact/` is the production desktop wizard since
+> the cutover (ui-migration §17). The runtime composition, storage adapters, PWA
+> and production packaging described here do **not** exist yet. The as-built
+> present is described in [architecture.md](architecture.md); historical probe
+> evidence is in [preact-probe.md](preact-probe.md).
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture

@@ -40,8 +40,8 @@ contract in `src/bindings.ts`.
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
 | Application       | `src/application/`                                                                                           | Pure draft, validation, session and PDF use cases         |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
-| Webview UI        | `src/ui/`                                                                                                    | Screens, fields, question management, styling             |
-| Preact probe      | `src/ui-preact/`, `web-probe/`                                                                               | Isolated D3 toolchain slice; not the production wizard    |
+| Wizard UI         | `src/ui-preact/`, `web-probe/`                                                                               | The production wizard: Preact/TSX, built with Vite        |
+| Editor UI         | `src/ui/`                                                                                                    | Legacy question editor, styling and shared editor scripts |
 | Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
 
 ### 2.1 Entry point — `main.ts`
@@ -53,16 +53,19 @@ handlers are registered, the menu and close confirmation are installed, and
 in browser development mode.
 
 `Deno.serve(handle)` serves the UI files in both cases. The router tries, in
-turn: `/api` (only in development mode), the generated scripts, the opt-in
-Preact probe route, the two pages, the individual assets, and finally 404. The
-probe route exists only when `CV_UI_PROBE` has content; it reads the built
-`dist/web-probe/` through `src/probe-assets.ts`, resolved against
-`import.meta.url` so the same code path serves the real files in development and
-the embedded files in the packaged app. With that same variable the Questions
-menu contains **Profielprobe**. The server therefore contains no business logic:
-every action goes through a handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in
-the format `tcp:host:port` (`tcp:127.0.0.1:8765`); `host:port`, `http://` and
-`tcp://` are rejected. `scripts/tabcheck.ts` uses this to choose its own port.
+turn: `/api` (only in development mode), the generated `/constants.js` for the
+editor, the wizard on `/`, the immutable wizard assets below `/assets/`, the
+editor page `/beheer`, the individual assets, and finally 404. The wizard html
+is the built `index.html` of the Vite bundle in `dist/web-probe/`, read through
+`src/wizard-assets.ts` resolved against `import.meta.url`, so the same code path
+serves the real files in development and the embedded files in the packaged app.
+Without a built bundle `/` answers 503 with the instruction to run
+`deno task build:web-probe`; `dev` and `dev:web` run that build first. The probe
+route and the `CV_UI_PROBE` variable are retired with the cutover and
+answer 404. The server therefore contains no business logic: every action goes
+through a handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in the format
+`tcp:host:port` (`tcp:127.0.0.1:8765`); `host:port`, `http://` and `tcp://` are
+rejected. `scripts/tabcheck.ts` uses this to choose its own port.
 
 Two special cases live in `main.ts` rather than in the handler set:
 
@@ -224,95 +227,90 @@ the name array itself with `PDFDict`, `PDFArray` and `decodePDFRawStream`. Only
 the flat array that pdf-lib writes itself is supported; deviating or missing
 structures produce a Dutch error.
 
-### 2.5 The webview UI in four layers
+### 2.5 The editor UI — the remaining legacy shell
 
-The UI is plain JavaScript: each layer is an IIFE that puts its API on
-`globalThis`, so that the next layer can use it.
-
-1. **`helpers.js`** — pure helpers (emptiness, slug, date). No DOM.
-2. **`fields/`** — one file per field type (`text`, `year`, `date`, `radio`,
-   `select`, `picklist`, `period`, `photo`, `rating`, `group`) plus `core.js`
-   for the card shell and dispatch.
-3. **`app/`** — one file per screen: `core.js` (shared state, saving, photos,
-   render dispatch), `boot.js` (start-up), `start.js`, `wizard.js`,
-   `preview.js`, `done.js`, `shutdown.js`.
-4. **`editor.js` + `beheer.js`** — the question editor on `/beheer`.
-
-In addition: `dom.js` (shared DOM helpers including `h()`), `predicates.js` (DOM
-predicates), `question-type.js` (the same question-type predicates as the Deno
-side) and `styles.css` (Material 3-like).
-
-The HTML loads the scripts in this order:
+The question editor on `/beheer` is the only legacy UI left after the cutover.
+It is plain JavaScript: each layer is an IIFE that puts its API on `globalThis`,
+so that the next layer can use it. `beheer.html` loads the scripts in this
+order:
 
 ```
 /constants.js → /question-type.js → /predicates.js → /dom.js
-→ /transport.js → /helpers.js → /fields.js → /app.js
+→ /transport.js → /helpers.js → /editor.js → /beheer.js
 ```
 
-On `/beheer`, `beheer.html` replaces the last two with `/editor.js` and
-`/beheer.js`; the rest of the order is the same.
-
-`/fields.js` and `/app.js` do not exist on disk. `src/ui.ts` concatenates the
-files from the directories: in `fields/` alphabetically; in `app/`, `core.js`
-comes first, `boot.js` last, and the screens are alphabetically in between. This
-keeps each screen in its own file without extra `<script>` tags. `/constants.js`
-is additionally generated by `src/ui-constants.ts` from `src/constants/`.
+`/constants.js` does not exist on disk; it is generated by `src/ui-constants.ts`
+from `src/constants/`. `helpers.js` holds the pure helpers (emptiness, slug,
+date), `dom.js` the shared DOM helpers including `h()`, `predicates.js` the DOM
+predicates and `question-type.js` the same question-type predicates as the Deno
+side. These scripts are editor-only since the cutover; they phase out with the
+editor migration (the named D0-22 list is in [ui-migration.md](ui-migration.md)
+§17.1). The wizard's own legacy renderer (`src/ui/app/`, `src/ui/fields/`, the
+generated `/app.js` and `/fields.js`) is removed.
 
 **WKWebView peculiarity.** Without the system setting "Toetsenbordnavigatie",
 WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing.
 Therefore, `h()` in `src/ui/dom.js` sets `tabindex="0"` on those elements by
 default; an explicitly supplied `tabindex` wins. Tab order is tested
-structurally (`tests/tabindex_test.ts`, `deno task tabcheck`), not with
-simulated key presses — those do not move the real focus.
+structurally (`tests/tabindex_test.ts`, `deno task tabcheck` for the editor),
+not with simulated key presses — those do not move the real focus. The Preact
+wizard carries the same platform fact in typed primitives
+(`src/ui-preact/primitives/`), pinned in the component tests.
 
-### 2.6 Isolated Preact/Vite probe
+### 2.6 The wizard — Preact production UI
 
-`src/ui-preact/` contains an opt-in migration probe, not the production wizard:
-`probe-main.tsx` creates the framework-independent session controller from
-`src/application/`, starts a draft and mounts `WizardSlice`. The slice renders
-one controller-selected step of `defaultQuestions()` at a time. `wizard-shell`
-owns the rail/content split, `wizard-chrome.tsx` owns the rail, progressbar and
-previous/next controls, and `wizard-step.tsx` owns the step header, validation
-marking, cards and navigation. Migrated field components live below
-`src/ui-preact/fields/`; the photo type still renders an explicit unmigrated
-notice and the empty final step an explicit preview-pending notice. Forward
-navigation remains allowed with an incomplete required answer; the step is
-marked as validated and shows the missing required fields when the user returns.
-Prop types live in `src/types/ui/`; probe and wizard copy is centralised in
-`src/constants/probe.ts` and `src/constants/wizard.ts`.
+`src/ui-preact/` is the production wizard since the cutover. `wizard-main.tsx`
+mounts `WizardApp` into `<main id="app">` of the built `index.html` (titled
+**CV-Maker**, embedding the exact legacy `styles.css` through the Vite build).
+`WizardApp` composes the framework-independent session controller from
+`src/application/` with the desktop runtime ports and owns the screen state:
+boot (loading, error with retry, start), the wizard, the done screen and the
+native shutdown screen. `wizard.tsx` renders one controller-selected step of
+`defaultQuestions()` at a time; `wizard-shell` owns the rail/content split,
+`wizard-chrome.tsx` the rail, progressbar and previous/next controls, and
+`wizard-step.tsx` the step header, validation marking, cards and navigation.
+Field components live below `src/ui-preact/fields/` with `AnswerField` as the
+typed dispatch; every `QUESTION_TYPE` is covered, pinned in the conventions
+test. Forward navigation remains allowed with an incomplete required answer; the
+step is marked as validated and shows the missing required fields when the user
+returns. Prop types live in `src/types/ui/`; wizard copy is centralised in
+`src/constants/`.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
-coordinates debounced writes through the injected `ConceptSavePort` from
-`src/types/application.ts`. An accepted step change additionally invokes the
-coordinator's immediate `saveNow()` after the controller has atomically adopted
-the target step. In the probe composition that port comes from
-`src/runtime/desktop/bindings-save-port.ts`, a narrow adapter over the existing
-`saveConcept` binding when the desktop binding exists. Plain browser preview has
-no storage adapter yet and therefore no persistence. The coordinator and Preact
-components do not know which runtime implements the port.
+coordinates debounced writes (400 ms) through the injected `ConceptSavePort`
+from `src/types/application.ts`. An accepted step change additionally invokes
+the coordinator's immediate `saveNow()` after the controller has atomically
+adopted the target step, and `beforeunload` flushes pending saves best-effort
+through `registerLifecycleFlush`. On the desktop the ports come from
+`src/runtime/desktop/bindings-*.ts`, narrow adapters over the existing bindings:
+save, start, photo, render, export and shutdown. Plain browser preview has no
+storage adapter yet and therefore no persistence. The coordinator and the Preact
+components do not know which runtime implements the ports. PDF import loads
+through a dynamic `import()` so `pdf-lib` stays out of the entry chunk.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
-`package-lock.json` and `vite-probe.config.js`. `deno task build:web-probe`
+`package-lock.json` and `vite-probe.config.js` (the working names predate the
+cutover; final naming is open decision D0-14). `deno task build:web-probe`
 builds static files into ignored `dist/web-probe/`;
 `deno task
 preview:web-probe` serves them for a plain browser. The nested
 package keeps npm's lockfile ownership separate from `deno.lock`. Evidence,
-versions, honest limits and packaging requirements are in
-[preact-probe.md](preact-probe.md).
+versions and honest limits are in [preact-probe.md](preact-probe.md).
 
-### 2.7 Packaged probe assets
+### 2.7 Packaged wizard assets
 
 `deno task build` first runs the Vite build and then compiles with both
-`--include src/ui` and `--include dist/web-probe`. `deno desktop` embeds those
-directories in the compiled binary exactly like `deno compile`: the files land
-in an embedded virtual filesystem that preserves the repo-relative layout. In
-the running binary `import.meta.url` points into that virtual filesystem (for
-example `file:///.../deno-compile-CV-Maker/src/probe-assets.ts`) and
-`Deno.readTextFile` resolves those URLs transparently. Because `main.ts`, `src/`
-and `dist/web-probe/` share the project root, the relative resolution
-`new URL("../dist/web-probe/", import.meta.url)` is the same in development and
-in the packaged app; the process working directory plays no role. Hashed assets
-below `assets/` are served as immutable; the HTML stays `no-store`.
+`--include src/ui` (the editor) and `--include dist/web-probe` (the wizard
+bundle). `deno desktop` embeds those directories in the compiled binary exactly
+like `deno compile`: the files land in an embedded virtual filesystem that
+preserves the repo-relative layout. In the running binary `import.meta.url`
+points into that virtual filesystem and `Deno.readTextFile` resolves those URLs
+transparently. Because `main.ts`, `src/` and `dist/web-probe/` share the project
+root, the relative resolution `new URL("../dist/web-probe/",
+import.meta.url)`
+is the same in development and in the packaged app; the process working
+directory plays no role. Hashed assets below `assets/` are served as immutable;
+the HTML stays `no-store`.
 
 Three runtime facts matter for harnesses. First, the packaged laufey runtime
 chooses its own listen port and ignores a `DENO_SERVE_ADDRESS` passed from
@@ -323,51 +321,53 @@ the bare script result but a wrapper `{ ok, value }`. Third, `deno desktop`
 without `--hmr` only compiles and bundles — with the default output from
 `deno.json`, so an unqualified side compile overwrites `dist/CV-Maker.app`.
 Running a script in the webview runtime requires `--hmr` and an explicit
-`--output` outside `dist/`, exactly what `scripts/probe-packaged-check.ts` does.
+`--output` outside `dist/`, exactly what `scripts/wizard-packaged-check.ts`
+does.
 
-`deno task probe:packaged` is the automated proof. The task clones
+`deno task wizard:packaged` is the automated production proof. The task clones
 `dist/CV-Maker.app` into a temporary directory, temporarily renames the repo's
-`dist/web-probe` so a repo read is impossible, starts the cloned binary with
-`CV_UI_PROBE=1` and a temporary working directory, and checks the wizard, the
-probe redirect, the probe HTML and the hashed asset over HTTP including content
-types, cache policy and the exact byte size. It then compiles
-`scripts/probe-webview-harness.ts` into its own temporary bundle, navigates a
-real WKWebView window to the packaged server's probe route, registers the same
-desktop bindings against the temporary data directory, types a sentence
-character by character through real `InputEvent` dispatches and asserts the
-revision increment, answer presence and focus. The harness keeps the window
-alive for one second after the final keystroke so the 400 ms debounce can settle
-before the window closes. The check then waits for the isolated `.concept.json`
-so the debounced autosave through `saveConcept` is proven end to end. Only its
-own child processes are stopped; the temporary directory is removed and the
-rename is reverted in `finally`.
+`dist/web-probe` so a repo read is impossible, starts the cloned binary with a
+temporary working directory, and checks the wizard html and the hashed asset
+over HTTP including content types, cache policy and the exact byte size — plus
+the retired `/probe/` and `/app.js` routes answering 404. It then compiles
+`scripts/wizard-webview-harness.ts` into its own temporary bundle, navigates a
+real WKWebView window to the packaged server's production route `/`, registers
+the same desktop bindings against the temporary data directory, clicks _Nieuwe
+cv maken_ on the start screen, types a sentence character by character into
+`#veld-basics-name` through real `InputEvent` dispatches and asserts the value
+and focus. The harness keeps the window alive for one second after the final
+keystroke so the 400 ms debounce can settle before the window closes. The check
+then waits for the isolated `.concept.json` so the debounced autosave through
+`saveConcept` is proven end to end. Only its own child processes are stopped;
+the temporary directory is removed and the rename is reverted in `finally`.
 
 ## 3. The main flows
 
-**Start-up.** The webview requests `loadState`. The façade reads the questions
-file and the draft and includes the export directory and app version. `boot.js`
-always shows the start screen (`start.js`): start a new CV, open a previously
-exported PDF, or — if there is a draft with answers — resume or clear that
-draft.
+**Start-up.** The wizard boots through the start port (`loadState` on the
+desktop): the façade reads the questions file and the draft and includes the
+export directory and app version. The start screen offers: start a new CV, open
+a previously exported PDF, or — if there is a draft with answers — resume or
+clear that draft. A stored draft without answers is cleared during boot.
 
 **Opening an existing CV.** The start screen offers a file picker for a PDF. The
-bytes go to the `importCv` binding (`src/cv-import.ts`): the attachments are
-read out, the photo goes back into the photo store and the `basics.photo` answer
-points to that file again. The webview puts the draft in the state, restores the
-photo preview, saves and opens the wizard at the most recently visited step.
+bytes go through `importPdfDraft` (`src/application/pdf-import.ts`): the pure
+decoder reads the attachments, the photo goes back into the photo store through
+the photo port and the `basics.photo` answer points to that file again. The
+controller adopts the draft, one immediate save follows and the wizard opens at
+the most recently visited step.
 
-**Filling in and autosave.** Every field change writes the answer by `qid` in
-`state.concept.answers` (`src/ui/app/core.js`). The save ordering lives in
-`src/ui/app/save-coordinator.js`: `scheduleSave()` waits 400 ms (debounce) and
-calls `saveConcept`; on a step change, the preview and shutdown, `saveNow()`
-runs immediately. `beforeunload` clears the timer and writes `saveConcept`
-directly. A `saving`/`pendingSave` flag prevents simultaneous write operations
-from losing a change. The coordinator is a classic script concatenated before
-`core.js` by `src/ui.ts`; no module bundler is involved.
+**Filling in and autosave.** Every field reports its answer intent to the
+session controller, which owns the immutable draft by `qid`. The save ordering
+lives in `src/application/save-coordinator.ts` (§2.6): revisions coalesce into
+one debounced write after 400 ms, an accepted step change writes immediately and
+a queued follow-up write covers revisions that arrive during an in-flight save.
 
-**Preview and export.** `preview.js` requests `renderPdf` with the current draft
-and displays the bytes as a blob URL in an iframe. `exportSession` writes via
-`uniquePath()` to the export directory; `finishSession` then clears the draft
+**Preview and export.** The final wizard step renders the preview through the
+render port (`renderPdf` on the desktop — the exact server-side render path) and
+displays the bytes as a blob URL in an iframe, owned and revoked by the effect
+that created it. Export (`Opslaan als PDF`) goes through the export port
+(`exportSession` on the desktop) and never clears anything; finishing is a
+separate action with an explicit confirmation dialog and only then clears draft
 and photo. The file name and the choices for the customer are in the README.
 
 **Question management.** `/beheer` reads and writes the questions file via
@@ -416,7 +416,7 @@ src/
 ├── photo-reference.ts   portable photo reference for the pure mapping
 ├── session.ts           façade: loadState + re-exports
 ├── storage.ts           atomic reads/writes and unique paths
-├── ui.ts                read and concatenate UI files
+├── ui.ts                read UI files for the editor shell
 ├── ui-constants.ts      generate /constants.js from src/constants/
 ├── validate.ts          validation of questions and draft
 ├── selftest.ts          smoke test through the webview
@@ -427,24 +427,22 @@ src/
 ├── transport/           bridge and encoding for both transports
 ├── pdf.ts               PDF entry point
 ├── pdf/                 one file per drawing element
-├── ui-preact/           isolated Preact probe (not the production wizard)
+├── ui-preact/           the production wizard (Preact/TSX, Vite bundle)
 └── ui/
-    ├── index.html, beheer.html, styles.css
+    ├── beheer.html, styles.css
     ├── favicon.svg      vector source of the logo and favicon
-    ├── helpers.js       pure helpers
-    ├── dom.js           DOM helpers, including h()
-    ├── predicates.js    DOM predicates
-    ├── question-type.js predicates for the webview
+    ├── helpers.js       pure helpers (editor-only since the cutover)
+    ├── dom.js           DOM helpers, including h() (editor-only)
+    ├── predicates.js    DOM predicates (editor-only)
+    ├── question-type.js predicates for the webview editor
     ├── transport.js     bindings or REST, depending on environment
-    ├── fields/          one file per field type
-    ├── app/             save coordinator plus one file per screen
     ├── editor.js        question editor components
     └── beheer.js        management screen
 scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
                          desktop-diagnostics.ts + desktop-inspect.swift,
                          example PDFs and tab-order check
 tests/                   deno test, scanner and webview helpers
-web-probe/               isolated npm/Vite probe toolchain and lockfile
+web-probe/               isolated npm/Vite toolchain and lockfile (working name)
 docs/                    planning, architecture, data model, design, conventions
 ```
 

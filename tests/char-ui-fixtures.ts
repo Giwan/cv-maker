@@ -1,7 +1,5 @@
 import { type Document, DOMParser, Element } from "deno-dom";
-import { APP_SCRIPT } from "../src/constants/app.ts";
 import { browserConstants } from "../src/ui-constants.ts";
-import { readFieldScripts } from "../src/ui.ts";
 
 export type FakeElement = Element & Record<string, unknown>;
 
@@ -101,33 +99,6 @@ export async function loadBaseUi(
   await loadUiScript(globals, doc, "helpers.js");
 }
 
-export async function loadFields(
-  globals: Record<string, unknown>,
-  doc: Document,
-): Promise<void> {
-  await runScript(globals, doc, await readFieldScripts());
-}
-
-export const APP_SCREENS = [
-  "app/done.js",
-  "app/preview.js",
-  "app/shutdown.js",
-  "app/start.js",
-  "app/wizard.js",
-];
-
-export async function loadApp(
-  globals: Record<string, unknown>,
-  doc: Document,
-): Promise<void> {
-  const saveCoordinator = await Deno.readTextFile(
-    uiUrl(`app/${APP_SCRIPT.saveCoordinator}`),
-  );
-  const core = await Deno.readTextFile(uiUrl(`app/${APP_SCRIPT.core}`));
-  await runScript(globals, doc, [saveCoordinator, core].join("\n"));
-  for (const name of APP_SCREENS) await loadUiScript(globals, doc, name);
-}
-
 export interface ApiCall {
   name: string;
   payload: unknown;
@@ -214,162 +185,6 @@ export async function flushMicrotasks(rounds = 30): Promise<void> {
   for (let index = 0; index < rounds; index++) await null;
 }
 
-export interface FieldProbe {
-  sets: unknown[];
-  saves: number;
-  renders: number;
-  renderInput: (
-    question: Record<string, unknown>,
-    value: unknown,
-    scope?: string,
-  ) => Element;
-  cardShell: (
-    question: Record<string, unknown>,
-    body: Element,
-    options?: Record<string, unknown>,
-  ) => Element;
-}
-
-export function createFieldProbe(
-  globals: Record<string, unknown>,
-  extraDeps: Record<string, unknown> = {},
-): FieldProbe {
-  const cvFields = globals.cvFields as {
-    createFields: (deps: Record<string, unknown>) => {
-      renderInput: (
-        question: Record<string, unknown>,
-        value: unknown,
-        set: (next: unknown) => void,
-        scope?: string,
-      ) => Element;
-      cardShell: FieldProbe["cardShell"];
-    };
-  };
-  const dom = globals.cvDom as Record<string, unknown>;
-  const helpers = globals.cvHelpers as Record<string, unknown>;
-  const probe: FieldProbe = {
-    sets: [],
-    saves: 0,
-    renders: 0,
-    renderInput: () => {
-      throw new Error("niet geinitialiseerd");
-    },
-    cardShell: () => {
-      throw new Error("niet geinitialiseerd");
-    },
-  };
-  const created = cvFields.createFields({
-    ICONS: dom.ICONS,
-    svg: dom.svg,
-    h: dom.h,
-    toast: dom.toast,
-    button: dom.button,
-    iconButton: dom.iconButton,
-    api: () => Promise.resolve(null),
-    hasContent: helpers.hasContent,
-    isEmpty: helpers.isEmpty,
-    isPresent: helpers.isPresent,
-    isPhotoObject: helpers.isPhotoObject,
-    allowsCustom: helpers.allowsCustom,
-    slug: helpers.slug,
-    toDateInputValue: helpers.toDateInputValue,
-    focusTitle: dom.focusTitle,
-    isFilled: (_question: unknown, value: unknown) =>
-      (helpers.hasContent as (v: unknown) => boolean)(value),
-    answerFor: () => undefined,
-    scheduleSave: () => {
-      probe.saves += 1;
-    },
-    render: () => {
-      probe.renders += 1;
-    },
-    getPhotoUrl: () => null,
-    setPhotoUrl: () => {},
-    revokePhoto: () => {},
-    photoUrlFor: () => Promise.resolve(null),
-    ...extraDeps,
-  });
-  probe.renderInput = (question, value, scope = "") =>
-    created.renderInput(
-      question,
-      value,
-      (next: unknown) => probe.sets.push(next),
-      scope,
-    );
-  probe.cardShell = created.cardShell;
-  return probe;
-}
-
-export const firstInput = (root: Element) =>
-  root.querySelector("input, select, textarea");
-
-export interface FakeClock {
-  advance: (ms: number) => void;
-  restore: () => void;
-  pending: () => number;
-}
-
-export function installFakeClock(): FakeClock {
-  const realSetTimeout = globalThis.setTimeout;
-  const realClearTimeout = globalThis.clearTimeout;
-  let now = 0;
-  let nextId = 1;
-  const timers = new Map<number, { cb: () => void; at: number }>();
-  globalThis.setTimeout = ((cb: () => void, ms = 0) => {
-    const id = nextId++;
-    timers.set(id, { cb, at: now + ms });
-    return id;
-  }) as unknown as typeof setTimeout;
-  globalThis.clearTimeout = ((id: number) => {
-    timers.delete(id);
-  }) as unknown as typeof clearTimeout;
-  const advance = (ms: number) => {
-    const end = now + ms;
-    for (;;) {
-      const due = [...timers.entries()]
-        .filter(([, timer]) => timer.at <= end)
-        .sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0];
-      if (!due) break;
-      timers.delete(due[0]);
-      now = Math.max(now, due[1].at);
-      due[1].cb();
-    }
-    now = end;
-  };
-  return {
-    advance,
-    pending: () => timers.size,
-    restore: () => {
-      globalThis.setTimeout = realSetTimeout;
-      globalThis.clearTimeout = realClearTimeout;
-    },
-  };
-}
-
-export interface AppProbe {
-  ctx: Record<string, unknown>;
-  render: () => void;
-  api: ApiStub;
-  globals: Record<string, unknown>;
-  doc: Document;
-}
-
-export async function createAppProbe(
-  handlers: Record<string, (payload: unknown) => unknown> = {},
-): Promise<AppProbe> {
-  const api = createApiStub(handlers);
-  const globals = createGlobals(api);
-  const doc = createDocument();
-  await loadBaseUi(globals, doc);
-  await loadFields(globals, doc);
-  await loadApp(globals, doc);
-  const app = globals.cvApp as {
-    ctx: Record<string, unknown>;
-    render: () => void;
-  };
-  return { ctx: app.ctx, render: app.render, api, globals, doc };
-}
-
 export function conceptFixture(extra: Record<string, unknown> = {}) {
   const now = new Date().toISOString();
   return {
@@ -380,52 +195,6 @@ export function conceptFixture(extra: Record<string, unknown> = {}) {
     meta: { createdAt: now, updatedAt: now, appVersion: "test" },
     ...extra,
   };
-}
-
-export function stepsFixture() {
-  return {
-    id: "test",
-    version: 1,
-    title: "Testvragen",
-    steps: [
-      {
-        id: "stap-1",
-        title: "Basis",
-        intro: "Over jezelf",
-        questions: [
-          {
-            qid: "basics.name",
-            type: "text",
-            label: "Naam",
-            required: true,
-          },
-        ],
-      },
-      {
-        id: "stap-2",
-        title: "Ervaring",
-        questions: [
-          {
-            qid: "werk",
-            type: "group",
-            label: "Werkervaring",
-            questions: [{ qid: "functie", type: "text", label: "Functie" }],
-          },
-        ],
-      },
-      { id: "stap-3", title: "Afronden", questions: [] },
-    ],
-  };
-}
-
-export function startWizard(probe: AppProbe, concept = conceptFixture()) {
-  const state = probe.ctx.state as Record<string, unknown>;
-  const screens = probe.ctx.SCREEN as Record<string, string>;
-  state.questions = stepsFixture();
-  state.concept = concept;
-  state.screen = screens.wizard;
-  state.stepIndex = 0;
-  probe.render();
 }
 
 export function makeQuestion(

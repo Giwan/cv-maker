@@ -7,10 +7,6 @@ const BOOT_TIMEOUT_MS = 20000;
 const STEP_WAIT_MS = 5000;
 
 const TAB_ON = "0";
-const TYPE_FILE = "file";
-const TAG_INPUT = "INPUT";
-const CLASS_SCREEN_TITLE = "screen-title";
-const VERDER_GAAN = "Verder gaan";
 const TRANSPORT_SCRIPT = "transport.js";
 const WEBKIT_SKIPPED =
   "main button, main summary, main a[href], main input[type=checkbox], main input[type=radio]";
@@ -160,47 +156,6 @@ function checkTabStops(
   }
 }
 
-async function checkWizard(base: string) {
-  const doc = await makePage(base, "/", [
-    "constants.js",
-    "question-type.js",
-    "predicates.js",
-    "dom.js",
-    "transport.js",
-    "helpers.js",
-    "fields.js",
-    "app.js",
-  ]);
-  await waitFor(() =>
-    doc.querySelector(".step-rail") ?? doc.querySelector("button")
-  );
-  [...doc.querySelectorAll("button")].find((b) =>
-    b.textContent.trim() === VERDER_GAAN
-  )?.dispatchEvent(new Event("click"));
-  await waitFor(() => doc.querySelector(".step-rail"));
-
-  check(
-    "alleen file-input en titel hebben tabindex=-1",
-    [...doc.querySelectorAll("[tabindex='-1']")].every((el) =>
-      (el.tagName === TAG_INPUT && el.getAttribute("type") === TYPE_FILE) ||
-      el.classList.contains(CLASS_SCREEN_TITLE)
-    ),
-  );
-
-  const steps = [...doc.querySelectorAll(".rail-step")].map((b) =>
-    b.querySelector(".rail-step__title")?.textContent ?? ""
-  );
-  for (const step of steps) {
-    [...doc.querySelectorAll(".rail-step")].find((b) =>
-      b.querySelector(".rail-step__title")?.textContent === step
-    )?.dispatchEvent(new Event("click"));
-    await waitFor(() =>
-      doc.querySelector(".screen-title")?.textContent === step
-    );
-    checkTabStops(step, doc);
-  }
-}
-
 async function checkBeheer(base: string) {
   const doc = await makePage(base, "/beheer.html", [
     "constants.js",
@@ -223,7 +178,6 @@ patchDom();
 const server = startServer();
 try {
   await waitForServer();
-  await checkWizard(BASE);
   await checkBeheer(BASE);
 } finally {
   server.kill("SIGTERM");

@@ -76,10 +76,12 @@ the file and line number.
 - `src/bindings.ts` — the contract between the webview and Deno.
 - `src/session.ts` — facade; `src/store/` stores, `src/types/` describes.
 - `src/pdf/` — one file per drawing component; `src/pdf.ts` is the entry point.
-- `src/ui/` — four layers: `helpers.js` (pure), `fields/` (fields, one file per
-  field kind), `app/` (wizard, one file per screen), `editor.js` + `beheer.js`
-  (question management). The server combines `fields/` into `/fields.js` and
-  `app/` into `/app.js`.
+- `src/ui-preact/` — the production wizard (Preact/TSX), built with Vite into
+  `dist/web-probe/`; the server serves it on `/`.
+- `src/ui/` — the legacy question editor on `/beheer`: `editor.js` + `beheer.js`
+  plus the editor-only shared scripts `helpers.js`, `dom.js`, `predicates.js`,
+  `question-type.js` and `transport.js`. The server generates `/constants.js`
+  from `src/ui-constants.ts`.
 - `tests/` — `deno test`; `scripts/` — standalone tools.
 
 ## Platform fact: the webview is WKWebView

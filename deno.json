@@ -8,11 +8,11 @@
     "jsxImportSource": "preact"
   },
   "tasks": {
-    "dev": "deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
-    "dev:web": "deno run --allow-read --allow-write --allow-env --allow-net main.ts",
+    "dev": "deno task build:web-probe && deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
+    "dev:web": "deno task build:web-probe && deno run --allow-read --allow-write --allow-env --allow-net main.ts",
     "desktop:doctor": "deno run --allow-read --allow-env --allow-run scripts/desktop-doctor.ts",
     "desktop:check": "deno run --allow-read --allow-write --allow-env --allow-run scripts/desktop-check.ts",
-    "probe:packaged": "deno run --allow-read --allow-write --allow-env --allow-run --allow-net scripts/probe-packaged-check.ts",
+    "wizard:packaged": "deno run --allow-read --allow-write --allow-env --allow-run --allow-net scripts/wizard-packaged-check.ts",
     "build": "deno task build:web-probe && deno desktop --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts",
     "build:app": "deno desktop --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts",
     "build:all": "deno task build:web-probe && deno desktop --all-targets --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts",
