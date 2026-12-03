@@ -13,6 +13,14 @@ import {
   typeIn,
 } from "./preact-harness.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
+import type {
+  ObjectUrls,
+  PdfRenderPort,
+  PhotoPort,
+} from "../src/types/application.ts";
+import type { PhotoServices } from "../src/types/ui/fields.ts";
+import type { PreviewServices } from "../src/types/ui/preview.ts";
+import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
@@ -109,7 +117,41 @@ Deno.test("preact card shell: non-group cards have no group role", () => {
   assertEquals(card.getAttribute("aria-labelledby"), null);
 });
 
-function renderWizardSlice(saveNow?: () => Promise<void>) {
+function fakeObjectUrls(): ObjectUrls {
+  let counter = 0;
+  return {
+    create: (bytes, mime) => {
+      counter += 1;
+      return `blob:fake-${counter}-${mime}-${bytes.byteLength}`;
+    },
+    revoke: () => {},
+  };
+}
+
+function fakePhotoServices(): PhotoServices {
+  const port: PhotoPort = {
+    save: (input) =>
+      Promise.resolve({ file: "foto-test.png", mime: input.mime }),
+    remove: () => Promise.resolve(),
+    read: () => Promise.resolve(new Uint8Array([1, 2, 3])),
+  };
+  return { port, urls: fakeObjectUrls() };
+}
+
+function fakePreviewServices(
+  pageCount = 1,
+): PreviewServices {
+  const port: PdfRenderPort = {
+    render: () =>
+      Promise.resolve({ bytes: new Uint8Array([37, 80, 68, 70]), pageCount }),
+  };
+  return { port, urls: fakeObjectUrls() };
+}
+
+function renderWizardSlice(
+  saveNow?: () => Promise<void>,
+  services: { photo?: PhotoServices; preview?: PreviewServices } = {},
+) {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
@@ -120,7 +162,12 @@ function renderWizardSlice(saveNow?: () => Promise<void>) {
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(WizardSlice as never, { controller, saveNow }) as never,
+    h(WizardSlice as never, {
+      controller,
+      saveNow,
+      photo: services.photo,
+      preview: services.preview,
+    }) as never,
   );
   return { controller, root };
 }
@@ -155,7 +202,7 @@ Deno.test("preact wizard slice: renders the real contact step with text inputs a
   assertEquals(radios[0].getAttribute("tabindex"), "0");
 });
 
-Deno.test("preact wizard slice: the unmigrated photo field keeps the honest notice card", async () => {
+Deno.test("preact wizard slice: the photo card honestly reports a runtime without photo support", async () => {
   const { root } = renderWizardSlice();
   await flushEffects();
   const photoCard = must(
@@ -166,8 +213,29 @@ Deno.test("preact wizard slice: the unmigrated photo field keeps the honest noti
     element.textContent
   );
   assert(
-    helps.some((text) => text.includes("nog niet gemigreerd")),
+    helps.some((text) => text.includes("nog niet ondersteund")),
   );
+});
+
+Deno.test("preact wizard slice: the photo card renders the migrated photo field when services exist", async () => {
+  const { root } = renderWizardSlice(undefined, {
+    photo: fakePhotoServices(),
+  });
+  await flushEffects();
+  const photoCard = must(
+    root.querySelector('[data-qid="basics.photo"]'),
+    "fotokaart",
+  );
+  const input = must(
+    photoCard.querySelector('input[type="file"]'),
+    "fotoinvoer",
+  );
+  assertEquals(input.getAttribute("accept"), PHOTO_MIME_TYPES.join(","));
+  const choose = must(
+    photoCard.querySelector(".photo-actions button"),
+    "kiezenknop",
+  );
+  assert(choose.textContent.includes("Foto kiezen"));
 });
 
 Deno.test("preact wizard slice: typing drives the controller, revision and filled indicator", async () => {
@@ -381,7 +449,7 @@ Deno.test("preact wizard validation: backward navigation stays allowed when a re
   assertEquals(controller.snapshot().stepIndex, 0);
 });
 
-Deno.test("preact wizard shell: the final step is honestly navigable while preview migration is pending", async () => {
+Deno.test("preact wizard shell: the final step honestly reports a runtime without preview support", async () => {
   const { controller, root } = renderWizardSlice();
   await flushEffects();
   await fillName(root);
@@ -390,11 +458,53 @@ Deno.test("preact wizard shell: the final step is honestly navigable while previ
   assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
   assert(
     root.textContent.includes(
-      "De preview en export zijn nog niet gemigreerd naar de nieuwe opbouw.",
+      "De preview is in deze omgeving nog niet beschikbaar.",
     ),
   );
   const [, next] = navButtons(root);
   assertEquals(disabledOf(next), true);
+});
+
+Deno.test("preact wizard shell: the final step renders the real preview through the render port", async () => {
+  const { controller, root } = renderWizardSlice(undefined, {
+    preview: fakePreviewServices(),
+  });
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  assertEquals(controller.snapshot().stepIndex, 6);
+  assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
+  await flushEffects();
+  const frame = must(
+    root.querySelector("iframe.preview-frame"),
+    "previewframe",
+  );
+  assertEquals(frame.getAttribute("title"), "Voorbeeld van je cv");
+  assert(frame.getAttribute("src")?.startsWith("blob:fake-"));
+  assert(
+    root.textContent.includes("Je cv past op één pagina."),
+  );
+});
+
+Deno.test("preact wizard shell: navigating back from the preview returns to the previous step and revokes on re-entry", async () => {
+  const { controller, root } = renderWizardSlice(undefined, {
+    preview: fakePreviewServices(),
+  });
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  await flushEffects();
+  const back = must(
+    root.querySelector(".actions button"),
+    "terugknop",
+  );
+  assertEquals(back.textContent, "Inhoud aanpassen");
+  await clickIn(back);
+  assertEquals(controller.snapshot().stepIndex, 5);
+  assertEquals(root.querySelector("iframe.preview-frame"), null);
+  await clickIn(railButtons(root)[6]);
+  await flushEffects();
+  assert(must(root.querySelector("iframe.preview-frame"), "frame"));
 });
 
 Deno.test("preact wizard shell: scrollTo is called with top zero after a step change", async () => {

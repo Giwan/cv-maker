@@ -2,8 +2,8 @@ import type { Clock } from "./clock.ts";
 import type { PhotoInput } from "./pdf.ts";
 import type { QuestionSet } from "./questions.ts";
 import type { PhotoReferenceResolver } from "./resume.ts";
-import type { ConceptFile } from "./session.ts";
-import type { PdfExportPort } from "./storage.ts";
+import type { ConceptFile, RenderedPdf } from "./session.ts";
+import type { PdfExportPort, StoredPhotoReference } from "./storage.ts";
 
 export interface SessionSnapshot {
   revision: number;
@@ -70,4 +70,19 @@ export interface ExportedConceptPdf {
 
 export interface DesktopExportedConceptPdf extends ExportedConceptPdf {
   path: string;
+}
+
+export interface PhotoPort {
+  save(input: PhotoInput): Promise<StoredPhotoReference>;
+  remove(file: string): Promise<void>;
+  read(file: string): Promise<Uint8Array | null>;
+}
+
+export interface PdfRenderPort {
+  render(concept: ConceptFile): Promise<RenderedPdf>;
+}
+
+export interface ObjectUrls {
+  create(bytes: Uint8Array, mime: string): string;
+  revoke(url: string): void;
 }

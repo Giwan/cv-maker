@@ -34,7 +34,9 @@ function addValidatedStepId(stepIds: string[], stepId: string): string[] {
   return stepIds.includes(stepId) ? stepIds : [...stepIds, stepId];
 }
 
-export function WizardSlice({ controller, saveNow }: WizardSliceProps) {
+export function WizardSlice(
+  { controller, saveNow, photo, preview }: WizardSliceProps,
+) {
   const snapshot = useSessionSnapshot(controller);
   const [validatedStepIds, setValidatedStepIds] = useState<string[]>([]);
   const step = currentStep(snapshot);
@@ -60,7 +62,10 @@ export function WizardSlice({ controller, saveNow }: WizardSliceProps) {
         steps={snapshot.questions.steps}
         stepIndex={snapshot.stepIndex}
         answers={answers}
+        concept={snapshot.concept}
         showRequiredErrors={validatedStepIds.includes(step.id)}
+        photo={photo}
+        preview={preview}
         onAnswer={controller.setAnswer}
         onGoToStep={goToStep}
       />

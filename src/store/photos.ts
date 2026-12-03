@@ -1,5 +1,10 @@
 import { systemClock } from "../clock.ts";
-import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "../constants/media.ts";
+import {
+  MAX_PHOTO_BYTES,
+  PHOTO_MIME_ERROR,
+  PHOTO_MIME_TYPES,
+  PHOTO_SIZE_ERROR,
+} from "../constants/media.ts";
 import { QID } from "../constants/qids.ts";
 import { extensionForMime, mimeForFile, photoFileName } from "../media.ts";
 import { appDataDir, photoPath } from "../paths.ts";
@@ -17,10 +22,10 @@ export async function savePhoto(
   clock: Clock = systemClock,
 ): Promise<StoredPhotoReference> {
   if (!ALLOWED_MIME.has(mime)) {
-    throw new Error("Alleen JPEG- of PNG-foto's zijn toegestaan.");
+    throw new Error(PHOTO_MIME_ERROR);
   }
   if (bytes.byteLength > MAX_PHOTO_BYTES) {
-    throw new Error("De foto is groter dan 5 MB.");
+    throw new Error(PHOTO_SIZE_ERROR);
   }
   const extension = extensionForMime(mime);
   const file = `foto-${clock.now().getTime()}.${extension}`;

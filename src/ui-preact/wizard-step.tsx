@@ -6,14 +6,16 @@ import {
 } from "../application/step-validation.ts";
 import { APP_NAME } from "../constants/app.ts";
 import { APP_EYEBROW, UNMIGRATED_FIELD_NOTICE } from "../constants/fields.ts";
+import { PREVIEW_UNAVAILABLE_NOTICE } from "../constants/preview.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
-import { isEmpty } from "../guards.ts";
+import { isEmpty, isPresent } from "../guards.ts";
 import type {
   QuestionCardProps,
   StepHeaderProps,
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
+import { PreviewScreen } from "./preview-screen.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
 import { WizardNavigation, WizardProgress } from "./wizard-chrome.tsx";
 
@@ -33,7 +35,7 @@ function requiredErrorVisible(
 }
 
 function QuestionCard(
-  { question, answers, showRequiredErrors, onAnswer }: QuestionCardProps,
+  { question, answers, showRequiredErrors, photo, onAnswer }: QuestionCardProps,
 ) {
   const value = answerValue(answers, question.qid);
   const filled = isAnswerFilled(question, value);
@@ -54,6 +56,7 @@ function QuestionCard(
             key={question.qid}
             question={question}
             value={value}
+            photo={photo}
             onAnswer={onAnswer}
           />
         )
@@ -79,10 +82,21 @@ function StepHeader({ title, intro }: StepHeaderProps) {
   );
 }
 
-function EmptyStepNotice() {
+function EmptyStepContent(
+  { concept, preview, onBack }: {
+    concept: WizardStepProps["concept"];
+    preview: WizardStepProps["preview"];
+    onBack: () => void;
+  },
+) {
+  if (isPresent(concept) && isPresent(preview)) {
+    return (
+      <PreviewScreen concept={concept} preview={preview} onBack={onBack} />
+    );
+  }
   return (
     <div class="card card--full">
-      <p class="card-help">{WIZARD_COPY.pendingPreviewNotice}</p>
+      <p class="card-help">{PREVIEW_UNAVAILABLE_NOTICE}</p>
     </div>
   );
 }
@@ -93,7 +107,10 @@ export function WizardStep(
     stepIndex,
     totalSteps,
     answers,
+    concept,
     showRequiredErrors,
+    photo,
+    preview,
     onAnswer,
     onGoToStep,
   }: WizardStepProps,
@@ -118,10 +135,19 @@ export function WizardStep(
             question={question}
             answers={answers}
             showRequiredErrors={validationVisible}
+            photo={photo}
             onAnswer={onAnswer}
           />
         ))}
-        {isEmpty(step.questions) ? <EmptyStepNotice /> : null}
+        {isEmpty(step.questions)
+          ? (
+            <EmptyStepContent
+              concept={concept}
+              preview={preview}
+              onBack={() => onGoToStep(stepIndex - 1)}
+            />
+          )
+          : null}
       </div>
       <WizardNavigation
         stepIndex={stepIndex}

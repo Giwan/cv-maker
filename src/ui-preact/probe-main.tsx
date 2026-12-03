@@ -6,11 +6,16 @@ import { PROBE_ROOT_ID } from "../constants/probe.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { assert, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
+import { createBindingsPhotoPort } from "../runtime/desktop/bindings-photo-port.ts";
+import { createBindingsRenderPort } from "../runtime/desktop/bindings-render-port.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import type {
   SaveCoordinator,
   SessionController,
 } from "../types/application.ts";
+import type { PhotoServices } from "../types/ui/fields.ts";
+import type { PreviewServices } from "../types/ui/preview.ts";
+import { browserObjectUrls } from "./object-urls.ts";
 import { APP_VERSION } from "../version.ts";
 import { WizardSlice } from "./wizard-slice.tsx";
 
@@ -29,6 +34,20 @@ function connectProbeSave(
   });
 }
 
+function probePhotoServices(): PhotoServices | null {
+  const port = createBindingsPhotoPort();
+  const urls = browserObjectUrls();
+  if (!isPresent(port) || !isPresent(urls)) return null;
+  return { port, urls };
+}
+
+function probePreviewServices(): PreviewServices | null {
+  const port = createBindingsRenderPort();
+  const urls = browserObjectUrls();
+  if (!isPresent(port) || !isPresent(urls)) return null;
+  return { port, urls };
+}
+
 function createProbeSession(
   onSaved: () => void,
   onSaveError: () => void,
@@ -39,7 +58,9 @@ function createProbeSession(
   });
   controller.startNewConcept();
   const saveCoordinator = connectProbeSave(controller, onSaved, onSaveError);
-  return { controller, saveCoordinator };
+  const photo = probePhotoServices();
+  const preview = probePreviewServices();
+  return { controller, saveCoordinator, photo, preview };
 }
 
 function probeRoot(): HTMLElement {
@@ -64,6 +85,8 @@ function ProbeApp() {
       <WizardSlice
         controller={probe.controller}
         saveNow={probe.saveCoordinator?.saveNow}
+        photo={probe.photo ?? undefined}
+        preview={probe.preview ?? undefined}
       />
     </>
   );

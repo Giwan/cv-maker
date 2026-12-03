@@ -18,6 +18,7 @@ function ButtonIcon({ path, size }: { path: string; size: number }) {
 export function TextButton(
   {
     type = "button",
+    id,
     className = "text-button",
     iconPath,
     iconSize = 16,
@@ -32,6 +33,7 @@ export function TextButton(
   return (
     <button
       type={type}
+      id={id}
       tabindex={WEBKIT_TABINDEX}
       class={className}
       aria-label={ariaLabel}

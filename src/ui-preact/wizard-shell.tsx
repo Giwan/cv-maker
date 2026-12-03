@@ -8,7 +8,10 @@ export function WizardShell(
     steps,
     stepIndex,
     answers,
+    concept,
     showRequiredErrors,
+    photo,
+    preview,
     onAnswer,
     onGoToStep,
   }: WizardShellProps,
@@ -21,7 +24,10 @@ export function WizardShell(
         stepIndex={stepIndex}
         totalSteps={steps.length}
         answers={answers}
+        concept={concept}
         showRequiredErrors={showRequiredErrors}
+        photo={photo}
+        preview={preview}
         onAnswer={onAnswer}
         onGoToStep={onGoToStep}
       />

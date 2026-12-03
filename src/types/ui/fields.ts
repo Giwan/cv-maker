@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { GROUP_FOCUS } from "../../constants/fields.ts";
+import type { ObjectUrls, PhotoPort } from "../application.ts";
 import type { Question } from "../questions.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
@@ -9,6 +10,21 @@ export interface AnswerFieldProps {
   value: unknown;
   onAnswer: SetAnswer;
   scope?: string;
+  photo?: PhotoServices;
+}
+
+export interface PhotoServices {
+  port: PhotoPort;
+  urls: ObjectUrls;
+}
+
+export interface PhotoFieldProps extends AnswerFieldProps {
+  photo: PhotoServices;
+}
+
+export interface ChosenFile {
+  type: string;
+  arrayBuffer(): Promise<ArrayBuffer>;
 }
 
 export interface FieldCardProps {
@@ -33,6 +49,7 @@ export interface ChoiceInputProps {
 
 export interface TextButtonProps {
   type?: "button" | "submit";
+  id?: string;
   className?: string;
   iconPath?: string;
   iconSize?: number;

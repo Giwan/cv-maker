@@ -1,14 +1,16 @@
 # UI migration to Preact/TSX — design for phase 0
 
 > 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
-> (choice fields plus date and period), V4 (repeatable groups) and S2 (the
-> wizard shell) have landed behind the probe route.** The production wizard has
-> not migrated: the legacy wizard remains production truth. `src/ui-preact/`
-> contains the migrated field components plus a navigable wizard shell over all
-> default steps behind `CV_UI_PROBE`; photo, preview/start/export screens,
-> browser storage composition and packaging remain design/open. Probe evidence
-> and the component test harness: [preact-probe.md](preact-probe.md). As-built
-> present: [architecture.md](architecture.md); target architecture:
+> (choice fields plus date and period), V4 (repeatable groups), V5 (photo) and
+> the screen batches S2 (the wizard shell) and S3 (preview) have landed behind
+> the probe route.** The production wizard has not migrated: the legacy wizard
+> remains production truth. `src/ui-preact/` contains all migrated field
+> components plus a navigable wizard shell over all default steps behind
+> `CV_UI_PROBE`, whose final step renders the real preview through the same PDF
+> route as export; start/export/shutdown screens, browser storage composition
+> and packaging remain design/open. Probe evidence and the component test
+> harness: [preact-probe.md](preact-probe.md). As-built present:
+> [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
@@ -236,7 +238,7 @@ navigation, safe SVG icons from existing icon data.
 | V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels — **landed behind the probe route; parity tests in `tests/ui-preact-choice-fields_test.ts`**   |
 | V3 date-oriented     | `date.js`, `period.js` (`year.js` landed with V1)   | masks, "present", min/max, date input values, validation — **date and period landed behind the probe route; parity tests in `tests/ui-preact-period-fields_test.ts`**                   |
 | V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation — **landed behind the probe route; parity tests in `tests/ui-preact-group-fields_test.ts`**                     |
-| V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors                                                                                                    |
+| V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors — **landed behind the probe route; parity tests in `tests/ui-preact-photo-field_test.ts`**         |
 
 Each batch is independently testable and starts only when previous dependencies
 are stable. Fields never call stores directly; they report intents to the
@@ -452,13 +454,91 @@ absent-port browser-shaped case. The packaged WKWebView harness contract is
 unchanged: `basics.name` is still the first text input in DOM order and each
 keystroke still raises exactly one controller revision.
 
+**Batch V5 notes — photo.**
+
+_Runtime port._ The migrated `PhotoField` never calls bindings directly: it
+works against a minimal `PhotoPort` (`save`/`remove`/`read` for the active
+draft) from `src/types/application.ts`, with `createBindingsPhotoPort` as the
+desktop adapter over the existing `savePhoto`/`deletePhoto`/`loadPhoto`
+bindings. Object URLs are created through an injected `ObjectUrls` factory
+(`browserObjectUrls` in production, a mock in tests), so the blob resource
+lifecycle is pinned structurally: the preview object URL is revoked when the
+photo is replaced, when the answer is removed and when the field unmounts.
+
+_Validation._ Mime and size validation now happens in the field before saving,
+reusing `PHOTO_MIME_TYPES`/`MAX_PHOTO_BYTES` and the same Dutch messages the
+store throws (`src/constants/media.ts`, now shared with `src/store/photos.ts`).
+The pure checks live in `src/application/photo-validation.ts`.
+
+_Defect fixes._
+
+1. **Swallowed `deletePhoto` failures — fixed.** Legacy caught and dropped
+   delete failures both when replacing and when removing a photo. The migrated
+   remove flow deletes first and only clears the answer after a successful
+   delete; a failure keeps the answer and shows `Foto verwijderen mislukt.`
+   inline (`role="alert"`), so the UI never claims a removal that did not
+   happen. A failing delete of the previous file after a successful replace is
+   likewise surfaced instead of swallowed.
+2. **Missing photo file — surfaced in the field, preserved in the render path.**
+   Legacy silently rendered the placeholder icon when the stored photo file
+   could not be read. The migrated field shows the honest inline error
+   `De opgeslagen foto kon niet worden geladen.` The PDF render path
+   (`readPhotoFor` returning `undefined`) still silently renders without a
+   photo: changing that requires render-pipeline changes outside this batch and
+   is recorded here as a preserved defect for the export batch (S4).
+
+_Parity kept._ Wrapper shape (`div.photo`, `role="group"`, `aria-labelledby` on
+the card title), the hidden file input (`visually-hidden`, `tabindex="-1"`,
+`aria-hidden="true"`, question `accept` override), the filled choose button with
+trailing `-kiezen` id, the remove button only when a photo exists, the
+save-before-delete ordering on replace, and the save-failure message
+`Foto opslaan mislukt: <reden>` — now inline instead of a toast, because toasts
+are not migrated. Save scheduling is not carried into the field: clearing or
+setting the answer drives one controller revision, which the save coordinator
+picks up.
+
+**Batch S3 notes — preview.**
+
+_Same render route._ `PreviewScreen` renders through a minimal `PdfRenderPort`
+(`render(concept)`), with `createBindingsRenderPort` as the desktop adapter over
+the existing `renderPdf` binding — the exact server-side render path export
+uses, including photo resolution. There is no simplified preview engine. A
+browser-local adapter can implement the same port over the pure
+`renderConceptPdf` later; the integration test already proves that shape by
+rendering a real draft through `renderConceptPdf` and decoding the bytes with
+`loadCvPdf`.
+
+_Resource ownership._ The preview object URL is created only after a successful
+render and is owned by the effect that created it: it is revoked on re-render (a
+changed concept re-runs the effect), on unmount and — by never being created —
+when the render finishes after unmount. The state machine is
+`rendering`/`ready`/`failed` per the contract vocabulary; a render result that
+arrives after cancellation is dropped without creating a URL.
+
+_Parity kept._ The loading line (`PDF wordt gemaakt…`, `role="status"`), the
+error card (`card--error`, `role="alert"`, `PDF maken mislukt: <reden>`, Terug
+button), the single-page and multi-page notices with their exact Dutch copy and
+`notice`/`notice--ok` classes, the `iframe.preview-frame` titled
+`Voorbeeld van je cv`, and the `Inhoud aanpassen` back action. Export and finish
+buttons are deliberately absent: they are batch S4.
+
+_Wizard integration._ The final empty **Afronden** step renders the preview as
+its step content inside the existing wizard shell — the honest migration notice
+is gone. Navigation to the preview and back runs entirely through the
+controller's `stepIndex` (rail, previous/next and the preview's own back
+button); leaving the step unmounts the preview and revokes its object URL, so
+every entry renders fresh. Where the runtime offers no render port (browser
+composition today), the step honestly shows
+`De preview is in deze omgeving nog niet beschikbaar.` — the same pattern the
+photo field uses for absent photo services.
+
 ### 10.3 Screen batches
 
 | Batch                        | Sources                                   | Scope                                                                                                                                                                                               |
 | ---------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft                                                                                                                                                     |
 | S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll — **landed behind the probe route; shell/autosave tests in `tests/ui-preact-wizard_test.ts` and `tests/seam-save-coordinator_test.ts`** |
-| S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup                                                                                                                                                |
+| S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup — **landed behind the probe route; tests in `tests/ui-preact-preview_test.ts`**                                                                |
 | S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success                                                                                                                          |
 | S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | close intent, keep/wipe choice, native fallback, editor navigation                                                                                                                                  |
 
