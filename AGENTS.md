@@ -1,112 +1,123 @@
-# Werkinstructies voor dit project
+# Working instructions for this project
 
-Lees dit bestand voordat je code toevoegt of wijzigt. De volledige regels staan
-in `docs/conventies.md`; dit is de korte versie.
+Read this file before adding or changing code. The full rules are in
+`docs/conventions.md`; this is the short version.
 
-## Vaste regels
+## Fixed rules
 
-1. **Kleine functies met duidelijke namen.** Elke functie doet één ding. Past
-   een functie niet meer op één scherm, splits hem.
-2. **Eén verantwoordelijkheid per bestand.** De bestandsnaam zegt wat erin zit.
-3. **Alle losse typen in `src/types/`.** Nooit een `type` of `interface` inline
-   in een ander `.ts`-bestand. Unions die uit constanten volgen, leid je daar
-   af:
+1. **Small functions with clear names.** Each function does one thing. If a
+   function no longer fits on one screen, split it up.
+2. **One responsibility per file.** The filename says what it contains.
+3. **All standalone types in `src/types/`.** Never write a `type` or `interface`
+   inline in another `.ts` file. Derive unions that follow from constants there:
    `export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];`
-4. **Strings die je vergelijkt staan in `src/constants/`.** Gebruik
-   `QUESTION_TYPE.group`, niet `"group"`. Delen de webview en Deno de waarde,
-   voeg hem dan toe aan `browserConstants()` in `src/ui-constants.ts`.
-5. **Classificaties en leeg-checks via predicaten.** Schrijf
-   `isGroup(question.type)`, nooit `question.type === QUESTION_TYPE.group`; ook
-   bij één gebruik. Geldt ook voor `isPresent`, `isYes`, `isFullHeader`,
-   `isDoneScreen`, `isPng`. Vraagtypes staan in `src/question-type.ts` en
-   `src/ui/question-type.js`. Leeg-checks horen in `isEmpty`, `hasContent` en
-   `isPresent` (`src/guards.ts`; in de webview `cvHelpers`): schrijf
-   `isEmpty(items)`, nooit `items.length === 0` of `.filter(Boolean)`. De
-   scanner laat kale leeg-checks falen.
-6. **Hergebruik gaat voor nieuw.** Zoek eerst in `src/guards.ts`,
-   `src/platform.ts`, `src/media.ts`, `src/ui/helpers.js` en `src/ui/dom.js`.
-7. **Geen commentaar in de code.** Voel je de neiging om iets uit te leggen,
-   maak dan een kleine functie met een duidelijke naam. Bestandscommentaar mag
-   weg; de bestandsnaam zegt wat erin zit. De scanner laat de test falen bij
-   commentaar in `src/`, `scripts/` of `main.ts`.
-8. **Nederlands** in UI-teksten, documentatie en commit-berichten.
+4. **Strings you compare against belong in `src/constants/`.** Use
+   `QUESTION_TYPE.group`, not `"group"`. If the webview and Deno share the
+   value, add it to `browserConstants()` in `src/ui-constants.ts`.
+5. **Classifications and emptiness checks through predicates.** Write
+   `isGroup(question.type)`, never `question.type === QUESTION_TYPE.group`; this
+   also applies when there is only one use. The same applies to `isPresent`,
+   `isYes`, `isFullHeader`, `isDoneScreen` and `isPng`. Question types are in
+   `src/question-type.ts` and `src/ui/question-type.js`. Emptiness checks belong
+   in `isEmpty`, `hasContent` and `isPresent` (`src/guards.ts`; in the webview
+   `cvHelpers`): write `isEmpty(items)`, never `items.length === 0` or
+   `.filter(Boolean)`. The scanner fails bare emptiness checks.
+6. **Reuse comes before new code.** Look first in `src/guards.ts`,
+   `src/platform.ts`, `src/media.ts`, `src/ui/helpers.js` and `src/ui/dom.js`.
+7. **No comments in the code.** If you feel the urge to explain something,
+   create a small function with a clear name. File comments may be removed; the
+   filename says what it contains. The scanner fails the test when it finds
+   comments in `src/`, `scripts/` or `main.ts`.
+8. **English (UK)** in documentation, code and commit messages; UI text remains
+   Dutch until the later i18n phase.
+9. **One level of abstraction per function.** Iteration mechanics, per-item
+   logic and collection are separate named functions; the parent function is
+   pure composition. See `embeddedAttachments` in `src/pdf/data.ts` as an
+   example.
+10. **Do not repeat ceremony and knowledge.** Validations are predicates plus
+    `assert` from `src/guards.ts`, not repeated `throw new Error`. Test
+    membership with `includes` over a derived array, never with
+    `x === a || x === b`. Derive whatever follows from an existing source — a
+    list, a type, an accept string — instead of writing it out again. Lookup
+    keys for external libraries are constants too.
 
-## Uitzonderingen zijn herbruikbare functies
+## Exceptions are reusable functions
 
-Een literal die een taalfeit is (`Deno.build.os === "windows"`) mag alleen in
-een benoemde helperfunctie staan die de rest hergebruikt, zoals `isWindows()` in
-`src/platform.ts`. De scanner houdt een lijst bij (`ALLOWED_LITERALS` in
-`tests/source-scan.ts`); een literal daarbuiten laat de test falen, ook binnen
-hetzelfde bestand. Nieuwe uitzondering? Eerst een helper met een duidelijke
-naam, dan op de lijst, dan overal hergebruiken. `typeof`-checks zijn
-vrijgesteld.
+A literal that expresses a fact of the language (`Deno.build.os === "windows"`)
+may appear only in a named helper function that the rest of the code reuses,
+such as `isWindows()` in `src/platform.ts`. The scanner keeps a list
+(`ALLOWED_LITERALS` in `tests/source-scan.ts`); a literal outside that list
+fails the test, even within the same file. Need a new exception? First create a
+helper with a clear name, then put it on the list, then reuse it everywhere.
+`typeof` checks are exempt.
 
-## Verplicht groen na elke wijziging
+## Mandatory green after every change
 
 ```sh
 deno task verify
 ```
 
-Dat draait `deno fmt --check`, `deno lint`, `deno task check` en
-`deno task test`. `tests/conventions_test.ts` controleert de regels 3 en 4
-automatisch: typen buiten `src/types/` en losse stringvergelijkingen laten de
-test falen met bestand en regelnummer.
+That runs `deno fmt --check`, `deno lint`, `deno task check` and
+`deno task test`. `tests/conventions_test.ts` automatically checks rules 3 and
+4: types outside `src/types/` and loose string comparisons fail the test with
+the file and line number.
 
-## Nieuwe constante toevoegen
+## Adding a new constant
 
-1. Zet de waarde in het juiste bestand onder `src/constants/`.
-2. Importeer hem waar je hem gebruikt.
-3. Gebruikt de webview hem ook? Voeg hem toe aan `browserConstants()` in
+1. Put the value in the appropriate file under `src/constants/`.
+2. Import it where you use it.
+3. Does the webview use it too? Add it to `browserConstants()` in
    `src/ui-constants.ts`.
-4. `deno task test` zegt meteen of het geserveerde script klopt.
+4. `deno task test` immediately tells you whether the served script is correct.
 
-## Structuur in één oogopslag
+## Structure at a glance
 
-- `main.ts` — venster, menu, router, `POST /api` voor browser-dev.
-- `src/bindings.ts` — het contract tussen webview en Deno.
-- `src/session.ts` — facade; `src/store/` bewaart, `src/types/` beschrijft.
-- `src/pdf/` — één bestand per tekenonderdeel; `src/pdf.ts` is de ingang.
-- `src/ui/` — vier lagen: `helpers.js` (puur), `fields/` (velden, één bestand
-  per veldsoort), `app/` (wizard, één bestand per scherm), `editor.js` +
-  `beheer.js` (vragenbeheer). De server voegt `fields/` samen tot `/fields.js`
-  en `app/` tot `/app.js`.
-- `tests/` — `deno test`; `scripts/` — losse hulpmiddelen.
+- `main.ts` — window, menu, router, `POST /api` for browser development.
+- `src/bindings.ts` — the contract between the webview and Deno.
+- `src/session.ts` — facade; `src/store/` stores, `src/types/` describes.
+- `src/pdf/` — one file per drawing component; `src/pdf.ts` is the entry point.
+- `src/ui/` — four layers: `helpers.js` (pure), `fields/` (fields, one file per
+  field kind), `app/` (wizard, one file per screen), `editor.js` + `beheer.js`
+  (question management). The server combines `fields/` into `/fields.js` and
+  `app/` into `/app.js`.
+- `tests/` — `deno test`; `scripts/` — standalone tools.
 
-## Platformfeit: de webview is WKWebView
+## Platform fact: the webview is WKWebView
 
-De desktop-app draait in `laufey_webview`, dat op macOS WKWebView embedt. De
-valkuilen staan in `docs/architecture.md` (§2.5, §7); de twee die het testen
-raken:
+The desktop app runs in `laufey_webview`, which embeds WKWebView on macOS. The
+pitfalls are in `docs/architecture.md` (§2.5, §7); the two that affect testing
+are:
 
-- Verifieer tabvolgorde structureel (DOM + tabindex-attributen), niet met
-  gesimuleerde `KeyboardEvent`s — die verplaatsen nooit de echte focus. Echte
-  toetsaanslagen test je alleen handmatig in de draaiende app.
-- `CV_SELFTEST=1` werkt momenteel niet in `deno desktop`: de gecompileerde
-  runtime kan het dynamisch geïmporteerde `src/selftest.ts` niet parsen.
+- Verify tab order structurally (DOM + tabindex attributes), not with simulated
+  `KeyboardEvent`s — those never move the real focus. Real keystrokes can only
+  be tested manually in the running app.
+- `CV_SELFTEST=1` currently does not work in `deno desktop`: the compiled
+  runtime cannot parse the dynamically imported `src/selftest.ts`.
 
-## Desktopidentiteit controleren
+## Checking desktop identity
 
-Bij wijzigingen aan desktopbranding, launcher, backendvoorbereiding of Deno:
+For changes to desktop branding, the launcher, backend preparation or Deno:
 
-- `deno task verify` bewaakt configuratie en pure regressies zonder GUI.
-- `deno task desktop:check` opent op macOS een eigen tijdelijke test-app,
-  controleert bundelregistratie en venster, en ruimt alleen eigen processen op.
-- `deno task desktop:doctor` onderzoekt aanwezige bundels en draaiende
-  projectinstanties zonder ze te wijzigen. Zonder actieve app is de diagnose
-  niet volledig en volgt exitcode 1.
-- Deno-upgrade: herhaal de native controle; `LAUFEY_DEV_DIR` is intern. De
-  referentieversie staat in `src/constants/app.ts`; afwijkingen waarschuwen.
-- Correcte procesmetadata is **geen bewijs voor de zichtbare Cmd+Tab-naam**.
-  Controleer geregistreerd én fysiek bundelpad en bestandsweergavenaam.
-  Beoordeel Cmd+Tab, Dock en applicatiemenu handmatig voor dev én productie
-  volgens `docs/Planning CV-maker.md`.
+- `deno task verify` guards configuration and pure regressions without a GUI.
+- `deno task desktop:check` opens its own temporary test app on macOS, checks
+  bundle registration and the window, and cleans up only its own processes.
+- `deno task desktop:doctor` examines existing bundles and running project
+  instances without changing them. Without an active app, the diagnosis is
+  incomplete and exit code 1 follows.
+- Deno upgrade: repeat the native check; `LAUFEY_DEV_DIR` is internal. The
+  reference version is in `src/constants/app.ts`; deviations trigger warnings.
+- Correct process metadata is **not proof of the visible Cmd+Tab name**. Check
+  the registered and physical bundle path and the file display name. Assess
+  Cmd+Tab, the Dock and the application menu manually for both development and
+  production according to `docs/roadmap.md`.
 
-Native taken vereisen macOS/Swift; verbreed de rechten van `verify` niet om ze
-mee te draaien. Gebruik nooit Dock-/LaunchServices-resets als automatische
-reparatie en beëindig geen gebruikersinstanties bij een test.
+Native tasks require macOS/Swift; do not broaden the permissions of `verify` to
+run them as well. Never use Dock/LaunchServices resets as an automatic repair,
+and do not terminate user instances during a test.
 
-## Documentatie bijwerken
+## Updating documentation
 
-Wijzig je gedrag of bestanden? Werk `README.md` (status, taken, openstaande
-punten), `docs/architecture.md` (as-built) en het relevante document in `docs/`
-bij. De UI en de documentatie zijn Nederlands.
+Are you changing behaviour or files? Update `README.md` (status, tasks,
+outstanding items), `docs/architecture.md` (as-built) and the relevant document
+in `docs/`. The UI remains Dutch until the later i18n phase; documentation
+follows the language rule above.

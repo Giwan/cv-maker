@@ -1,0 +1,340 @@
+# UI migration to Preact/TSX — design for phase 0
+
+> 🚧 **Status: design document, phase 0, nothing built yet.** No Preact,
+> TypeScript/TSX or Vite implementation exists. All proposed folders, batches
+> and checks are design, not existing code. Product code only after separate D0
+> approval. As-built present: [architecture.md](architecture.md) (Dutch); target
+> architecture: [pwa-architecture.md](pwa-architecture.md).
+
+Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
+not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
+
+## 1. Decision and rationale ✅
+
+Incremental migration of the shared CV wizard to **Preact + TypeScript/TSX +
+Vite** — confirmed. 🎯 The goal is maintainability: small components, explicit
+props, typed contracts, normal ES module imports, a controllable build.
+Explicitly not a performance project and no reason to replace the visual design
+or PDF layout.
+
+Structural coupling in the current UI makes further development risky:
+
+- classic scripts/IIFEs register each other via `globalThis`;
+- `src/ui/app/core.js` holds session state, DOM dispatch, save coordination,
+  validation, photo management and a very broad `ctx` object;
+- `src/ui/fields/core.js` uses a global builder registry and card DOM with
+  attached listeners;
+- `src/ui.ts` concatenates scripts in an order implicitly depending on globals;
+- the wizard cannot run in a static browser build without the current transport
+  layer.
+
+Preact/TSX does not fix that coupling by itself — so the design migrates
+application boundaries first, then small testable UI batches, not "everything
+into a framework at once".
+
+## 2. Why not Fresh for this wizard ✅
+
+1. The wizard is a local client application: the core flow needs no server
+   rendering, database, session cookie or server routes.
+2. GitHub Pages serves static files without a Deno server runtime.
+3. The wizard needs no search-engine pre-rendering; that need belongs to the
+   public site, which gets its own static build choice.
+4. An islands/server framework would add a runtime concept while the real
+   problem is the untyped, global client structure.
+
+A future organisation portal chooses its framework only when real requirements
+exist (portal deferred). The public site choice — static HTML, Markdown
+generation or Astro-static — stays open per D0-41; see
+[docs/public-site.md](public-site.md).
+
+## 3. Why the PDF renderer stays ✅
+
+`src/pdf.ts` and `src/pdf/` are already webview-independent; preview and export
+share one renderer; `src/pdf/data.ts` owns the embedded draft and photo
+attachments. This layer stabilises the migration. Invariants:
+
+- no replacement of `pdf-lib` or the layout as a consequence of a framework
+  choice; no second preview engine in Preact;
+- no Preact, DOM, IndexedDB or filesystem import in `src/pdf/`;
+- PDF bytes calculated locally in both runtimes;
+- compatibility fixes get their own regression test, never ride in a UI batch.
+
+The orchestration around the PDF does change: `src/exporter.ts` and
+`src/cv-import.ts` mix pure logic with runtime I/O; that I/O moves behind
+runtime adapters. Export uses a save dialog defaulting to the OS Downloads
+folder — native dialog via bindings on desktop, `showSaveFilePicker` with
+`startIn: "downloads"` as Chromium-only progressive enhancement in the browser,
+blob download elsewhere (see [pwa-architecture.md](pwa-architecture.md) §6). The
+current hardcoded export location is a defect to fix.
+
+## 4. Current problem files
+
+| File                                  | Problem                                                                                                                   | Migration meaning                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/ui/app/core.js`                  | `state`, `ctx`, save scheduling, screen dispatch, validation, photo object URLs — the de facto event/state/render system. | Split into framework-independent application modules; never one large Preact `App`.                     |
+| `src/ui/app/boot.js`                  | Loads state, adopts/wipes drafts, registers `beforeunload`.                                                               | Becomes runtime composition, explicit capabilities per environment.                                     |
+| `src/ui/app/start.js`                 | Start/resume/PDF import; calls `saveNow` immediately after import.                                                        | Import and storage intent contractually separated; key for autosave characterisation.                   |
+| `src/ui/app/wizard.js`                | Step navigation, progress, cards, groups; re-renders the whole step.                                                      | Small screen components, stable field identity, controller props.                                       |
+| `src/ui/app/preview.js`               | PDF bytes, blob URLs, export, wipe after `finishSession`.                                                                 | Critical for async race/download/resource contracts.                                                    |
+| `src/ui/app/shutdown.js`              | Couples native shutdown to save/clear/close and fallbacks.                                                                | Native lifecycle moves to the desktop adapter.                                                          |
+| `src/ui/app/done.js`                  | Shows a desktop-style saved path.                                                                                         | Must honestly distinguish browser download and desktop path.                                            |
+| `src/ui/dom.js`                       | Own `h()`, icons, toast, dialogs; contains the WKWebView tabindex workaround.                                             | No second wrapper framework; tabindex/focus behaviour moves into typed primitives, structurally tested. |
+| `src/ui/fields/core.js`               | `cardShell`, global `cvFieldBuilders`, dispatch on `question.type`, DOM-event refresh.                                    | Explicit field components and props; validation status from the contract layer.                         |
+| `src/ui/fields/group.js`              | Repeatable groups mutate arrays, re-render everything, hunt focus via selectors.                                          | Highest complexity: keys, focus, add/remove without session duplication.                                |
+| `src/ui/fields/photo.js`              | File input, save/delete APIs, blob preview, refocus, full render in one.                                                  | Small photo-intent component plus runtime port.                                                         |
+| `src/ui/transport.js`                 | Chooses bindings or `POST /api` via globals.                                                                              | Becomes runtime injection; no `/api` in production.                                                     |
+| `src/ui.ts`, `src/ui-constants.ts`    | Server assembly of `/fields.js`, `/app.js`, `/constants.js`.                                                              | Temporary; removed once editor and wizard drop served globals.                                          |
+| `src/exporter.ts`, `src/cv-import.ts` | Pure PDF logic mixed with runtime I/O.                                                                                    | Split into pure parts plus adapters; renderer preserved.                                                |
+
+## 5. Target interaction model 🧩
+
+1. **Session snapshot** — immutable overview: questions, draft, active step,
+   storage status, errors.
+2. **Application actions** — named intents: `answerChanged`, `goToStep`,
+   `importPdf`, `startDownload`, `requestShutdown`.
+3. **Runtime capabilities** — what the environment can do: real file path,
+   browser download, IndexedDB, bindings, menu/close events.
+4. **Field props** — per field only question definition, value, validation
+   status, focus/event callbacks, scoped ids.
+5. **Local component state** — purely visual state (open/closed, caret
+   intentions, temporary input).
+
+The controller is the source of session truth. Hooks connect components to it
+but never become a second storage layer. The broad `ctx` is not carried over as
+a new "app context object".
+
+## 6. Migration gates and sequence
+
+```mermaid
+flowchart LR
+    D1["D1 characterise<br/>baseline + behaviour matrix"]
+    D2["D2 extract application<br/>boundaries, legacy adapter"]
+    D3["D3 one vertical slice<br/>Profile / basics.summary"]
+    D4["D4 batches to<br/>functional parity"]
+    D1 --> D2 --> D3 --> D4
+```
+
+| Gate   | Meaning                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------- |
+| **D1** | Baseline reproducible; important current behaviour characterised and protected.                                     |
+| **D2** | Application boundaries extracted; legacy wizard uses smaller contracts without silently changing privacy behaviour. |
+| **D3** | One Preact/TSX vertical slice genuinely works in browser and desktop: build, typecheck, PDF trial, lifecycle.       |
+| **D4** | Full wizard at functional parity; old renderer phased out, desktop editor still works.                              |
+
+Framework parity proves neither a public PWA nor changed storage consent.
+
+## 7. D1 — characterise first, do not move yet 🧪
+
+1. Behaviour matrix for all eleven field types: `text`, `textarea`, `radio`,
+   `select`, `year`, `date`, `picklist`, `period`, `photo`, `rating`, `group`.
+   Minimum per type: initial value, clearing, paste, masks, date notation,
+   min/max year, repeatable groups, focus after add/remove, validation
+   indicator, storage moment.
+2. Characterise screen behaviour: boot, start/resume, PDF import, step
+   navigation, preview, failed render, export, finish, shutdown, editor
+   navigation.
+3. Autosave ordering with synthetic fixtures: debounce, save on step change,
+   `saving`/`pendingSave`, late errors, `beforeunload`, double imports.
+4. PDF semantics with/without photo, long content, corrupt files. Bit-identical
+   comparison is unsuitable (timestamps); compare structure, attachments, text,
+   demonstrable layout features.
+5. Classify existing tests as behaviour, contract or implementation-bound.
+   Implementation-bound tests are replaced first, never silently deleted.
+6. Isolated browser harness or small trial — no broadened `deno task verify`
+   rights, no real user data.
+
+**D1 exit:** main flows have fixtures and a reproducible baseline; known
+existing defects noted separately, not adopted as desired behaviour; explicit
+list of legacy parts the editor still needs; no framework added and no product
+code migrated on D1 alone.
+
+## 8. D2 — extract application boundaries, legacy as temporary shell
+
+Concepts to extract:
+
+1. **Answer/field validation** from `core.js` — `isFilled`, group content,
+   period, picklist, year — as pure named modules with tests.
+2. **Draft operations**: create, set/remove answer, `updatedAt`, last step.
+3. **Session controller**: snapshot, actions, current step, screen intent.
+4. **Save coordinator**: debounce, pending saves, session generation,
+   cancellation, error status, late writes. The 400 ms semantics stay
+   recognisable; consent behaviour unchanged in this phase.
+5. **Resource coordinator**: photo/preview blob URLs, revoke on
+   replace/unmount/wipe.
+6. **PDF use cases**: render, import, export bytes — destination lives in the
+   runtime adapter.
+7. **Runtime contracts**: desktop may have a path and close/menu capability;
+   browser may not. `LoadedState`/`SessionResult` in `src/types/session.ts`
+   adjusted or split accordingly (D0-17).
+
+**Temporary legacy adapter** — feeds the new controller into the old render
+system. Temporary with a named owner; no second persistent store; no new global
+APIs; removable at D4 without breaking the editor.
+
+**D2 exit:** legacy wizard works via the extracted boundaries; PDF regressions
+and baselines green; no new broad `ctx`; browser-like use cases run in-memory
+without a Deno store; storage consent unchanged as a side effect.
+
+## 9. D3 — one vertical Preact/TSX/Vite slice
+
+Proposed slice: the **Profile** step — one textarea (`basics.summary`), small
+enough to test shell, controller, field component, caret, focus, validation,
+async errors and cleanup. A small `TextField` trial can prove the primitive
+first; exact slice fixed at D0 (D0-18).
+
+Build-up:
+
+1. Add pinned Preact/Vite tooling after compatibility check; one Preact runtime,
+   no unnecessary React-compat layer.
+2. Real TSX typecheck, fmt/lint and source conventions; scanner covers `.tsx`
+   and build files before components grow (D0-19).
+3. Separate browser/desktop entrypoints loading the same small shell with
+   different runtime adapters.
+4. Import helpers, constants, types as ES modules; no new `globalThis.cv*`.
+5. Controller binding without full-screen replacement per keystroke; caret
+   retention tested explicitly.
+6. Test async errors, unmount during render/save, cleanup of timers and object
+   URLs.
+7. Prove `pdf-lib` in the browser bundle: dummy draft, dummy photo, decode
+   roundtrip — feasibility of local bytes only, not yet a PWA.
+8. Test in the real desktop webview and a real browser; DOM simulation alone is
+   insufficient.
+9. Verify desktop packaging includes the Vite assets — the `--include src/ui`
+   assumption must not silently survive.
+
+**DOM ownership during the slice.** Legacy and Preact may coexist but never as
+two owners of the same DOM subtree. Allowed: separate entrypoints, separate
+routes, one exclusive root per runtime variant. Not allowed: Preact mounted
+inside a legacy `h()`-managed subtree that legacy keeps replacing. Per slice,
+one owner holds root `#app`.
+
+**D3 exit:** slice genuinely runs in WKWebView/desktop and a supported browser;
+TSX under format/lint/typecheck/conventions scan; browser variant makes PDF
+bytes locally without `/api`; desktop build starts without a Vite dev server;
+bundle size, ergonomics and testability assessed — a working screenshot alone is
+not D3 evidence (criteria per D0-25).
+
+## 10. D4 — incremental migration in small batches
+
+### 10.1 UI primitives first
+
+Typed primitives replacing `h()` — not a second generic DOM wrapper: buttons and
+icon buttons, cards and card headers, notices and loading/error messages,
+dialogs with focus containment and restoration, screen title and focus
+navigation, safe SVG icons from existing icon data.
+
+### 10.2 Field batches
+
+| Batch                | Sources                                             | Key parity                                                                               |
+| -------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| V1 text and textarea | `text.js`                                           | labels, placeholders, inputMode, rows, clearing, caret, validation indicator             |
+| V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels |
+| V3 date-oriented     | `year.js`, `date.js`, `period.js`                   | masks, "present", min/max, date input values, validation                                 |
+| V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation                  |
+| V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors     |
+
+Each batch is independently testable and starts only when previous dependencies
+are stable. Fields never call stores directly; they report intents to the
+controller or a small photo use case.
+
+### 10.3 Screen batches
+
+| Batch                        | Sources                                   | Scope                                                                      |
+| ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------- |
+| S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft                            |
+| S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll                |
+| S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup                       |
+| S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success |
+| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | close intent, keep/wipe choice, native fallback, editor navigation         |
+
+Preview and shutdown migrate only after stable resource and session contracts.
+
+## 11. WKWebView tabindex and accessibility ⚠️
+
+`src/ui/dom.js` sets `tabindex="0"` on elements WebKit otherwise skips without
+macOS keyboard navigation: buttons, links with `href`, checkbox/radio inputs,
+`summary`. This is a platform fact and must not disappear because JSX has no
+default need for it.
+
+1. Button/radio/checkbox/link/disclosure primitives get explicit tabIndex
+   agreements matching the current structural tab order, unless a deliberate
+   documented improvement is chosen.
+2. Tab order is tested structurally (DOM + tabindex attributes); a simulated
+   `KeyboardEvent` never proves real native focus movement.
+3. Manual real keystrokes in the running desktop app remain required for
+   WKWebView and WebView2.
+4. Focus behaviour preserved: screen title focused after screen change, dialogs
+   contain and restore focus, groups focus predictably after add/remove.
+5. Real labels and descriptive aria relations; dataset/id conventions from
+   `fields/core.js` unchanged without reason when tests or accessibility depend
+   on them.
+
+## 12. Temporary legacy editor
+
+The desktop question editor (`editor.js`, `beheer.js`) stays legacy in an
+isolated entrypoint for the first migration; full co-migration would make the
+critical path too large (D0-23). Conditions:
+
+- session retention across wizard/editor navigation stays functional;
+- question-file compatibility and qid behaviour stay tested;
+- editor-only legacy helpers are explicitly classified (D0-22);
+- a named later editor refactor exists — "temporary" is not invisibly permanent;
+- no browser-release claim for the editor before it is explicitly designed.
+  Product decision fixed: browser editor outside release 1; open is only how the
+  browser interface honestly shows this (D0-26).
+
+## 13. Removal and rollback
+
+**Removal** of old renderer parts only when: parity in behaviour and components;
+the implementation-bound test replaced by an equivalent behaviour/
+contract/component test; no hidden editor dependency; separately reviewed —
+framework parity alone is no removal permission.
+
+| Moment                | Rollback decision                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Before D3             | Tooling, TSX scan or asset inclusion unreliable → no batch proceeds; legacy wizard remains production truth. |
+| During D3             | A failed slice is not extended; removed or moved behind a non-default entrypoint. No parallel slices.        |
+| During a field batch  | Caret/validation/focus regression → old batch stays active; new components only in a test entrypoint.        |
+| During a screen batch | Data-loss/autosave/preview regression → that batch reverts to legacy without undoing successful extraction.  |
+| After D4              | A privacy/PWA fault is no reason to revive the old wizard; fix it in controller, adapter or service worker.  |
+
+The D2 extractions are improvements, not experiments: rollback means keeping the
+old render system on the new contracts, not re-merging contracts with DOM code.
+Fallback without permanent feature flags (D0-27).
+
+## 14. Language and i18n direction ✅
+
+Code and documentation in English (UK) going forward. The UI stays Dutch for
+now; i18n is a later planned phase. New UI strings must be structured — keyed,
+centralised, no concatenation in components — so extraction for i18n does not
+require a rewrite.
+
+## 15. Open D0 decision points ❓
+
+The register in [docs/pwa-execution.md](pwa-execution.md) is the central status
+list; this document owns the substance of the points listed here.
+
+| Item  | Substance                                                                                 |
+| ----- | ----------------------------------------------------------------------------------------- |
+| D0-18 | Exact first slice — proposed Profile/`basics.summary` with a small `TextField` trial.     |
+| D0-19 | Scanner coverage of `.tsx` without weakening existing checks.                             |
+| D0-20 | Legacy entrypoint form — proposal: separate entrypoint, exclusive DOM root.               |
+| D0-21 | `beforeunload`/bfcache/mobile lifecycle — write during interaction, never rely on unload. |
+| D0-22 | Editor-dependent helpers kept temporarily; phase-out owner.                               |
+| D0-23 | Editor legacy in isolated entrypoint, or migrate earlier.                                 |
+| D0-24 | Which implementation-bound tests are replaced first.                                      |
+| D0-25 | Objective D3 criteria: bundle, ergonomics, assets, pdf-lib behaviour.                     |
+| D0-26 | UI text the browser release shows about the question editor.                              |
+| D0-27 | Rollback switching without permanent feature flags.                                       |
+
+## 16. Compact definition of done for D4 ✅
+
+- all wizard fields and screens work functionally in Preact on desktop **and**
+  in the browser trial;
+- no parallel permanent legacy wizard is maintained;
+- the desktop editor still works, remaining legacy dependencies documented;
+- autosave, late async results, blob resources and focus behaviour tested
+  race-proof;
+- browser trial uses no `/api`; desktop app needs no Vite dev server;
+- functional parity assessed, but no public PWA-release claim or new privacy
+  promise attached yet.

@@ -176,7 +176,7 @@
 - Elke typevergelijking is een benoemd predicaat (`isGroup(question.type)`), ook
   als hij maar één keer voorkomt. `src/question-type.ts` en
   `src/ui/question-type.js` hebben dezelfde set; een test bewaakt dat.
-- De regels staan in `docs/conventies.md` en kort in `AGENTS.md`.
+- De regels staan in `docs/conventions.md` en kort in `AGENTS.md`.
   `tests/conventions_test.ts` controleert automatisch dat typen in `src/types/`
   staan en dat er geen losse stringvergelijkingen in de broncode zitten; de
   webview-constanten moeten gelijk blijven aan `src/constants/`.

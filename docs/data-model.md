@@ -1,0 +1,340 @@
+# Data model — CV-maker
+
+_This document describes the data contracts as the code uses them: the questions
+file, the draft and the mapping to JSON Resume. Where the files live and how the
+layers work together is in [architecture.md](architecture.md). The design
+decisions are in §9. This is the as-built description; the future contracts for
+the browser/PWA version are in [pwa-contracts.md](pwa-contracts.md) and the
+accompanying storage promises in
+[privacy-and-storage.md](privacy-and-storage.md)._
+
+---
+
+## 1. Purpose and starting points
+
+Three kinds of data, three contracts:
+
+1. **Question definitions** — what is asked (management side).
+2. **Session state** — what the client has entered (autosave).
+3. **The CV** — the end product, according to
+   [JSON Resume](https://jsonresume.org) (`schema.json`).
+
+Starting points:
+
+- **Answers are stored by `qid`**, not as JSON Resume. As a result input
+  survives a new questions file: same `qid` = same question.
+- **One source of truth per datum.** The question definition determines the
+  label, the type and the place in the CV; the session state contains only
+  answers.
+- **No database.** Two JSON files and one PDF per session.
+- **Everything local.** No network, no external assets.
+
+---
+
+## 2. Files and their roles
+
+| File                                  | Role                              | Location                                          | Lifetime                          |
+| ------------------------------------- | --------------------------------- | ------------------------------------------------- | --------------------------------- |
+| `cv-vragen.json`                      | Question definitions (management) | app data folder; default set baked into the build | Stays until the editor changes it |
+| `.concept.json`                       | Session state (answers)           | app data folder                                   | Until finishing or erasing        |
+| `CV - <naam> - <yyyy-mm-dd HHmm>.pdf` | End product                       | export folder                                     | Stays                             |
+
+- **App data folder** (per user): `~/Library/Application Support/CV-maker/`
+  (macOS), `%APPDATA%\CV-maker\` (Windows).
+- **Export folder**: `~/Documents/CV-exports/` (macOS and Windows).
+- `CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override both paths.
+
+---
+
+## 3. `cv-vragen.json` — question definitions
+
+The format is the `QuestionSet` from `src/types/questions.ts`; the default set
+in `src/questions.ts` is the example of a valid set.
+
+### 3.1 Form
+
+| Field           | Type              | Required | Meaning                                                 |
+| --------------- | ----------------- | -------- | ------------------------------------------------------- |
+| `schemaVersion` | number            | yes      | Version of the file format. Currently `1`.              |
+| `id`            | string            | yes      | Stable id of the question set.                          |
+| `version`       | number            | yes      | Content version; increment on every save in the editor. |
+| `title`         | string            | yes      | Name of the set (for import/export).                    |
+| `locale`        | string            | no       | Language of the labels. Currently `nl-NL`.              |
+| `updatedAt`     | string (ISO 8601) | yes      | Time of the last change.                                |
+| `steps`         | array             | yes      | Ordered steps; see §3.2.                                |
+
+### 3.2 Step
+
+| Field       | Type   | Required | Meaning                               |
+| ----------- | ------ | -------- | ------------------------------------- |
+| `id`        | string | yes      | Stable step id (for `ui.lastStepId`). |
+| `title`     | string | yes      | Heading above the step.               |
+| `intro`     | string | no       | Short explanation.                    |
+| `questions` | array  | yes      | Questions in this step; see §3.3.     |
+
+### 3.3 Question
+
+Shared fields:
+
+| Field         | Type     | Required | Meaning                                                                                                    |
+| ------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `qid`         | string   | yes      | Stable key. Never reuse for another question.                                                              |
+| `type`        | string   | yes      | `text`, `textarea`, `radio`, `select`, `year`, `date`, `picklist`, `period`, `photo`, `rating` or `group`. |
+| `label`       | string   | yes      | The question text.                                                                                         |
+| `help`        | string   | no       | Help text under the question.                                                                              |
+| `placeholder` | string   | no       | Placeholder in the input field.                                                                            |
+| `required`    | boolean  | no       | Question is required (default `false`).                                                                    |
+| `map`         | string   | yes*     | Path in JSON Resume; see §5. *Required for non-groups.                                                     |
+| `options`     | string[] | per type | Option labels for `radio`, `select`, `picklist` and `rating`.                                              |
+| `allowCustom` | boolean  | no       | With `picklist`: the client may add their own options.                                                     |
+| `min` / `max` | number   | no       | With `year`: range; with `group` and `picklist`: number of items.                                          |
+| `inputMode`   | string   | no       | With `text`: `text`, `tel`, `email` or `url`.                                                              |
+| `maxLength`   | number   | no       | With `text` and `textarea`.                                                                                |
+| `rows`        | number   | no       | With `textarea`: height in lines.                                                                          |
+| `transform`   | string   | no       | With `textarea`: `lines` (lines → string array) or `skills` (lines → `{name}` array); see §5.3.            |
+| `accept`      | string[] | no       | With `photo`: MIME types (`image/jpeg`, `image/png`).                                                      |
+| `maxBytes`    | number   | no       | With `photo`: maximum file size (5 MB).                                                                    |
+| `repeatable`  | boolean  | no       | With `group`: the client can add multiple items.                                                           |
+| `addLabel`    | string   | no       | With `group`: text of the add button.                                                                      |
+| `columns`     | number   | no       | With `group`: number of grid columns for the child cards.                                                  |
+| `questions`   | array    | yes*     | With `group`: the child questions.                                                                         |
+
+A `year` question is a text field in the UI with a digit mask (four digits,
+range check on `min`/`max`). A `period` question shows two date pickers plus a
+checkbox "Nog bezig (heden)".
+
+### 3.4 `qid` rules
+
+- **Stable:** a `qid` belongs to one question and is never reused.
+- **Top level:** pattern `^[a-z0-9]+(\.[a-z0-9]+)*$` (e.g. `basics.name`).
+- **Child of a group:** only the last segment (e.g. `position`), unique within
+  the group. The group provides the context.
+- **Moving** a question between steps: `qid` stays the same.
+- **Removing** a question: the `qid` lapses; the answer remains preserved in the
+  draft (no silent erasing).
+- **Renaming** a label: `qid` stays the same.
+
+### 3.5 Version control
+
+- `schemaVersion` only changes on a format change that older builds cannot read.
+- `version` is incremented by the editor on every save.
+- The draft preserves `{ id, version }` of the questions used (§4). On a
+  deviating version the app reuses answers by `qid` (§7).
+
+---
+
+## 4. `.concept.json` — session state
+
+### 4.1 Form
+
+```json
+{
+  "schemaVersion": 1,
+  "questions": { "id": "nl-standaard", "version": 1 },
+  "answers": {
+    "basics.name": "Ada Lovelace",
+    "basics.photo": { "file": "foto-2026-11-19.jpg", "mime": "image/jpeg" },
+    "work": [
+      {
+        "position": "Software Engineer",
+        "name": "Acme",
+        "period": { "van": "2020-01-01", "tot": "heden" }
+      }
+    ]
+  },
+  "ui": { "lastStepId": "werk" },
+  "meta": {
+    "createdAt": "2026-11-19T10:00:00.000Z",
+    "updatedAt": "2026-11-19T10:42:00.000Z",
+    "appVersion": "0.2.0"
+  }
+}
+```
+
+| Field           | Meaning                                     |
+| --------------- | ------------------------------------------- |
+| `schemaVersion` | Version of the draft format. Currently `1`. |
+| `questions`     | Reference to the question set used.         |
+| `answers`       | Answers by `qid`; see §4.2.                 |
+| `ui.lastStepId` | Last opened step, for "hervatten".          |
+| `meta`          | Timestamps and app version.                 |
+
+### 4.2 Answer forms
+
+| Question type                                         | Stored form                                                          |
+| ----------------------------------------------------- | -------------------------------------------------------------------- |
+| `text`, `textarea`, `radio`, `select`, `year`, `date` | `string`                                                             |
+| `picklist`                                            | `string[]`                                                           |
+| `rating`                                              | `string` (the option label; the level follows from the option order) |
+| `period`                                              | `{ "van": "YYYY-MM-DD", "tot": "YYYY-MM-DD" \| "heden" }`            |
+| `photo`                                               | `{ "file": "<file name>", "mime": "image/jpeg" }`                    |
+| `group`                                               | `Array<Record<childQid, AnswerValue>>`                               |
+
+- Not filled in = `null` or omitted. An empty string counts as empty.
+- `tot: "heden"` means "still ongoing"; when building the CV `endDate` is
+  omitted (JSON Resume: current position).
+- For a photo the file itself is in the app data folder; the draft only
+  preserves the file name and the MIME type.
+
+### 4.3 Autosave and recovery
+
+- **Debounce:** 400 ms after the last change.
+- **Always save:** on step change and before closing the window.
+- **Atomic:** write to `.concept.json.tmp`, then `rename` to `.concept.json`.
+- **Recovery:** if the draft exists at startup with answers, the resume screen
+  opens.
+- **Finishing:** "Sessie afronden" removes the draft and the photo.
+
+---
+
+## 5. Mapping to JSON Resume
+
+`src/resume.ts` reads `answers` + `cv-vragen.json` and produces one JSON Resume
+document. The PDF generator then renders that document. The mapping is generic:
+`map` is a path in the resume (`basics.name` or, in a group, `position`); every
+filled-in answer lands on its path.
+
+### 5.1 Fixed fields in the default set
+
+| `qid`                          | JSON Resume path                                             |
+| ------------------------------ | ------------------------------------------------------------ |
+| `basics.name`                  | `basics.name`                                                |
+| `basics.label`                 | `basics.label`                                               |
+| `basics.email`                 | `basics.email`                                               |
+| `basics.phone`                 | `basics.phone`                                               |
+| `basics.location.city`         | `basics.location.city`                                       |
+| `basics.summary`               | `basics.summary`                                             |
+| `basics.photo`                 | `basics.image` + `basics.custom.photoPath`                   |
+| `basics.driversLicense`        | `basics.custom.driversLicense` (`Ja`/`Nee`)                  |
+| `basics.driversLicenseDetails` | `basics.custom.driversLicenseDetails` (category and country) |
+
+### 5.2 Groups in the default set
+
+| Group          | JSON Resume      | Child mapping                                                                                                               |
+| -------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `work`         | `work[]`         | `position` → `position`, `name` → `name`, `period` → `startDate`/`endDate`, `highlights` → `highlights` (lines via `lines`) |
+| `education`    | `education[]`    | `institution` → `institution`, `studyType` → `studyType`, `diploma` → `custom.diploma`, `year` → `endDate`                  |
+| `languages`    | `languages[]`    | `language` → `language`, `level` → `fluency` + `custom.level`                                                               |
+| `certificates` | `certificates[]` | `name` → `name`, `issuer` → `issuer`, `date` → `date` (year)                                                                |
+
+Skills is not a group but a `textarea` with `transform: "skills"`: every line
+becomes a `{ name }` in `skills[]`.
+
+### 5.3 Rules
+
+- **Omit empty sections:** an array without entries lapses; an empty string
+  lapses. Only filled-in information ends up in the CV (and therefore in the
+  PDF).
+- **Period:** `van` → `startDate`, `tot` → `endDate`; with `"heden"` `endDate`
+  lapses.
+- **Rating:** `fluency` gets the option label (`Goed`); `custom.level` gets the
+  position number (1–5) that the PDF draws as dots.
+- **Transform:** `lines` splits a textarea into a string array, `skills` into a
+  `{name}` array. Without transform the value lands unchanged on `map`.
+- **Photo:** `basics.image` gets a `file://` URI to the file;
+  `basics.custom.photoPath` preserves the path. The PDF embeds the bytes.
+- **`additionalProperties`:** the JSON Resume schema allows extra fields; own
+  additions live under `custom` and are ignored by the PDF.
+
+---
+
+## 6. Default set
+
+Seven steps (`src/questions.ts`):
+
+| Step                     | Questions (qid)                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Contactgegevens       | `basics.name` (required), `basics.label`, `basics.phone`, `basics.email`, `basics.location.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails` |
+| 2. Profiel               | `basics.summary` (textarea)                                                                                                                                               |
+| 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
+| 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
+| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1–5)                                                                           |
+| 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
+| 7. Afronden              | no questions; review + export                                                                                                                                             |
+
+The language levels are `Basis`, `Redelijk`, `Goed`, `Zeer goed`, `Moedertaal`;
+the PDF shows five dots of which `custom.level` are filled.
+
+Deliberately **not** in the default set: `profiles`, `projects`, `awards`,
+`publications`, `volunteer`, `interests`, `references`. Those can later be added
+as questions; the data model already supports them.
+
+---
+
+## 7. Import and export of questions
+
+### 7.1 Export form
+
+```json
+{
+  "kind": "cv-maker-questions",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-19T12:00:00.000Z",
+  "source": { "app": "CV-maker", "appVersion": "0.2.0" },
+  "questions": {
+    "schemaVersion": 1,
+    "id": "nl-standaard",
+    "version": 2,
+    "steps": []
+  }
+}
+```
+
+- **Export:** write to the export folder as `cv-vragen - <yyyy-mm-dd HHmm>.json`
+  via `uniquePath`; never overwrites.
+- **Import:** file picker in the webview (`<input type="file">`), content via a
+  binding to the backend. A bare `QuestionSet` without envelope is also
+  accepted.
+
+### 7.2 Reuse on import
+
+1. Validate the envelope and the question definitions.
+2. Show a summary: new / changed / removed (by `qid`, with group `qid` as path
+   for children).
+3. After confirmation: write `cv-vragen.json` and increment `version`.
+4. **Answers:** match on `qid`. Existing `qid` → answer stays. New `qid` →
+   empty. Disappeared `qid` → answer stays preserved in the draft, but does not
+   appear in the wizard or the CV.
+5. **Groups:** match on the group `qid`; within it on child `qid`. A changed
+   child `qid` counts as a new question.
+
+---
+
+## 8. Validation
+
+`src/validate.ts` validates when saving in the editor, on import and when
+reading the questions file and draft.
+
+- **Required fields:** `schemaVersion`, `id`, `version`, `steps`; per step `id`,
+  `title`, `questions`; per question `qid`, `type`, `label`; `map` for
+  non-groups.
+- **Uniqueness:** `qid` unique within the set (top level) or within the group.
+- **Known types:** unknown `type` = error.
+- **Options:** `radio`, `select`, `picklist` and `rating` have at least one
+  option.
+- **Groups:** at least one child question.
+- **Error handling:** no silent repair. The error reports the path (e.g.
+  `steps[2].questions[1].options`) and nothing is written away. An invalid saved
+  questions file falls back to the default set on loading.
+
+---
+
+## 9. Decisions
+
+_The design decisions of the pilot. References in the Technical Architecture
+Document and the Roadmap point here._
+
+| #   | Decision                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Q1  | Interaction model: hybrid — one step per screen, multiple cards per step, scrolling within the step.                           |
+| Q2  | Draft in the app data folder; PDF in the export folder.                                                                        |
+| Q3  | PDF template according to `docs/voorbeeld-sjabloon-cv.jpg`; only languages get level dots; certificates instead of references. |
+| Q4  | Icons as inline SVG; system font stack (no font file).                                                                         |
+| Q5  | Copy photo to the app data folder; `file://` URI in JSON Resume; remove on finishing/erasing.                                  |
+| Q6  | In-app closing screen; native `confirm()` as fallback.                                                                         |
+| Q7  | Question editor via menu item + route `/beheer`.                                                                               |
+| Q8  | Default set as §6; skills as free text (one per line), no pick list.                                                           |
+| Q8b | Preview is a real PDF; only adjust content; multiple pages allowed, ideally one.                                               |
+| Q9  | `deno test` for the pure logic; UI manually.                                                                                   |
+| Q10 | Flat JSON in the app data folder; erase on finishing and confirmed closing; 24-hour timer in v2.                               |
+| Q11 | Test machines by the client; build + test script per OS; CI as build check.                                                    |

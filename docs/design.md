@@ -1,92 +1,100 @@
-# Design document — CV-maker PoC (wizard-stijl)
+# Design document — CV-maker PoC (wizard style)
 
-_Versie 2.2 — 25 november 2026. Designsysteme: **Material Design 3**
-(m3.material.io), met de Google Forms-look als uitgangspunt: purper als primair,
-kaarten met outline, filled text fields._
+_Version 2.2 — 25 November 2026. Design system: **Material Design 3**
+(m3.material.io), with the Google Forms look as the starting point: purple as
+the primary colour, cards with an outline, filled text fields._
 
----
-
-## 1. Ontwerpprincipe
-
-Eén vraag = één **card**. Per kaart: vraag + antwoordelement. Geldig ingevulde
-kaarten tonen rechtsboven een **groene check** (Material Symbol `check_circle`).
-
-**Interactiemodel (beslist):** hybride. Eén **stap** per scherm, met meerdere
-kaarten per stap in een **raster van twee kolommen**; binnen de stap scrollt het
-formulier. Korte vragen staan half; lange vragen (textarea, periode) vol.
-Foto's, rating, datum en jaar staan half. Op smalle schermen wordt het één
-kolom. Het personeel leest mee, de klant ziet nooit een muur van alle vragen
-tegelijk. De voortgangsbalk telt stappen, niet kaarten. **Geen kaarten in
-kaarten:** een **groep** (bijv. werkervaring) is een sectie met een kop en
-daaronder een raster van kaarten; de groep zelf heeft geen kader. De kaarten
-binnen de groep volgen dezelfde kaartaanpak.
-
-### Layout: desktop eerst
-
-Dit is een **desktopapplicatie**; het venster is standaard 1120 × 800 px. De
-beschikbare breedte wordt benut in plaats van een smalle gecentreerde kolom.
-
-| Breedte  | Layout                                                                                                                                                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 900 px | **Twee kolommen:** links een **staprail** van 240 px met alle stappen onder elkaar (`position: sticky`), rechts de inhoud. De rail scrollt nooit horizontaal; alle stappen blijven zichtbaar. Het geheel is maximaal 1120 px breed. |
-| < 900 px | **Eén kolom:** dezelfde rail wordt een horizontale rij boven de inhoud; de rij scrolt horizontaal als de stappen niet passen.                                                                                                       |
-| < 560 px | Kaarten worden één kolom; de navigatieknoppen staan onder elkaar.                                                                                                                                                                   |
-
-De staprail is een `nav` met `aria-label="Stappen"`; elke stap is een gewone
-knop met een nummer en de titel. De actieve stap heeft `aria-current="step"` en
-de gevulde `primary`-stijl. De rail is ook op het preview-scherm zichtbaar,
-zodat de klant van daar direct naar een onderdeel kan springen.
-
-De stijl is geen eigen ontwerp maar **M3 met het Forms-palet**: dat geeft gratis
-alle componentengedrag (focus-, hover- en pressed-states, toegankelijke
-contrasten) en brengt het Forms-ontwerp vanzelf terug.
+_This document describes the current desktop wizard (as-built). For the planned
+browser/PWA version, the future designs
+[privacy-and-storage.md](privacy-and-storage.md) and
+[pwa-contracts.md](pwa-contracts.md) are authoritative; they include how storage
+permission will be incorporated into the user flow._
 
 ---
 
-## 2. Tokenstructuur (M3)
+## 1. Design principle
 
-Tokens volgen de M3-indeling: **reference → system → component**. In de code
-landen alleen system tokens als CSS-custom-properties; componenten verwijzen
-uitsluitend naar tokens, nooit naar hexcodes.
+One question = one **card**. Per card: question + answer element. Validly
+completed cards show a **green check** at the top right (Material Symbol
+`check_circle`).
 
-### Kleurrollen (system tokens, licht thema)
+**Interaction model (decided):** hybrid. One **step** per screen, with several
+cards per step in a **two-column grid**; within the step, the form scrolls.
+Short questions take up half the width; long questions (textarea, period) take
+the full width. Photos, rating, date and year take half the width. On narrow
+screens it becomes one column. Staff read along, and the customer never sees a
+wall of all questions at once. The progress bar counts steps, not cards. **No
+cards within cards:** a **group** (for example work experience) is a section
+with a heading and, underneath it, a grid of cards; the group itself has no
+frame. The cards within the group follow the same card approach.
 
-| Rol                                  | Waarde    | Gebruik in de app                                                                                                                        |
-| ------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `sys.color.primary`                  | `#673AB7` | Selecties (radio/checkbox), focus-underline, primaire knop, voortgangsbalk                                                               |
-| `sys.color.on-primary`               | `#FFFFFF` | Tekst/iconen op primary                                                                                                                  |
-| `sys.color.surface`                  | `#F0EBF8` | Pagina-achtergrond (Forms-lavendel)                                                                                                      |
-| `sys.color.surface-container-lowest` | `#FFFFFF` | Card-achtergrond                                                                                                                         |
-| `sys.color.on-surface`               | `#1D1B20` | Vraagtekst, labels                                                                                                                       |
-| `sys.color.on-surface-variant`       | `#49454F` | Placeholders ("Jouw antwoord"), hulptekst                                                                                                |
-| `sys.color.outline`                  | `#79747E` | Radio-/checkboxrand                                                                                                                      |
-| `sys.color.outline-variant`          | `#DADCE0` | Card-rand, input-underline, scheidingslijnen                                                                                             |
-| `sys.color.error`                    | `#B3261E` | Validatiefouten (spaarszaam in de PoC)                                                                                                   |
-| `custom.color.success`               | `#188038` | Groene check op gevulde kaarten _(eigen rol — M3 heeft standaard geen success-rol; als system token vastgelegd met dezelfde contracten)_ |
+### Layout: desktop first
 
-### Typografie (M3-typeschaal, Roboto)
+This is a **desktop application**; the window is 1120 × 800 px by default. The
+available width is used instead of a narrow centred column.
 
-| Rol                               | Gebruik                   |
+| Width    | Layout                                                                                                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 900 px | **Two columns:** on the left a **step rail** of 240 px with all steps one below the other (`position: sticky`), on the right the content. The rail never scrolls horizontally; all steps remain visible. The whole is at most 1120 px wide. |
+| < 900 px | **One column:** the same rail becomes a horizontal row above the content; the row scrolls horizontally if the steps do not fit.                                                                                                             |
+| < 560 px | Cards become one column; the navigation buttons are placed one below the other.                                                                                                                                                             |
+
+The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
+button with a number and the title. The active step has `aria-current="step"`
+and the filled `primary` style. The rail is also visible on the preview screen,
+so that the customer can jump directly to a section from there.
+
+The style is not a bespoke design but **M3 with the Forms palette**: this
+provides all component behaviour for free (focus, hover and pressed states,
+accessible contrasts) and automatically brings back the Forms design.
+
+---
+
+## 2. Token structure (M3)
+
+Tokens follow the M3 arrangement: **reference → system → component**. In the
+code, only system tokens end up as CSS custom properties; components refer
+exclusively to tokens, never to hex codes.
+
+### Colour roles (system tokens, light theme)
+
+| Role                                 | Value     | Use in the app                                                                                                                         |
+| ------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `sys.color.primary`                  | `#673AB7` | Selections (radio/checkbox), focus underline, primary button, progress bar                                                             |
+| `sys.color.on-primary`               | `#FFFFFF` | Text/icons on primary                                                                                                                  |
+| `sys.color.surface`                  | `#F0EBF8` | Page background (Forms lavender)                                                                                                       |
+| `sys.color.surface-container-lowest` | `#FFFFFF` | Card background                                                                                                                        |
+| `sys.color.on-surface`               | `#1D1B20` | Question text, labels                                                                                                                  |
+| `sys.color.on-surface-variant`       | `#49454F` | Placeholders ("Jouw antwoord"), help text                                                                                              |
+| `sys.color.outline`                  | `#79747E` | Radio/checkbox border                                                                                                                  |
+| `sys.color.outline-variant`          | `#DADCE0` | Card border, input underline, dividing lines                                                                                           |
+| `sys.color.error`                    | `#B3261E` | Validation errors (used sparingly in the PoC)                                                                                          |
+| `custom.color.success`               | `#188038` | Green check on completed cards _(custom role — M3 has no success role by default; recorded as a system token with the same contracts)_ |
+
+### Typography (M3 type scale, Roboto)
+
+| Role                              | Use                       |
 | --------------------------------- | ------------------------- |
-| `headline-small` (24/32, regular) | App-titel                 |
-| `title-medium` (16/24, medium)    | Vraagtekst op de kaart    |
-| `body-large` (16/24)              | Antwoordtekst, invoerveld |
-| `label-large` (14/20, medium)     | Knoppen, checkboxlabels   |
+| `headline-small` (24/32, regular) | App title                 |
+| `title-medium` (16/24, medium)    | Question text on the card |
+| `body-large` (16/24)              | Answer text, input field  |
+| `label-large` (14/20, medium)     | Buttons, checkbox labels  |
 
-### Vorm en hoogte
+### Shape and elevation
 
-- Cards: hoekradius 8 px, hoogte 0 (**outline-variant**-rand 1 px — Forms-stijl,
-  geen schaduw), padding 16 px. Geen kader om een groep heen.
-- Hover op kaart: state layer 8% in `on-surface`; focus: 2 px `primary`-outline.
-- Buttons: `shape-corner-full` (pill), conform M3 filled/text buttons.
+- Cards: corner radius 8 px, elevation 0 (**outline-variant** border 1 px —
+  Forms style, no shadow), padding 16 px. No frame around a group.
+- Hover on card: state layer 8% in `on-surface`; focus: 2 px `primary` outline.
+- Buttons: `shape-corner-full` (pill), in accordance with M3 filled/text
+  buttons.
 
 ---
 
-## 3. Anatomie van een kaart
+## 3. Anatomy of a card
 
 ```
 ┌──────────────────────────────────────────────┐
-│                                   ✓          │ ◄ success-check (alleen geldig ingevuld)
+│                                   ✓          │ ◄ success check (only when validly completed)
 │  Wat is je volledige naam?                   │ ◄ title-medium
 │                                              │
 │  Jouw antwoord______________________         │ ◄ filled text field
@@ -94,134 +102,136 @@ uitsluitend naar tokens, nooit naar hexcodes.
 ```
 
 - **Check:** Material Symbol `check_circle` in `custom.color.success`, 20 px,
-  rechtsboven, `aria-label="Ingevuld"`. Fade-in 150 ms. Verschijnt zodra de
-  kaart geldig is (tekst niet-leeg; radio/select/pick-list: ≥ 1 keuze; jaartal:
-  vier cijfers binnen `min`/`max`).
-- **Spacing:** kaarten 12 px onder elkaar; vraag → antwoord 12 px; radio-opties
-  8 px uit elkaar. Binnen een groep dezelfde afstanden.
+  top right, `aria-label="Ingevuld"`. Fade-in 150 ms. Appears as soon as the
+  card is valid (text non-empty; radio/select/pick list: ≥ 1 choice; year: four
+  digits within `min`/`max`).
+- **Spacing:** cards 12 px below one another; question → answer 12 px; radio
+  options 8 px apart. The same distances apply within a group.
 
 ---
 
-## 4. Componenten (M3 per vraagtype)
+## 4. Components (M3 per question type)
 
-| Vraagtype         | M3-component                                 | Details                                                                                                                                                                                                                          |
-| ----------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Korte/langetekst  | **Filled text field**                        | Underline-stijl zoals Forms: underline 1 px `outline-variant`, bij focus 2 px `primary`; placeholder in `on-surface-variant`                                                                                                     |
-| Enkele keuze      | **Radio button**                             | 20 px, rand `outline`; geselecteerd: stip in `primary`; label klikt mee; klikgebied ≥ 44×44 px                                                                                                                                   |
-| Jaartal           | **Text field met cijfermasker**              | `<input type="text" inputmode="numeric" maxlength="4">`: vier cijfers, geen spinners of scrollgedrag. Placeholder `JJJJ`. Foutmelding onder het veld bij een ongeldig jaar. Geldt voor het afstudeerjaar en het certificaatjaar. |
-| Vrije invoer      | **Textarea**                                 | Vaardigheden: één per regel, geen keuzelijst. De placeholder geeft hooguit een voorbeeld.                                                                                                                                        |
-| Periode "van–tot" | Twee datumpickers + **Checkbox "tot nu"**    | Native `<input type="date">`; aangevinkt = tweede veld uitgezet (`outline-variant`) en `tot = "heden"` vastgelegd                                                                                                                |
-| Foto              | **Avatar** + **Filled tonal button**         | Ronde preview 64 px, knop "Foto kiezen"; verwijderen via `close`-symbool op de preview. Halve kaart, zodat het contactraster geen lege cel heeft.                                                                                |
-| Primaire actie    | **Filled button**                            | Container `primary`, label `on-primary`, pill-vorm                                                                                                                                                                               |
-| Secundaire actie  | **Text button**                              | Label in `primary`                                                                                                                                                                                                               |
-| Voortgang         | **Linear progress indicator** + **staprail** | Bovenaan de inhoudskolom; track `surface-container-highest`, balk `primary`; procent = deel gevulde kaarten. Links (desktop) of boven (smal) staat de aanklikbare staprail, zodat de klant direct kan springen.                  |
+| Question type    | M3 component                                  | Details                                                                                                                                                                                                                                     |
+| ---------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Short/long text  | **Filled text field**                         | Underline style as in Forms: underline 1 px `outline-variant`, 2 px `primary` on focus; placeholder in `on-surface-variant`                                                                                                                 |
+| Single choice    | **Radio button**                              | 20 px, border `outline`; selected: dot in `primary`; the label is clickable; click area ≥ 44×44 px                                                                                                                                          |
+| Year             | **Text field with digit mask**                | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners or scrolling behaviour. Placeholder `JJJJ`. Error message below the field for an invalid year. Applies to the graduation year and the certificate year.   |
+| Free input       | **Textarea**                                  | Skills: one per line, no selection list. The placeholder gives at most an example.                                                                                                                                                          |
+| Period "from–to" | Two date pickers + **Checkbox "tot nu"**      | Native `<input type="date">`; checked = second field disabled (`outline-variant`) and `tot = "heden"` recorded                                                                                                                              |
+| Photo            | **Avatar** + **Filled tonal button**          | Round preview 64 px, button "Foto kiezen"; removal via the `close` symbol on the preview. Half-width card, so that the contact grid has no empty cell.                                                                                      |
+| Primary action   | **Filled button**                             | Container `primary`, label `on-primary`, pill shape                                                                                                                                                                                         |
+| Secondary action | **Text button**                               | Label in `primary`                                                                                                                                                                                                                          |
+| Progress         | **Linear progress indicator** + **step rail** | At the top of the content column; track `surface-container-highest`, bar `primary`; percentage = proportion of completed cards. On the left (desktop) or above (narrow) is the clickable step rail, so that the customer can jump directly. |
 
-State layers overal conform M3: hover 8%, focus/pressed 12%, in `on-surface` (op
-kaarten) of `primary` (op selecties en knoppen).
-
----
-
-## 5. Statussen
-
-| Status             | Visueel                                     |
-| ------------------ | ------------------------------------------- |
-| Leeg               | Neutrale kaart, geen check                  |
-| Geldig ingevuld    | Groene check rechtsboven                    |
-| Fout (later nodig) | Underline in `error` + fouttekst in `error` |
-
-Hervat-scherm en afsluitscherm gebruiken dezelfde kaartaanpak: één kaart, één
-vraag, knoppen onder elkaar.
+State layers everywhere in accordance with M3: hover 8%, focus/pressed 12%, in
+`on-surface` (on cards) or `primary` (on selections and buttons).
 
 ---
 
-## 6. Toegankelijkheid
+## 5. States
 
-- Contrast: `on-surface` op wit = 15+:1; `primary` (#673AB7) op wit ≈ 6:1 — WCAG
-  AA gehaald.
-- De check is nooit de enige informatiedrager: `aria-label="Ingevuld"` +
-  voortgangsbalk melden de status aan schermlezers.
-- Volledige toetsenbordnavigatie; focusvolgorde kaart voor kaart; zichtbare
-  focus-outline in `primary`. De staprail bestaat uit gewone knoppen met
-  `aria-current="step"` op de actieve stap.
-- Klikgebied van alle keuze-elementen ≥ 44×44 px.
+| State                | Visual                                       |
+| -------------------- | -------------------------------------------- |
+| Empty                | Neutral card, no check                       |
+| Validly completed    | Green check at the top right                 |
+| Error (needed later) | Underline in `error` + error text in `error` |
+
+The resume screen and shutdown screen use the same card approach: one card, one
+question, buttons one below the other.
 
 ---
 
-## 7. Assets en implementatie-notities
+## 6. Accessibility
 
-- **Offline verplicht:** de app draait lokaal en mag geen enkele externe aanroep
-  doen — dus géén Google-CDN-links (ook geen `<link href="fonts.googleapis…">`).
-  Dit is bovendien de GDPR-veilige route: het laden van Google-fonts vanaf hun
-  CDN stuurt IP-adressen naar Google en is in de EU al tot een klacht geleid.
-- **Iconen:** Material Symbols als self-hosted WOFF2 — bijvoorbeeld via de
-  npm-package `material-symbols` (bevat uitsluitend fonts + CSS) of het
-  variabele font van fonts.google.com/icons, gebundeld in de app-map. Benodigde
-  iconen: `check_circle`, `close`, eventueel `photo_camera`.
-- **Logo:** een wit document met een profielsilhouet op een paarse achtergrond.
-  De vormen zijn groot en vlak, zodat het merkteken ook op favicon- en
-  dock-formaat leesbaar blijft. `src/ui/favicon.svg` is de vectorbron;
-  `assets/icons/` bevat de gerenderde app-iconen.
-- **Roboto:** zelfde principe — Roboto woff2 meebundelen, of als pragmatische
-  PoC-keuze het systeemfont als fallback accepteren
-  (`font-family: Roboto, Arial, sans-serif`). Op veel Windows-systemen is Roboto
-  niet standaard aanwezig; bij afwijkende rendering in de demo dus font
-  meebundelen.
-- `tokens.css` bevat uitsluitend de system tokens (§2); componentklassen
-  verwijzen alleen naar tokens.
-- Card-component is één herbruikbare functie met props: `vraag`, `type`,
+- Contrast: `on-surface` on white = 15+:1; `primary` (#673AB7) on white ≈ 6:1 —
+  WCAG AA achieved.
+- The check is never the only information carrier: `aria-label="Ingevuld"` + the
+  progress bar report the status to screen readers.
+- Full keyboard navigation; focus order card by card; visible focus outline in
+  `primary`. The step rail consists of ordinary buttons with
+  `aria-current="step"` on the active step.
+- Click area of all choice elements ≥ 44×44 px.
+
+---
+
+## 7. Assets and implementation notes
+
+- **Offline mandatory:** the app runs locally and must not make any external
+  calls — therefore no Google CDN links (not even
+  `<link href="fonts.googleapis…">`). This is also the GDPR-safe route: loading
+  Google fonts from their CDN sends IP addresses to Google and has already led
+  to a complaint in the EU.
+- **Icons:** Material Symbols as self-hosted WOFF2 — for example via the npm
+  package `material-symbols` (contains only fonts + CSS) or the variable font
+  from fonts.google.com/icons, bundled in the app directory. Required icons:
+  `check_circle`, `close`, possibly `photo_camera`.
+- **Logo:** a white document with a profile silhouette on a purple background.
+  The shapes are large and flat, so that the brand mark remains legible at
+  favicon and dock size. `src/ui/favicon.svg` is the vector source;
+  `assets/icons/` contains the rendered app icons.
+- **Roboto:** same principle — bundle Roboto woff2, or, as a pragmatic PoC
+  choice, accept the system font as a fallback
+  (`font-family: Roboto, Arial, sans-serif`). Roboto is not present by default
+  on many Windows systems; if the rendering differs in the demo, bundle the
+  font.
+- `tokens.css` contains only the system tokens (§2); component classes refer
+  only to tokens.
+- The card component is one reusable function with props: `vraag`, `type`,
   `opties`, `waarde`, `geldig`.
-- Layout: raster van twee kolommen op desktop, één kolom op smalle schermen;
-  max-width 720 px, gecentreerd; desktop-only voor de PoC.
-- Afwijkingen van M3 (bijv. kaartrand op hoogte 0 in plaats van elevation) staan
-  bij het component genoteerd als bewuste Forms-adaptatie — niet als bug.
+- Layout: two-column grid on desktop, one column on narrow screens; max-width
+  720 px, centred; desktop-only for the PoC.
+- Deviations from M3 (for example card border at elevation 0 instead of
+  elevation) are noted with the component as a deliberate Forms adaptation — not
+  as a bug.
 
 ---
 
-## 8. PDF-sjabloon (los van de wizard)
+## 8. PDF template (separate from the wizard)
 
-Het PDF-sjabloon is een eigen ontwerp en volgt `docs/voorbeeld-sjabloon-cv.jpg`,
-niet de M3-tokens van de wizard:
+The PDF template is a separate design and follows
+`docs/voorbeeld-sjabloon-cv.jpg`, not the M3 tokens of the wizard:
 
-- Donkere kopband met naam en functietitel; ronde foto linksboven.
-- **Grijze zijbalk** vanaf de linkerpaginarand tot de onderkant van de band,
-  over de volle hoogte van de pagina. De zijbalk is 184 pt breed (31% van de
-  A4-breedte); de tekst erbinnen houdt 20 pt afstand tot beide randen.
-- **Naam en functietitel** staan links uitgelijnd op de rand van de
-  rechterkolom, niet gecentreerd. Ze staan dus verticaal op één lijn met de
-  inhoud rechts.
-- Twee kolommen: links contact, vaardigheden, talen en certificaten; rechts
-  profiel, werkervaring en opleiding. De rechterkolom begint na de zijbalk plus
-  20 pt tussenruimte en houdt 40 pt marge rechts.
-- **Sectiekoppen zonder bullet:** alleen de titel in kapitalen en een dunne
-  lijn. De inhoud (vaardigheden, taken) houdt gewone bullets.
-- **Alleen talen** krijgen een niveau als bolletjes (vijf stippen, gevuld naar
-  niveau). Vaardigheden krijgen gewone bullets.
-- **Geen referenties** in het sjabloon; certificaten nemen die plek in.
-- Heeft de klant een rijbewijs, dan staat het als regel in het contactblok:
-  `Rijbewijs: B — Nederland`. Zonder rijbewijs vervalt de regel.
-- Lege secties worden overgeslagen; lange teksten breken af binnen de kolom.
+- Dark header band with name and job title; round photo at the top left.
+- **Grey sidebar** from the left page edge to the bottom of the band, over the
+  full height of the page. The sidebar is 184 pt wide (31% of the A4 width); the
+  text within it keeps 20 pt distance from both edges.
+- **Name and job title** are left-aligned on the edge of the right column, not
+  centred. They are therefore vertically aligned with the content on the right.
+- Two columns: on the left contact, skills, languages and certificates; on the
+  right profile, work experience and education. The right column starts after
+  the sidebar plus 20 pt spacing and keeps a 40 pt margin on the right.
+- **Section headings without a bullet:** only the title in capitals and a thin
+  line. The content (skills, tasks) uses ordinary bullets.
+- **Only languages** receive a level as dots (five dots, filled according to
+  level). Skills receive ordinary bullets.
+- **No references** in the template; certificates take that place.
+- If the customer has a driving licence, it appears as a line in the contact
+  block: `Rijbewijs: B — Nederland`. Without a driving licence, the line is
+  omitted.
+- Empty sections are skipped; long texts wrap within the column.
 
 ---
 
-## 9. Preview vóór export
+## 9. Preview before export
 
-De preview is een **echte PDF-voorvertoning** in de webview, geen
-HTML-benadering: de backend genereert dezelfde PDF als de export en de webview
-toont die in een `<iframe>`/`<embed>` met een blob-URL. De preview is read-only.
+The preview is a **real PDF preview** in the webview, not an HTML approximation:
+the backend generates the same PDF as the export and the webview displays it in
+an `<iframe>`/`<embed>` with a blob URL. The preview is read-only.
 
-- **Overflow:** past de inhoud niet op één pagina, dan toont de preview een
-  duidelijke waarschuwing met het paginanummer. Meerdere pagina's zijn altijd
-  toegestaan; één pagina is het ideaal.
-- **Aanpassen:** de klant past alleen **inhoud** aan — tekst inkorten, items
-  verwijderen of een sectie uitzetten. De opmaak (font, kleur, kolombreedte)
-  blijft vast.
-- **Terug naar de wizard:** vanuit de preview gaat de klant terug naar de
-  betreffende stap; de preview ververst na elke wijziging.
-- **Export:** de knop "Opslaan als PDF en gegevens wissen" gebruikt exact
-  dezelfde PDF-bytes als de preview.
-- **Bevestiging:** "Afronden en gegevens wissen" opent eerst een M3-basic dialog
-  (shape 28 px, titel 24 px, supporting text, actions rechtsonder) met
-  "Annuleren" en "Ja, afronden". De waarschuwing zegt dat de gegevens van de
-  computer worden verwijderd, dat alleen de PDF overblijft en dat die PDF niet
-  opnieuw in de app is in te lezen. Annuleren of Escape breekt het afronden af;
-  de focus blijft in de dialoog en keert daarna terug naar de knop.
+- **Overflow:** if the content does not fit on one page, the preview shows a
+  clear warning with the page number. Multiple pages are always allowed; one
+  page is the ideal.
+- **Adjusting:** the customer only adjusts **content** — shortening text,
+  removing items or switching off a section. The formatting (font, colour,
+  column width) remains fixed.
+- **Back to the wizard:** from the preview, the customer returns to the relevant
+  step; the preview refreshes after every change.
+- **Export:** the button "Opslaan als PDF en gegevens wissen" uses exactly the
+  same PDF bytes as the preview.
+- **Confirmation:** "Afronden en gegevens wissen" first opens an M3 basic dialog
+  (shape 28 px, title 24 px, supporting text, actions at the bottom right) with
+  "Annuleren" and "Ja, afronden". The warning says that the data will be removed
+  from the computer, that only the PDF remains and that that PDF cannot be read
+  back into the app. Cancelling or Escape aborts completion; the focus remains
+  in the dialog and then returns to the button.

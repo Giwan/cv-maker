@@ -1,409 +1,408 @@
-# Architectuur — CV-maker
+# Architecture — CV-maker
 
-_As-built overzicht: dit document beschrijft de code zoals die nu staat en wordt
-bij elke wijziging mee bijgewerkt. Voor de redenering achter de app zie het
-[Technisch Architectuurdocument](Technisch%20Architectuurdocument%20CV-maker%20PoC.md)
-(ontwerpdocument), voor de gegevenscontracten het
-[Datamodel](Datamodel%20CV-maker.md) en voor de code-regels
-[conventies.md](conventies.md)._
+_As-built overview: this document describes the code as it currently stands and
+is updated with every change. For the reasoning behind the app, see the
+[Technical Architecture Document](Technisch%20Architectuurdocument%20CV-maker%20PoC.md)
+(design document); for the data contracts, see the [Data model](data-model.md);
+and for the code rules, see [conventions.md](conventions.md)._
 
-## 1. Het grote plaatje
+## 1. The big picture
 
-CV-maker is één Deno-programma (`main.ts`) met een OS-webview als venster. De
-webview bevat alle schermen; alle logica die de schijf of de PDF aanraakt zit in
-de Deno-runtime. Geen database, geen netwerk (behalve `localhost` in
-ontwikkeling), geen framework.
+CV-maker is a single Deno program (`main.ts`) with an OS webview as its window.
+The webview contains all screens; all logic that touches the disk or the PDF
+lives in the Deno runtime. No database, no network (except `localhost` in
+development), no framework.
 
 ```mermaid
 flowchart TD
-    W["webview — WKWebView op macOS, WebView2 op Windows<br>index.html / beheer.html"] --> C["globalThis.cv.call(name, ...args)"]
+    W["webview — WKWebView on macOS, WebView2 on Windows<br>index.html / beheer.html"] --> C["globalThis.cv.call(name, ...args)"]
     C -- "desktop: win.bind()" --> H
     C -- "browser-dev: POST /api" --> H
-    H["src/bindings.ts<br>één handler-set"] --> B["src/transport/bridge.ts<br>decode / encode"]
+    H["src/bindings.ts<br>one handler set"] --> B["src/transport/bridge.ts<br>decode / encode"]
     B --> F["src/session.ts<br>façade"]
-    F --> S["src/store/<br>app-datamap"]
-    F --> E["src/exporter.ts<br>PDF naar exportmap"]
-    F --> Q["src/questions-io.ts<br>vragenbestand"]
+    F --> S["src/store/<br>app data directory"]
+    F --> E["src/exporter.ts<br>PDF to export directory"]
+    F --> Q["src/questions-io.ts<br>questions file"]
     F --> R["src/resume.ts + src/pdf/<br>JSON Resume → PDF"]
 ```
 
-De scheiding is bewust: de webview kent geen bestandspaden en de Deno-kant kent
-geen DOM. Ze praten alleen via het handler-contract in `src/bindings.ts`.
+This separation is deliberate: the webview does not know any file paths and the
+Deno side does not know the DOM. They communicate only through the handler
+contract in `src/bindings.ts`.
 
-## 2. De lagen
+## 2. The layers
 
-| Laag             | Bestanden                                                                                                    | Verantwoordelijkheid                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Entrypoint       | `main.ts`                                                                                                    | Venster, menu, router, server, afsluitbeleid            |
-| Contract         | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | De lijst met handlers, één keer gedefinieerd            |
-| Transport        | `src/transport/`, `src/ui/transport.js`                                                                      | Aanroepen en binaire data over de lijn                  |
-| Façade en domein | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Opslag, mapping, export, vragenbeheer                   |
-| PDF              | `src/pdf.ts`, `src/pdf/`                                                                                     | Het sjabloon renderen met `pdf-lib`                     |
-| Webview-UI       | `src/ui/`                                                                                                    | Schermen, velden, vragenbeheer, styling                 |
-| Dwarsliggend     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | Eén bron van waarheid voor waarden, typen en predicaten |
+| Layer             | Files                                                                                                        | Responsibility                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Entry point       | `main.ts`                                                                                                    | Window, menu, router, server, shutdown policy             |
+| Contract          | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | The list of handlers, defined once                        |
+| Transport         | `src/transport/`, `src/ui/transport.js`                                                                      | Calls and binary data across the boundary                 |
+| Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
+| PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
+| Webview UI        | `src/ui/`                                                                                                    | Screens, fields, question management, styling             |
+| Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
 
-### 2.1 Entrypoint — `main.ts`
+### 2.1 Entry point — `main.ts`
 
-`main.ts` bepaalt eerst of er een `BrowserWindow`-constructor beschikbaar is
-(`src/desktop.ts`). Zo ja, dan is het een desktop-build: het venster wordt
-opgebouwd, de handlers worden geregistreerd, het menu en de afsluitbevestiging
-worden geïnstalleerd en `CV_SELFTEST=1` probeert de smoke-test te starten (zie
-§7). Zo nee, dan draait de app in browser-dev-modus.
+`main.ts` first determines whether a `BrowserWindow` constructor is available
+(`src/desktop.ts`). If so, it is a desktop build: the window is constructed, the
+handlers are registered, the menu and close confirmation are installed, and
+`CV_SELFTEST=1` attempts to start the smoke test (see §7). If not, the app runs
+in browser development mode.
 
-`Deno.serve(handle)` dient in beide gevallen de UI-bestanden. De router probeert
-achtereenvolgens: `/api` (alleen in dev-modus), de gegenereerde scripts, de twee
-pagina's, de losse assets, en ten slotte 404. De server kent dus geen
-bedrijfslogica: elke actie gaat via een handler. `Deno.serve` leest
-`DENO_SERVE_ADDRESS` in het formaat `tcp:host:poort` (`tcp:127.0.0.1:8765`);
-`host:poort`, `http://` en `tcp://` worden geweigerd. `scripts/tabcheck.ts`
-gebruikt dit om een eigen poort te kiezen.
+`Deno.serve(handle)` serves the UI files in both cases. The router tries, in
+turn: `/api` (only in development mode), the generated scripts, the two pages,
+the individual assets, and finally 404. The server therefore contains no
+business logic: every action goes through a handler. `Deno.serve` reads
+`DENO_SERVE_ADDRESS` in the format `tcp:host:port` (`tcp:127.0.0.1:8765`);
+`host:port`, `http://` and `tcp://` are rejected. `scripts/tabcheck.ts` uses
+this to choose its own port.
 
-Twee speciale gevallen zitten in `main.ts` in plaats van in de handler-set:
+Two special cases live in `main.ts` rather than in the handler set:
 
-- `closeApp` sluit het venster en wisselt de `allowClose`-vlag, zodat de
-  `close`-listener niet opnieuw om bevestiging vraagt.
-- De afsluitvraag probeert eerst `window.cvShutdown()` in de webview (het in-app
-  scherm). Alleen als dat faalt, valt de app terug op `confirm()`.
+- `closeApp` closes the window and toggles the `allowClose` flag so that the
+  `close` listener does not ask for confirmation again.
+- The close prompt first tries `window.cvShutdown()` in the webview (the in-app
+  screen). Only if that fails does the app fall back to `confirm()`.
 
-`deno task dev` start `scripts/dev-desktop.ts`. Op macOS maakt
-`scripts/laufey-dev-backend.ts` daarbij in `.laufey-dev/` een projecteigen kopie
-van Deno's webview-host. De echte bundelmap heet `CV-Maker.app`, de executable
-`CV-Maker` en de bundle-id `com.simplecv.cv-maker`. Het door Deno vereiste pad
-`laufey_webview.app` is een relatieve symbolische link naar `CV-Maker.app`. De
-dunne launcher `laufey_webview` gebruikt `pwd -P`, zodat de executable via het
-fysieke bundelpad start. Zonder die stap registreert macOS de app alsnog onder
-het aliaspad en blijft de bestandsweergavenaam `laufey_webview`, ook als
-`NSRunningApplication.localizedName` al `CV-Maker` meldt. Controleer daarom
-naast de procesnaam ook `bundleURL` en de bestandsweergavenaam; Cmd+Tab zelf
-wordt handmatig beoordeeld. Regressietests staan in
+`deno task dev` starts `scripts/dev-desktop.ts`. On macOS,
+`scripts/laufey-dev-backend.ts` then creates a project-specific copy of Deno's
+webview host in `.laufey-dev/`. The actual bundle directory is called
+`CV-Maker.app`, the executable `CV-Maker`, and the bundle ID
+`com.simplecv.cv-maker`. The path `laufey_webview.app` required by Deno is a
+relative symbolic link to `CV-Maker.app`. The thin launcher `laufey_webview`
+uses `pwd -P`, so the executable starts through the physical bundle path.
+Without that step, macOS still registers the app under the alias path and the
+file display name remains `laufey_webview`, even when
+`NSRunningApplication.localizedName` already reports `CV-Maker`. Therefore, in
+addition to the process name, check `bundleURL` and the file display name;
+Cmd+Tab itself is assessed manually. Regression tests are in
 `tests/desktop-branding_test.ts`.
 
-`LAUFEY_DEV_DIR` is een intern Deno-mechanisme, geen stabiele publieke API.
-Controleer deze integratie opnieuw bij Deno-upgrades. Buiten macOS start het
-script `deno desktop --hmr` ongewijzigd. `scripts/desktop-launch.ts` deelt de
-HMR-argumenten met de geïsoleerde desktopcontrole. `APP_BUNDLE_FILE` is afgeleid
-van `APP_NAME`; tests vergelijken naam, identifier en outputpaden met
-`deno.json`. De bestaande app-datamap `CV-maker` blijft ongewijzigd.
+`LAUFEY_DEV_DIR` is an internal Deno mechanism, not a stable public API. Recheck
+this integration when upgrading Deno. Outside macOS, the script starts
+`deno desktop --hmr` unchanged. `scripts/desktop-launch.ts` shares the HMR
+arguments with the isolated desktop check. `APP_BUNDLE_FILE` is derived from
+`APP_NAME`; tests compare the name, identifier and output paths with
+`deno.json`. The existing app data directory `CV-maker` remains unchanged.
 
-### 2.2 Eén contract, twee transports
+### 2.2 One contract, two transports
 
-`createHandlers()` in `src/bindings.ts` verzamelt de handlers en geeft ze
-dezelfde namen als de bindings:
+`createHandlers()` in `src/bindings.ts` gathers the handlers and gives them the
+same names as the bindings:
 
-| Handler                                                 | Doet                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------ |
-| `loadState`                                             | Vragen, concept, exportmap en app-versie laden bij opstarten |
-| `saveConcept` / `clearConcept`                          | Concept atomair opslaan of wissen (met foto)                 |
-| `renderPdf`                                             | PDF-bytes voor de preview (`renderSession`)                  |
-| `exportSession` / `finishSession`                       | PDF schrijven, eventueel gevolgd door wissen                 |
-| `savePhoto` / `loadPhoto` / `deletePhoto`               | Foto in de app-datamap beheren                               |
-| `saveQuestions` / `exportQuestions` / `importQuestions` | Vragenbeheer met `qid`-hergebruik                            |
+| Handler                                                 | Purpose                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| `loadState`                                             | Load questions, draft, export directory and app version at startup |
+| `saveConcept` / `clearConcept`                          | Save or clear the draft atomically (including the photo)           |
+| `renderPdf`                                             | PDF bytes for the preview (`renderSession`)                        |
+| `exportSession` / `finishSession`                       | Write the PDF, optionally followed by clearing                     |
+| `savePhoto` / `loadPhoto` / `deletePhoto`               | Manage the photo in the app data directory                         |
+| `saveQuestions` / `exportQuestions` / `importQuestions` | Question management with `qid` reuse                               |
 
-`registerBindings()` plakt op elk van die handlers `bridgeHandler` uit
-`src/transport/bridge.ts`. Die functie decodeert de argumenten en encodeert het
-resultaat. In de browser-dev-modus doet `handleApi()` in `main.ts` precies
-hetzelfde voor de JSON-body van `POST /api`, en roept daarna dezelfde handler
-aan. Daardoor is de keuze tussen bindings en HTTP alleen een transportkeuze.
+`registerBindings()` applies `bridgeHandler` from `src/transport/bridge.ts` to
+each of those handlers. That function decodes the arguments and encodes the
+result. In browser development mode, `handleApi()` in `main.ts` does exactly the
+same for the JSON body of `POST /api`, and then calls the same handler. As a
+result, the choice between bindings and HTTP is only a transport choice.
 
-De webview gebruikt `globalThis.cv.call()` uit `src/ui/transport.js`. Die
-functie kiest op basis van `globalThis.bindings`: aanwezig → bindings, afwezig →
-`fetch("/api")`. Beide kanten gebruiken dezelfde codering.
+The webview uses `globalThis.cv.call()` from `src/ui/transport.js`. That
+function chooses on the basis of `globalThis.bindings`: present → bindings,
+absent → `fetch("/api")`. Both sides use the same encoding.
 
-#### Binaire data
+#### Binary data
 
-De bridge vervoert JSON en kan geen `Uint8Array` doorgeven. Beide transports
-verpakken bytes als `{ __bytes: "<base64>" }`:
+The bridge transports JSON and cannot pass a `Uint8Array`. Both transports wrap
+bytes as `{ __bytes: "<base64>" }`:
 
-- webview: `encode()` vóór de aanroep, `decode()` op het resultaat
+- webview: `encode()` before the call, `decode()` on the result
   (`src/ui/transport.js`);
-- Deno: `decodeValue()` op de argumenten, `encodeValue()` op het resultaat
+- Deno: `decodeValue()` on the arguments, `encodeValue()` on the result
   (`src/transport/encoding.ts`).
 
-De sleutel `__bytes` staat in `src/constants/transport.ts` en wordt via
-`/constants.js` ook aan de webview geleverd. Foto-bytes voor de preview en
-PDF-bytes voor de export gaan daardoor identiek over beide transports.
+The key `__bytes` is in `src/constants/transport.ts` and is also supplied to the
+webview via `/constants.js`. Photo bytes for the preview and PDF bytes for the
+export therefore travel identically across both transports.
 
-### 2.3 Façade en domein
+### 2.3 Façade and domain
 
-`src/session.ts` is een dunne façade: ze re-exporteert de functies uit
-`src/store/`, `src/exporter.ts` en `src/questions-io.ts`, en voegt daar
-`loadState()` aan toe. De handlers importeren alleen uit deze façade en weten
-niet in welk bestand de opslag echt zit.
+`src/session.ts` is a thin façade: it re-exports the functions from
+`src/store/`, `src/exporter.ts` and `src/questions-io.ts`, and adds
+`loadState()`. The handlers import only from this façade and do not know in
+which file the storage actually resides.
 
-- **`src/store/concept.ts`** leest en schrijft het conceptbestand; wissen
-  verwijdert ook de gekoppelde foto.
-- **`src/store/photos.ts`** en **`src/media.ts`** beheren de foto's in de
-  app-datamap (MIME-type, extensie, bestandsnaam).
-- **`src/store/questions.ts`** bewaart het vragenbestand; de standaardset (zeven
-  stappen) zit in `src/questions.ts`.
-- **`src/storage.ts`** is de laag voor atomaire schrijfacties (tijdelijk
-  bestand + rename), lezen en unieke paden.
-- **`src/exporter.ts`** is de ingang voor renderen en exporteren:
-  `renderSession()` bouwt JSON Resume via `src/resume.ts`, haalt de foto op en
-  roept `src/pdf.ts` aan. `exportSession()` kiest een unieke bestandsnaam in de
-  exportmap; `finishSession()` wist daarna het concept.
-- **`src/cv-import.ts`** leest een eerder geëxporteerde PDF weer in:
-  `importCvPdf()` haalt de ingebedde conceptgegevens en foto uit de bijlagen,
-  slaat de foto opnieuw op in de fotostore en zet het foto-antwoord terug. Pdf's
-  groter dan `MAX_PDF_BYTES` (20 MB) en foto's groter dan `MAX_PHOTO_BYTES`
-  worden geweigerd met een Nederlandse fout; een afwijkende `kind` of
-  `schemaVersion` in de bijlage krijgt een eigen melding.
-- **`src/questions-io.ts`** doet import/export van het vragenbestand en
-  hergebruikt antwoorden op `qid`. `src/validate.ts` valideert zowel het
-  vragenbestand als het concept.
+- **`src/store/concept.ts`** reads and writes the draft file; clearing it also
+  removes the associated photo.
+- **`src/store/photos.ts`** and **`src/media.ts`** manage the photos in the app
+  data directory (MIME type, extension, file name).
+- **`src/store/questions.ts`** stores the questions file; the default set (seven
+  steps) is in `src/questions.ts`.
+- **`src/storage.ts`** is the layer for atomic writes (temporary file + rename),
+  reads and unique paths.
+- **`src/exporter.ts`** is the entry point for rendering and exporting:
+  `renderSession()` builds JSON Resume via `src/resume.ts`, retrieves the photo
+  and calls `src/pdf.ts`. `exportSession()` chooses a unique file name in the
+  export directory; `finishSession()` then clears the draft.
+- **`src/cv-import.ts`** reads a previously exported PDF back in:
+  `importCvPdf()` retrieves the embedded draft data and photo from the
+  attachments, saves the photo again in the photo store and restores the photo
+  answer. PDFs larger than `MAX_PDF_BYTES` (20 MB) and photos larger than
+  `MAX_PHOTO_BYTES` are rejected with a Dutch error; a deviating `kind` or
+  `schemaVersion` in the attachment gets its own message.
+- **`src/questions-io.ts`** handles import/export of the questions file and
+  reuses answers by `qid`. `src/validate.ts` validates both the questions file
+  and the draft.
 
-Paden en omgeving zijn gecentraliseerd: `src/paths.ts` (app-datamap en exportmap
-per OS), `src/platform.ts` (`isWindows`, `isMacOs`), `src/env.ts`
-(omgevingsvariabelen), `src/naming.ts` (veilige bestandsnamen) en
+Paths and environment are centralised: `src/paths.ts` (app data directory and
+export directory per OS), `src/platform.ts` (`isWindows`, `isMacOs`),
+`src/env.ts` (environment variables), `src/naming.ts` (safe file names) and
 `src/version.ts`.
 
-### 2.4 PDF-rendering
+### 2.4 PDF rendering
 
-`src/pdf.ts` is alleen de ingang. Het eigenlijke sjabloon zit in `src/pdf/`, één
-bestand per verantwoordelijkheid:
+`src/pdf.ts` is only the entry point. The actual template is in `src/pdf/`, one
+file per responsibility:
 
-| Bestand                             | Tekent                                               |
-| ----------------------------------- | ---------------------------------------------------- |
-| `theme.ts`, `layout.ts`             | Kleuren, papierformaat, band, zijbalk, kolommen      |
-| `header.ts`, `photo.ts`, `fonts.ts` | Kopband, naam, functietitel, ronde foto, lettertypen |
-| `text.ts`, `section.ts`             | Tekst, datums, afbreken, sectiekoppen en bullets     |
-| `leftColumn.ts`                     | Contact, vaardigheden, talen, certificaten           |
-| `rightColumn.ts`                    | Profiel, werkervaring, opleiding                     |
-| `pagination.ts`                     | Nieuwe pagina wanneer de cursor onderaan komt        |
-| `data.ts`                           | Ingebedde bijlagen: concept-JSON en foto             |
+| File                                | Draws                                               |
+| ----------------------------------- | --------------------------------------------------- |
+| `theme.ts`, `layout.ts`             | Colours, paper size, band, sidebar, columns         |
+| `header.ts`, `photo.ts`, `fonts.ts` | Header band, name, job title, round photo, fonts    |
+| `text.ts`, `section.ts`             | Text, dates, wrapping, section headings and bullets |
+| `leftColumn.ts`                     | Contact, skills, languages, certificates            |
+| `rightColumn.ts`                    | Profile, work experience, education                 |
+| `pagination.ts`                     | New page when the cursor reaches the bottom         |
+| `data.ts`                           | Embedded attachments: draft JSON and photo          |
 
-Preview en export gebruiken dezelfde `renderSession()` en dus dezelfde
-`pdf-lib`-code; er bestaat geen tweede, vereenvoudigde preview-renderder.
+Preview and export use the same `renderSession()` and therefore the same
+`pdf-lib` code; there is no second, simplified preview renderer.
 
-**Bewerkbare PDF.** `renderPdf` krijgt naast het `Resume` en de foto ook het
-`ConceptFile` mee. `src/pdf/data.ts` embedt die gegevens met `doc.attach()` als
-twee bijlagen: `cv-data.json` (het concept in een `CvExport`-envelop met `kind`
-`cv-maker/cv`, naar het patroon van `QuestionExport`) en `cv-foto.<ext>` met de
-ruwe fotobytes — efficiënter dan base64 in de JSON. Het uitlezen gebruikt de
-`Names`/`EmbeddedFiles`-boom van de PDF-catalogus; pdf-lib heeft daarvoor geen
-publieke API, dus `findAttachment()` loopt de naam-array zelf met `PDFDict`,
-`PDFArray` en `decodePDFRawStream`. Alleen de platte array die pdf-lib zelf
-schrijft wordt ondersteund; afwijkende of ontbrekende structuren geven een
-Nederlandse fout.
+**Editable PDF.** In addition to the `Resume` and the photo, `renderPdf` also
+receives the `ConceptFile`. `src/pdf/data.ts` embeds those data with
+`doc.attach()` as two attachments: `cv-data.json` (the draft in a `CvExport`
+envelope with `kind` `cv-maker/cv`, following the pattern of `QuestionExport`)
+and `cv-foto.<ext>` with the raw photo bytes — more efficient than base64 in the
+JSON. Reading them back uses the `Names`/`EmbeddedFiles` tree of the PDF
+catalogue; pdf-lib has no public API for this, so `findAttachment()` traverses
+the name array itself with `PDFDict`, `PDFArray` and `decodePDFRawStream`. Only
+the flat array that pdf-lib writes itself is supported; deviating or missing
+structures produce a Dutch error.
 
-### 2.5 De webview-UI in vier lagen
+### 2.5 The webview UI in four layers
 
-De UI is plain JavaScript: elke laag is een IIFE die zijn API op `globalThis`
-zet, zodat de volgende laag hem kan gebruiken.
+The UI is plain JavaScript: each layer is an IIFE that puts its API on
+`globalThis`, so that the next layer can use it.
 
-1. **`helpers.js`** — pure hulpjes (leegte, slug, datum). Geen DOM.
-2. **`fields/`** — één bestand per veldsoort (`text`, `year`, `date`, `radio`,
+1. **`helpers.js`** — pure helpers (emptiness, slug, date). No DOM.
+2. **`fields/`** — one file per field type (`text`, `year`, `date`, `radio`,
    `select`, `picklist`, `period`, `photo`, `rating`, `group`) plus `core.js`
-   voor de kaartschil en de dispatch.
-3. **`app/`** — één bestand per scherm: `core.js` (gedeelde status, opslaan,
-   foto's, render-dispatch), `boot.js` (opstarten), `start.js`, `wizard.js`,
+   for the card shell and dispatch.
+3. **`app/`** — one file per screen: `core.js` (shared state, saving, photos,
+   render dispatch), `boot.js` (start-up), `start.js`, `wizard.js`,
    `preview.js`, `done.js`, `shutdown.js`.
-4. **`editor.js` + `beheer.js`** — de vrageditor op `/beheer`.
+4. **`editor.js` + `beheer.js`** — the question editor on `/beheer`.
 
-Daarnaast: `dom.js` (gedeelde DOM-helpers waaronder `h()`), `predicates.js`
-(DOM-predicaten), `question-type.js` (dezelfde vraagtype-predicaten als de
-Deno-kant) en `styles.css` (Material 3-achtig).
+In addition: `dom.js` (shared DOM helpers including `h()`), `predicates.js` (DOM
+predicates), `question-type.js` (the same question-type predicates as the Deno
+side) and `styles.css` (Material 3-like).
 
-De HTML laadt de scripts in deze volgorde:
+The HTML loads the scripts in this order:
 
 ```
 /constants.js → /question-type.js → /predicates.js → /dom.js
 → /transport.js → /helpers.js → /fields.js → /app.js
 ```
 
-Op `/beheer` vervangt `beheer.html` de laatste twee door `/editor.js` en
-`/beheer.js`; de rest van de volgorde is gelijk.
+On `/beheer`, `beheer.html` replaces the last two with `/editor.js` and
+`/beheer.js`; the rest of the order is the same.
 
-`/fields.js` en `/app.js` bestaan niet op schijf. `src/ui.ts` voegt de bestanden
-uit de mappen samen: in `fields/` alfabetisch; in `app/` staat `core.js`
-vooraan, `boot.js` achteraan en de schermen staan ertussenin alfabetisch. Zo
-blijft elk scherm een eigen bestand zonder extra `<script>`-tags.
-`/constants.js` wordt daarnaast door `src/ui-constants.ts` gegenereerd uit
-`src/constants/`.
+`/fields.js` and `/app.js` do not exist on disk. `src/ui.ts` concatenates the
+files from the directories: in `fields/` alphabetically; in `app/`, `core.js`
+comes first, `boot.js` last, and the screens are alphabetically in between. This
+keeps each screen in its own file without extra `<script>` tags. `/constants.js`
+is additionally generated by `src/ui-constants.ts` from `src/constants/`.
 
-**WKWebView-bijzonderheid.** Zonder de systeeminstelling "Toetsenbordnavigatie"
-slaat WebKit knoppen, keuzerondjes, aankruisvakjes en `summary` over bij Tab.
-Daarom zet `h()` in `src/ui/dom.js` standaard `tabindex="0"` op die elementen;
-een expliciet meegegeven `tabindex` wint. Tabvolgorde wordt structureel getest
-(`tests/tabindex_test.ts`, `deno task tabcheck`), niet met gesimuleerde
-toetsaanslagen — die verplaatsen de echte focus niet.
+**WKWebView peculiarity.** Without the system setting "Toetsenbordnavigatie",
+WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing.
+Therefore, `h()` in `src/ui/dom.js` sets `tabindex="0"` on those elements by
+default; an explicitly supplied `tabindex` wins. Tab order is tested
+structurally (`tests/tabindex_test.ts`, `deno task tabcheck`), not with
+simulated key presses — those do not move the real focus.
 
-## 3. De belangrijkste stromen
+## 3. The main flows
 
-**Opstarten.** De webview vraagt `loadState`. De façade leest het vragenbestand
-en het concept en geeft de exportmap en app-versie mee. `boot.js` toont altijd
-het startscherm (`start.js`): een nieuwe cv beginnen, een eerder geëxporteerde
-PDF openen, of — als er een concept met antwoorden is — dat concept hervatten of
-wissen.
+**Start-up.** The webview requests `loadState`. The façade reads the questions
+file and the draft and includes the export directory and app version. `boot.js`
+always shows the start screen (`start.js`): start a new CV, open a previously
+exported PDF, or — if there is a draft with answers — resume or clear that
+draft.
 
-**Bestaande cv openen.** Het startscherm biedt een bestandskeuze voor een PDF.
-De bytes gaan naar de binding `importCv` (`src/cv-import.ts`): de bijlagen
-worden uitgelezen, de foto gaat terug de fotostore in en het antwoord
-`basics.photo` verwijst weer naar dat bestand. De webview zet het concept in de
-state, herstelt de fotovoorvertoning, slaat op en opent de wizard op de laatst
-bezochte stap.
+**Opening an existing CV.** The start screen offers a file picker for a PDF. The
+bytes go to the `importCv` binding (`src/cv-import.ts`): the attachments are
+read out, the photo goes back into the photo store and the `basics.photo` answer
+points to that file again. The webview puts the draft in the state, restores the
+photo preview, saves and opens the wizard at the most recently visited step.
 
-**Invullen en autosave.** Elke veldwijziging schrijft het antwoord op `qid` in
-`state.concept.answers` (`src/ui/app/core.js`). `scheduleSave()` wacht 400 ms
-(debounce) en roept `saveConcept` aan; bij een stapwissel, de preview en het
-afsluiten gaat `saveNow()` direct. `beforeunload` wist de timer en schrijft
-rechtstreeks `saveConcept`. Een `saving`/`pendingSave`-vlag voorkomt dat
-gelijktijdige schrijfopdrachten een wijziging verliezen.
+**Filling in and autosave.** Every field change writes the answer by `qid` in
+`state.concept.answers` (`src/ui/app/core.js`). `scheduleSave()` waits 400 ms
+(debounce) and calls `saveConcept`; on a step change, the preview and shutdown,
+`saveNow()` runs immediately. `beforeunload` clears the timer and writes
+`saveConcept` directly. A `saving`/`pendingSave` flag prevents simultaneous
+write operations from losing a change.
 
-**Preview en export.** `preview.js` vraagt `renderPdf` met het huidige concept
-en toont de bytes als blob-URL in een iframe. `exportSession` schrijft via
-`uniquePath()` naar de exportmap; `finishSession` wist daarna concept en foto.
-De bestandsnaam en de keuzes voor de klant staan in de README.
+**Preview and export.** `preview.js` requests `renderPdf` with the current draft
+and displays the bytes as a blob URL in an iframe. `exportSession` writes via
+`uniquePath()` to the export directory; `finishSession` then clears the draft
+and photo. The file name and the choices for the customer are in the README.
 
-**Vragenbeheer.** `/beheer` leest en schrijft het vragenbestand via
-`saveQuestions`, en exporteert/importeert het via `exportQuestions` /
-`importQuestions`. De regels voor `qid`-hergebruik bij import staan in het
-[Datamodel](Datamodel%20CV-maker.md).
+**Question management.** `/beheer` reads and writes the questions file via
+`saveQuestions`, and exports/imports it via `exportQuestions` /
+`importQuestions`. The rules for `qid` reuse during import are in the
+[Data model](data-model.md).
 
-**Afsluiten.** De vensterluisteraar in `main.ts` blokkeert de `close` en roept
-`window.cvShutdown()` aan. Het shutdown-scherm biedt "Gegevens wissen en
-sluiten", "Bewaren en sluiten" en "Terug naar de wizard"; de eerste twee slaan
-eerst op en roepen daarna `closeApp` aan met `clear` respectievelijk true en
-false. Zonder webview of bij een fout valt de app terug op `confirm()`.
+**Closing.** The window listener in `main.ts` blocks the `close` and calls
+`window.cvShutdown()`. The shutdown screen offers "Gegevens wissen en sluiten",
+"Bewaren en sluiten" and "Terug naar de wizard"; the first two save first and
+then call `closeApp` with `clear` set to true and false respectively. Without a
+webview or in case of an error, the app falls back to `confirm()`.
 
-## 4. Waar de data staat
+## 4. Where the data lives
 
-| Wat           | Waar                                                                                            | Levensduur                |
-| ------------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
-| Concept       | app-datamap: `~/Library/Application Support/CV-maker/` (macOS), `%APPDATA%\CV-maker\` (Windows) | Tot afronden of wissen    |
-| Foto's        | app-datamap (bij kiezen gekopieerd)                                                             | Tot afronden of wissen    |
-| Vragenbestand | app-datamap (`cv-vragen.json`); standaardset ingebakken                                         | Tot de editor het wijzigt |
-| PDF-export    | `~/Documents/CV-exports/` (macOS), `Documents\CV-exports\` (Windows)                            | Blijft staan              |
+| What           | Where                                                                                                  | Lifetime                     |
+| -------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Draft          | app data directory: `~/Library/Application Support/CV-maker/` (macOS), `%APPDATA%\CV-maker\` (Windows) | Until completion or clearing |
+| Photos         | app data directory (copied when selected)                                                              | Until completion or clearing |
+| Questions file | app data directory (`cv-vragen.json`); default set built in                                            | Until the editor changes it  |
+| PDF export     | `~/Documents/CV-exports/` (macOS), `Documents\CV-exports\` (Windows)                                   | Remains in place             |
 
-`CV_MAKER_DATA_DIR` en `CV_MAKER_EXPORT_DIR` overschrijven de paden (tests en
-`dev:web`). Schrijven is atomair, zodat een crash geen half concept oplevert.
+`CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override the paths (tests and
+`dev:web`). Writing is atomic, so that a crash does not produce half a draft.
 
-## 5. Bestandskaart
+## 5. File map
 
 ```
-main.ts                  entrypoint: venster, menu, router, POST /api
-deno.json                taken, app-metadata, permissies, imports
-schema.json              JSON Resume-schema
-assets/icons/            gegenereerde app-iconen voor macOS en Windows
+main.ts                  entry point: window, menu, router, POST /api
+deno.json                tasks, app metadata, permissions, imports
+schema.json              JSON Resume schema
+assets/icons/            generated app icons for macOS and Windows
 src/
-├── bindings.ts          handler-contract voor beide transports
-├── cv-import.ts         geëxporteerde PDF weer inlezen
-├── desktop.ts           accessor voor Deno.BrowserWindow
-├── exporter.ts          renderen en exporteren
+├── bindings.ts          handler contract for both transports
+├── cv-import.ts         read an exported PDF back in
+├── desktop.ts           accessor for Deno.BrowserWindow
+├── exporter.ts          rendering and exporting
 ├── env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts
-├── guards.ts            type- en leeg-checks
-├── question-type.ts     predicaten voor vraagtypes
-├── questions.ts         standaardset (7 stappen)
-├── questions-io.ts      import/export van vragen
-├── resume.ts            antwoorden → JSON Resume
+├── guards.ts            type and empty checks
+├── question-type.ts     predicates for question types
+├── questions.ts         default set (7 steps)
+├── questions-io.ts      import/export of questions
+├── resume.ts            answers → JSON Resume
 ├── session.ts           façade: loadState + re-exports
-├── storage.ts           atomaire lees/schrijf en unieke paden
-├── ui.ts                UI-bestanden inlezen en samenvoegen
-├── ui-constants.ts      /constants.js genereren uit src/constants/
-├── validate.ts          validatie van vragen en concept
-├── selftest.ts          smoke-test door de webview
-├── constants/           waarden die je vergelijkt (één bron)
-├── types/               alle losse type-definities per domein
-├── store/               opslag per domein: concept, photos, questions
-├── transport/           bridge en encoding voor beide transports
-├── pdf.ts               PDF-ingang
-├── pdf/                 één bestand per tekenelement
+├── storage.ts           atomic reads/writes and unique paths
+├── ui.ts                read and concatenate UI files
+├── ui-constants.ts      generate /constants.js from src/constants/
+├── validate.ts          validation of questions and draft
+├── selftest.ts          smoke test through the webview
+├── constants/           values you compare (single source)
+├── types/               all standalone type definitions per domain
+├── store/               storage per domain: concept, photos, questions
+├── transport/           bridge and encoding for both transports
+├── pdf.ts               PDF entry point
+├── pdf/                 one file per drawing element
 └── ui/
     ├── index.html, beheer.html, styles.css
-    ├── favicon.svg      vectorbron van het logo en favicon
-    ├── helpers.js       pure hulpjes
-    ├── dom.js           DOM-helpers, waaronder h()
-    ├── predicates.js    DOM-predicaten
-    ├── question-type.js predicaten voor de webview
-    ├── transport.js     bindings of REST, afhankelijk van omgeving
-    ├── fields/          één bestand per veldsoort
-    ├── app/             één bestand per scherm
-    ├── editor.js        vrageditor-onderdelen
-    └── beheer.js        beheerscherm
+    ├── favicon.svg      vector source of the logo and favicon
+    ├── helpers.js       pure helpers
+    ├── dom.js           DOM helpers, including h()
+    ├── predicates.js    DOM predicates
+    ├── question-type.js predicates for the webview
+    ├── transport.js     bindings or REST, depending on environment
+    ├── fields/          one file per field type
+    ├── app/             one file per screen
+    ├── editor.js        question editor components
+    └── beheer.js        management screen
 scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
                          desktop-diagnostics.ts + desktop-inspect.swift,
-                         voorbeeld-PDF's en tabvolgorde-check
-tests/                   deno test, scanner en webview-hulpmiddelen
-docs/                    planning, architectuur, datamodel, design, conventies
+                         example PDFs and tab-order check
+tests/                   deno test, scanner and webview helpers
+docs/                    planning, architecture, data model, design, conventions
 ```
 
-## 6. Conventies en bewaking
+## 6. Conventions and enforcement
 
-Drie regels worden automatisch gecontroleerd door `tests/conventions_test.ts`
-met de scanner in `tests/source-scan.ts`:
+Three rules are automatically checked by `tests/conventions_test.ts` with the
+scanner in `tests/source-scan.ts`:
 
-- losse `type`/`interface`-definities horen in `src/types/`;
-- strings die je vergelijkt horen in `src/constants/`, en classificaties gebruik
-  je via predicaten (`isGroup`, `isPresent`, `isYes`, `isDoneScreen`, `isPng`,
+- standalone `type`/`interface` definitions belong in `src/types/`;
+- strings you compare belong in `src/constants/`, and classifications are used
+  through predicates (`isGroup`, `isPresent`, `isYes`, `isDoneScreen`, `isPng`,
   …);
-- geen commentaar in `src/`, `scripts/` en `main.ts`.
+- no comments in `src/`, `scripts/` and `main.ts`.
 
-Daarnaast controleert de scanner kale leeg-checks (`.length === 0`,
-`.filter(Boolean)`), houdt hij een korte lijst met toegestane taalfeit-literalen
-bij (`isWindows`, `isMacOs` in `src/platform.ts`), en vergelijkt hij de
-geserveerde `/constants.js` en de vraagtype-predicaten aan beide kanten.
-Overtredingen falen met bestand, regelnummer en regel. De volledige regels staan
-in [conventies.md](conventies.md) en kort in `AGENTS.md`.
+In addition, the scanner checks bare empty checks (`.length === 0`,
+`.filter(Boolean)`), maintains a short list of permitted language-fact literals
+(`isWindows`, `isMacOs` in `src/platform.ts`), and compares the served
+`/constants.js` and the question-type predicates on both sides. Violations fail
+with file, line number and rule. The full rules are in
+[conventions.md](conventions.md) and briefly in `AGENTS.md`.
 
-## 7. Verificatie
+## 7. Verification
 
-De taken en de werkwijze staan in `README.md`. De grens van de automatisering:
-de tests dekken de pure logica (mapping, validatie, opslag, transport,
-PDF-layout) en de conventies; de visuele kwaliteit van de PDF en echte
-toetsaanslagen worden handmatig beoordeeld. De smoke-test via `CV_SELFTEST=1`
-werkt nog niet in de gecompileerde `deno desktop`-runtime, omdat die de
-dynamische import van `src/selftest.ts` niet kan parsen.
+The tasks and the working method are in `README.md`. The boundary of the
+automation: the tests cover the pure logic (mapping, validation, storage,
+transport, PDF layout) and the conventions; the visual quality of the PDF and
+real key presses are assessed manually. The smoke test via `CV_SELFTEST=1` does
+not yet work in the compiled `deno desktop` runtime, because it cannot parse the
+dynamic import of `src/selftest.ts`.
 
-### Desktopidentiteit
+### Desktop identity
 
-`desktop:doctor` leest configuratie en aanwezige bundels, en laat
-`desktop-inspect.swift` de geregistreerde projectinstanties onderzoeken via
-Foundation/AppKit. Een generieke laufey-host kan ook via zijn werkmap aan het
-project worden gekoppeld (`lsof`); WebKit-hulpprocessen zijn geen app-bundels en
-worden uitgesloten. De native uitvoer is JSON; `desktop-diagnostics.ts`
-valideert de structuur en vergelijkt de waarden met de centrale identiteit.
-Zowel het **geregistreerde** bundelpad als het fysieke pad blijven bewaard.
-Alleen de symlink oplossen zou de oorspronkelijke regressie verbergen. Fysieke
-paden worden met POSIX `realpath` bepaald: Foundation kan `/private/var` anders
-normaliseren dan de executable die via `pwd -P` start.
+`desktop:doctor` reads configuration and available bundles, and has
+`desktop-inspect.swift` examine the registered project instances through
+Foundation/AppKit. A generic laufey host can also be linked to the project via
+its working directory (`lsof`); WebKit helper processes are not app bundles and
+are excluded. The native output is JSON; `desktop-diagnostics.ts` validates the
+structure and compares the values with the central identity. Both the
+**registered** bundle path and the physical path remain recorded. Resolving only
+the symlink would hide the original regression. Physical paths are determined
+with POSIX `realpath`: otherwise Foundation can normalise `/private/var`
+differently from the executable that starts via `pwd -P`.
 
-`desktop:check` gebruikt `prepareLaufeyDevDir(root, cachedSource)` en dezelfde
-opstartargumenten als dev. De taak kopieert gecachete
-npm-/remote-/runtimebestanden naar een tijdelijke Deno-cache, gebruikt een eigen
-backend/output/data-/exportmap en start de echte `main.ts` met HMR. Dit voorkomt
-ook dat Deno's HMR-output de bestaande projectcache overschrijft; alleen
-`--output` is daarvoor onvoldoende. Swift controleert de namen en paden; de
-windowserver levert het aantal echte vensters per PID. De taak wacht begrensd op
-een testinstantie met een venster. `CV_SELFTEST` staat uit. In `finally` worden
-alleen het eigen Deno-proces en apps onder de unieke tijdelijke
-executablelocatie beëindigd. De opruiming leest PID/executablepaden via `ps`,
-zodat ook een testproces dat nog niet bij AppKit is geregistreerd wordt herkend;
-naamgelijkheid alleen is geen reden om te stoppen. Na bevestigde afsluiting
-wordt de tijdelijke map verwijderd; bij een opruimfout blijft die behouden en
-faalt de taak. SIGINT/SIGTERM leiden ook door deze opruiming.
+`desktop:check` uses `prepareLaufeyDevDir(root, cachedSource)` and the same
+start-up arguments as dev. The task copies cached npm/remote/runtime files to a
+temporary Deno cache, uses its own backend, output, data and export directories
+and starts the real `main.ts` with HMR. This also prevents Deno's HMR output
+from overwriting the existing project cache; `--output` alone is insufficient
+for that. Swift checks the names and paths; the window server supplies the
+number of real windows per PID. The task waits for a bounded time for a test
+instance with a window. `CV_SELFTEST` is off. In `finally`, only the task's own
+Deno process and apps under the unique temporary executable location are
+terminated. The clean-up reads PID/executable paths via `ps`, so that a test
+process that has not yet been registered with AppKit is also recognised; a
+matching name alone is no reason to stop it. After confirmed shutdown, the
+temporary directory is removed; if clean-up fails, it is retained and the task
+fails. SIGINT/SIGTERM are also routed through this clean-up.
 
-De referentieversie staat in `TESTED_DENO_VERSION`; een andere versie waarschuwt
-maar wordt niet automatisch geblokkeerd. Het gekozen backendbronpad wordt
-getoond, inclusief backendversie; dit is geen aanname dat die backend altijd bij
-een bepaalde Deno-versie hoort. Ontbrekende cache of Swift-toolchain geeft een
-actiegerichte fout, geen verborgen productiebuild. De native taken vereisen
-macOS; buiten macOS wordt geen native succes gesuggereerd. `verify` houdt zijn
-bestaande rechten en start geen GUI.
+The reference version is in `TESTED_DENO_VERSION`; a different version warns but
+is not automatically blocked. The selected backend source path is shown,
+including the backend version; this is not an assumption that that backend
+always belongs to a particular Deno version. Missing cache or Swift toolchain
+produces an actionable error, not a hidden production build. The native tasks
+require macOS; outside macOS, no native success is implied. `verify` retains its
+existing permissions and does not start a GUI.
 
-`tests/desktop-diagnostics_test.ts` dekt onvolledige rapporten,
-configuratiedrift, geen/meerdere instanties en foutpositieve procesmetadata. De
-aparte `desktop:check --negative-alias` start een tijdelijke variant zonder
-fysieke padresolutie en hoort te falen. Geen enkele automatische stap beoordeelt
-de zichtbare Cmd+Tab-naam, Dock-iconen of het applicatiemenu; de handmatige
-acceptatie staat in `Planning CV-maker.md`.
+`tests/desktop-diagnostics_test.ts` covers incomplete reports, configuration
+drift, no/multiple instances and false-positive process metadata. The separate
+`desktop:check --negative-alias` starts a temporary variant without physical
+path resolution and is expected to fail. No automatic step assesses the visible
+Cmd+Tab name, Dock icons or the application menu; manual acceptance is in
+[roadmap.md](roadmap.md).
 
-## 8. Verder lezen
+## 8. Further reading
 
-| Document                                                                               | Inhoud                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Technisch Architectuurdocument](Technisch%20Architectuurdocument%20CV-maker%20PoC.md) | Ontwerpkeuzes en scope van de pilot                            |
-| [Datamodel](Datamodel%20CV-maker.md)                                                   | Vragenbestand, concept, `qid`-regels, mapping naar JSON Resume |
-| [design.md](design.md)                                                                 | Ontwerp en styling                                             |
-| [conventies.md](conventies.md)                                                         | Codeconventies en handhaving                                   |
-| `README.md`                                                                            | Snel starten, taken, status                                    |
-| `schema.json`                                                                          | JSON Resume-schema                                             |
+| Document                                                                                | Contents                                                   |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Technical Architecture Document](Technisch%20Architectuurdocument%20CV-maker%20PoC.md) | Design choices and scope of the pilot                      |
+| [Data model](data-model.md)                                                             | Questions file, draft, `qid` rules, mapping to JSON Resume |
+| [design.md](design.md)                                                                  | Design and styling                                         |
+| [conventions.md](conventions.md)                                                        | Code conventions and enforcement                           |
+| `README.md`                                                                             | Quick start, tasks, status                                 |
+| `schema.json`                                                                           | JSON Resume schema                                         |
