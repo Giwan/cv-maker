@@ -3,14 +3,16 @@
 > 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
 > (choice fields plus date and period), V4 (repeatable groups), V5 (photo) and
 > the screen batches S1 (start/import/resume), S2 (the wizard shell), S3
-> (preview), S4 (export/finish) and S5 (lifecycle flush) have landed behind the
-> probe route.** The production wizard has not migrated: the legacy wizard
-> remains production truth. `src/ui-preact/` now covers the complete core flow
-> behind `CV_UI_PROBE` — boot, start screen with PDF import and resume, the
-> wizard over all default steps, preview with separated export and finish, and
-> the done screen. Browser storage composition, packaging and the cutover itself
-> remain design/open. Probe evidence and the component test harness:
-> [preact-probe.md](preact-probe.md). As-built present:
+> (preview), S4 (export/finish) and S5 (lifecycle flush **and** the native
+> shutdown screen) have landed behind the probe route, with the legacy
+> stylesheet embedded in the probe bundle.** The production wizard has not
+> migrated: the legacy wizard remains production truth. `src/ui-preact/` now
+> covers the complete core flow behind `CV_UI_PROBE` — boot, start screen with
+> PDF import and resume, the wizard over all default steps, preview with
+> separated export and finish, the done screen and the close-intent keep/wipe
+> screen. Browser storage composition and the cutover itself remain open; the
+> honest blocker list lives in §17. Probe evidence and the component test
+> harness: [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
@@ -632,9 +634,52 @@ composition flushes pending saves — `saveNow()` cancels the open debounce time
 and writes immediately, so a pending change is not lost when the unload does
 fire. Tests pin the flush, the non-flushed debounce baseline, unregistering and
 the empty-draft case with a fake scheduler in
-`tests/ui-preact-lifecycle_test.ts`. The native close-intent screen (legacy
-`shutdown.js` with its keep/wipe choice) is desktop shell wiring outside the
-wizard core flow and remains open for the cutover increment.
+`tests/ui-preact-lifecycle_test.ts`.
+
+**Batch S5 completion — native shutdown screen.**
+
+The native close-intent screen has landed behind the probe route, completing S5.
+The pieces mirror the extracted-boundary pattern of the earlier batches:
+
+- `ShutdownScreen` (`src/ui-preact/shutdown-screen.tsx`) reproduces the legacy
+  structure exactly: the narrow page with eyebrow, screen title (focused on
+  mount, `preventScroll`, parity with `focusTitle`), subtitle, the
+  `Gegevens wissen?` card with its answers-dependent help text, and the stacked
+  actions — filled `Gegevens wissen en sluiten`, `Bewaren en sluiten` and
+  `Terug naar de wizard`. The copy lives in `src/constants/shutdown.ts`.
+- `closeApplication` (`src/application/shutdown-close.ts`) is the
+  runtime-neutral close flow with the exact legacy ordering: `saveNow()` first,
+  then — only for the wipe choice — clearing through the injected port, then
+  `close(clear)`. Any failure in that chain falls back to the injected native
+  confirm question (`Gegevens wissen en afsluiten?`), which retries the close
+  with the confirmed choice and swallows a repeated failure, exactly like
+  legacy. The result never claims completion when closing failed; the probe
+  composition surfaces a remaining failure inline (`role="alert"`) because
+  toasts are not migrated.
+- `createBindingsShutdownPort` (`src/runtime/desktop/bindings-shutdown-port.ts`)
+  adapts the existing `closeApp` window binding, so `main.ts` needs no change:
+  the same binding contract, the same close guard, the same native fallback when
+  `executeJs` itself fails.
+- The composition registers `window.cvShutdown` (constant `CV_SHUTDOWN_GLOBAL`)
+  only when the desktop close port exists, so the native close guard in
+  `main.ts` reaches the probe exactly as it reaches the legacy wizard. Without
+  the port (pure browser) no global is registered and no close interception
+  exists — the platform never requires one there.
+
+_Deliberate deviation._ Legacy `Terug naar de wizard` unconditionally switches
+to the wizard screen, which was safe because legacy always holds a concept. The
+probe boots through the start screen, so the migrated back action returns to the
+screen that was active at the close intent instead. The shutdown screen itself
+is unreachable in the legacy-only flows and the deviation is confined to the
+probe composition.
+
+Tests in `tests/ui-preact-shutdown_test.ts` pin the wipe/keep ordering through
+the ports, the fallback matrix (confirmed wipe, declined wipe, failing save,
+failing fallback close), the screen structure and copy, focus on the title, the
+WKWebView tabindex of all three buttons, the bindings seam and — structurally —
+the native wiring in `main.ts` (close guard, `cvShutdown` executeJs, the native
+fallback question). Real native close behaviour in the running desktop app
+remains manual-verification debt, as with all native keyboard/window behaviour.
 
 ### 10.3 Screen batches
 
@@ -644,7 +689,7 @@ wizard core flow and remains open for the cutover increment.
 | S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll — **landed behind the probe route; shell/autosave tests in `tests/ui-preact-wizard_test.ts` and `tests/seam-save-coordinator_test.ts`** |
 | S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup — **landed behind the probe route; tests in `tests/ui-preact-preview_test.ts`**                                                                |
 | S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success — **landed behind the probe route; tests in `tests/ui-preact-export-finish_test.ts`**                                    |
-| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | `beforeunload` flush landed (tests in `tests/ui-preact-lifecycle_test.ts`); the native close-intent/keep-wipe screen remains **open** — it is desktop shell wiring, not wizard core flow            |
+| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | **landed behind the probe route** — `beforeunload` flush (tests in `tests/ui-preact-lifecycle_test.ts`) plus the native close-intent/keep-wipe screen (tests in `tests/ui-preact-shutdown_test.ts`) |
 
 Preview and shutdown migrate only after stable resource and session contracts.
 
@@ -737,3 +782,83 @@ list; this document owns the substance of the points listed here.
 - browser trial uses no `/api`; desktop app needs no Vite dev server;
 - functional parity assessed, but no public PWA-release claim or new privacy
   promise attached yet.
+
+## 17. Cutover readiness — status after the S5 completion batch 🚧
+
+With the shutdown screen landed, the probe composition covers the complete
+wizard core flow **and** the desktop lifecycle. This section is the honest
+remaining-blocker list for the cutover increment itself; it is updated per
+batch.
+
+### 17.1 Landed in this batch
+
+1. **Native shutdown parity.** Close intent → keep/wipe choice screen → close
+   through the same `closeApp` binding contract; native confirm fallback on
+   failure; no `main.ts` change needed. Evidence:
+   `tests/ui-preact-shutdown_test.ts` (18 proofs) and the structural pin of the
+   native wiring in `main.ts`.
+2. **Stylesheet parity.** The probe bundle now embeds the exact legacy
+   `src/ui/styles.css` through the Vite build — imported as a `<link>` in
+   `probe.html`, hashed and served immutable like the script assets, zero style
+   rewrites. `probe.html` also mirrors the legacy shell facts that carry layout:
+   `<main id="app">` wraps `#probe-root` because the page layout (max-width,
+   centering, padding) hangs on the `#app` selector, and the `color-scheme` meta
+   plus favicon match `index.html`. Remaining visual differences are assessed in
+   §17.2.
+3. **Bundle split.** `pdf-lib` no longer inflates the entry chunk: the PDF
+   import use case loads through a dynamic `import()` in the composition, so the
+   entry chunk dropped from **477,248 bytes (one file) to 59,323 bytes** (20.5
+   kB gzip) plus a lazily loaded `pdf-import` chunk of 422 kB that only
+   downloads when the user actually opens a PDF. The stylesheet adds 10.8 kB
+   (2.8 kB gzip). `deno task probe:packaged` passes with the split output — the
+   harness asset proof reads its expected byte size dynamically from the build
+   output, so hashed multi-asset output needs no test change.
+
+### 17.2 Visual parity assessment — remaining differences
+
+The migrated components render the same class names as legacy (pinned per batch
+in the parity tests), so the shared stylesheet produces the same visual result
+by construction. Honest remaining differences:
+
+1. **No print styles exist anywhere** — `styles.css` has no `@media print` rules
+   in either wizard, so there is nothing to port and nothing lost. If print
+   output is ever desired it is new feature work for both wizards.
+2. **Focus outlines are inherited, not re-verified visually.** The
+   `:focus-visible` rules in the shared stylesheet apply automatically, but a
+   real-keyboard pass in the running app remains manual debt (§11).
+3. **Toasts are not migrated.** Inline `role="alert"`/`role="status"` messages
+   replace them; the toast element and its styles remain legacy-only. This is a
+   deliberate, documented deviation per batch, not a styling gap.
+4. **The wizard editor (`beheer`) styles are irrelevant here** — the editor
+   stays legacy in its own entrypoint and keeps serving `styles.css` directly.
+5. A side-by-side screenshot comparison of legacy and probe wizard has not been
+   produced; the parity argument is structural (same classes, same stylesheet),
+   which is strong but not pixel evidence. Recommended as a cheap manual step in
+   the cutover increment.
+
+### 17.3 Remaining cutover blockers
+
+1. **The cutover itself** — route/entrypoint switching, DOM ownership transfer
+   of `#app`, expiry of `CV_UI_PROBE` (D0-20, D0-27), and removal phasing of the
+   legacy wizard renderer per §13. Nothing of that has started; the legacy
+   wizard remains production truth.
+2. **Browser storage composition** — the IndexedDB/consent adapter behind the
+   save/start/photo ports does not exist; the browser composition currently runs
+   without persistence. This is the privacy-and-storage work, not a wizard-ui
+   gap.
+3. **Manual native verification debt** — real close-intent behaviour
+   (Cmd+W/close button → shutdown screen → keep/wipe), real Tab order and the
+   application menu in the running desktop app. The structural tests pin
+   everything automation can pin; the platform facts require one manual pass
+   before cutover.
+4. **Focus containment in dialogs** — the finish confirmation dialog reproduces
+   structure and Escape but not the legacy `keepFocusIn` trap (recorded in the
+   S4 notes).
+5. **Windows/WebView2** — all packaged evidence is macOS-only.
+6. **Editor dependency classification** (D0-22) — the editor keeps using legacy
+   served scripts; the cutover plan must keep `src/ui.ts` serving them until the
+   editor migrates or is explicitly phased.
+
+Explicitly **not** blockers: print styles (nonexistent in both), pdf-lib bundle
+weight (split, §17.1), a second preview engine (never existed), bit-identical
+visuals (structural parity is the designed standard).

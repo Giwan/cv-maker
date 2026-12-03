@@ -27,11 +27,11 @@
 
 Direct dependencies are exact pins, with no floating ranges:
 
-| Package   | Version   | Published        | Why present                                                                                                                                                                                                                                                       |
-| --------- | --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preact`  | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                                |
-| `pdf-lib` | `1.17.1`  | —                | Same pin as the Deno `npm:pdf-lib@1.17.1` import; needed since batch S1 because the probe bundle decodes imported PDFs locally through the pure `decodeCvPdf` use case — direct evidence pdf-lib runs browser-side. The bundle grows to ~477 kB as a consequence. |
-| `vite`    | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`.               |
+| Package   | Version   | Published        | Why present                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------- | --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preact`  | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                                                                                                                                                                                                                           |
+| `pdf-lib` | `1.17.1`  | —                | Same pin as the Deno `npm:pdf-lib@1.17.1` import; needed since batch S1 because the probe bundle decodes imported PDFs locally through the pure `decodeCvPdf` use case — direct evidence pdf-lib runs browser-side. Since the S5 completion batch the import use case loads through a dynamic `import()`: pdf-lib sits in a lazy `pdf-import` chunk (~422 kB) that only downloads when the user opens a PDF, and the entry chunk is ~59 kB as a consequence. |
+| `vite`    | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`.                                                                                                                                                                                                          |
 
 `@preact/preset-vite` is deliberately absent. Vite 8's built-in Oxc transform
 supports the automatic JSX runtime through `oxc.jsx.importSource`, so the probe
@@ -42,43 +42,53 @@ mainstream npm packages and the committed lockfile carries integrity hashes.
 
 ## 2. Probe inventory
 
-| Path                                        | Role                                                            |
-| ------------------------------------------- | --------------------------------------------------------------- |
-| `web-probe/package.json`                    | Exact Node build dependencies and probe scripts                 |
-| `web-probe/package-lock.json`               | npm-owned lockfile                                              |
-| `web-probe/vite-probe.config.js`            | Vite static build, scanned by the conventions scanner           |
-| `src/ui-preact/probe.html`                  | Static probe page                                               |
-| `src/ui-preact/probe-main.tsx`              | Composition root; controller, save port wiring and Preact mount |
-| `src/ui-preact/wizard-slice.tsx`            | Dev slice page: navigation validation plus harness readouts     |
-| `src/ui-preact/wizard-shell.tsx`            | Shell ownership: rail plus the controller-selected step         |
-| `src/ui-preact/wizard-chrome.tsx`           | Step rail, progress indicator and previous/next controls        |
-| `src/ui-preact/wizard-step.tsx`             | Step header, validation notices, cards and navigation           |
-| `src/ui-preact/fields/`                     | Migrated field components, period shape logic, card shell       |
-| `src/ui-preact/primitives/`                 | Typed radio/checkbox/button primitives with WKWebView tabindex  |
-| `src/ui-preact/use-local-mirror.ts`         | Local-state mirror for externally changed answers               |
-| `src/ui-preact/use-session-snapshot.ts`     | Thin subscription hook; no second session store                 |
-| `src/ui-preact/probe-state.ts`              | Pure question/snapshot selectors                                |
-| `src/application/save-coordinator.ts`       | Runtime-neutral revision-debounced save coordination            |
-| `src/runtime/desktop/bindings-save-port.ts` | Narrow probe adapter over the existing `saveConcept` binding    |
-| `src/types/ui/`                             | Component prop contracts (fields, wizard)                       |
-| `src/constants/probe.ts`                    | Probe paths, root id and centralised Dutch copy                 |
-| `src/constants/fields.ts`                   | Field copy, id prefixes, icons and year defaults                |
-| `tests/probe-state_test.ts`                 | Controller/selector behaviour                                   |
-| `tests/probe-toolchain_test.ts`             | Pin, lockfile ownership, ignore and scanner checks              |
-| `tests/preact-harness.ts`                   | deno-dom render harness for Preact components                   |
-| `tests/ui-preact-fields_test.ts`            | V1 field parity proofs against the characterisation             |
-| `tests/ui-preact-choice-fields_test.ts`     | Choice field parity proofs (radio, select, rating, picklist)    |
-| `tests/ui-preact-period-fields_test.ts`     | Date/period parity proofs plus mirror sync semantics            |
-| `tests/ui-preact-wizard_test.ts`            | Card shell, wizard shell, navigation and validation parity      |
-| `tests/ui-preact-group-fields_test.ts`      | Group parity proofs plus wizard-slice group integration         |
-| `tests/seam-save-coordinator_test.ts`       | Debounce, empty-draft, in-flight and target-step save proofs    |
-| `tests/seam-bindings-save-port_test.ts`     | Desktop binding save-port seam proof                            |
+| Path                                            | Role                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| `web-probe/package.json`                        | Exact Node build dependencies and probe scripts                         |
+| `web-probe/package-lock.json`                   | npm-owned lockfile                                                      |
+| `web-probe/vite-probe.config.js`                | Vite static build, scanned by the conventions scanner                   |
+| `src/ui-preact/probe.html`                      | Static probe page                                                       |
+| `src/ui-preact/probe-main.tsx`                  | Composition root; controller, save port wiring and Preact mount         |
+| `src/ui-preact/wizard-slice.tsx`                | Dev slice page: navigation validation plus harness readouts             |
+| `src/ui-preact/wizard-shell.tsx`                | Shell ownership: rail plus the controller-selected step                 |
+| `src/ui-preact/wizard-chrome.tsx`               | Step rail, progress indicator and previous/next controls                |
+| `src/ui-preact/wizard-step.tsx`                 | Step header, validation notices, cards and navigation                   |
+| `src/ui-preact/fields/`                         | Migrated field components, period shape logic, card shell               |
+| `src/ui-preact/primitives/`                     | Typed radio/checkbox/button primitives with WKWebView tabindex          |
+| `src/ui-preact/use-local-mirror.ts`             | Local-state mirror for externally changed answers                       |
+| `src/ui-preact/use-session-snapshot.ts`         | Thin subscription hook; no second session store                         |
+| `src/ui-preact/probe-state.ts`                  | Pure question/snapshot selectors                                        |
+| `src/application/save-coordinator.ts`           | Runtime-neutral revision-debounced save coordination                    |
+| `src/application/shutdown-close.ts`             | Runtime-neutral close flow: save, optional wipe, close, native fallback |
+| `src/ui-preact/shutdown-screen.tsx`             | Close-intent screen with the keep/wipe choice                           |
+| `src/runtime/desktop/bindings-save-port.ts`     | Narrow probe adapter over the existing `saveConcept` binding            |
+| `src/runtime/desktop/bindings-shutdown-port.ts` | Narrow probe adapter over the existing `closeApp` binding               |
+| `src/types/ui/`                                 | Component prop contracts (fields, wizard)                               |
+| `src/constants/probe.ts`                        | Probe paths, root id and centralised Dutch copy                         |
+| `src/constants/fields.ts`                       | Field copy, id prefixes, icons and year defaults                        |
+| `tests/probe-state_test.ts`                     | Controller/selector behaviour                                           |
+| `tests/probe-toolchain_test.ts`                 | Pin, lockfile ownership, ignore and scanner checks                      |
+| `tests/preact-harness.ts`                       | deno-dom render harness for Preact components                           |
+| `tests/ui-preact-fields_test.ts`                | V1 field parity proofs against the characterisation                     |
+| `tests/ui-preact-choice-fields_test.ts`         | Choice field parity proofs (radio, select, rating, picklist)            |
+| `tests/ui-preact-period-fields_test.ts`         | Date/period parity proofs plus mirror sync semantics                    |
+| `tests/ui-preact-wizard_test.ts`                | Card shell, wizard shell, navigation and validation parity              |
+| `tests/ui-preact-group-fields_test.ts`          | Group parity proofs plus wizard-slice group integration                 |
+| `tests/seam-save-coordinator_test.ts`           | Debounce, empty-draft, in-flight and target-step save proofs            |
+| `tests/seam-bindings-save-port_test.ts`         | Desktop binding save-port seam proof                                    |
+| `tests/ui-preact-shutdown_test.ts`              | Shutdown flow, screen parity and native wiring proofs                   |
 
 The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
 `dist/` remains ignored. The original 3 December slice measured `probe.html`
 0.32 kB and one JavaScript asset of 21.86 kB (8.97 kB gzip as reported by Vite);
 the wizard-shell build is larger and content hashes mean the file name changes
-with content.
+with content. Since the S5 completion batch the build emits multiple assets: the
+entry chunk (~59 kB), the lazy `pdf-import` chunk (~422 kB, pdf-lib), the
+embedded legacy stylesheet `src/ui/styles.css` (~11 kB, linked from `probe.html`
+through the Vite build — not rewritten, not copied) and the favicon.
+`probe.html` wraps `#probe-root` in `<main id="app">` because the shared
+stylesheet hangs the page layout on the `#app` selector; the probe root keeps
+its own identity inside that layout shell.
 
 ## 3. What is proven
 
@@ -135,7 +145,9 @@ with content.
   write through the existing desktop `saveConcept` binding, but that is not a
   browser-storage or consent proof.
 - **No full wizard parity yet.** Photo/resource lifecycle, preview, start,
-  export/finish, shutdown, styling fidelity and production cutover remain open.
+  export/finish and shutdown have landed since; production cutover, browser
+  storage composition and the manual native-verification pass remain open — the
+  current blocker list lives in [ui-migration.md](ui-migration.md) §17.
 - **No Windows/WebView2 proof.** The WKWebView evidence is macOS-only.
 - **No fast-refresh decision.** Omitting `@preact/preset-vite` builds correctly,
   but developer ergonomics have not been compared.

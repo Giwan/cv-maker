@@ -57,7 +57,7 @@ export function WizardSlice(
   };
 
   return (
-    <main>
+    <>
       <WizardShell
         step={step}
         steps={snapshot.questions.steps}
@@ -78,6 +78,6 @@ export function WizardSlice(
         <dt>{PROBE_COPY.answerPresent}</dt>
         <dd>{presenceText(hasNameAnswer(snapshot))}</dd>
       </dl>
-    </main>
+    </>
   );
 }

@@ -1,8 +1,12 @@
-import { useEffect, useState } from "preact/hooks";
-import { importPdfDraft } from "../application/pdf-import.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
+import { closeApplication } from "../application/shutdown-close.ts";
 import { SCREEN } from "../constants/screens.ts";
+import {
+  CV_SHUTDOWN_GLOBAL,
+  shutdownFailedText,
+} from "../constants/shutdown.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { hasContent, isError, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
@@ -10,6 +14,10 @@ import { createBindingsExportPort } from "../runtime/desktop/bindings-export-por
 import { createBindingsPhotoPort } from "../runtime/desktop/bindings-photo-port.ts";
 import { createBindingsRenderPort } from "../runtime/desktop/bindings-render-port.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
+import {
+  createBindingsShutdownPort,
+  nativeConfirmWipe,
+} from "../runtime/desktop/bindings-shutdown-port.ts";
 import { createBindingsStartPort } from "../runtime/desktop/bindings-start-port.ts";
 import type {
   SaveCoordinator,
@@ -26,6 +34,7 @@ import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
 import { DoneScreen } from "./done-screen.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
 import { browserObjectUrls } from "./object-urls.ts";
+import { ShutdownScreen } from "./shutdown-screen.tsx";
 import { StartScreen } from "./start-screen.tsx";
 import { WizardSlice } from "./wizard-slice.tsx";
 
@@ -62,6 +71,8 @@ export function ProbeApp() {
   const [screen, setScreen] = useState<ProbeScreen>(SCREEN.loading);
   const [bootError, setBootError] = useState<string | null>(null);
   const [storedConcept, setStoredConcept] = useState<ConceptFile | null>(null);
+  const [shutdownError, setShutdownError] = useState<string | null>(null);
+  const returnScreen = useRef<ProbeScreen>(SCREEN.start);
   const [session] = useState(() => {
     const controller: SessionController = createSessionController({
       questions: defaultQuestions(),
@@ -80,6 +91,7 @@ export function ProbeApp() {
       controller,
       saveCoordinator,
       startPort: createBindingsStartPort(),
+      shutdownPort: createBindingsShutdownPort(),
       photo: probePhotoServices(),
       preview: probePreviewServices(),
       exportServices: probeExportServices(),
@@ -112,6 +124,45 @@ export function ProbeApp() {
     return registerLifecycleFlush(globalThis, () => saveNow());
   }, [session]);
 
+  useEffect(() => {
+    if (!isPresent(session.shutdownPort)) return;
+    const target = globalThis as Record<string, unknown>;
+    target[CV_SHUTDOWN_GLOBAL] = () => {
+      setShutdownError(null);
+      setScreen((current: ProbeScreen) => {
+        if (current !== SCREEN.shutdown) returnScreen.current = current;
+        return SCREEN.shutdown;
+      });
+    };
+    return () => {
+      delete target[CV_SHUTDOWN_GLOBAL];
+    };
+  }, [session]);
+
+  const closeWith = async (clear: boolean) => {
+    const port = session.shutdownPort;
+    if (!isPresent(port)) return;
+    setShutdownError(null);
+    const result = await closeApplication({
+      close: (wipe) => port.close(wipe),
+      clearStoredConcept: async () => {
+        if (isPresent(session.startPort)) {
+          await session.startPort.clearConcept();
+        }
+      },
+      saveNow: session.saveCoordinator?.saveNow,
+      confirmWipe: nativeConfirmWipe() ?? undefined,
+    }, clear);
+    if (!result.closed) {
+      setShutdownError(shutdownFailedText(result.error ?? ""));
+    }
+  };
+
+  const backFromShutdown = () => {
+    setShutdownError(null);
+    setScreen(returnScreen.current);
+  };
+
   const startFresh = async () => {
     if (isPresent(session.startPort)) await session.startPort.clearConcept();
     setStoredConcept(null);
@@ -126,6 +177,7 @@ export function ProbeApp() {
   };
 
   const openPdf = async (bytes: Uint8Array) => {
+    const { importPdfDraft } = await import("../application/pdf-import.ts");
     const concept = await importPdfDraft(bytes, {
       photoPort: session.photo?.port ?? null,
     });
@@ -157,6 +209,16 @@ export function ProbeApp() {
   }
   if (screen === SCREEN.done) {
     return <DoneScreen onNew={() => void startFresh()} />;
+  }
+  if (screen === SCREEN.shutdown) {
+    return (
+      <ShutdownScreen
+        hasAnswers={hasContent(session.controller.snapshot().concept?.answers)}
+        error={shutdownError}
+        onClose={(clear) => void closeWith(clear)}
+        onBack={backFromShutdown}
+      />
+    );
   }
   if (screen === SCREEN.start) {
     return (

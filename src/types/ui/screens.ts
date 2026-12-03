@@ -5,4 +5,5 @@ export type ProbeScreen =
   | typeof SCREEN.start
   | typeof SCREEN.wizard
   | typeof SCREEN.done
+  | typeof SCREEN.shutdown
   | typeof SCREEN.bootError;
