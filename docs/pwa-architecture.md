@@ -84,7 +84,8 @@ divided.
 ## 5. Testable dependency rules 🧪
 
 Every rule must be checkable by import scan, typecheck, fixture test or scripted
-build. These are design requirements, not existing tests.
+build. Except for the phase-2 preparation noted below, these are design
+requirements, not existing tests.
 
 | Rule                                                                                                    | Test                                                                                                                               |
 | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -99,6 +100,16 @@ build. These are design requirements, not existing tests.
 | Site and app have separate entrypoints and outputs.                                                     | Build test: site artifacts require no wizard chunk; app artifacts mutate no site pages.                                            |
 | Types in `src/types/`, comparable strings in `src/constants/`.                                          | Existing conventions scan extended to `.tsx` and build files without weakening current checks.                                     |
 | No new `globalThis` registrations as coupling in the new wizard.                                        | Source scan for `globalThis.cv*` in `src/ui-preact/`; legacy explicitly excluded until replaced.                                   |
+
+Phase-2 preparation implements the first static part of these rules:
+`tests/boundary-scan_test.ts` transitively scans `src/application/` for UI,
+DOM/framework and filesystem/platform imports (allowlist: none) and scans
+`src/pdf.ts` plus `src/pdf/` for UI, DOM and framework imports.
+`tests/seam-photo-reference_test.ts` proves that the `src/resume.ts` dependency
+closure no longer contains `src/paths.ts`, `src/platform.ts` or `src/env.ts`.
+`tests/scan-tsx_test.ts` proves the `.tsx` convention rules with fixtures. The
+wider domain scan over every future root, the offline browser proof and all UI
+contract checks remain open.
 
 ## 6. Runtime composition
 

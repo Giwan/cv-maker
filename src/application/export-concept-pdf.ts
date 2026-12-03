@@ -21,6 +21,7 @@ export async function exportConceptPdf(
     input.questions,
     input.photo,
     clock,
+    input.resolvePhotoReference,
   );
   const destination = await input.destination.exportPdf({
     suggestedBaseName: suggestedBaseName(input),

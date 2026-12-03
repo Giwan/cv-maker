@@ -7,6 +7,8 @@ export const PHOTO_MIME_TYPES = [MIME_JPEG, MIME_PNG];
 
 export const MAX_PHOTO_BYTES = 5_000_000;
 
+export const PHOTO_REFERENCE_SCHEME = "cv-photo:";
+
 export const PHOTO_EXTENSION: Record<string, string> = {
   [MIME_JPEG]: "jpg",
   [MIME_PNG]: "png",

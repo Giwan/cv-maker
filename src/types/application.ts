@@ -1,6 +1,7 @@
 import type { Clock } from "./clock.ts";
 import type { PhotoInput } from "./pdf.ts";
 import type { QuestionSet } from "./questions.ts";
+import type { PhotoReferenceResolver } from "./resume.ts";
 import type { ConceptFile } from "./session.ts";
 import type { PdfExportPort } from "./storage.ts";
 
@@ -35,6 +36,7 @@ export interface ExportConceptPdfInput {
   destination: PdfExportPort;
   photo?: PhotoInput;
   clock?: Clock;
+  resolvePhotoReference?: PhotoReferenceResolver;
 }
 
 export interface ExportedConceptPdf {

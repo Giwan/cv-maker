@@ -129,7 +129,7 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task build`          | Desktop build for the current platform             |
 | `deno task build:all`      | Cross-compile to all targets                       |
 | `deno task test`           | `deno test` (mapper, validator, storage, qid)      |
-| `deno task check`          | `deno check` on `main.ts`, UI, scripts, tests      |
+| `deno task check`          | `deno check` on `main.ts`, `src`, scripts, tests   |
 | `deno task lint`           | `deno lint`                                        |
 | `deno task fmt`            | `deno fmt`                                         |
 | `deno task verify`         | fmt-check + lint + check + test in one go          |
@@ -145,7 +145,10 @@ deno task verify
 
 The conventions check is part of the test task; the rules and their enforcement
 are in [docs/conventions.md](docs/conventions.md) and
-[docs/architecture.md](docs/architecture.md).
+[docs/architecture.md](docs/architecture.md). The check task already includes
+future `.tsx` files below `src/`; `deno.json` selects the automatic JSX runtime
+with `preact` as the import source. Preact itself is intentionally not installed
+yet.
 
 ### Desktop identity on macOS
 

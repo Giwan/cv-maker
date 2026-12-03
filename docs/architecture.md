@@ -142,7 +142,9 @@ know in which file the storage actually resides.
   reads and unique paths.
 - **`src/application/render-concept-pdf.ts`** is the pure render use case: it
   maps a draft and question set to JSON Resume and renders bytes without reading
-  a store or the filesystem.
+  a store or the filesystem. Photo answers first become a portable
+  `cv-photo:<file>` reference through `src/photo-reference.ts`; resolving that
+  reference is injected per runtime.
 - **`src/application/draft-operations.ts`** contains the immutable draft
   operations (create, answer, remove, timestamp and last step).
   **`src/application/answer-validation.ts`** contains the pure completion and
@@ -155,11 +157,14 @@ know in which file the storage actually resides.
   suggested base name; `null` means the user cancelled destination selection.
 - **`src/runtime/desktop/pdf-export.ts`** is the desktop destination adapter: it
   keeps the current export directory, timestamped file name, unique suffix and
-  byte write exactly as before.
+  byte write exactly as before. **`src/runtime/desktop/photo-reference.ts`**
+  resolves the portable photo reference to the legacy app-data path and
+  platform-specific `file:` URI.
 - **`src/exporter.ts`** is the desktop adapter for rendering and exporting:
   `renderSession()` loads the question set and photo and delegates to
-  `renderConceptPdf()`. `exportSession()` delegates to `exportConceptPdf()` with
-  the desktop export port and preserves the `PdfWriter` injection seam;
+  `renderConceptPdf()` with the desktop photo-reference adapter.
+  `exportSession()` delegates to `exportConceptPdf()` with the desktop export
+  port and the same photo adapter, and preserves the `PdfWriter` injection seam;
   `finishSession()` then clears the draft through the `ConceptStore` port.
 - **`src/application/decode-cv-pdf.ts`** decodes the embedded draft data and
   photo bytes without writing anything.
@@ -326,6 +331,7 @@ src/
 ├── questions.ts         default set (7 steps)
 ├── questions-io.ts      import/export of questions
 ├── resume.ts            answers → JSON Resume
+├── photo-reference.ts   portable photo reference for the pure mapping
 ├── session.ts           façade: loadState + re-exports
 ├── storage.ts           atomic reads/writes and unique paths
 ├── ui.ts                read and concatenate UI files
@@ -369,12 +375,22 @@ scanner in `tests/source-scan.ts`:
   …);
 - no comments in `src/`, `scripts/` and `main.ts`.
 
-In addition, the scanner checks bare empty checks (`.length === 0`,
-`.filter(Boolean)`), maintains a short list of permitted language-fact literals
-(`isWindows`, `isMacOs` in `src/platform.ts`), and compares the served
-`/constants.js` and the question-type predicates on both sides. Violations fail
-with file, line number and rule. The full rules are in
-[conventions.md](conventions.md) and briefly in `AGENTS.md`.
+The same source rules apply to `.tsx` files as soon as they appear;
+`tests/scan-tsx_test.ts` proves that scanner path with fixtures. In addition,
+the scanner checks bare empty checks (`.length === 0`, `.filter(Boolean)`),
+maintains a short list of permitted language-fact literals (`isWindows`,
+`isMacOs` in `src/platform.ts`), and compares the served `/constants.js` and the
+question-type predicates on both sides. Violations fail with file, line number
+and rule. The full rules are in [conventions.md](conventions.md) and briefly in
+`AGENTS.md`.
+
+`tests/boundary-scan_test.ts` also scans static imports transitively. Under
+`src/application/`, imports from `src/ui*`, `deno-dom` or a DOM/framework
+package, `node`/`std` filesystem or path modules, `src/env.ts`, `src/paths.ts`,
+`src/platform.ts`, `src/storage.ts`, `src/store/` and `src/runtime/` are
+forbidden. The application allowlist is deliberately empty. Under `src/pdf.ts`
+and `src/pdf/`, `src/ui*`, `deno-dom` and DOM/framework packages are forbidden.
+Type-only imports are scanned conservatively as ordinary static imports.
 
 ## 7. Verification
 

@@ -2,6 +2,10 @@
   "name": "cv-maker",
   "version": "0.2.0",
   "exports": "./main.ts",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
   "tasks": {
     "dev": "deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
     "dev:web": "deno run --allow-read --allow-write --allow-env --allow-net main.ts",

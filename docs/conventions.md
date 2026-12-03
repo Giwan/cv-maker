@@ -63,7 +63,7 @@ export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];
 ```
 
 This rule is checked: `findMisplacedTypes()` in `tests/source-scan.ts` scans all
-`.ts` files outside `src/types/`.
+`.ts` and `.tsx` files outside `src/types/`.
 
 ## 4. Strings you compare against belong in `src/constants/`
 
@@ -356,6 +356,8 @@ produces a failing test with the file, line number and the rule itself. The
 scanner has its own tests: a synthetic violation must always be found, otherwise
 nobody notices that the guard is broken.
 
-The scanner covers `src/`, `scripts/` and `main.ts`. `tests/` is deliberately
-exempted: a literal may appear in tests to pin down behaviour. The UI files in
-`src/ui/` are scanned.
+The scanner covers `src/`, `scripts/` and `main.ts`, including `.tsx` when such
+files appear. `tests/` is deliberately exempted: a literal may appear in tests
+to pin down behaviour. The UI files in `src/ui/` are scanned.
+`tests/boundary-scan_test.ts` separately guards the application/PDF import
+boundaries described in [architecture.md](architecture.md).

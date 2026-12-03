@@ -6,6 +6,7 @@ import {
   createDesktopPdfExportPort,
   filePdfWriter,
 } from "./runtime/desktop/pdf-export.ts";
+import { desktopPhotoReference } from "./runtime/desktop/photo-reference.ts";
 import { conceptStore } from "./store/concept.ts";
 import { photoStore } from "./store/photos.ts";
 import { loadQuestions } from "./store/questions.ts";
@@ -31,7 +32,13 @@ export async function renderSession(
 ): Promise<RenderedPdf> {
   const set = questions ?? (await loadQuestions());
   const photo = await photoStore.readFor(concept);
-  return await renderConceptPdf(concept, set, photo, clock);
+  return await renderConceptPdf(
+    concept,
+    set,
+    photo,
+    clock,
+    desktopPhotoReference,
+  );
 }
 
 function hasExportPath(
@@ -61,6 +68,7 @@ export async function exportSession(
       questions,
       photo,
       clock,
+      resolvePhotoReference: desktopPhotoReference,
       destination: createDesktopPdfExportPort(clock, writer),
     }),
   );

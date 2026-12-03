@@ -2,7 +2,7 @@ import { QUESTION_TYPES } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { isGroup, isOptionQuestion } from "./question-type.ts";
 import { isEmpty, isRecord } from "./guards.ts";
-import type { ValidationError } from "./types/validation.ts";
+import type { QuestionContext, ValidationError } from "./types/validation.ts";
 
 const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
 const YEAR_PATTERN = /^\d{4}$/;
@@ -14,12 +14,6 @@ export function isYearFormat(value: unknown): boolean {
 export function yearNumber(value: unknown): number {
   return Number(String(value ?? "").trim());
 }
-
-type QuestionContext = {
-  question: Record<string, unknown>;
-  path: string;
-  errors: ValidationError[];
-};
 
 function addError(
   errors: ValidationError[],

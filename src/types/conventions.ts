@@ -13,3 +13,8 @@ export interface ScanState {
   inImport: boolean;
   function: string;
 }
+
+export interface ImportReference {
+  specifier: string;
+  line: number;
+}
