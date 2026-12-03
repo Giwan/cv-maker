@@ -25,7 +25,13 @@ if (!Object.prototype.hasOwnProperty.call(proto, "style")) {
   Object.defineProperty(Element.prototype, "style", {
     get(this: Element) {
       const self = this as unknown as Record<string, unknown>;
-      self.__style ??= {};
+      if (!self.__style) {
+        const style = {} as Record<string, unknown>;
+        style.setProperty = (key: string, value: string) => {
+          style[key] = value;
+        };
+        self.__style = style;
+      }
       return self.__style;
     },
     configurable: true,

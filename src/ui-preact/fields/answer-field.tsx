@@ -1,5 +1,6 @@
 import {
   isDate,
+  isGroup,
   isPeriod,
   isPicklist,
   isRadio,
@@ -11,6 +12,7 @@ import {
 } from "../../question-type.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { DateField } from "./date-field.tsx";
+import { GroupField } from "./group-field.tsx";
 import { PeriodField } from "./period-field.tsx";
 import { PicklistField } from "./picklist-field.tsx";
 import { RadioField } from "./radio-field.tsx";
@@ -23,7 +25,7 @@ import { YearField } from "./year-field.tsx";
 export function isAnswerFieldType(type: unknown): boolean {
   return isText(type) || isTextarea(type) || isYear(type) || isRadio(type) ||
     isSelect(type) || isRating(type) || isPicklist(type) || isDate(type) ||
-    isPeriod(type);
+    isPeriod(type) || isGroup(type);
 }
 
 export function AnswerField(props: AnswerFieldProps) {
@@ -35,5 +37,6 @@ export function AnswerField(props: AnswerFieldProps) {
   if (isPicklist(props.question.type)) return <PicklistField {...props} />;
   if (isDate(props.question.type)) return <DateField {...props} />;
   if (isPeriod(props.question.type)) return <PeriodField {...props} />;
+  if (isGroup(props.question.type)) return <GroupField {...props} />;
   return <TextField {...props} />;
 }

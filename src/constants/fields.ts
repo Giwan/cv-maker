@@ -53,3 +53,27 @@ export const APP_EYEBROW = "CV-Maker";
 
 export const UNMIGRATED_FIELD_NOTICE =
   "Dit veldtype is nog niet gemigreerd naar de nieuwe opbouw.";
+
+export const TRASH_ICON_PATH =
+  "M9 3h6l1 2h4v2H4V5h4l1-2ZM5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 8Z";
+
+export const GROUP_REMOVE_LABEL = "Verwijderen";
+
+export const GROUP_ADD_LABEL = "Toevoegen";
+
+export const GROUP_DEFAULT_MAX = 10;
+
+export const GROUP_DEFAULT_COLUMNS = 2;
+
+export const GROUP_FOCUS = {
+  newInstance: "new-instance",
+  controls: "controls",
+} as const;
+
+export function groupInstanceTitle(label: string, position: number): string {
+  return `${label} ${position}`;
+}
+
+export function groupRemoveAriaLabel(label: string, position: number): string {
+  return `${label} ${position} verwijderen`;
+}

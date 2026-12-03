@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { GROUP_FOCUS } from "../../constants/fields.ts";
 import type { Question } from "../questions.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
@@ -35,6 +36,7 @@ export interface TextButtonProps {
   iconPath?: string;
   iconSize?: number;
   label: string;
+  ariaLabel?: string;
   onClick?: () => void;
 }
 
@@ -47,4 +49,31 @@ export interface PeriodDraft {
 export interface LocalMirror<T> {
   local: T;
   update: (local: T, reported: T) => void;
+}
+
+export type GroupFocusKind = (typeof GROUP_FOCUS)[keyof typeof GROUP_FOCUS];
+
+export type GroupEntry = Record<string, unknown>;
+
+export type GroupWriteAnswer = (
+  index: number,
+  child: Question,
+  value: unknown,
+) => void;
+
+export interface GroupInstanceProps {
+  question: Question;
+  entry: unknown;
+  index: number;
+  scope: string;
+  onWrite: GroupWriteAnswer;
+  onRemove: (index: number) => void;
+}
+
+export interface GroupChildCardProps {
+  child: Question;
+  entry: unknown;
+  index: number;
+  scope: string;
+  onWrite: GroupWriteAnswer;
 }

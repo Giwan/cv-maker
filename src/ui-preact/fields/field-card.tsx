@@ -1,4 +1,4 @@
-import { isPeriod, isTextarea } from "../../question-type.ts";
+import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
 import { cardTitleId } from "./field-identity.ts";
@@ -25,10 +25,13 @@ export function FieldCard(
   { question, filled, scope = "", children }: FieldCardProps,
 ) {
   const titleId = cardTitleId(scope, question.qid);
+  const grouped = isGroup(question.type);
   return (
     <div
       class={cardClass(question, filled)}
       data-qid={cardDataQid(scope, question.qid)}
+      role={grouped ? "group" : undefined}
+      aria-labelledby={grouped ? titleId : undefined}
     >
       <div class="card-head">
         <div>

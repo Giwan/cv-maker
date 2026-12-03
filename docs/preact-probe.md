@@ -1,16 +1,17 @@
 # Preact/Vite probe — D3 toolchain slice
 
 > Status: **probe evidence, extended with packaged-desktop proof, 3 December
-> 2026; D4 field batches V1 (text, textarea, year) and V2/V3 (choice fields,
-> date, period) landed afterwards**. This is not the migrated wizard and not a
-> PWA. The legacy wizard remains the production truth. The probe asset path is
-> now proven inside the packaged macOS app. The dev slice behind `CV_UI_PROBE`
-> renders the real Contact step through the migrated field components — text
-> inputs, the rijbewijs radio group and the honest notice card for the
-> unmigrated photo field. The webview harness types into the first text input
-> (`basics.name`) instead of the former summary textarea; the readouts (`dd`
-> revision/presence) keep their shape so `deno task probe:packaged` keeps its
-> meaning.
+> 2026; D4 field batches V1 (text, textarea, year), V2/V3 (choice fields, date,
+> period) and V4 (repeatable groups) landed afterwards**. This is not the
+> migrated wizard and not a PWA. The legacy wizard remains the production truth.
+> The probe asset path is now proven inside the packaged macOS app. The dev
+> slice behind `CV_UI_PROBE` renders the real Contact and Werkervaring steps
+> through the migrated field components — text inputs, the rijbewijs radio
+> group, the honest notice card for the unmigrated photo field and the
+> repeatable work-experience group with nested text, period and textarea
+> children. The webview harness types into the first text input (`basics.name`)
+> instead of the former summary textarea; the readouts (`dd` revision/presence)
+> keep their shape so `deno task probe:packaged` keeps its meaning.
 
 ## 1. Toolchain facts
 
@@ -64,6 +65,7 @@ mainstream npm packages and the committed lockfile carries integrity hashes.
 | `tests/ui-preact-choice-fields_test.ts` | Choice field parity proofs (radio, select, rating, picklist)   |
 | `tests/ui-preact-period-fields_test.ts` | Date/period parity proofs plus mirror sync semantics           |
 | `tests/ui-preact-wizard_test.ts`        | Card shell parity and wizard-slice integration                 |
+| `tests/ui-preact-group-fields_test.ts`  | Group parity proofs plus wizard-slice group integration        |
 
 The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
 `dist/` remains ignored. The measured production build on 3 December was

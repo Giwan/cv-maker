@@ -1,13 +1,13 @@
 # UI migration to Preact/TSX — design for phase 0
 
-> 🚧 **Status: design document; D4 batches V1 (text, textarea, year) and V2/V3
-> (choice fields plus date and period) have landed behind the probe route.** The
-> production wizard has not migrated: the legacy wizard remains production
-> truth. `src/ui-preact/` contains the migrated field components plus a
-> wizard-step renderer showing the real Contact step behind `CV_UI_PROBE`;
-> repeatable groups, photo, screens, storage composition and packaging remain
-> design/open. Probe evidence and the component test harness:
-> [preact-probe.md](preact-probe.md). As-built present:
+> 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
+> (choice fields plus date and period) and V4 (repeatable groups) have landed
+> behind the probe route.** The production wizard has not migrated: the legacy
+> wizard remains production truth. `src/ui-preact/` contains the migrated field
+> components plus a wizard-step renderer showing the real Contact and
+> Werkervaring steps behind `CV_UI_PROBE`; photo, screens, storage composition
+> and packaging remain design/open. Probe evidence and the component test
+> harness: [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
@@ -235,7 +235,7 @@ navigation, safe SVG icons from existing icon data.
 | V1 text and textarea | `text.js`                                           | labels, placeholders, inputMode, rows, clearing, caret, validation indicator — **landed behind the probe route, including `year.js`; parity tests in `tests/ui-preact-fields_test.ts`** |
 | V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels — **landed behind the probe route; parity tests in `tests/ui-preact-choice-fields_test.ts`**   |
 | V3 date-oriented     | `date.js`, `period.js` (`year.js` landed with V1)   | masks, "present", min/max, date input values, validation — **date and period landed behind the probe route; parity tests in `tests/ui-preact-period-fields_test.ts`**                   |
-| V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation                                                                                                                 |
+| V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation — **landed behind the probe route; parity tests in `tests/ui-preact-group-fields_test.ts`**                     |
 | V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors                                                                                                    |
 
 Each batch is independently testable and starts only when previous dependencies
@@ -309,6 +309,79 @@ _Minor accepted deviation._ Legacy `h()` wrote checkbox `value` as an attribute;
 Preact controls it as a property. Nothing reads the attribute — selection logic
 uses question data, not the DOM — so the parity tests assert the property
 instead.
+
+**Batch V4 notes — repeatable groups.**
+
+_Mirror as re-render protection._ Legacy typing never re-renders the group, so
+rows the user added stay visible even when the report becomes `null` (clearing
+the last filled child). The migrated group re-renders on every keystroke through
+the controller round-trip, so a naive implementation would collapse the rows
+mid-edit the moment the answer disappears from the draft. `GroupField` therefore
+keeps the entry list in a `useLocalMirror`: the report (`null` or the entry
+array) is the synchronisation unit, and rows survive exactly as long as legacy
+kept them. An externally changed answer (future PDF import, draft adoption)
+still resets the rows, proven by the mirror semantics shared with the year and
+period fields.
+
+_Entry identity._ Entries key by index. The immutable copies preserve position,
+so keys are stable across keystrokes and caret/focus survive; removing an entry
+shifts the keys of later entries, and the mirror's external-change semantics
+resync their contents. Focus never depends on keys: it is managed explicitly
+(see below).
+
+_Focus management._ The picklist `pendingFocus` + effect pattern extends to two
+group intents (`GROUP_FOCUS` in `src/constants/fields.ts`). After add, focus
+lands on the first `input, select, textarea` of the new last instance (button,
+then screen title as legacy fallbacks). After remove, focus lands on the add
+button, then the last remove button, then the screen title — exactly the legacy
+chain. `src/ui-preact/fields/group-focus.ts` resolves targets over the direct
+children of the group root ref, so nested groups can never confuse the query;
+the deno-dom `:scope` selector is not needed.
+
+_Defect decisions._
+
+1. **Answer arrays mutated in place — fixed.** Legacy writes child values into
+   the existing array and entry objects. The migrated group copies the array and
+   the touched entry on every write (`withChildValue` in
+   `src/ui-preact/fields/group-shape.ts`); the controller additionally freezes
+   every snapshot, so mutation is not even possible. The parity test asserts the
+   original array is untouched and the report is a fresh object.
+2. **Empty entries in the middle are kept — preserved.** This is correct
+   behaviour, not a defect: rows are user-created structure, the validation
+   model (`hasGroupAnswerContent`) only requires that _some_ entry has content,
+   and dropping empty rows on report would destroy input context. The report
+   keeps the full array whenever any entry has content.
+3. **Clearing the last filled child reports `null` — consistent.** The
+   controller's `setAnswer` removes empty values either way, so `null` and the
+   removal semantics line up exactly. The visible rows survive through the
+   mirror (see above), which is the behaviour legacy got for free by not
+   re-rendering.
+4. **Double `scheduleSave` per nested keystroke — non-issue in the new
+   architecture.** Legacy fired the debounce once from the child field and once
+   from the group write. Migrated fields carry no save scheduling at all: they
+   report answer intents to the controller and nothing else. Saves are not wired
+   yet in the probe slice — there is no persistence layer behind it — so there
+   is nothing to double-fire. When the save coordinator lands with the screen
+   batches it will subscribe to controller revisions, and the integration test
+   already pins exactly one revision per nested keystroke.
+
+_Report-shape parity._ The three legacy report shapes are preserved exactly:
+typing reports the full array when any entry has content and `null` otherwise;
+removing reports the spliced array while it still has entries and `null` when
+none remain; adding reports the raw extended array — which means the draft can
+hold `[{}]` after the first add, exactly as legacy stored it. The group card
+keeps `role="group"` with `aria-labelledby` on the card title; child cards keep
+their scoped `data-qid` and input ids (`veld-work-0-position`).
+
+_Wizard slice extension._ The probe slice now renders the real Werkervaring step
+— the first step with a group question in `defaultQuestions()` — under the
+harness-critical Contact step. The webview harness contract is unchanged: the
+name input stays the first `input[type="text"]` in DOM order, pinned by a slice
+test, and revision increments remain one per keystroke.
+
+_Harness note._ The deno-dom harness style patch learned `setProperty` because
+Preact sets CSS custom properties (`--group-columns`) through that API; plain
+property assignment covers all other style writes.
 
 ### 10.3 Screen batches
 
