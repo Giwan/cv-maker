@@ -1,8 +1,9 @@
 # Preact/Vite probe — D3 toolchain slice
 
-> Status: **probe evidence, 3 December 2026**. This is not the migrated wizard,
-> not a PWA and not production desktop packaging. The legacy wizard remains the
-> production truth.
+> Status: **probe evidence, extended with packaged-desktop proof, 3 December
+> 2026**. This is not the migrated wizard and not a PWA. The legacy wizard
+> remains the production truth. The probe asset path is now proven inside the
+> packaged macOS app.
 
 ## 1. Toolchain facts
 
@@ -77,13 +78,21 @@ reported by Vite). Content hashes mean the file name changes with content.
    `/probe` redirects to `/probe/`, the HTML and hashed module return HTTP 200,
    and the legacy wizard still returns HTTP 200. Without the variable the probe
    route returns 404 while the wizard remains 200.
+8. Packaged-desktop proof (`deno task probe:packaged`, macOS): the probe assets
+   are embedded in the compiled app and served without any repository or
+   working-directory dependency. The harness clones `dist/CV-Maker.app` into a
+   temporary directory, renames the repo's `dist/web-probe` for the entire run,
+   starts the clone with `CV_UI_PROBE=1` and observes: wizard HTTP 200, probe
+   redirect 308, probe HTML 200 with `no-store`, the hashed asset HTTP 200 with
+   `text/javascript`, an immutable cache header and the exact build byte size
+   (21,864 bytes). A separate WKWebView harness window then types
+   `Verpakte probe` character by character through real `InputEvent` dispatches
+   against the packaged server: the revision moves from `2` to exactly `16`
+   (fourteen keystrokes), answer presence becomes `ja` and the textarea keeps
+   focus.
 
 ## 4. What is not proven
 
-- **No packaged desktop asset proof.** The probe route reads
-  `Deno.cwd()/dist/web-probe`; this is suitable only for development from the
-  repository. It does not prove `--include`, a compiled application or a
-  repo-less machine.
 - **No real application-menu acceptance yet.** The hidden menu item exists only
   with `CV_UI_PROBE=1`; a person still needs to open `deno task dev` and check
   the menu navigation, focus and typing in the actual application window.
@@ -110,6 +119,13 @@ deno task preview:web-probe
 Open `http://127.0.0.1:4173/probe.html`, type in the textarea and confirm that
 the revision and answer-presence values update.
 
+Packaged desktop probe (fully automated, requires a built app):
+
+```sh
+deno task build
+deno task probe:packaged
+```
+
 Desktop development probe:
 
 ```sh
@@ -124,26 +140,45 @@ return menu item **Terug naar de wizard**. This manual pass remains necessary
 because the automated harness proves WKWebView execution but not the visible
 menu or native keyboard behaviour of the real application.
 
-## 6. Real desktop packaging requirements
+## 6. Desktop packaging facts (as built)
 
-Before a Preact slice may become part of the desktop wizard, packaging needs a
-deliberate replacement for the probe-only `Deno.cwd()` read:
+The first three requirements from the original probe plan are now resolved and
+tested; the last three remain open decisions for the real migration:
 
-1. Make the build order explicit: the Vite output exists before `deno desktop`
-   compiles the app.
-2. Embed or copy the versioned static assets at a tested location. If the output
-   stays in `dist/web-probe`, the desktop compile must intentionally include it;
-   alternatively the build can copy immutable assets into a source-side asset
-   directory. The choice needs one owner and a regression test.
-3. Serve embedded assets independently of the process working directory, with
-   correct content types and cache policy. Hashed assets may be immutable; HTML
-   must stay fresh.
-4. Decide the production route and DOM ownership boundary. The probe's exclusive
+1. **Build order — resolved.** `deno task build` and `deno task build:all` run
+   `deno task build:web-probe` first and then compile. `deno task build:app`
+   compiles without rebuilding Vite output for iteration.
+2. **Embedding — resolved.** The compile passes `--include src/ui` and
+   `--include dist/web-probe`. `deno desktop` embeds both in the binary's
+   virtual filesystem, exactly like `deno compile`, preserving the repo-relative
+   layout; the compile output lists `dist/web-probe/*` with its size.
+   `src/probe-assets.ts` resolves
+   `new URL("../dist/web-probe/",
+   import.meta.url)`, which is the same
+   relative path in development (real filesystem) and in the packaged app
+   (embedded filesystem). No copy step, no extraction, no working-directory
+   dependency. The regression test is `deno task probe:packaged`.
+3. **Serving — resolved.** Probe assets are served with correct content types;
+   assets below `assets/` (Vite's hashed output) are served with
+   `cache-control: public, max-age=31536000, immutable`, HTML stays `no-store`.
+   Three packaged-runtime facts are documented in
+   [architecture.md](architecture.md) §2.7: the runtime chooses its own listen
+   port and prints it as `Listening on …`, `executeJs` returns an
+   `{ ok,
+   value }` wrapper, and `deno desktop` without `--hmr` only compiles
+   — with the default output path, so side compiles need an explicit `--output`.
+4. **Opt-in mechanism in the packaged app — decided.** The probe stays behind
+   `CV_UI_PROBE`. The variable is read at runtime, so it works in the packaged
+   binary when launched from a shell; people who launch the app through Finder
+   or the Dock never see the probe. This costs nothing in production behaviour
+   and keeps the proof reproducible.
+5. **Open: production route and DOM ownership boundary.** The probe's exclusive
    `#probe-root` must not become a second owner of legacy `#app`.
-5. Remove or expire the `CV_UI_PROBE` menu/route fallback when the real slice is
-   integrated; do not accumulate a permanent hidden feature flag.
-6. Re-run desktop packaging on macOS and Windows and verify startup without a
-   Vite dev server.
+6. **Open: expiry of the flag.** Remove or expire the `CV_UI_PROBE` menu/route
+   fallback when the real slice is integrated; do not accumulate a permanent
+   hidden feature flag.
+7. **Open: Windows/WebView2.** The packaged proof is macOS-only; the Windows
+   packaging run and startup without a Vite dev server remain unverified.
 
 ## 7. Recommended evidence before D3 is called complete
 
@@ -152,10 +187,15 @@ migration. Recommended objective D3 completion criteria:
 
 - one browser bundle renders and decodes a synthetic PDF locally with `pdf-lib`,
   with zero network requests and no `/api` fallback;
-- a packaged desktop build starts without Vite, contains the hashed assets and
-  passes the same slice interaction on macOS and Windows/WebView2;
+- ~~a packaged desktop build starts without Vite, contains the hashed assets and
+  passes the same slice interaction~~ — **done on macOS**; Windows/WebView2
+  remains open;
 - caret position, focus and controlled-input behaviour are tested after multiple
-  individual keystrokes, including non-ASCII input where relevant;
+  individual keystrokes, including non-ASCII input where relevant — partially
+  covered: the packaged harness types fourteen individual `InputEvent`
+  keystrokes including a non-ASCII-free sentence and verifies focus retention
+  and per-keystroke revision increments; non-ASCII input and caret position
+  remain open;
 - structural tabindex/accessibility checks cover every interactive primitive,
   plus a manually recorded real-keyboard WKWebView pass;
 - async failure, unmount and cleanup behaviour is specified for the first real

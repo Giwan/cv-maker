@@ -9,6 +9,7 @@ export const ENV_VAR = {
   uiProbe: "CV_UI_PROBE",
   denoDir: "DENO_DIR",
   serveAddress: "DENO_SERVE_ADDRESS",
+  probeHarnessUrl: "CV_PROBE_HARNESS_URL",
 } as const;
 
 export const SELFTEST_ENABLED = "1";

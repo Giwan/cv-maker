@@ -55,13 +55,14 @@ in browser development mode.
 `Deno.serve(handle)` serves the UI files in both cases. The router tries, in
 turn: `/api` (only in development mode), the generated scripts, the opt-in
 Preact probe route, the two pages, the individual assets, and finally 404. The
-probe route exists only when `CV_UI_PROBE` has content; it reads the already
-built `dist/web-probe/` below the current working directory and is not desktop
-packaging. With that same variable the Questions menu contains **Profielprobe**.
-The server therefore contains no business logic: every action goes through a
-handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in the format `tcp:host:port`
-(`tcp:127.0.0.1:8765`); `host:port`, `http://` and `tcp://` are rejected.
-`scripts/tabcheck.ts` uses this to choose its own port.
+probe route exists only when `CV_UI_PROBE` has content; it reads the built
+`dist/web-probe/` through `src/probe-assets.ts`, resolved against
+`import.meta.url` so the same code path serves the real files in development and
+the embedded files in the packaged app. With that same variable the Questions
+menu contains **Profielprobe**. The server therefore contains no business logic:
+every action goes through a handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in
+the format `tcp:host:port` (`tcp:127.0.0.1:8765`); `host:port`, `http://` and
+`tcp://` are rejected. `scripts/tabcheck.ts` uses this to choose its own port.
 
 Two special cases live in `main.ts` rather than in the handler set:
 
@@ -283,6 +284,44 @@ preview:web-probe` serves them for a plain browser. The nested
 package keeps npm's lockfile ownership separate from `deno.lock`. Evidence,
 versions, honest limits and packaging requirements are in
 [preact-probe.md](preact-probe.md).
+
+### 2.7 Packaged probe assets
+
+`deno task build` first runs the Vite build and then compiles with both
+`--include src/ui` and `--include dist/web-probe`. `deno desktop` embeds those
+directories in the compiled binary exactly like `deno compile`: the files land
+in an embedded virtual filesystem that preserves the repo-relative layout. In
+the running binary `import.meta.url` points into that virtual filesystem (for
+example `file:///.../deno-compile-CV-Maker/src/probe-assets.ts`) and
+`Deno.readTextFile` resolves those URLs transparently. Because `main.ts`, `src/`
+and `dist/web-probe/` share the project root, the relative resolution
+`new URL("../dist/web-probe/", import.meta.url)` is the same in development and
+in the packaged app; the process working directory plays no role. Hashed assets
+below `assets/` are served as immutable; the HTML stays `no-store`.
+
+Three runtime facts matter for harnesses. First, the packaged laufey runtime
+chooses its own listen port and ignores a `DENO_SERVE_ADDRESS` passed from
+outside; the real address appears on stdout as
+`Listening on
+http://127.0.0.1:<port>/`. Second, `win.executeJs` does not return
+the bare script result but a wrapper `{ ok, value }`. Third, `deno desktop`
+without `--hmr` only compiles and bundles — with the default output from
+`deno.json`, so an unqualified side compile overwrites `dist/CV-Maker.app`.
+Running a script in the webview runtime requires `--hmr` and an explicit
+`--output` outside `dist/`, exactly what `scripts/probe-packaged-check.ts` does.
+
+`deno task probe:packaged` is the automated proof. The task clones
+`dist/CV-Maker.app` into a temporary directory, temporarily renames the repo's
+`dist/web-probe` so a repo read is impossible, starts the cloned binary with
+`CV_UI_PROBE=1` and a temporary working directory, and checks the wizard, the
+probe redirect, the probe HTML and the hashed asset over HTTP including content
+types, cache policy and the exact byte size. It then compiles
+`scripts/probe-webview-harness.ts` into its own temporary bundle, navigates a
+real WKWebView window to the packaged server's probe route, types a sentence
+character by character through real `InputEvent` dispatches and asserts the
+revision increment, answer presence and focus. Only its own child processes are
+stopped; the temporary directory is removed and the rename is reverted in
+`finally`.
 
 ## 3. The main flows
 

@@ -2,11 +2,7 @@ import { createHandlers, registerBindings } from "./src/bindings.ts";
 import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
-import {
-  PROBE_ASSET_DIRECTORY,
-  PROBE_PATH,
-  PROBE_REDIRECT_PATH,
-} from "./src/constants/probe.ts";
+import { PROBE_PATH, PROBE_REDIRECT_PATH } from "./src/constants/probe.ts";
 import {
   API_PATH,
   ENV_VAR,
@@ -18,7 +14,7 @@ import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { readEnv } from "./src/env.ts";
 import { hasContent, isError, isPresent } from "./src/guards.ts";
-import { joinPath } from "./src/paths.ts";
+import { isImmutableProbeAsset, readProbeAsset } from "./src/probe-assets.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
   BrowserWindow,
@@ -70,9 +66,16 @@ function htmlResponse(body: string): Response {
   });
 }
 
-function assetResponse(body: string, contentType: string): Response {
+const NO_STORE = "no-store";
+const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
+
+function assetResponse(
+  body: string,
+  contentType: string,
+  cacheControl: string = NO_STORE,
+): Response {
   return new Response(body, {
-    headers: { "content-type": contentType, "cache-control": "no-store" },
+    headers: { "content-type": contentType, "cache-control": cacheControl },
   });
 }
 
@@ -133,12 +136,16 @@ function probeAssetName(pathname: string): string {
 async function serveProbeAsset(name: string): Promise<Response | null> {
   const contentType = CONTENT_TYPES[extensionOf(name)];
   if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
-  const path = joinPath(Deno.cwd(), PROBE_ASSET_DIRECTORY, name);
   try {
-    return assetResponse(await Deno.readTextFile(path), contentType);
+    const body = await readProbeAsset(name);
+    return assetResponse(body, contentType, probeCacheControl(name));
   } catch {
     return null;
   }
+}
+
+function probeCacheControl(name: string): string {
+  return isImmutableProbeAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
 }
 
 async function serveProbe(pathname: string): Promise<Response | null> {

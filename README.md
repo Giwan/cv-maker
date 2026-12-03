@@ -132,6 +132,7 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task build:all`         | Cross-compile to all targets                       |
 | `deno task build:web-probe`   | Build the isolated Preact probe                    |
 | `deno task preview:web-probe` | Serve the built probe in a plain browser           |
+| `deno task probe:packaged`    | Packaged-app probe proof on macOS (needs a build)  |
 | `deno task test`              | `deno test` (mapper, validator, storage, qid)      |
 | `deno task check`             | `deno check` on `main.ts`, `src`, scripts, tests   |
 | `deno task lint`              | `deno lint`                                        |
