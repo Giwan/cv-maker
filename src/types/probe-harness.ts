@@ -5,6 +5,7 @@ export interface ProbeRound {
   presence?: string;
   active?: boolean;
   initialRevision?: string;
+  diag?: string;
 }
 
 export interface ProbeHarnessOutcome {

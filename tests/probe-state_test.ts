@@ -1,25 +1,25 @@
 import { assert, assertEquals } from "./assert.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { QID } from "../src/constants/qids.ts";
-import { isTextarea } from "../src/question-type.ts";
+import { isText } from "../src/question-type.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import {
-  hasSummaryAnswer,
-  profileStepIndex,
-  summaryAnswer,
-  summaryQuestion,
+  contactStepIndex,
+  hasNameAnswer,
+  nameAnswer,
+  nameQuestion,
 } from "../src/ui-preact/probe-state.ts";
 
-Deno.test("the probe finds the real profile summary question", () => {
+Deno.test("the probe finds the real contact name question", () => {
   const questions = defaultQuestions();
-  const question = summaryQuestion(questions);
+  const question = nameQuestion(questions);
 
-  assertEquals(profileStepIndex(questions), 1);
-  assertEquals(question.qid, QID.summary);
-  assert(isTextarea(question.type));
+  assertEquals(contactStepIndex(questions), 0);
+  assertEquals(question.qid, QID.name);
+  assert(isText(question.type));
 });
 
-Deno.test("the session controller drives the probe summary state", () => {
+Deno.test("the session controller drives the probe name state", () => {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
@@ -27,19 +27,19 @@ Deno.test("the session controller drives the probe summary state", () => {
   });
 
   controller.startNewConcept();
-  controller.goToStep(profileStepIndex(questions));
-  controller.setAnswer(QID.summary, "Ik scherp graag teksten aan.");
+  controller.goToStep(contactStepIndex(questions));
+  controller.setAnswer(QID.name, "Giwan Persaud");
   const filled = controller.snapshot();
 
-  assertEquals(filled.stepIndex, 1);
-  assertEquals(filled.revision, 3);
-  assertEquals(summaryAnswer(filled), "Ik scherp graag teksten aan.");
-  assert(hasSummaryAnswer(filled));
+  assertEquals(filled.stepIndex, 0);
+  assertEquals(filled.revision, 2);
+  assertEquals(nameAnswer(filled), "Giwan Persaud");
+  assert(hasNameAnswer(filled));
 
-  controller.removeAnswer(QID.summary);
+  controller.removeAnswer(QID.name);
   const cleared = controller.snapshot();
 
-  assertEquals(cleared.revision, 4);
-  assertEquals(summaryAnswer(cleared), "");
-  assertEquals(hasSummaryAnswer(cleared), false);
+  assertEquals(cleared.revision, 3);
+  assertEquals(nameAnswer(cleared), "");
+  assertEquals(hasNameAnswer(cleared), false);
 });

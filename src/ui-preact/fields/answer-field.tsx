@@ -1,15 +1,39 @@
-import { isText, isTextarea, isYear } from "../../question-type.ts";
+import {
+  isDate,
+  isPeriod,
+  isPicklist,
+  isRadio,
+  isRating,
+  isSelect,
+  isText,
+  isTextarea,
+  isYear,
+} from "../../question-type.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { DateField } from "./date-field.tsx";
+import { PeriodField } from "./period-field.tsx";
+import { PicklistField } from "./picklist-field.tsx";
+import { RadioField } from "./radio-field.tsx";
+import { RatingField } from "./rating-field.tsx";
+import { SelectField } from "./select-field.tsx";
 import { TextareaField } from "./textarea-field.tsx";
 import { TextField } from "./text-field.tsx";
 import { YearField } from "./year-field.tsx";
 
 export function isAnswerFieldType(type: unknown): boolean {
-  return isText(type) || isTextarea(type) || isYear(type);
+  return isText(type) || isTextarea(type) || isYear(type) || isRadio(type) ||
+    isSelect(type) || isRating(type) || isPicklist(type) || isDate(type) ||
+    isPeriod(type);
 }
 
 export function AnswerField(props: AnswerFieldProps) {
   if (isTextarea(props.question.type)) return <TextareaField {...props} />;
   if (isYear(props.question.type)) return <YearField {...props} />;
+  if (isRadio(props.question.type)) return <RadioField {...props} />;
+  if (isSelect(props.question.type)) return <SelectField {...props} />;
+  if (isRating(props.question.type)) return <RatingField {...props} />;
+  if (isPicklist(props.question.type)) return <PicklistField {...props} />;
+  if (isDate(props.question.type)) return <DateField {...props} />;
+  if (isPeriod(props.question.type)) return <PeriodField {...props} />;
   return <TextField {...props} />;
 }

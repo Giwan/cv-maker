@@ -226,11 +226,10 @@ async function runWebviewHarness(
     line.slice(line.indexOf(PROBE_HARNESS_MARKER) + PROBE_HARNESS_MARKER.length)
       .trim(),
   ) as ProbeHarnessOutcome;
-  check(
-    "WKWebView typen in verpakte probe",
-    outcome.ok,
-    outcome.reason ?? JSON.stringify(outcome.state),
-  );
+  const detail = [outcome.reason, JSON.stringify(outcome.state)]
+    .filter((part) => typeof part === "string" && hasContent(part))
+    .join(" — ");
+  check("WKWebView typen in verpakte probe", outcome.ok, detail);
 }
 
 async function stopChild(child: Deno.ChildProcess): Promise<void> {

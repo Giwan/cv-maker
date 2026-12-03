@@ -49,7 +49,12 @@ function patchCreateElement(doc: Document): void {
   ) => {
     const element = original(tag);
     if (VALUE_TAGS.has(tag)) {
-      (element as unknown as Record<string, unknown>).value = "";
+      const record = element as unknown as Record<string, unknown>;
+      record.value = "";
+      if (tag === "input") {
+        record.checked = false;
+        record.disabled = false;
+      }
     }
     return element;
   };
@@ -109,4 +114,51 @@ export async function typeIn(
 
 export function firstField(root: Element): Element | null {
   return root.querySelector("input, select, textarea");
+}
+
+export function checkedOf(element: Element): boolean {
+  return (element as unknown as { checked: boolean }).checked;
+}
+
+export function disabledOf(element: Element): boolean {
+  return (element as unknown as { disabled: boolean }).disabled;
+}
+
+export async function clickIn(element: Element | null): Promise<void> {
+  if (!element) throw new Error("klikelement ontbreekt in de testfixture");
+  element.dispatchEvent(new Event("click", { bubbles: true }));
+  await flushPreact();
+}
+
+export async function changeIn(element: Element | null): Promise<void> {
+  if (!element) throw new Error("invoerelement ontbreekt in de testfixture");
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+  await flushPreact();
+}
+
+export async function checkIn(
+  element: Element | null,
+  checked: boolean,
+): Promise<void> {
+  if (!element) throw new Error("keuzevak ontbreekt in de testfixture");
+  (element as unknown as { checked: boolean }).checked = checked;
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+  await flushPreact();
+}
+
+export async function selectIn(
+  element: Element | null,
+  value: string,
+): Promise<void> {
+  if (!element) throw new Error("keuzelijst ontbreekt in de testfixture");
+  (element as unknown as { value: string }).value = value;
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+  await flushPreact();
+}
+
+export async function submitIn(element: Element | null): Promise<void> {
+  if (!element) throw new Error("formulier ontbreekt in de testfixture");
+  const event = new Event("submit", { bubbles: true, cancelable: true });
+  element.dispatchEvent(event);
+  await flushPreact();
 }

@@ -19,3 +19,11 @@ export function cardTitleId(scope: string, qid: string): string {
 export function fieldErrorId(scope: string, qid: string): string {
   return `${fieldInputId(scope, qid)}-${FIELD_ERROR_SUFFIX}`;
 }
+
+export function prefixedFieldId(
+  prefix: string,
+  scope: string,
+  key: string,
+): string {
+  return `${prefix}-${scope}${slug(key)}`;
+}

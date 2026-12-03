@@ -1,11 +1,12 @@
 # UI migration to Preact/TSX — design for phase 0
 
-> 🚧 **Status: design document; D4 batch V1 (text, textarea, year) has landed
-> behind the probe route.** The production wizard has not migrated: the legacy
-> wizard remains production truth. `src/ui-preact/` contains the first migrated
-> field components plus a wizard-step renderer showing the real Profile step
-> behind `CV_UI_PROBE`; other batches, screens, storage composition and
-> packaging remain design/open. Probe evidence and the component test harness:
+> 🚧 **Status: design document; D4 batches V1 (text, textarea, year) and V2/V3
+> (choice fields plus date and period) have landed behind the probe route.** The
+> production wizard has not migrated: the legacy wizard remains production
+> truth. `src/ui-preact/` contains the migrated field components plus a
+> wizard-step renderer showing the real Contact step behind `CV_UI_PROBE`;
+> repeatable groups, photo, screens, storage composition and packaging remain
+> design/open. Probe evidence and the component test harness:
 > [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
@@ -232,8 +233,8 @@ navigation, safe SVG icons from existing icon data.
 | Batch                | Sources                                             | Key parity                                                                                                                                                                              |
 | -------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | V1 text and textarea | `text.js`                                           | labels, placeholders, inputMode, rows, clearing, caret, validation indicator — **landed behind the probe route, including `year.js`; parity tests in `tests/ui-preact-fields_test.ts`** |
-| V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels                                                                                                |
-| V3 date-oriented     | `year.js`, `date.js`, `period.js`                   | masks, "present", min/max, date input values, validation                                                                                                                                |
+| V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels — **landed behind the probe route; parity tests in `tests/ui-preact-choice-fields_test.ts`**   |
+| V3 date-oriented     | `date.js`, `period.js` (`year.js` landed with V1)   | masks, "present", min/max, date input values, validation — **date and period landed behind the probe route; parity tests in `tests/ui-preact-period-fields_test.ts`**                   |
 | V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation                                                                                                                 |
 | V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors                                                                                                    |
 
@@ -253,6 +254,61 @@ controller; the legacy field is unchanged as long as it remains production
 truth. All other pinned behaviour — digit stripping, the four-character cap,
 error element semantics, `aria-invalid`/`aria-describedby` wiring, raw string
 reporting for text fields — is preserved as parity behaviour.
+
+**Batch V2/V3 notes — choice fields, date and period.**
+
+_Typed primitives._ `src/ui-preact/primitives/` carries the first typed
+primitives replacing the `h()` tabindex workaround: `RadioInput` and
+`CheckboxInput` render `tabindex="0"` structurally (WKWebView fact, §11), and
+`TextButton` does the same for buttons. Text, date, select and textarea inputs
+keep their native tab behaviour without an explicit tabindex, exactly as before.
+
+_Sync semantics for externally changed answers._ Fields with local temporary
+input state (year, period) use `useLocalMirror` from
+`src/ui-preact/use-local-mirror.ts`. The mirror keeps the local draft plus the
+last value the field itself reported, in incoming units. On every render the
+incoming prop is compared with that last report: equal means the controller
+round-trip explains the prop, so the local draft wins; different means the
+answer changed externally (a future PDF import, draft adoption) and the local
+draft resets to the incoming value. This preserves incomplete local input across
+the controller round-trip (an incomplete year reports `""` yet stays visible)
+without a keyed remount, so caret and focus survive normal typing. The same
+mirror is retrofitted onto the V1 year field; the test harness now feeds
+reported answers back into the component, simulating the controller.
+
+_Defect decisions._
+
+1. **Radio and rating deselection — fixed.** Legacy pins show a chosen radio can
+   never be unselected, so an accidental answer (for example a wrong rijbewijs
+   answer) is stuck in the draft and in the PDF. Nothing in the validation or
+   draft model requires a radio answer to persist — clearing simply removes the
+   answer — so the migrated `RadioInput` deselects when the user clicks the
+   already-selected option, reporting `null`. Rating shares the primitive and
+   follows the same rule.
+2. **Picklist empty reports `null` — preserved, and moot.** The legacy field
+   reports `null` rather than `[]` when the last option is unchecked. The
+   migrated field keeps that contract, although the distinction is invisible in
+   the new controller because `setAnswer` removes empty values either way.
+3. **Period without `van` — fixed.** Legacy stores `{van: "", tot: "heden"}` (or
+   a bare `tot`) when the user checks heden or types an end date without a start
+   date. That contradicts the validation model (`isPeriodAnswerFilled` requires
+   `van`), the same defect class as the V1 year fix. The migrated `PeriodField`
+   reports `null` whenever `van` is empty; the typed or checked input stays
+   visible as local mirror state and joins the report as soon as `van` is
+   filled.
+4. **Typed `tot` survives under the disabled input — preserved as parity
+   quirk.** While heden is checked the disabled `tot` input keeps showing the
+   previously typed date, greyed out, and unchecking heden revives it in the
+   report. The stored answer is correct throughout (`tot: "heden"`), disabled
+   inputs conventionally keep their value, and clearing it would lose user
+   input. Documented, not a defect.
+5. **`van`-only counts as filled — preserved.** This is the validation model
+   itself (`isPeriodAnswerFilled`), not a UI accident.
+
+_Minor accepted deviation._ Legacy `h()` wrote checkbox `value` as an attribute;
+Preact controls it as a property. Nothing reads the attribute — selection logic
+uses question data, not the DOM — so the parity tests assert the property
+instead.
 
 ### 10.3 Screen batches
 

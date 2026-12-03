@@ -19,13 +19,20 @@ const POLL_MS = 250;
 const PHASE_WAITING = "waiting";
 const PHASE_READING = "reading";
 
-function roundScript(): string {
+export function roundScript(): string {
   return `(() => {
     const root = document.getElementById(${JSON.stringify(PROBE_ROOT_ID)});
-    const area = root && root.querySelector("textarea");
-    if (!area) return ${
-    JSON.stringify(JSON.stringify({ phase: PHASE_WAITING }))
-  };
+    const diag = JSON.stringify({
+      root: !!root,
+      children: root ? root.childElementCount : -1,
+      inputs: root ? root.querySelectorAll("input").length : -1,
+      html: root ? root.innerHTML.length : -1,
+      snippet: root ? root.innerHTML.slice(0, 200) : "",
+    });
+    const area = root && root.querySelector('input[type="text"]');
+    if (!area) {
+      return JSON.stringify({ phase: ${JSON.stringify(PHASE_WAITING)}, diag });
+    }
     const text = ${JSON.stringify(PROBE_HARNESS_TEXT)};
     const state = window.__probeHarness || (window.__probeHarness = { index: 0 });
     const ddText = (i) => {
@@ -50,6 +57,7 @@ function roundScript(): string {
       presence: ddText(1),
       active: document.activeElement === area,
       initialRevision: state.initialRevision,
+      diag,
     });
   })()`;
 }
@@ -92,7 +100,7 @@ function evaluate(round: ProbeRound): ProbeHarnessOutcome {
     return { ok: false, state: round, reason: "revisie klopt niet" };
   }
   if (round.active !== true) {
-    return { ok: false, state: round, reason: "textarea heeft geen focus" };
+    return { ok: false, state: round, reason: "tekstveld heeft geen focus" };
   }
   return { ok: true, state: round };
 }

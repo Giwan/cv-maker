@@ -13,7 +13,7 @@ import { createSessionController } from "../src/application/session-controller.t
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import { profileStepIndex } from "../src/ui-preact/probe-state.ts";
+import { contactStepIndex } from "../src/ui-preact/probe-state.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { WizardSlice } from "../src/ui-preact/wizard-slice.tsx";
@@ -113,7 +113,7 @@ function renderWizardSlice() {
     appVersion: "parity-test",
   });
   controller.startNewConcept();
-  controller.goToStep(profileStepIndex(questions));
+  controller.goToStep(contactStepIndex(questions));
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
@@ -122,20 +122,49 @@ function renderWizardSlice() {
   return { controller, root };
 }
 
-Deno.test("preact wizard slice: renders the real profile step with the summary textarea", async () => {
+Deno.test("preact wizard slice: renders the real contact step with text inputs and the drivers-license radio", async () => {
   const { root } = renderWizardSlice();
   await flushEffects();
   const title = must(root.querySelector(".screen-title"), "schermtitel");
-  assertEquals(title.textContent, "Profiel");
+  assertEquals(title.textContent, "Contactgegevens");
   assertEquals(title.getAttribute("tabindex"), "-1");
   assertEquals(root.querySelector(".eyebrow")?.textContent, "CV-Maker");
-  const area = must(firstField(root), "tekstveld");
-  assertEquals(area.tagName.toLowerCase(), "textarea");
-  assertEquals(area.getAttribute("id"), "veld-basics-summary");
-  assertEquals(area.getAttribute("aria-labelledby"), "titel-basics-summary");
+  const nameInput = must(firstField(root), "naamveld");
+  assertEquals(nameInput.tagName.toLowerCase(), "input");
+  assertEquals(nameInput.getAttribute("id"), "veld-basics-name");
+  assertEquals(nameInput.getAttribute("aria-labelledby"), "titel-basics-name");
   const card = must(root.querySelector(".card"), "kaart");
-  assertEquals(card.getAttribute("data-qid"), "basics.summary");
-  assertEquals(card.classList.contains("card--full"), true);
+  assertEquals(card.getAttribute("data-qid"), "basics.name");
+  const radioGroup = must(
+    root.querySelector('[role="radiogroup"]'),
+    "rijbewijs-radiogroep",
+  );
+  const radios = [...radioGroup.querySelectorAll("input")];
+  assertEquals(radios.length, 2);
+  assertEquals(
+    radios.map((radio) => radio.getAttribute("name")),
+    ["radio-basics-driversLicense", "radio-basics-driversLicense"],
+  );
+  assertEquals(
+    radios[0].getAttribute("id"),
+    "radio-basics-driversLicense-Ja",
+  );
+  assertEquals(radios[0].getAttribute("tabindex"), "0");
+});
+
+Deno.test("preact wizard slice: the unmigrated photo field keeps the honest notice card", async () => {
+  const { root } = renderWizardSlice();
+  await flushEffects();
+  const photoCard = must(
+    root.querySelector('[data-qid="basics.photo"]'),
+    "fotokaart",
+  );
+  const helps = [...photoCard.querySelectorAll(".card-help")].map((element) =>
+    element.textContent
+  );
+  assert(
+    helps.some((text) => text.includes("nog niet gemigreerd")),
+  );
 });
 
 Deno.test("preact wizard slice: typing drives the controller, revision and filled indicator", async () => {
@@ -146,7 +175,7 @@ Deno.test("preact wizard slice: typing drives the controller, revision and fille
   await typeIn(area, "Ik scherp graag teksten aan.");
   const snapshot = controller.snapshot();
   assertEquals(
-    snapshot.concept?.answers[QID.summary],
+    snapshot.concept?.answers[QID.name],
     "Ik scherp graag teksten aan.",
   );
   assert(snapshot.revision > before);
@@ -167,7 +196,7 @@ Deno.test("preact wizard slice: clearing the answer flips the indicator back and
   await typeIn(area, "tekst");
   await typeIn(area, "");
   const snapshot = controller.snapshot();
-  assertEquals(snapshot.concept?.answers[QID.summary], undefined);
+  assertEquals(snapshot.concept?.answers[QID.name], undefined);
   const check = must(root.querySelector(".check"), "vinkje");
   assertEquals(styleOf(check).visibility, "hidden");
   const dds = root.querySelectorAll("dd");

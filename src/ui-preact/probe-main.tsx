@@ -5,7 +5,7 @@ import { assert, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
 import type { SessionController } from "../types/application.ts";
 import { APP_VERSION } from "../version.ts";
-import { profileStepIndex } from "./probe-state.ts";
+import { contactStepIndex } from "./probe-state.ts";
 import { WizardSlice } from "./wizard-slice.tsx";
 
 function createProbeController(): SessionController {
@@ -15,7 +15,7 @@ function createProbeController(): SessionController {
     appVersion: APP_VERSION,
   });
   controller.startNewConcept();
-  controller.goToStep(profileStepIndex(questions));
+  controller.goToStep(contactStepIndex(questions));
   return controller;
 }
 

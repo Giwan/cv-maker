@@ -1,5 +1,6 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
+import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
 import {
   createPreactDocument,
@@ -38,14 +39,18 @@ function build(
   const doc = createPreactDocument();
   const sets: unknown[] = [];
   const question = makeQuestion(type, extra);
-  const root = renderInto(
-    doc,
-    h(component as never, {
+  function Harness() {
+    const [current, setCurrent] = useState<unknown>(value);
+    return h(component as never, {
       question,
-      value,
-      onAnswer: (_qid: string, next: unknown) => sets.push(next),
-    }) as never,
-  );
+      value: current,
+      onAnswer: (_qid: string, next: unknown) => {
+        sets.push(next);
+        setCurrent(next);
+      },
+    }) as never;
+  }
+  const root = renderInto(doc, h(Harness as never, {} as never) as never);
   return { root, sets, question };
 }
 

@@ -1,13 +1,16 @@
 # Preact/Vite probe — D3 toolchain slice
 
 > Status: **probe evidence, extended with packaged-desktop proof, 3 December
-> 2026; first D4 field batch (V1: text, textarea, year) landed afterwards**.
-> This is not the migrated wizard and not a PWA. The legacy wizard remains the
-> production truth. The probe asset path is now proven inside the packaged macOS
-> app. The dev slice behind `CV_UI_PROBE` now renders the real Profile step
-> through the migrated field components instead of the bare summary textarea;
-> the harness readouts (`dd` revision/presence) are unchanged so
-> `deno task probe:packaged` keeps its meaning.
+> 2026; D4 field batches V1 (text, textarea, year) and V2/V3 (choice fields,
+> date, period) landed afterwards**. This is not the migrated wizard and not a
+> PWA. The legacy wizard remains the production truth. The probe asset path is
+> now proven inside the packaged macOS app. The dev slice behind `CV_UI_PROBE`
+> renders the real Contact step through the migrated field components — text
+> inputs, the rijbewijs radio group and the honest notice card for the
+> unmigrated photo field. The webview harness types into the first text input
+> (`basics.name`) instead of the former summary textarea; the readouts (`dd`
+> revision/presence) keep their shape so `deno task probe:packaged` keeps its
+> meaning.
 
 ## 1. Toolchain facts
 
@@ -37,26 +40,30 @@ mainstream npm packages and the committed lockfile carries integrity hashes.
 
 ## 2. Probe inventory
 
-| Path                                    | Role                                                       |
-| --------------------------------------- | ---------------------------------------------------------- |
-| `web-probe/package.json`                | Exact Node build dependencies and probe scripts            |
-| `web-probe/package-lock.json`           | npm-owned lockfile                                         |
-| `web-probe/vite-probe.config.js`        | Vite static build, scanned by the conventions scanner      |
-| `src/ui-preact/probe.html`              | Static probe page                                          |
-| `src/ui-preact/probe-main.tsx`          | Composition root; creates the controller and mounts Preact |
-| `src/ui-preact/wizard-slice.tsx`        | Dev slice page: wizard step plus harness readouts          |
-| `src/ui-preact/wizard-step.tsx`         | Step header, cards and per-question dispatch               |
-| `src/ui-preact/fields/`                 | Migrated V1 field components and the card shell            |
-| `src/ui-preact/use-session-snapshot.ts` | Thin subscription hook; no second session store            |
-| `src/ui-preact/probe-state.ts`          | Pure question/snapshot selectors                           |
-| `src/types/ui/`                         | Component prop contracts (fields, wizard)                  |
-| `src/constants/probe.ts`                | Probe paths, root id and centralised Dutch copy            |
-| `src/constants/fields.ts`               | Field copy, id prefixes, icons and year defaults           |
-| `tests/probe-state_test.ts`             | Controller/selector behaviour                              |
-| `tests/probe-toolchain_test.ts`         | Pin, lockfile ownership, ignore and scanner checks         |
-| `tests/preact-harness.ts`               | deno-dom render harness for Preact components              |
-| `tests/ui-preact-fields_test.ts`        | V1 field parity proofs against the characterisation        |
-| `tests/ui-preact-wizard_test.ts`        | Card shell parity and wizard-slice integration             |
+| Path                                    | Role                                                           |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `web-probe/package.json`                | Exact Node build dependencies and probe scripts                |
+| `web-probe/package-lock.json`           | npm-owned lockfile                                             |
+| `web-probe/vite-probe.config.js`        | Vite static build, scanned by the conventions scanner          |
+| `src/ui-preact/probe.html`              | Static probe page                                              |
+| `src/ui-preact/probe-main.tsx`          | Composition root; creates the controller and mounts Preact     |
+| `src/ui-preact/wizard-slice.tsx`        | Dev slice page: wizard step plus harness readouts              |
+| `src/ui-preact/wizard-step.tsx`         | Step header, cards and per-question dispatch                   |
+| `src/ui-preact/fields/`                 | Migrated field components, period shape logic, card shell      |
+| `src/ui-preact/primitives/`             | Typed radio/checkbox/button primitives with WKWebView tabindex |
+| `src/ui-preact/use-local-mirror.ts`     | Local-state mirror for externally changed answers              |
+| `src/ui-preact/use-session-snapshot.ts` | Thin subscription hook; no second session store                |
+| `src/ui-preact/probe-state.ts`          | Pure question/snapshot selectors                               |
+| `src/types/ui/`                         | Component prop contracts (fields, wizard)                      |
+| `src/constants/probe.ts`                | Probe paths, root id and centralised Dutch copy                |
+| `src/constants/fields.ts`               | Field copy, id prefixes, icons and year defaults               |
+| `tests/probe-state_test.ts`             | Controller/selector behaviour                                  |
+| `tests/probe-toolchain_test.ts`         | Pin, lockfile ownership, ignore and scanner checks             |
+| `tests/preact-harness.ts`               | deno-dom render harness for Preact components                  |
+| `tests/ui-preact-fields_test.ts`        | V1 field parity proofs against the characterisation            |
+| `tests/ui-preact-choice-fields_test.ts` | Choice field parity proofs (radio, select, rating, picklist)   |
+| `tests/ui-preact-period-fields_test.ts` | Date/period parity proofs plus mirror sync semantics           |
+| `tests/ui-preact-wizard_test.ts`        | Card shell parity and wizard-slice integration                 |
 
 The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
 `dist/` remains ignored. The measured production build on 3 December was

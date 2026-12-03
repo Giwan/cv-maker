@@ -3,7 +3,7 @@ import { assert, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { WizardSliceProps } from "../types/ui/wizard.ts";
 import type { Step } from "../types/questions.ts";
-import { hasSummaryAnswer } from "./probe-state.ts";
+import { hasNameAnswer } from "./probe-state.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { WizardStep } from "./wizard-step.tsx";
 
@@ -34,7 +34,7 @@ export function WizardSlice({ controller }: WizardSliceProps) {
         <dt>{PROBE_COPY.revision}</dt>
         <dd>{snapshot.revision}</dd>
         <dt>{PROBE_COPY.answerPresent}</dt>
-        <dd>{presenceText(hasSummaryAnswer(snapshot))}</dd>
+        <dd>{presenceText(hasNameAnswer(snapshot))}</dd>
       </dl>
     </main>
   );

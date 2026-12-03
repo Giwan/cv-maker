@@ -1,4 +1,3 @@
-import { useState } from "preact/hooks";
 import { isYearInputValid } from "../../application/answer-validation.ts";
 import { systemClock } from "../../clock.ts";
 import {
@@ -11,6 +10,7 @@ import {
 import { hasContent } from "../../guards.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
+import { sameText, useLocalMirror } from "../use-local-mirror.ts";
 import { cardTitleId, fieldErrorId, fieldInputId } from "./field-identity.ts";
 
 function initialText(value: unknown): string {
@@ -38,13 +38,15 @@ export function YearField(
 ) {
   const id = fieldInputId(scope, question.qid);
   const errorId = fieldErrorId(scope, question.qid);
-  const [text, setText] = useState(() => initialText(value));
+  const mirror = useLocalMirror(initialText(value), sameText);
+  const text = mirror.local;
   const invalid = hasContent(text) && !isYearInputValid(question, text);
 
   const handleInput = (input: string) => {
     const cleaned = digitsOnly(input);
-    setText(cleaned);
-    onAnswer(question.qid, reportableValue(question, cleaned));
+    const reported = reportableValue(question, cleaned);
+    mirror.update(cleaned, reported);
+    onAnswer(question.qid, reported);
   };
 
   return (
