@@ -1,18 +1,30 @@
 import { useEffect, useState } from "preact/hooks";
 import { MIME_PDF } from "../constants/media.ts";
 import {
+  exportFailedText,
+  exportSuccessText,
   PREVIEW_BACK_LABEL,
   PREVIEW_ERROR_BACK_LABEL,
+  PREVIEW_EXPORT_LABEL,
+  PREVIEW_FINISH_LABEL,
   PREVIEW_FRAME_TITLE,
   PREVIEW_LOADING_TEXT,
+  PREVIEW_PHOTO_MISSING_NOTICE,
   PREVIEW_STATE,
   previewErrorText,
 } from "../constants/preview.ts";
+import { FINISH_COPY, finishFailedText } from "../constants/finish.ts";
+import { QID } from "../constants/qids.ts";
 import { isError, isPresent } from "../guards.ts";
+import { photoFileName } from "../media.ts";
+import type { PhotoPort } from "../types/application.ts";
+import type { ConceptFile } from "../types/session.ts";
+import type { ExportServices, FinishServices } from "../types/ui/export.ts";
 import type {
   PreviewRenderState,
   PreviewScreenProps,
 } from "../types/ui/preview.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
@@ -51,16 +63,147 @@ function PreviewError(
   );
 }
 
+function usePhotoMissing(
+  concept: ConceptFile,
+  photoPort: PhotoPort | undefined,
+): boolean {
+  const [missing, setMissing] = useState(false);
+  const file = photoFileName(concept.answers[QID.photo]);
+  useEffect(() => {
+    let cancelled = false;
+    setMissing(false);
+    if (!isPresent(file) || !isPresent(photoPort)) return;
+    photoPort.read(file).then((bytes) => {
+      if (!cancelled && !isPresent(bytes)) setMissing(true);
+    }).catch(() => {
+      if (!cancelled) setMissing(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [file, photoPort]);
+  return missing;
+}
+
+function PhotoMissingNotice() {
+  return (
+    <div class="notice" role="status">
+      <p>{PREVIEW_PHOTO_MISSING_NOTICE}</p>
+    </div>
+  );
+}
+
+function ExportAction(
+  { concept, exportServices }: {
+    concept: ConceptFile;
+    exportServices: ExportServices;
+  },
+) {
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const startExport = async () => {
+    setBusy(true);
+    setError(null);
+    setStatus(null);
+    try {
+      const result = await exportServices.port.exportPdf(concept);
+      setStatus(exportSuccessText(result.path ?? result.fileName ?? ""));
+    } catch (cause) {
+      setError(exportFailedText(errorMessage(cause)));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <TextButton
+        label={PREVIEW_EXPORT_LABEL}
+        disabled={busy}
+        onClick={() => void startExport()}
+      />
+      {isPresent(status) ? <p role="status">{status}</p> : null}
+      {isPresent(error)
+        ? <p class="field-error" role="alert">{error}</p>
+        : null}
+    </>
+  );
+}
+
+function FinishAction(
+  { finish }: { finish: FinishServices },
+) {
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const confirmFinish = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await finish.clearStoredConcept();
+      setConfirming(false);
+      finish.onFinished();
+    } catch (cause) {
+      setError(finishFailedText(errorMessage(cause)));
+      setConfirming(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <TextButton
+        className="filled-button"
+        label={PREVIEW_FINISH_LABEL}
+        disabled={busy}
+        onClick={() => setConfirming(true)}
+      />
+      {isPresent(error)
+        ? <p class="field-error" role="alert">{error}</p>
+        : null}
+      {confirming
+        ? (
+          <ConfirmDialog
+            title={FINISH_COPY.confirmTitle}
+            message={FINISH_COPY.confirmMessage}
+            confirmLabel={FINISH_COPY.confirmLabel}
+            cancelLabel={FINISH_COPY.cancelLabel}
+            onConfirm={() => void confirmFinish()}
+            onCancel={() => setConfirming(false)}
+          />
+        )
+        : null}
+    </>
+  );
+}
+
 function PreviewReady(
-  { objectUrl, pageCount, onBack }: {
+  {
+    objectUrl,
+    pageCount,
+    concept,
+    exportServices,
+    finish,
+    photoMissing,
+    onBack,
+  }: {
     objectUrl: string;
     pageCount: number;
+    concept: ConceptFile;
+    exportServices?: ExportServices;
+    finish?: FinishServices;
+    photoMissing: boolean;
     onBack: () => void;
   },
 ) {
   return (
     <>
       <PageNotice pageCount={pageCount} />
+      {photoMissing ? <PhotoMissingNotice /> : null}
       <iframe
         class="preview-frame"
         src={objectUrl}
@@ -68,17 +211,23 @@ function PreviewReady(
       />
       <div class="actions">
         <TextButton label={PREVIEW_BACK_LABEL} onClick={onBack} />
+        {isPresent(exportServices)
+          ? <ExportAction concept={concept} exportServices={exportServices} />
+          : null}
+        {isPresent(finish) ? <FinishAction finish={finish} /> : null}
       </div>
     </>
   );
 }
 
 export function PreviewScreen(
-  { concept, preview, onBack }: PreviewScreenProps,
+  { concept, preview, exportServices, finish, photoPort, onBack }:
+    PreviewScreenProps,
 ) {
   const [state, setState] = useState<PreviewRenderState>({
     kind: PREVIEW_STATE.rendering,
   });
+  const photoMissing = usePhotoMissing(concept, photoPort);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,6 +260,10 @@ export function PreviewScreen(
       <PreviewReady
         objectUrl={state.objectUrl}
         pageCount={state.pageCount}
+        concept={concept}
+        exportServices={exportServices}
+        finish={finish}
+        photoMissing={photoMissing}
         onBack={onBack}
       />
     );

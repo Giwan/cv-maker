@@ -27,10 +27,11 @@
 
 Direct dependencies are exact pins, with no floating ranges:
 
-| Package  | Version   | Published        | Why present                                                                                                                                                                                                                                         |
-| -------- | --------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preact` | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                  |
-| `vite`   | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`. |
+| Package   | Version   | Published        | Why present                                                                                                                                                                                                                                                       |
+| --------- | --------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preact`  | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                                |
+| `pdf-lib` | `1.17.1`  | —                | Same pin as the Deno `npm:pdf-lib@1.17.1` import; needed since batch S1 because the probe bundle decodes imported PDFs locally through the pure `decodeCvPdf` use case — direct evidence pdf-lib runs browser-side. The bundle grows to ~477 kB as a consequence. |
+| `vite`    | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`.               |
 
 `@preact/preset-vite` is deliberately absent. Vite 8's built-in Oxc transform
 supports the automatic JSX runtime through `oxc.jsx.importSource`, so the probe

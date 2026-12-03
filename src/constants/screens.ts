@@ -4,4 +4,5 @@ export const SCREEN = {
   start: "start",
   done: "done",
   shutdown: "shutdown",
+  bootError: "boot-error",
 } as const;

@@ -11,6 +11,9 @@ const CACHE_DIRECTORY = fileURLToPath(
 const PREACT_PACKAGE = fileURLToPath(
   new URL("./node_modules/preact/", import.meta.url),
 );
+const PDF_LIB_PACKAGE = fileURLToPath(
+  new URL("./node_modules/pdf-lib/es/index.js", import.meta.url),
+);
 
 export default defineConfig({
   root: UI_ROOT,
@@ -20,6 +23,7 @@ export default defineConfig({
   resolve: {
     alias: {
       preact: PREACT_PACKAGE,
+      "pdf-lib": PDF_LIB_PACKAGE,
     },
   },
   build: {

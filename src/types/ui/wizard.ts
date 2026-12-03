@@ -2,6 +2,7 @@ import type { SessionController } from "../application.ts";
 import type { Question, Step } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
+import type { ExportServices, FinishServices } from "./export.ts";
 import type { PreviewServices } from "./preview.ts";
 
 export interface WizardStepProps {
@@ -13,6 +14,8 @@ export interface WizardStepProps {
   showRequiredErrors: boolean;
   photo?: PhotoServices;
   preview?: PreviewServices;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -56,6 +59,8 @@ export interface WizardShellProps {
   showRequiredErrors: boolean;
   photo?: PhotoServices;
   preview?: PreviewServices;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -65,4 +70,6 @@ export interface WizardSliceProps {
   saveNow?: () => Promise<void>;
   photo?: PhotoServices;
   preview?: PreviewServices;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
 }

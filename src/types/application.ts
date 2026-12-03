@@ -18,6 +18,8 @@ export interface SessionController {
   snapshot(): SessionSnapshot;
   subscribe(listener: SessionListener): () => void;
   startNewConcept(): void;
+  adoptConcept(concept: ConceptFile): void;
+  clearConcept(): void;
   setAnswer(qid: string, value: unknown): void;
   removeAnswer(qid: string): void;
   goToStep(stepIndex: number): void;
@@ -85,4 +87,9 @@ export interface PdfRenderPort {
 export interface ObjectUrls {
   create(bytes: Uint8Array, mime: string): string;
   revoke(url: string): void;
+}
+
+export interface PdfImportOptions {
+  photoPort?: PhotoPort | null;
+  clock?: Clock;
 }

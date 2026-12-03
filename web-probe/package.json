@@ -7,6 +7,7 @@
     "preview:web-probe": "vite preview --config vite-probe.config.js --host 127.0.0.1"
   },
   "dependencies": {
+    "pdf-lib": "1.17.1",
     "preact": "10.29.8"
   },
   "devDependencies": {

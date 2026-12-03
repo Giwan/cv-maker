@@ -1,6 +1,7 @@
 import type { PREVIEW_STATE } from "../../constants/preview.ts";
-import type { ObjectUrls, PdfRenderPort } from "../application.ts";
+import type { ObjectUrls, PdfRenderPort, PhotoPort } from "../application.ts";
 import type { ConceptFile } from "../session.ts";
+import type { ExportServices, FinishServices } from "./export.ts";
 
 export interface PreviewServices {
   port: PdfRenderPort;
@@ -10,6 +11,9 @@ export interface PreviewServices {
 export interface PreviewScreenProps {
   concept: ConceptFile;
   preview: PreviewServices;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
+  photoPort?: PhotoPort;
   onBack: () => void;
 }
 

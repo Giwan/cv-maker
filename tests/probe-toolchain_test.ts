@@ -15,9 +15,11 @@ Deno.test("the probe toolchain uses exact pins and separate lockfile ownership",
   const denoJson = await readJson("deno.json");
 
   assertEquals(record(packageJson.dependencies).preact, "10.29.8");
+  assertEquals(record(packageJson.dependencies)["pdf-lib"], "1.17.1");
   assertEquals(record(packageJson.devDependencies).vite, "8.4.0");
   assertEquals(packageLock.lockfileVersion, 3);
   assertEquals(record(record(packageLock.packages)[""]).dependencies, {
+    "pdf-lib": "1.17.1",
     preact: "10.29.8",
   });
   assertEquals(record(record(packageLock.packages)[""]).devDependencies, {

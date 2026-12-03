@@ -78,6 +78,18 @@ export function createSessionController(
     publish();
   }
 
+  function adoptConcept(adopted: ConceptFile): void {
+    concept = freezeDeep(copyValue(adopted));
+    stepIndex = stepIndexFor(concept);
+    publish();
+  }
+
+  function clearConcept(): void {
+    concept = null;
+    stepIndex = 0;
+    publish();
+  }
+
   function setAnswer(qid: string, value: unknown): void {
     concept = stampDraft(setDraftAnswer(requireConcept(), qid, value));
     publish();
@@ -109,6 +121,8 @@ export function createSessionController(
     snapshot,
     subscribe,
     startNewConcept,
+    adoptConcept,
+    clearConcept,
     setAnswer,
     removeAnswer,
     goToStep,

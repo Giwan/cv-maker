@@ -29,3 +29,22 @@ export function previewErrorText(message: string): string {
 export function pageCountWarningText(pageCount: number): string {
   return `Je cv is ${pageCount} pagina's lang. Dat mag, maar één pagina is ideaal.`;
 }
+
+export const PREVIEW_EXPORT_LABEL = "Opslaan als PDF";
+
+export const PREVIEW_FINISH_LABEL = "Afronden en gegevens wissen";
+
+export const EXPORT_SUCCESS_PREFIX = "Opgeslagen: ";
+
+export const EXPORT_FAILED_PREFIX = "Opslaan mislukt: ";
+
+export const PREVIEW_PHOTO_MISSING_NOTICE =
+  "De opgeslagen foto kon niet worden geladen. De pdf bevat geen foto.";
+
+export function exportSuccessText(path: string): string {
+  return `${EXPORT_SUCCESS_PREFIX}${path}`;
+}
+
+export function exportFailedText(message: string): string {
+  return `${EXPORT_FAILED_PREFIX}${message}`;
+}

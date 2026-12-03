@@ -6,6 +6,7 @@ import {
   PROBE_HARNESS_TEXT,
   PROBE_ROOT_ID,
 } from "../src/constants/probe.ts";
+import { START_COPY } from "../src/constants/start.ts";
 import { browserWindowCtor } from "../src/desktop.ts";
 import { readEnv } from "../src/env.ts";
 import { hasContent, isPresent, isRecord } from "../src/guards.ts";
@@ -33,10 +34,19 @@ export function roundScript(): string {
     });
     const area = root && root.querySelector('input[type="text"]');
     if (!area) {
+      const startButton = root && Array.from(root.querySelectorAll("button"))
+        .find((button) => button.textContent === ${
+    JSON.stringify(START_COPY.newLabel)
+  });
+      if (startButton && !(window.__probeHarness && window.__probeHarness.started)) {
+        window.__probeHarness = { started: true };
+        startButton.click();
+      }
       return JSON.stringify({ phase: ${JSON.stringify(PHASE_WAITING)}, diag });
     }
     const text = ${JSON.stringify(PROBE_HARNESS_TEXT)};
-    const state = window.__probeHarness || (window.__probeHarness = { index: 0 });
+    const state = window.__probeHarness || (window.__probeHarness = { index: 0, started: true });
+    if (state.index === undefined) state.index = 0;
     const ddText = (i) => {
       const dd = root.querySelectorAll("dd")[i];
       return dd ? dd.textContent : "";

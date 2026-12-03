@@ -1,0 +1,181 @@
+import type { Element } from "deno-dom";
+import { h } from "preact";
+import { assertEquals, assertIncludes } from "./assert.ts";
+import {
+  clickIn,
+  createPreactDocument,
+  flushEffects,
+  renderInto,
+} from "./preact-harness.ts";
+import { MAX_PDF_BYTES } from "../src/constants/pdf.ts";
+import { START_COPY } from "../src/constants/start.ts";
+import type { ConceptFile } from "../src/types/session.ts";
+import { StartScreen } from "../src/ui-preact/start-screen.tsx";
+
+function conceptFixture(): ConceptFile {
+  const now = "2026-02-03T04:05:06.000Z";
+  return {
+    schemaVersion: 1,
+    questions: { id: "test", version: 1 },
+    answers: { "basics.name": "Giwan" },
+    ui: { lastStepId: "contact" },
+    meta: { createdAt: now, updatedAt: now, appVersion: "test" },
+  };
+}
+
+function must(element: Element | null, what: string): Element {
+  if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
+  return element;
+}
+
+function buttons(root: Element): Element[] {
+  return [...root.querySelectorAll("button")] as Element[];
+}
+
+function buttonWithText(root: Element, text: string): Element {
+  const found = buttons(root).find((button) =>
+    button.textContent.trim() === text
+  );
+  return must(found ?? null, `knop '${text}'`);
+}
+
+function startHarness(
+  props: Partial<Parameters<typeof StartScreen>[0]> = {},
+) {
+  const calls = { newCalls: 0, resumeCalls: 0, opened: [] as Uint8Array[] };
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(StartScreen as never, {
+      storedConcept: null,
+      onNew: () => {
+        calls.newCalls += 1;
+      },
+      onResume: () => {
+        calls.resumeCalls += 1;
+      },
+      onOpenPdf: (bytes: Uint8Array) => {
+        calls.opened.push(bytes);
+        return Promise.resolve();
+      },
+      ...props,
+    }) as never,
+  );
+  return { root, calls };
+}
+
+function selectFile(input: Element, file: unknown): void {
+  (input as unknown as { files: unknown[] }).files = [file];
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function fakePdfFile(bytes: Uint8Array) {
+  return {
+    size: bytes.byteLength,
+    arrayBuffer: () =>
+      Promise.resolve(
+        bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ),
+      ),
+  };
+}
+
+Deno.test("start screen: the open card renders without a resume card when nothing is stored", () => {
+  const { root } = startHarness();
+  must(buttonWithText(root, START_COPY.newLabel), "nieuw-knop");
+  must(buttonWithText(root, START_COPY.openLabel), "open-knop");
+  assertEquals(root.textContent.includes(START_COPY.resumeTitle), false);
+});
+
+Deno.test("start screen: a stored concept shows the resume card with only the save time, no name", () => {
+  const { root } = startHarness({ storedConcept: conceptFixture() });
+  must(buttonWithText(root, START_COPY.resumeLabel), "hervat-knop");
+  must(buttonWithText(root, START_COPY.wipeLabel), "wis-knop");
+  assertIncludes(root.textContent, "Laatst opgeslagen op");
+  assertEquals(root.textContent.includes("Giwan"), false);
+});
+
+Deno.test("start screen: new and wipe both call onNew; resume calls onResume", async () => {
+  const { root, calls } = startHarness({ storedConcept: conceptFixture() });
+  await clickIn(buttonWithText(root, START_COPY.newLabel));
+  assertEquals(calls.newCalls, 1);
+  await clickIn(buttonWithText(root, START_COPY.wipeLabel));
+  assertEquals(calls.newCalls, 2);
+  await clickIn(buttonWithText(root, START_COPY.resumeLabel));
+  assertEquals(calls.resumeCalls, 1);
+});
+
+Deno.test("start screen: the pdf file input is hidden, pdf-only and excluded from tab order", () => {
+  const { root } = startHarness();
+  const input = must(
+    root.querySelector('input[type="file"]'),
+    "pdf-invoer",
+  );
+  assertEquals(input.getAttribute("accept"), "application/pdf");
+  assertEquals(input.getAttribute("class"), "visually-hidden");
+  assertEquals(input.getAttribute("tabindex"), "-1");
+  assertEquals(input.getAttribute("aria-hidden"), "true");
+});
+
+Deno.test("start screen: a valid file selection reaches onOpenPdf with its bytes", async () => {
+  const { root, calls } = startHarness();
+  const input = must(root.querySelector('input[type="file"]'), "pdf-invoer");
+  selectFile(input, fakePdfFile(new Uint8Array([37, 80, 68, 70])));
+  await flushEffects();
+  assertEquals(calls.opened.length, 1);
+  assertEquals([...calls.opened[0]], [37, 80, 68, 70]);
+});
+
+Deno.test("start screen: an oversized pdf shows the exact too-large message and never reaches onOpenPdf", async () => {
+  const { root, calls } = startHarness();
+  const input = must(root.querySelector('input[type="file"]'), "pdf-invoer");
+  selectFile(input, {
+    size: MAX_PDF_BYTES + 1,
+    arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
+  });
+  await flushEffects();
+  assertEquals(calls.opened.length, 0);
+  const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
+  assertEquals(alert.textContent, "Dit pdf-bestand is te groot.");
+});
+
+Deno.test("start screen: a rejected import shows the exact prefixed Dutch error", async () => {
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(StartScreen as never, {
+      storedConcept: null,
+      onNew: () => {},
+      onResume: () => {},
+      onOpenPdf: () =>
+        Promise.reject(new Error("Deze pdf is niet door CV-Maker gemaakt.")),
+    }) as never,
+  );
+  const input = must(root.querySelector('input[type="file"]'), "pdf-invoer");
+  selectFile(input, fakePdfFile(new Uint8Array([37, 80, 68, 70])));
+  await flushEffects();
+  const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
+  assertEquals(
+    alert.textContent,
+    "Cv openen mislukt: Deze pdf is niet door CV-Maker gemaakt.",
+  );
+});
+
+Deno.test("start screen: a failing wipe shows the exact prefixed wipe error", async () => {
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(StartScreen as never, {
+      storedConcept: null,
+      onNew: () => Promise.reject(new Error("schijf vol")),
+      onResume: () => {},
+      onOpenPdf: () => Promise.resolve(),
+    }) as never,
+  );
+  await clickIn(buttonWithText(root, START_COPY.newLabel));
+  await flushEffects();
+  const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
+  assertEquals(alert.textContent, "Wissen mislukt: schijf vol");
+});

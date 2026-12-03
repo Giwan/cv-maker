@@ -2,14 +2,15 @@
 
 > 🚧 **Status: design document; D4 batches V1 (text, textarea, year), V2/V3
 > (choice fields plus date and period), V4 (repeatable groups), V5 (photo) and
-> the screen batches S2 (the wizard shell) and S3 (preview) have landed behind
-> the probe route.** The production wizard has not migrated: the legacy wizard
-> remains production truth. `src/ui-preact/` contains all migrated field
-> components plus a navigable wizard shell over all default steps behind
-> `CV_UI_PROBE`, whose final step renders the real preview through the same PDF
-> route as export; start/export/shutdown screens, browser storage composition
-> and packaging remain design/open. Probe evidence and the component test
-> harness: [preact-probe.md](preact-probe.md). As-built present:
+> the screen batches S1 (start/import/resume), S2 (the wizard shell), S3
+> (preview), S4 (export/finish) and S5 (lifecycle flush) have landed behind the
+> probe route.** The production wizard has not migrated: the legacy wizard
+> remains production truth. `src/ui-preact/` now covers the complete core flow
+> behind `CV_UI_PROBE` — boot, start screen with PDF import and resume, the
+> wizard over all default steps, preview with separated export and finish, and
+> the done screen. Browser storage composition, packaging and the cutover itself
+> remain design/open. Probe evidence and the component test harness:
+> [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
 
@@ -532,15 +533,118 @@ composition today), the step honestly shows
 `De preview is in deze omgeving nog niet beschikbaar.` — the same pattern the
 photo field uses for absent photo services.
 
+### 10.4 Screen batch notes — S1, S4 and S5
+
+**Batch S1 notes — start, import and resume.**
+
+_Runtime port._ The migrated start screen never calls bindings directly:
+`StartPort` (`loadConcept`/`clearConcept`) from `src/types/ui/start.ts` is
+implemented by `createBindingsStartPort` over the existing `loadState` and
+`clearConcept` bindings. Boot adopts the legacy semantics: a stored draft with
+answers produces the resume card; a stored draft without answers is cleared and
+the start screen shows only the open card; a boot failure renders the error card
+with the exact legacy retry shape (`Er ging iets mis` / `Opnieuw
+proberen`).
+
+_PDF import._ Import runs through the pure `decodeCvPdf` use case wrapped by
+`src/application/pdf-import.ts` (`importPdfDraft`): decode is runtime-neutral
+and photo persistence goes through the injected `PhotoPort`, exactly the split
+the contracts prescribe. Only after a successful decode plus photo persist does
+the controller adopt the concept (`adoptConcept` — new controller method next to
+`clearConcept`), and one immediate `saveNow()` follows, mirroring the legacy
+import-then-save ordering. The error strings are the exact legacy Dutch
+sentences: the too-large precheck (`Dit pdf-bestand is te groot.`, never
+prefixed), the import failure prefix `Cv openen mislukt:` wrapping the decoder
+messages (`Dit bestand is geen geldige pdf.`,
+`Deze pdf bevat geen
+cv-gegevens van CV-Maker.`,
+`Deze pdf is niet door CV-Maker gemaakt.`,
+`Deze
+cv-pdf is gemaakt met een andere versie van CV-Maker.`), and
+`Wissen mislukt:` for a failed wipe. They render inline (`role="alert"`) because
+toasts are not migrated. The file picker wiring is structural only: a hidden
+`input[type=file][accept="application/pdf"]` with `tabindex="-1"` and
+`aria-hidden="true"`, exactly the legacy shape; real file picking is verified
+manually.
+
+_Resume summary deviation._ Legacy showed the draft's name on the start screen
+(`… voor <naam>.`). The migrated summary deliberately shows only the save time
+(`Laatst opgeslagen op <tijd>.`), following the D0-P5 proposal in
+[privacy-and-storage.md](privacy-and-storage.md): names are privacy-sensitive on
+shared devices. Recorded here as a deliberate improvement pending the formal
+D0-P5 decision.
+
+**Batch S4 notes — export and finish.**
+
+_Two separate user actions._ Per the privacy doc §4.3 and the contracts §7.1,
+export and finish are no longer one binding-shaped operation:
+
+1. **Export** (`Opslaan als PDF`) goes through the injected `PdfExportPort`
+   (`src/types/ui/export.ts`); `createBindingsExportPort` is the desktop adapter
+   over the existing `exportSession` binding, so desktop behaviour is unchanged
+   for now. ⚠️ The save-dialog/Downloads destination change decided in the
+   contracts (§10.1) is deliberately **not** part of this batch: it is a
+   separate increment per [distribution.md](distribution.md) and applies to both
+   wizards at once. Export success shows the path inline (`Opgeslagen: <pad>`,
+   `role="status"`), failure shows `Opslaan mislukt:
+   <reden>` inline — export
+   **never** clears anything, proven in `tests/ui-preact-export-finish_test.ts`.
+2. **Finish** (`Afronden en gegevens wissen`) opens an explicit confirmation
+   dialog mirroring the legacy shape (`role="dialog"`, `aria-modal`, titled
+   `Gegevens wissen?`, `Ja, afronden`/`Annuleren`). The message is honestly
+   rewritten for the split semantics: finishing itself saves no PDF. Only after
+   confirmation does finish wipe draft **and** photo through the port (the
+   `clearConcept` binding already deletes the stored photo file), then the
+   in-memory concept is cleared (`controller.clearConcept()`) and the done
+   screen appears. Cancelling wipes nothing; a failing wipe shows
+   `Afronden
+   mislukt: <reden>` and never claims completion. The legacy
+   `finishSession` binding (export+clear in one) is deliberately **not** used by
+   the migrated flow.
+
+_Defect decision — missing photo file._ The preserved V5 defect (a stored photo
+file that cannot be read silently disappears from the rendered PDF) is now
+surfaced: when the concept references a photo and reading it through the
+`PhotoPort` fails or returns nothing, the preview shows the honest notice
+`De
+opgeslagen foto kon niet worden geladen. De pdf bevat geen foto.` Because
+preview and export share one render route, this notice covers the export flow as
+well. The render pipeline itself still renders without the photo — changing that
+stays out of scope — but the user is no longer silently misinformed. Tests pin
+both directions in `tests/ui-preact-export-finish_test.ts`.
+
+_Honest limitations._ The confirmation dialog reproduces the legacy structure
+and Escape-to-cancel, but does not yet implement the legacy focus trap
+(`keepFocusIn`); focus containment is manual-verification debt recorded for the
+cutover increment. The done screen no longer shows a saved path — finishing
+exports nothing, so there is no path to show; the copy honestly points at
+earlier exports instead.
+
+**Batch S5 notes — lifecycle flush.**
+
+`registerLifecycleFlush` (`src/ui-preact/lifecycle-flush.ts`) composes the
+already-available `saveNow()` onto `beforeunload` and returns an unregister.
+Semantics are honest best-effort, per the privacy doc §4.6: persistence happens
+during interaction (debounce plus save-on-step-change); the unload flush only
+exists because desktop unload usually fires. Mobile/backgrounded browsers never
+guarantee `beforeunload` execution and the app never relies on it. The
+composition flushes pending saves — `saveNow()` cancels the open debounce timer
+and writes immediately, so a pending change is not lost when the unload does
+fire. Tests pin the flush, the non-flushed debounce baseline, unregistering and
+the empty-draft case with a fake scheduler in
+`tests/ui-preact-lifecycle_test.ts`. The native close-intent screen (legacy
+`shutdown.js` with its keep/wipe choice) is desktop shell wiring outside the
+wizard core flow and remains open for the cutover increment.
+
 ### 10.3 Screen batches
 
 | Batch                        | Sources                                   | Scope                                                                                                                                                                                               |
 | ---------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft                                                                                                                                                     |
+| S1 start and resume          | `boot.js`, `start.js`, parts of `core.js` | boot error, new CV, open PDF, resume/wipe draft — **landed behind the probe route; tests in `tests/ui-preact-start_test.ts` and `tests/application-pdf-import_test.ts`**                            |
 | S2 wizard core               | `wizard.js`, field contracts              | step rail, progress, cards, previous/next, focus and scroll — **landed behind the probe route; shell/autosave tests in `tests/ui-preact-wizard_test.ts` and `tests/seam-save-coordinator_test.ts`** |
 | S3 preview                   | `preview.js`                              | async render, page warning, error path, blob cleanup — **landed behind the probe route; tests in `tests/ui-preact-preview_test.ts`**                                                                |
-| S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success                                                                                                                          |
-| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | close intent, keep/wipe choice, native fallback, editor navigation                                                                                                                                  |
+| S4 export and finish         | `preview.js`, `done.js`                   | download/export path separated, confirmation, errors without false success — **landed behind the probe route; tests in `tests/ui-preact-export-finish_test.ts`**                                    |
+| S5 shutdown/native lifecycle | `shutdown.js`, parts of `main.ts`         | `beforeunload` flush landed (tests in `tests/ui-preact-lifecycle_test.ts`); the native close-intent/keep-wipe screen remains **open** — it is desktop shell wiring, not wizard core flow            |
 
 Preview and shutdown migrate only after stable resource and session contracts.
 

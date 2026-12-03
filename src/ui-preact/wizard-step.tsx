@@ -9,6 +9,7 @@ import { APP_EYEBROW, UNMIGRATED_FIELD_NOTICE } from "../constants/fields.ts";
 import { PREVIEW_UNAVAILABLE_NOTICE } from "../constants/preview.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { isEmpty, isPresent } from "../guards.ts";
+import type { PhotoPort } from "../types/application.ts";
 import type {
   QuestionCardProps,
   StepHeaderProps,
@@ -83,15 +84,25 @@ function StepHeader({ title, intro }: StepHeaderProps) {
 }
 
 function EmptyStepContent(
-  { concept, preview, onBack }: {
+  { concept, preview, exportServices, finish, photoPort, onBack }: {
     concept: WizardStepProps["concept"];
     preview: WizardStepProps["preview"];
+    exportServices: WizardStepProps["exportServices"];
+    finish: WizardStepProps["finish"];
+    photoPort: PhotoPort | undefined;
     onBack: () => void;
   },
 ) {
   if (isPresent(concept) && isPresent(preview)) {
     return (
-      <PreviewScreen concept={concept} preview={preview} onBack={onBack} />
+      <PreviewScreen
+        concept={concept}
+        preview={preview}
+        exportServices={exportServices}
+        finish={finish}
+        photoPort={photoPort}
+        onBack={onBack}
+      />
     );
   }
   return (
@@ -111,6 +122,8 @@ export function WizardStep(
     showRequiredErrors,
     photo,
     preview,
+    exportServices,
+    finish,
     onAnswer,
     onGoToStep,
   }: WizardStepProps,
@@ -144,6 +157,9 @@ export function WizardStep(
             <EmptyStepContent
               concept={concept}
               preview={preview}
+              exportServices={exportServices}
+              finish={finish}
+              photoPort={photo?.port}
               onBack={() => onGoToStep(stepIndex - 1)}
             />
           )

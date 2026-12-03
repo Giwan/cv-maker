@@ -12,6 +12,8 @@ export function WizardShell(
     showRequiredErrors,
     photo,
     preview,
+    exportServices,
+    finish,
     onAnswer,
     onGoToStep,
   }: WizardShellProps,
@@ -28,6 +30,8 @@ export function WizardShell(
         showRequiredErrors={showRequiredErrors}
         photo={photo}
         preview={preview}
+        exportServices={exportServices}
+        finish={finish}
         onAnswer={onAnswer}
         onGoToStep={onGoToStep}
       />
