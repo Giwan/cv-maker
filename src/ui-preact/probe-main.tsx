@@ -6,7 +6,7 @@ import { defaultQuestions } from "../questions.ts";
 import type { SessionController } from "../types/application.ts";
 import { APP_VERSION } from "../version.ts";
 import { profileStepIndex } from "./probe-state.ts";
-import { SessionProbe } from "./session-probe.tsx";
+import { WizardSlice } from "./wizard-slice.tsx";
 
 function createProbeController(): SessionController {
   const questions = defaultQuestions();
@@ -26,7 +26,7 @@ function probeRoot(): HTMLElement {
 }
 
 function bootProbe(): void {
-  render(<SessionProbe controller={createProbeController()} />, probeRoot());
+  render(<WizardSlice controller={createProbeController()} />, probeRoot());
 }
 
 bootProbe();

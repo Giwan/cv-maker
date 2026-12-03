@@ -1,9 +1,11 @@
 # UI migration to Preact/TSX — design for phase 0
 
-> 🚧 **Status: design document with one isolated D3 toolchain probe.** The
-> production wizard has not migrated. `src/ui-preact/` contains only the
-> Profile/`basics.summary` probe; batches, screens, storage composition and
-> packaging remain design/open. Probe evidence:
+> 🚧 **Status: design document; D4 batch V1 (text, textarea, year) has landed
+> behind the probe route.** The production wizard has not migrated: the legacy
+> wizard remains production truth. `src/ui-preact/` contains the first migrated
+> field components plus a wizard-step renderer showing the real Profile step
+> behind `CV_UI_PROBE`; other batches, screens, storage composition and
+> packaging remain design/open. Probe evidence and the component test harness:
 > [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
@@ -227,17 +229,30 @@ navigation, safe SVG icons from existing icon data.
 
 ### 10.2 Field batches
 
-| Batch                | Sources                                             | Key parity                                                                               |
-| -------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| V1 text and textarea | `text.js`                                           | labels, placeholders, inputMode, rows, clearing, caret, validation indicator             |
-| V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels |
-| V3 date-oriented     | `year.js`, `date.js`, `period.js`                   | masks, "present", min/max, date input values, validation                                 |
-| V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation                  |
-| V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors     |
+| Batch                | Sources                                             | Key parity                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1 text and textarea | `text.js`                                           | labels, placeholders, inputMode, rows, clearing, caret, validation indicator — **landed behind the probe route, including `year.js`; parity tests in `tests/ui-preact-fields_test.ts`** |
+| V2 choice fields     | `radio.js`, `select.js`, `picklist.js`, `rating.js` | name/id stability, checking behaviour, custom options, keyboard and screen-reader labels                                                                                                |
+| V3 date-oriented     | `year.js`, `date.js`, `period.js`                   | masks, "present", min/max, date input values, validation                                                                                                                                |
+| V4 repeatable groups | `group.js`                                          | keys/identity, nested scopes, add/remove, max, focus, nested validation                                                                                                                 |
+| V5 photo             | `photo.js`                                          | file input, accept limits, preview, replace/remove, resource cleanup, runtime errors                                                                                                    |
 
 Each batch is independently testable and starts only when previous dependencies
 are stable. Fields never call stores directly; they report intents to the
 controller or a small photo use case.
+
+**Batch V1 defect fix — year validation.** The characterisation
+(`tests/char-ui-fields-text_test.ts`) pins legacy behaviour where the year field
+shows a validation error visually but still saves the incomplete or out-of-range
+value into the draft. Saving invalid data is a defect, not a quirk: the
+validation layer (`isYearAnswerComplete`) already treats such values as
+unfilled, so the stored answer contradicted the validation model. The migrated
+`YearField` keeps the incomplete input as local temporary input state
+(interaction model §5.5) and reports only valid-or-empty values to the
+controller; the legacy field is unchanged as long as it remains production
+truth. All other pinned behaviour — digit stripping, the four-character cap,
+error element semantics, `aria-invalid`/`aria-describedby` wiring, raw string
+reporting for text fields — is preserved as parity behaviour.
 
 ### 10.3 Screen batches
 

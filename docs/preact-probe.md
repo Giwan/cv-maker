@@ -1,9 +1,13 @@
 # Preact/Vite probe — D3 toolchain slice
 
 > Status: **probe evidence, extended with packaged-desktop proof, 3 December
-> 2026**. This is not the migrated wizard and not a PWA. The legacy wizard
-> remains the production truth. The probe asset path is now proven inside the
-> packaged macOS app.
+> 2026; first D4 field batch (V1: text, textarea, year) landed afterwards**.
+> This is not the migrated wizard and not a PWA. The legacy wizard remains the
+> production truth. The probe asset path is now proven inside the packaged macOS
+> app. The dev slice behind `CV_UI_PROBE` now renders the real Profile step
+> through the migrated field components instead of the bare summary textarea;
+> the harness readouts (`dd` revision/presence) are unchanged so
+> `deno task probe:packaged` keeps its meaning.
 
 ## 1. Toolchain facts
 
@@ -40,14 +44,19 @@ mainstream npm packages and the committed lockfile carries integrity hashes.
 | `web-probe/vite-probe.config.js`        | Vite static build, scanned by the conventions scanner      |
 | `src/ui-preact/probe.html`              | Static probe page                                          |
 | `src/ui-preact/probe-main.tsx`          | Composition root; creates the controller and mounts Preact |
-| `src/ui-preact/session-probe.tsx`       | Small probe component tree                                 |
-| `src/ui-preact/summary-field.tsx`       | One controlled textarea for `basics.summary`               |
+| `src/ui-preact/wizard-slice.tsx`        | Dev slice page: wizard step plus harness readouts          |
+| `src/ui-preact/wizard-step.tsx`         | Step header, cards and per-question dispatch               |
+| `src/ui-preact/fields/`                 | Migrated V1 field components and the card shell            |
 | `src/ui-preact/use-session-snapshot.ts` | Thin subscription hook; no second session store            |
 | `src/ui-preact/probe-state.ts`          | Pure question/snapshot selectors                           |
-| `src/types/ui-probe.ts`                 | Component prop contracts                                   |
+| `src/types/ui/`                         | Component prop contracts (fields, wizard)                  |
 | `src/constants/probe.ts`                | Probe paths, root id and centralised Dutch copy            |
+| `src/constants/fields.ts`               | Field copy, id prefixes, icons and year defaults           |
 | `tests/probe-state_test.ts`             | Controller/selector behaviour                              |
 | `tests/probe-toolchain_test.ts`         | Pin, lockfile ownership, ignore and scanner checks         |
+| `tests/preact-harness.ts`               | deno-dom render harness for Preact components              |
+| `tests/ui-preact-fields_test.ts`        | V1 field parity proofs against the characterisation        |
+| `tests/ui-preact-wizard_test.ts`        | Card shell parity and wizard-slice integration             |
 
 The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
 `dist/` remains ignored. The measured production build on 3 December was
@@ -205,3 +214,33 @@ migration. Recommended objective D3 completion criteria:
   `@preact/preset-vite` harms iteration;
 - the hidden probe route/menu is either removed or given an expiry owner before
   any batch migration starts.
+
+## 8. Component test harness (batch V1)
+
+Parity tests render the real Preact components into a patched deno-dom document
+(`tests/preact-harness.ts`) instead of using `preact-render-to-string`, because
+the parity specification is behavioural: typing, digit stripping, validation
+attributes and controlled-input updates require a live component instance with
+events, which static string rendering cannot provide. The harness patches three
+deno-dom gaps:
+
+1. Preact creates elements through `document.createElementNS` even for HTML;
+   deno-dom only implements the XHTML namespace and its elements lack the
+   `value` property of form controls. The harness routes both factory methods
+   through one patched implementation giving `input`/`textarea`/`select` a value
+   property.
+2. Preact lowercases event names only when `oninput`-style properties exist on
+   the element; the harness defines those on `Element.prototype` so listeners
+   register under their real event names.
+3. deno-dom has no CSSOM `style` object and no SVG namespace; the harness
+   supplies a plain style object per element and degrades SVG creation to plain
+   elements, which suffices for structural assertions.
+
+Known limits: `useEffect` callbacks are scheduled by Preact through a 35 ms
+`setTimeout` fallback because `requestAnimationFrame` does not exist in Deno;
+`flushEffects()` waits that out after the initial render, while state updates
+afterwards flush within a microtask macrotask pair (`flushPreact()`). The
+`hidden` property reads as an attribute in deno-dom; parity tests assert
+attribute presence, which matches the observable browser semantics. No layout,
+no real focus movement and no caret measurement exist in the harness — those
+remain WKWebView/browser evidence.

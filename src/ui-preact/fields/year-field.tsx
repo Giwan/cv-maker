@@ -1,0 +1,76 @@
+import { useState } from "preact/hooks";
+import { isYearInputValid } from "../../application/answer-validation.ts";
+import { systemClock } from "../../clock.ts";
+import {
+  DEFAULT_YEAR_PLACEHOLDER,
+  EARLIEST_YEAR,
+  YEAR_INPUT_LENGTH,
+  yearRangeErrorText,
+  YEARS_AHEAD,
+} from "../../constants/fields.ts";
+import { hasContent } from "../../guards.ts";
+import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import type { Question } from "../../types/questions.ts";
+import { cardTitleId, fieldErrorId, fieldInputId } from "./field-identity.ts";
+
+function initialText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function digitsOnly(text: string): string {
+  return text.replace(/[^0-9]/g, "").slice(0, YEAR_INPUT_LENGTH);
+}
+
+function minYear(question: Question): number {
+  return question.min ?? EARLIEST_YEAR;
+}
+
+function maxYear(question: Question): number {
+  return question.max ?? systemClock.now().getFullYear() + YEARS_AHEAD;
+}
+
+function reportableValue(question: Question, text: string): string {
+  return isYearInputValid(question, text) ? text : "";
+}
+
+export function YearField(
+  { question, value, onAnswer, scope = "" }: AnswerFieldProps,
+) {
+  const id = fieldInputId(scope, question.qid);
+  const errorId = fieldErrorId(scope, question.qid);
+  const [text, setText] = useState(() => initialText(value));
+  const invalid = hasContent(text) && !isYearInputValid(question, text);
+
+  const handleInput = (input: string) => {
+    const cleaned = digitsOnly(input);
+    setText(cleaned);
+    onAnswer(question.qid, reportableValue(question, cleaned));
+  };
+
+  return (
+    <label class="field" for={id}>
+      <input
+        id={id}
+        type="text"
+        inputmode="numeric"
+        pattern="[0-9]{4}"
+        maxlength={YEAR_INPUT_LENGTH}
+        placeholder={question.placeholder ?? DEFAULT_YEAR_PLACEHOLDER}
+        autocomplete="off"
+        aria-labelledby={cardTitleId(scope, question.qid)}
+        aria-describedby={errorId}
+        aria-invalid={invalid ? "true" : "false"}
+        value={text}
+        onInput={(event) => handleInput(event.currentTarget.value)}
+      />
+      <p
+        id={errorId}
+        class="field-error"
+        role="status"
+        hidden={!invalid}
+      >
+        {yearRangeErrorText(minYear(question), maxYear(question))}
+      </p>
+    </label>
+  );
+}

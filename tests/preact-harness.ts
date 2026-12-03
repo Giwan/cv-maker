@@ -1,0 +1,112 @@
+import { type Document, DOMParser, Element } from "deno-dom";
+import type { ComponentChildren } from "preact";
+import { render } from "preact";
+
+const LOWERCASE_HANDLER_PROPS = [
+  "oninput",
+  "onchange",
+  "onclick",
+  "onkeydown",
+  "onkeyup",
+  "onblur",
+  "onfocus",
+  "onsubmit",
+];
+
+const VALUE_TAGS = new Set(["input", "textarea", "select"]);
+
+const proto = Element.prototype as unknown as Record<string, unknown>;
+
+for (const name of LOWERCASE_HANDLER_PROPS) {
+  if (!(name in proto)) proto[name] = null;
+}
+
+if (!Object.prototype.hasOwnProperty.call(proto, "style")) {
+  Object.defineProperty(Element.prototype, "style", {
+    get(this: Element) {
+      const self = this as unknown as Record<string, unknown>;
+      self.__style ??= {};
+      return self.__style;
+    },
+    configurable: true,
+  });
+}
+
+proto.focus ??= function (this: Element) {
+  lastFocused = this;
+};
+
+let lastFocused: Element | null = null;
+
+export function focusedInHarness(): Element | null {
+  return lastFocused;
+}
+
+function patchCreateElement(doc: Document): void {
+  const original = doc.createElement.bind(doc);
+  (doc as unknown as Record<string, unknown>).createElement = (
+    tag: string,
+  ) => {
+    const element = original(tag);
+    if (VALUE_TAGS.has(tag)) {
+      (element as unknown as Record<string, unknown>).value = "";
+    }
+    return element;
+  };
+  (doc as unknown as Record<string, unknown>).createElementNS = (
+    _namespace: string,
+    tag: string,
+  ) =>
+    (doc as unknown as { createElement: (name: string) => Element })
+      .createElement(tag);
+}
+
+export function createPreactDocument(): Document {
+  const doc = new DOMParser().parseFromString(
+    '<!doctype html><html><body><div id="root"></div></body></html>',
+    "text/html",
+  );
+  patchCreateElement(doc);
+  (globalThis as Record<string, unknown>).document = doc;
+  return doc;
+}
+
+export function rootOf(doc: Document): Element {
+  const root = doc.getElementById("root");
+  if (!root) throw new Error("de test-root ontbreekt");
+  return root;
+}
+
+export function renderInto(doc: Document, tree: ComponentChildren): Element {
+  const root = rootOf(doc);
+  render(tree as never, root as unknown as HTMLElement);
+  return root;
+}
+
+export async function flushPreact(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+const EFFECT_FALLBACK_MS = 45;
+
+export async function flushEffects(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, EFFECT_FALLBACK_MS));
+}
+
+export function inputValue(element: Element): string {
+  return (element as unknown as { value: string }).value;
+}
+
+export async function typeIn(
+  element: Element | null,
+  value: string,
+): Promise<void> {
+  if (!element) throw new Error("invoerelement ontbreekt in de testfixture");
+  (element as unknown as { value: string }).value = value;
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  await flushPreact();
+}
+
+export function firstField(root: Element): Element | null {
+  return root.querySelector("input, select, textarea");
+}

@@ -13,8 +13,6 @@ export const PROBE_HARNESS_MARKER = "PROBE_HARNESS_RESULT";
 export const PROBE_HARNESS_TEXT = "Verpakte probe";
 
 export const PROBE_COPY = {
-  title: "Profielprobe",
-  intro: "Deze probe verbindt één veld rechtstreeks met de sessiecontroller.",
   revision: "Revisie",
   answerPresent: "Antwoord aanwezig",
   yes: "ja",
