@@ -904,9 +904,11 @@ screen tests.
 7. **The selftest** (`CV_SELFTEST=1`) already did not run in the compiled
    `deno desktop` runtime before the cutover and is unchanged manual debt; it
    does not click through the start screen.
-8. **One flaky test** — `preact photo field: unmounting revokes the object url`
-   failed once in a full-suite run during the cutover and passes in isolation
-   and on reruns; timing sensitivity recorded honestly, not yet diagnosed.
+8. ~~One flaky test~~ — **resolved after the cutover**: preact flushes effects
+   through a 35 ms `setTimeout` fallback when `requestAnimationFrame` is absent
+   (the Deno CLI), so every post-effect assertion raced a fixed wall-clock
+   sleep. The harness now installs a deterministic effect scheduler and a
+   settling flush, proven stable across six consecutive full-suite runs.
 
 Explicitly not gaps: print styles (nonexistent in both), pdf-lib bundle weight
 (split, §17.1 of the S5 batch), a second preview engine (never existed),

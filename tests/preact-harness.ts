@@ -1,6 +1,23 @@
 import { type Document, DOMParser, Element } from "deno-dom";
 import type { ComponentChildren } from "preact";
-import { render } from "preact";
+import { options, render } from "preact";
+import { isEmpty } from "../src/guards.ts";
+
+type FrameCallback = (time: number) => void;
+
+const pendingEffectFlushes: FrameCallback[] = [];
+
+function scheduleEffectFlush(callback: FrameCallback): number {
+  pendingEffectFlushes.push(callback);
+  return pendingEffectFlushes.length;
+}
+
+function installDeterministicEffectScheduling(): void {
+  (options as unknown as Record<string, unknown>).requestAnimationFrame =
+    scheduleEffectFlush;
+}
+
+installDeterministicEffectScheduling();
 
 const LOWERCASE_HANDLER_PROPS = [
   "oninput",
@@ -99,10 +116,19 @@ export async function flushPreact(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-const EFFECT_FALLBACK_MS = 45;
+const MAX_SETTLE_ROUNDS = 100;
+
+function drainEffectFlushes(callbacks: FrameCallback[]): void {
+  for (const callback of callbacks) callback(0);
+}
 
 export async function flushEffects(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, EFFECT_FALLBACK_MS));
+  for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
+    await flushPreact();
+    const callbacks = pendingEffectFlushes.splice(0);
+    if (isEmpty(callbacks)) return;
+    drainEffectFlushes(callbacks);
+  }
 }
 
 export function inputValue(element: Element): string {
@@ -116,7 +142,7 @@ export async function typeIn(
   if (!element) throw new Error("invoerelement ontbreekt in de testfixture");
   (element as unknown as { value: string }).value = value;
   element.dispatchEvent(new Event("input", { bubbles: true }));
-  await flushPreact();
+  await flushEffects();
 }
 
 export function firstField(root: Element): Element | null {
@@ -134,13 +160,13 @@ export function disabledOf(element: Element): boolean {
 export async function clickIn(element: Element | null): Promise<void> {
   if (!element) throw new Error("klikelement ontbreekt in de testfixture");
   element.dispatchEvent(new Event("click", { bubbles: true }));
-  await flushPreact();
+  await flushEffects();
 }
 
 export async function changeIn(element: Element | null): Promise<void> {
   if (!element) throw new Error("invoerelement ontbreekt in de testfixture");
   element.dispatchEvent(new Event("change", { bubbles: true }));
-  await flushPreact();
+  await flushEffects();
 }
 
 export async function checkIn(
@@ -150,7 +176,7 @@ export async function checkIn(
   if (!element) throw new Error("keuzevak ontbreekt in de testfixture");
   (element as unknown as { checked: boolean }).checked = checked;
   element.dispatchEvent(new Event("change", { bubbles: true }));
-  await flushPreact();
+  await flushEffects();
 }
 
 export async function selectIn(
@@ -160,12 +186,12 @@ export async function selectIn(
   if (!element) throw new Error("keuzelijst ontbreekt in de testfixture");
   (element as unknown as { value: string }).value = value;
   element.dispatchEvent(new Event("change", { bubbles: true }));
-  await flushPreact();
+  await flushEffects();
 }
 
 export async function submitIn(element: Element | null): Promise<void> {
   if (!element) throw new Error("formulier ontbreekt in de testfixture");
   const event = new Event("submit", { bubbles: true, cancelable: true });
   element.dispatchEvent(event);
-  await flushPreact();
+  await flushEffects();
 }
