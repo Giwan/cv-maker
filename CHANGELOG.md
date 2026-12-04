@@ -1,33 +1,34 @@
-# Wijzigingen
+# Changes
 
-## Cutover: de Preact-wizard is de productiewizard
+## Cutover: the Preact wizard is the production wizard
 
-- De wizard op `/` is de Preact/TSX/Vite-compositie die eerst achter de
-  proberoute liep: boot, startscherm met pdf-import en hervatten, alle zeven
-  standaardstappen, preview, gescheiden exporteren en afronden, het
-  afsluitscherm en de lifecycle-flush. De bundel heet `index.html` met gehashte,
-  immutable assets onder `/assets/`.
-- Het probescaffolding is afgeschaft: `CV_UI_PROBE`, de route `/probe/` met
-  redirect, het menu-item **Profielprobe**, de `#probe-root` en het
-  revisie/presence-diagnosepaneel bestaan niet meer; `/probe/` en `/app.js`
-  geven 404.
-- De legacy wizardrenderer is verwijderd: `src/ui/index.html`, `src/ui/app/` en
-  `src/ui/fields/`, plus de gegenereerde routes `/app.js` en `/fields.js`.
-  Pariteit was per batch bewezen in de `ui-preact`-testen; de
-  implementatiegebonden karakteriseringstesten zijn vervangen en hun
-  pensionering staat per bestand in `docs/ui-migration.md` §17.2.
-- De vrageneditor op `/beheer` blijft ongewijzigd legacy draaien met zijn eigen
-  scripts (`dom.js`, `helpers.js`, `transport.js`, `predicates.js`,
-  `question-type.js`, `editor.js`, `beheer.js` en het gegenereerde
-  `/constants.js`); menu- en linknavigatie tussen wizard en editor werkt als
-  tevoren.
-- `deno task probe:packaged` heet nu `deno task wizard:packaged` en bewijst de
-  productieroute in de verpakte macOS-app: echte WKWebView, typen in de wizard
-  via echte `InputEvent`s en autosave door de desktopbindings tot in het
-  geïsoleerde `.concept.json`. `dev` en `dev:web` bouwen de wizardbundel eerst.
-- De implementatiegebonden wizardhelft van `deno task tabcheck` is vervallen; de
-  editorhelft blijft bestaan. De tabindex-garanties van de wizard liggen vast in
-  de componenttesten.
+- The wizard on `/` is the Preact/TSX/Vite composition that first ran behind the
+  probe route: boot, start screen with PDF import and resume, all seven default
+  steps, preview, separated export and finish, the closing screen and the
+  lifecycle flush. The bundle is `index.html` with hashed, immutable assets
+  under `/assets/`.
+- The probe scaffolding is retired: `CV_UI_PROBE`, the `/probe/` route with its
+  redirect, the **Profielprobe** menu item, the `#probe-root` and the
+  revision/presence diagnostics panel no longer exist; `/probe/` and `/app.js`
+  answer 404.
+- The legacy wizard renderer is removed: `src/ui/index.html`, `src/ui/app/` and
+  `src/ui/fields/`, plus the generated `/app.js` and `/fields.js` routes. Parity
+  was proven per batch in the `ui-preact` tests; the implementation-bound
+  characterisation tests are replaced and their retirement is recorded per file
+  in `docs/ui-migration.md` §17.2.
+- The question editor on `/beheer` keeps running unchanged in legacy form with
+  its own scripts (`dom.js`, `helpers.js`, `transport.js`, `predicates.js`,
+  `question-type.js`, `editor.js`, `beheer.js` and the generated
+  `/constants.js`); menu and link navigation between wizard and editor works as
+  before.
+- `deno task probe:packaged` is now `deno task wizard:packaged` and proves the
+  production route in the packaged macOS app: real WKWebView, typing in the
+  wizard through real `InputEvent`s and autosave through the desktop bindings
+  into the isolated `.concept.json`. `dev` and `dev:web` build the wizard bundle
+  first.
+- The implementation-bound wizard half of `deno task tabcheck` is retired; the
+  editor half remains. The wizard tabindex guarantees are pinned in the
+  component tests.
 
 ## Isolated Preact/Vite probe
 

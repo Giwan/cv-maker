@@ -47,7 +47,7 @@ writes; OS/browser traces are honestly excluded above.
 | **Answers** (`answers` in the draft)             | RAM only (session controller + DOM); no app writes to IndexedDB/file.                                                   | Browser: one IndexedDB record per draft. Desktop: `.concept.json` in app data dir, atomically written.                                     | No                                                                  | Draft-clear removes record/file; on withdrawal the stored copy is deleted first, only then back to temporary. |
 | **Photo**                                        | RAM only, as bytes + blob URL.                                                                                          | Browser: **separate IndexedDB record per draft** ✅, referenced from the draft record (contracts §5.1). Desktop: `foto-<timestamp>.<ext>`. | No                                                                  | Cleared with the draft; blob URLs revoked.                                                                    |
 | **PDF import** (opened CV PDF)                   | Bytes in RAM during decoding; decoded answers/photo then follow the draft regime. **Never** auto-remembers.             | Only after explicit consent for this draft.                                                                                                | No                                                                  | Import bytes vanish with the session; no copy of the source PDF is written.                                   |
-| **Preview bytes** (rendered PDF)                 | RAM only: `Uint8Array` + blob URL for the iframe (`src/ui/app/preview.js` already works so).                            | Never stored; preview is always temporary, even in remembered mode.                                                                        | No                                                                  | Blob URL revoked on each new render and on clear.                                                             |
+| **Preview bytes** (rendered PDF)                 | RAM only: `Uint8Array` + blob URL for the iframe (the current `src/ui-preact/preview-screen.tsx` already works so).     | Never stored; preview is always temporary, even in remembered mode.                                                                        | No                                                                  | Blob URL revoked on each new render and on clear.                                                             |
 | **Export PDF** (download/file)                   | Written once at the user's request via a save dialog (§4.3).                                                            | Same in both modes: the export is the end product and the bridge between devices.                                                          | No                                                                  | Outside app control once saved; the app cannot delete it and says so.                                         |
 | **Consent metadata**                             | n/a — nothing written without consent, so no consent record either.                                                     | Minimal record with the draft: `consentedAt`, `appVersion`. No behaviour tracking.                                                         | No                                                                  | Cleared with the draft; withdrawal leaves no trace of the earlier consent.                                    |
 | **Questions** (`cv-vragen.json` / question sets) | Default set baked in; no personal data.                                                                                 | Question-set storage (editor) is configuration, **not** personal-data storage — outside the consent flow.                                  | No in release 1 (no central question sources).                      | Editor decides; not coupled to draft clearing.                                                                |
@@ -139,8 +139,8 @@ stateDiagram-v2
     TEMPORARY --> IMPORT_CONFLICT : import, unknown question-set id
     EMPTY --> IMPORT_CONFLICT : import, unknown question-set id
     IMPORT_CONFLICT --> TEMPORARY : continue on qid match
-    IMPORT_CONFLICT --> EMPTY : abort
-    IMPORT_CONFLICT --> TEMPORARY : abort (back to previous)
+    IMPORT_CONFLICT --> EMPTY : abort (entered from EMPTY)
+    IMPORT_CONFLICT --> TEMPORARY : abort (entered from TEMPORARY)
 ```
 
 Exact transition table:
@@ -159,19 +159,20 @@ Exact transition table:
 
 Additional rows — import, restart, tab conflict and app update:
 
-| Current state            | Event                                                | Action                                                                                              | New state                            |
-| ------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `EMPTY` or `TEMPORARY`   | PDF import with unknown question-set id              | adopt nothing, no write; show explicit choice                                                       | `IMPORT_CONFLICT`                    |
-| `IMPORT_CONFLICT`        | user chooses continue with current question set      | answers adopted on qid match, unknown qids stay preserved in the draft; draft is temporary          | `TEMPORARY`                          |
-| `IMPORT_CONFLICT`        | user aborts                                          | discard import bytes and decoded content                                                            | previous state (`EMPTY`/`TEMPORARY`) |
-| `EMPTY` or `TEMPORARY`   | PDF import with same question set, different version | no conflict: continue with the current question set on qid match, with a visible informative notice | `TEMPORARY` (with version notice)    |
-| any state                | app restart (tab or application reopened)            | memory is gone; runtime reads only the draft index; stored drafts remain resumable                  | `EMPTY`                              |
-| `TEMPORARY`/`REMEMBERED` | second tab opens the app                             | no write; second tab gets conflict choice (take over or read-only)                                  | unchanged in first tab               |
-| `TEMPORARY`/`REMEMBERED` | second tab chooses take over                         | first tab becomes read-only/warned and stops saves; writes carry session identity and revision      | unchanged; write ownership moves     |
-| any state                | late write from abandoned tab or after clear         | reject write on session identity/revision; never restore cleared data                               | unchanged                            |
-| `TEMPORARY`/`REMEMBERED` | worker update available                              | notify only, never force reload during active session                                               | unchanged (with update notice)       |
-| `SAVING`/`CLEARING`      | worker update available                              | update notice waits until the in-flight atomic transaction finishes; no interruption                | unchanged; transaction completes     |
-| any state                | user deliberately reloads after update notice        | new version loads; `REMEMBERED` drafts intact (IndexedDB is outside cache versioning)               | `EMPTY`                              |
+| Current state            | Event                                                | Action                                                                                              | New state                                         |
+| ------------------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `EMPTY` or `TEMPORARY`   | PDF import with unknown question-set id              | adopt nothing, no write; show explicit choice                                                       | `IMPORT_CONFLICT`                                 |
+| `IMPORT_CONFLICT`        | user chooses continue with current question set      | answers adopted on qid match, unknown qids stay preserved in the draft; draft is temporary          | `TEMPORARY`                                       |
+| `IMPORT_CONFLICT`        | user aborts                                          | discard import bytes and decoded content                                                            | previous state (`EMPTY`/`TEMPORARY`)              |
+| `EMPTY` or `TEMPORARY`   | PDF import with same question set, different version | no conflict: continue with the current question set on qid match, with a visible informative notice | `TEMPORARY` (with version notice)                 |
+| any state                | app restart (tab or application reopened)            | memory is gone; runtime reads only the draft index; stored drafts remain resumable                  | `EMPTY`                                           |
+| `TEMPORARY`/`REMEMBERED` | second tab opens the app                             | no write; second tab gets conflict choice (take over or read-only)                                  | unchanged in first tab                            |
+| `TEMPORARY`/`REMEMBERED` | second tab chooses take over                         | first tab becomes read-only/warned and stops saves; writes carry session identity and revision      | unchanged; write ownership moves                  |
+| `SAVING`/`CLEARING`      | second tab chooses take over                         | the takeover waits until the in-flight transaction completes; no interruption mid-transaction       | unchanged; write ownership moves after completion |
+| any state                | late write from abandoned tab or after clear         | reject write on session identity/revision; never restore cleared data                               | unchanged                                         |
+| `TEMPORARY`/`REMEMBERED` | worker update available                              | notify only, never force reload during active session                                               | unchanged (with update notice)                    |
+| `SAVING`/`CLEARING`      | worker update available                              | update notice waits until the in-flight atomic transaction finishes; no interruption                | unchanged; transaction completes                  |
+| any state                | user deliberately reloads after update notice        | new version loads; `REMEMBERED` drafts intact (IndexedDB is outside cache versioning)               | `EMPTY`                                           |
 
 ### 4.2 Resuming
 
@@ -205,8 +206,9 @@ Additional rows — import, restart, tab conflict and app update:
   2. **Being done / clearing** — only after explicit user confirmation ("I have
      my PDF") does the app perform the clear action.
 - Cancelling or unknown download status never clears anything.
-- This split replaces the current `finishSession` flow
-  (`src/ui/app/preview.js`), where finishing and clearing are one binding.
+- This split replaces the legacy `finishSession` flow, in which finishing and
+  clearing were one binding; the migrated desktop wizard already implements the
+  separation.
 
 ### 4.4 Multiple tabs
 
@@ -221,6 +223,9 @@ Additional rows — import, restart, tab conflict and app update:
 - ❓ Detection mechanism still open: `BroadcastChannel` or `localStorage`
   heartbeat (D0-P2). `storage` events alone are insufficient — they do not fire
   in the writing tab.
+- A takeover during an in-flight `SAVING`/`CLEARING` transaction waits until
+  that transaction completes; write ownership moves only afterwards, never
+  mid-transaction.
 
 ### 4.5 App updates (service worker)
 
@@ -236,10 +241,10 @@ Additional rows — import, restart, tab conflict and app update:
 ### 4.6 Lifecycle without `beforeunload` trust
 
 - Remembered drafts are written **during interaction** (debounce + step change),
-  as the current desktop flow already does (`scheduleSave` in
-  `src/ui/app/core.js`). Mobile browsers do not guarantee `beforeunload`/
-  `unload` execution on backgrounding or kill (MDN sources, §7); the app never
-  relies on them for persistence.
+  as the desktop wizard already does (`src/application/save-coordinator.ts`).
+  Mobile browsers do not guarantee `beforeunload`/ `unload` execution on
+  backgrounding or kill (MDN sources, §7); the app never relies on them for
+  persistence.
 - bfcache restore re-establishes the session from the controller; on `pageshow`
   with `persisted` the controller refreshes storage status (another tab may have
   cleared meanwhile).
@@ -269,9 +274,9 @@ owner (see `docs/distribution.md`).
 ## 6. Relationship to the existing code (honest as-is)
 
 - Current desktop app: **always** writes `.concept.json` + photos
-  (`src/store/concept.ts`, `src/store/photos.ts`), clears on finish
-  (`finishSession`), uses `beforeunload` as an extra save
-  (`src/ui/app/boot.js`). There is no consent layer.
+  (`src/store/concept.ts`, `src/store/photos.ts`), clears only after explicit
+  finish confirmation, and flushes pending saves on `beforeunload`
+  (`src/ui-preact/lifecycle-flush.ts`). There is no consent layer.
 - Migration of drafts from the development version is out of scope; this design
   gives no permission to delete existing user files.
 - Question-set storage (editor) remains configuration and sits outside the

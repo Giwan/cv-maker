@@ -3,9 +3,10 @@
 Desktop application in which a client composes a CV in a short wizard and
 exports it as a PDF. Built with
 [`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9); the
-wizard is Preact/TypeScript built with Vite, the question editor is still plain
-JavaScript. No runtime npm packages except `pdf-lib`, which renders the PDF
-template. The app runs on Windows and macOS.
+wizard is Preact/TypeScript bundled with Vite, the question editor is still
+plain JavaScript. The Deno side imports `pdf-lib` for PDF rendering and Preact
+for typechecking the TSX sources; the wizard bundle itself is built with its own
+pinned npm dependencies in `web-probe/`. The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -150,11 +151,10 @@ deno task verify
 ```
 
 The conventions check is part of the test task; the rules and their enforcement
-are in [docs/conventions.md](docs/conventions.md) and
-[docs/architecture.md](docs/architecture.md). The check task includes the `.tsx`
-wizard files below `src/`; `deno.json` selects the automatic JSX runtime with
-`preact` as the import source. The exact toolchain, the historical probe
-evidence and the remaining manual checks are in
+are in [docs/conventions.md](docs/conventions.md) and [AGENTS.md](AGENTS.md).
+The check task includes the `.tsx` wizard files below `src/`; `deno.json`
+selects the automatic JSX runtime with `preact` as the import source. The exact
+toolchain, the historical probe evidence and the remaining manual checks are in
 [docs/preact-probe.md](docs/preact-probe.md); the cutover record is in
 [docs/ui-migration.md](docs/ui-migration.md) §17.
 
@@ -235,7 +235,8 @@ platform toolchain is needed.
 ```sh
 deno task build:all        # all targets
 
-# or per target, with the same permissions as the tasks:
+# or per target, with the same permissions as the tasks — run
+# `deno task build:web-probe` first so dist/web-probe is fresh:
 deno desktop --target aarch64-apple-darwin \
   --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts
 deno desktop --target x86_64-pc-windows-msvc \

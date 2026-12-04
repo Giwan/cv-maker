@@ -317,8 +317,9 @@ On desktop the runtime maps the same contract onto the existing file storage:
 
 Filesystems have no transaction across two files. The desktop adapter therefore
 writes the photo first, then the draft file; an orphaned photo without a draft
-file is harmless and removed during cleanup. The contract order and recovery
-rules are thus explicit rather than implicit.
+file is harmless and is removed by the cleanup rule: at startup the desktop
+runtime deletes photo files that no existing draft file references. The contract
+order and recovery rules are thus explicit rather than implicit.
 
 On desktop the runtime may use the existing safe file reference, but the
 controller talks about photo input rather than file paths in both cases.
@@ -370,23 +371,23 @@ named action set as part of D0; detailed implementation (exact signatures in
 
 ### Photo and preview
 
-| Action                     | Intent                                                                              |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `choosePhoto(bytes, mime)` | Put a photo into the in-memory session, replacing stale preview/storage references. |
-| `removePhoto()`            | Remove photo reference and its stored copy if storage is active.                    |
-| `renderPreview()`          | Generate PDF bytes for the same draft revision.                                     |
-| `discardPreview()`         | Release preview resources without clearing the draft.                               |
+| Action                         | Intent                                                                              |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `choosePhoto(bytes, mimeType)` | Put a photo into the in-memory session, replacing stale preview/storage references. |
+| `removePhoto()`                | Remove photo reference and its stored copy if storage is active.                    |
+| `renderPreview()`              | Generate PDF bytes for the same draft revision.                                     |
+| `discardPreview()`             | Release preview resources without clearing the draft.                               |
 
 ### Saving, export and clearing
 
-| Action               | Intent                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------------- |
-| `chooseRemembered()` | Enable explicit remembering for this draft; confirm only after successful first write. |
-| `chooseTemporary()`  | After confirmation, delete the active draft's stored copy and continue in memory.      |
-| `saveNow()`          | Only when remembering is established: write the current permitted state.               |
-| `exportPdf()`        | Generate the PDF and offer it to the runtime exporter without clearing.                |
-| `finishSession()`    | After explicit user confirmation ("I am done"): clear everything — see §7.1.           |
-| `clearSession()`     | End the in-memory session without deleting the stored copy — see §7.1.                 |
+| Action               | Intent                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `chooseRemembered()` | Enable explicit remembering for this draft; confirm only after successful first write.                    |
+| `chooseTemporary()`  | After confirmation, delete the active draft's stored copy and continue in memory.                         |
+| `saveNow()`          | Only when remembering is established: write the current permitted state; in temporary mode it is a no-op. |
+| `exportPdf()`        | Generate the PDF and offer it to the runtime exporter without clearing.                                   |
+| `finishSession()`    | After explicit user confirmation ("I am done"): clear everything — see §7.1.                              |
+| `clearSession()`     | End the in-memory session without deleting the stored copy — see §7.1.                                    |
 
 ### 7.1 Clear actions: action-effect matrix
 
@@ -517,9 +518,16 @@ type RuntimeServices = {
   clearStoredDraft(draftId: string): Promise<void>;
   requestPersistentStorage?(): Promise<"granted" | "denied" | "unsupported">;
   exportPdf(input: ExportPdfInput): Promise<ExportResult>;
-  closeApp?(clear: boolean): Promise<void>;
+  closeApp?(intent: CloseIntent): Promise<void>;
 };
 ```
+
+```ts
+type CloseIntent = "wipe" | "keep";
+```
+
+`CloseIntent` is explicit rather than a boolean: `"wipe"` deletes the stored
+copy before closing (finish), `"keep"` closes without touching storage.
 
 ```ts
 type InitialRuntimeState = {

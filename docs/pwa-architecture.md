@@ -61,9 +61,11 @@ flowchart TD
     domain -->|runtime ports| rtd
 ```
 
-Names are D0 design proposals (D0-14); they do not exist. The current UI in
-`src/ui/` stays legacy during the transition and is never maintained in parallel
-as a second full wizard.
+Names were D0 design proposals (D0-14); `src/application/` and `src/ui-preact/`
+have since landed on desktop, the runtime compositions have not. The question
+editor in `src/ui/` stays legacy for now; the wizard itself has migrated to
+`src/ui-preact/` and the legacy wizard renderer is removed, so no second full
+wizard is maintained in parallel.
 
 ## 4. Proposed folder responsibilities
 
