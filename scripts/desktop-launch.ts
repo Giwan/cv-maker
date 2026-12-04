@@ -1,3 +1,5 @@
+import { WIZARD_BUNDLE_DIRECTORY } from "../src/constants/wizard-bundle.ts";
+
 export function desktopArgs(output?: string, flags: string[] = []): string[] {
   return [
     "desktop",
@@ -7,6 +9,8 @@ export function desktopArgs(output?: string, flags: string[] = []): string[] {
     "--allow-env",
     "--include",
     "src/ui",
+    "--include",
+    WIZARD_BUNDLE_DIRECTORY,
     ...(output ? ["--output", output] : []),
     ...flags,
     "main.ts",

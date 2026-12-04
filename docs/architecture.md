@@ -301,16 +301,21 @@ versions and honest limits are in [preact-probe.md](preact-probe.md).
 
 `deno task build` first runs the Vite build and then compiles with both
 `--include src/ui` (the editor) and `--include dist/web-probe` (the wizard
-bundle). `deno desktop` embeds those directories in the compiled binary exactly
-like `deno compile`: the files land in an embedded virtual filesystem that
-preserves the repo-relative layout. In the running binary `import.meta.url`
-points into that virtual filesystem and `Deno.readTextFile` resolves those URLs
-transparently. Because `main.ts`, `src/` and `dist/web-probe/` share the project
-root, the relative resolution `new URL("../dist/web-probe/",
-import.meta.url)`
-is the same in development and in the packaged app; the process working
-directory plays no role. Hashed assets below `assets/` are served as immutable;
-the HTML stays `no-store`.
+bundle). The development launcher `scripts/desktop-launch.ts` passes the same
+two includes, because `deno task dev` also compiles `main.ts` into a dylib in
+the compile cache: without the embedded bundle the relative resolution below
+would point into that cache and `/` would answer 503. `deno desktop` embeds
+those directories in the compiled binary exactly like `deno compile`: the files
+land in an embedded virtual filesystem that preserves the repo-relative layout.
+In the running binary `import.meta.url` points into that virtual filesystem and
+`Deno.readTextFile` resolves those URLs transparently. Because `main.ts`, `src/`
+and `dist/web-probe/` share the project root, the relative resolution
+`new URL("../dist/web-probe/",
+import.meta.url)` is the same in development and
+in the packaged app; the process working directory plays no role. Hashed assets
+below `assets/` are served as immutable; the HTML stays `no-store`. The embedded
+copy is frozen at compile time, so a wizard rebuild during a running dev session
+only applies after a restart — exactly like the editor files below `src/ui`.
 
 Three runtime facts matter for harnesses. First, the packaged laufey runtime
 chooses its own listen port and ignores a `DENO_SERVE_ADDRESS` passed from

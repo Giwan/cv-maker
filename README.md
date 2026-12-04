@@ -237,9 +237,9 @@ deno task build:all        # all targets
 
 # or per target, with the same permissions as the tasks:
 deno desktop --target aarch64-apple-darwin \
-  --allow-read --allow-write --allow-env --include src/ui main.ts
+  --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts
 deno desktop --target x86_64-pc-windows-msvc \
-  --allow-read --allow-write --allow-env --include src/ui main.ts
+  --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts
 ```
 
 The output path is in `deno.json` (`desktop.output`). The app icons are there
