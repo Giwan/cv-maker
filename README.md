@@ -29,12 +29,12 @@ OS.
 
 There is a design for a static browser/PWA release on GitHub Pages alongside the
 existing desktop app, plus a separate public information site, with
-privacy-first storage (temporary by default, remembering as opt-in) and MIT as
-the intended licence. **Status: the cutover has landed — the Preact wizard is
-the production truth on desktop; the legacy wizard renderer is removed and the
-question editor still runs legacy in its own entrypoint.** Browser storage
-composition, browser packaging and the editor migration have not happened yet.
-The design documents are the source of truth:
+privacy-first storage (temporary by default, remembering as opt-in) and an MIT
+licence. **Status: the cutover has landed — the Preact wizard is the production
+truth on desktop; the legacy wizard renderer is removed and the question editor
+still runs legacy in its own entrypoint.** Browser storage composition, browser
+packaging and the editor migration have not happened yet. The design documents
+are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite

@@ -39,15 +39,15 @@ See [distribution.md](distribution.md).
 
 Minimum page scope (exact scope ❓ D0-42):
 
-| Page              | Content                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------- |
-| Home              | purpose, audience, browser/desktop actions, honest status                                         |
-| How it works      | wizard, real PDF preview, PDF reopening, runtime differences                                      |
-| Privacy and data  | storage modes, deletion, PDF attachments, shared computers, hosting logs/limits                   |
-| Download          | files, versions, checksums, install instructions, platform warnings                               |
-| For organisations | low-threshold use, honest enterprise status, self-hosting                                         |
-| Evidence/source   | licence choice and file (intended: MIT), repository, architecture, contracts, verification, risks |
-| FAQ/contact       | common questions; one chosen public reporting channel, no backend form                            |
+| Page              | Content                                                                         |
+| ----------------- | ------------------------------------------------------------------------------- |
+| Home              | purpose, audience, browser/desktop actions, honest status                       |
+| How it works      | wizard, real PDF preview, PDF reopening, runtime differences                    |
+| Privacy and data  | storage modes, deletion, PDF attachments, shared computers, hosting logs/limits |
+| Download          | files, versions, checksums, install instructions, platform warnings             |
+| For organisations | low-threshold use, honest enterprise status, self-hosting                       |
+| Evidence/source   | MIT licence, repository, architecture, contracts, verification, risks           |
+| FAQ/contact       | common questions; one chosen public reporting channel, no backend form          |
 
 ## 🔒 Privacy evidence, not rhetoric
 
