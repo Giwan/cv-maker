@@ -1,6 +1,7 @@
 import { isPresent } from "../../guards.ts";
 import type { PhotoPort } from "../../types/application.ts";
 import type { Handlers } from "../../types/bindings.ts";
+import { codecBinding } from "./binding-codec.ts";
 
 function installedBindings(): Partial<Handlers> | null {
   const candidate = (globalThis as { bindings?: Partial<Handlers> }).bindings;
@@ -16,11 +17,14 @@ export function createBindingsPhotoPort(
   ) {
     return null;
   }
+  const saveWithCodec = codecBinding(savePhoto);
+  const deleteWithCodec = codecBinding(deletePhoto);
+  const loadWithCodec = codecBinding(loadPhoto);
   return {
-    save: (input) => savePhoto(input),
+    save: saveWithCodec,
     remove: async (file) => {
-      await deletePhoto(file);
+      await deleteWithCodec(file);
     },
-    read: (file) => loadPhoto(file),
+    read: loadWithCodec,
   };
 }

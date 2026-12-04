@@ -1,8 +1,21 @@
 import { assert, assertEquals } from "./assert.ts";
+import {
+  fixtureConceptWithoutPhoto,
+  pdfWithConcept,
+  TINY_PNG,
+  withTempDirs,
+} from "./char-pdf-fixtures.ts";
 import { bridgeHandler } from "../src/transport/bridge.ts";
 import { decodeValue, encodeValue } from "../src/transport/encoding.ts";
-import { deletePhoto, savePhoto } from "../src/store/photos.ts";
+import { deletePhoto, loadPhoto, savePhoto } from "../src/store/photos.ts";
 import { photoPath } from "../src/paths.ts";
+import { importPdfDraft } from "../src/application/pdf-import.ts";
+import { createBindingsPhotoPort } from "../src/runtime/desktop/bindings-photo-port.ts";
+import { createBindingsRenderPort } from "../src/runtime/desktop/bindings-render-port.ts";
+import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
+import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
+import { QID } from "../src/constants/qids.ts";
+import type { PhotoInput } from "../src/types/pdf.ts";
 import type { WebviewCodec } from "../src/types/transport.ts";
 import "./webview-setup.ts";
 import "../src/ui/transport.js";
@@ -12,6 +25,81 @@ function overTheWire(value: unknown): unknown {
 }
 
 const webview = (globalThis as unknown as { cv: WebviewCodec }).cv;
+
+function wireBinding<Args extends unknown[], Result>(
+  handler: (...args: Args) => Result | Promise<Result>,
+): (...args: Args) => Promise<Result> {
+  const host = bridgeHandler(
+    handler as unknown as (...args: unknown[]) => unknown,
+  );
+  return async (...args) => {
+    const wireArgs = overTheWire(args) as unknown[];
+    const wireResult = overTheWire(await host(...wireArgs));
+    return wireResult as Result;
+  };
+}
+
+function photoAttachmentName(): string {
+  return `${PDF_ATTACHMENT.photoPrefix}.${PHOTO_EXTENSION[MIME_PNG]}`;
+}
+
+function bindingsPhotoPort() {
+  return createBindingsPhotoPort({
+    savePhoto: wireBinding((input: PhotoInput) =>
+      savePhoto(input.bytes, input.mime)
+    ),
+    deletePhoto: wireBinding(async (file: string) => {
+      await deletePhoto(file);
+      return { ok: true as const };
+    }),
+    loadPhoto: wireBinding(loadPhoto),
+  });
+}
+
+Deno.test("the photo port preserves upload bytes and decodes loaded bytes across the bridge", async () => {
+  await withTempDirs(async () => {
+    const port = bindingsPhotoPort();
+    if (!port) throw new Error("the photo port is missing");
+
+    const saved = await port.save({ bytes: TINY_PNG, mime: MIME_PNG });
+    const loaded = await port.read(saved.file);
+
+    if (!(loaded instanceof Uint8Array)) {
+      throw new Error("loadPhoto does not return bytes");
+    }
+    assertEquals([...loaded], [...TINY_PNG]);
+  });
+});
+
+Deno.test("the render port decodes nested pdf bytes across the bridge", async () => {
+  const port = createBindingsRenderPort({
+    renderPdf: wireBinding(() => ({ bytes: TINY_PNG, pageCount: 1 })),
+  });
+  if (!port) throw new Error("the render port is missing");
+
+  const rendered = await port.render(fixtureConceptWithoutPhoto());
+
+  assert(rendered.bytes instanceof Uint8Array, "renderPdf returns bytes");
+  assertEquals([...rendered.bytes], [...TINY_PNG]);
+  assertEquals(rendered.pageCount, 1);
+});
+
+Deno.test("pdf import through the Preact bindings preserves photo bytes across the bridge", async () => {
+  await withTempDirs(async () => {
+    const port = bindingsPhotoPort();
+    assert(port, "the photo port must be available");
+    const source = fixtureConceptWithoutPhoto();
+    const pdfBytes = await pdfWithConcept(source, [
+      { name: photoAttachmentName(), bytes: TINY_PNG, mime: MIME_PNG },
+    ]);
+
+    const concept = await importPdfDraft(pdfBytes, { photoPort: port });
+
+    const photo = concept.answers[QID.photo] as { file: string };
+    const written = await Deno.readFile(photoPath(photo.file));
+    assertEquals([...written], [...TINY_PNG]);
+  });
+});
 
 Deno.test("bridgeHandler herstelt een Uint8Array-argument na JSON", async () => {
   let ontvangen: unknown = null;

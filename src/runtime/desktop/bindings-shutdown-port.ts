@@ -1,5 +1,6 @@
 import { isPresent } from "../../guards.ts";
 import type { CloseAppBinding, ShutdownPort } from "../../types/ui/shutdown.ts";
+import { codecBinding } from "./binding-codec.ts";
 
 function installedCloseBinding(): CloseAppBinding | null {
   const candidate = (globalThis as {
@@ -12,9 +13,10 @@ export function createBindingsShutdownPort(
   closeApp: CloseAppBinding | null = installedCloseBinding(),
 ): ShutdownPort | null {
   if (!isPresent(closeApp)) return null;
+  const closeWithCodec = codecBinding(closeApp);
   return {
     close: async (clear) => {
-      await closeApp({ clear });
+      await closeWithCodec({ clear });
     },
   };
 }

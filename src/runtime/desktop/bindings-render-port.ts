@@ -1,6 +1,7 @@
 import { isPresent } from "../../guards.ts";
 import type { PdfRenderPort } from "../../types/application.ts";
 import type { Handlers } from "../../types/bindings.ts";
+import { codecBinding } from "./binding-codec.ts";
 
 function installedBindings(): Partial<Handlers> | null {
   const candidate = (globalThis as { bindings?: Partial<Handlers> }).bindings;
@@ -13,6 +14,6 @@ export function createBindingsRenderPort(
   const renderPdf = bindings?.renderPdf;
   if (!isPresent(renderPdf)) return null;
   return {
-    render: (concept) => renderPdf(concept),
+    render: codecBinding(renderPdf),
   };
 }
