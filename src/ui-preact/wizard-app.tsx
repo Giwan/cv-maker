@@ -220,7 +220,7 @@ export function WizardApp() {
     );
   }
   if (screen === SCREEN.done) {
-    return <DoneScreen onNew={() => void startFresh()} onOpenPdf={openPdf} />;
+    return <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />;
   }
   if (screen === SCREEN.shutdown) {
     return (

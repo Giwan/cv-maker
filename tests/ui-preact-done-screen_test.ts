@@ -71,3 +71,42 @@ Deno.test("done screen: the new-cv action forwards the choice", async () => {
   await clickIn(must(newButton ?? null, "nieuwe-cv-knop"));
   assertEquals(news, 1);
 });
+
+Deno.test("done screen: a failing new-cv action is shown instead of swallowed", async () => {
+  const { root } = doneHarness({
+    onNew: () => Promise.reject(new Error("schijf vol")),
+  });
+  await flushEffects();
+  const buttons = [...root.querySelectorAll("button")] as Element[];
+  const newButton = buttons.find((button) =>
+    button.textContent === DONE_COPY.newLabel
+  );
+  await clickIn(must(newButton ?? null, "nieuwe-cv-knop"));
+  await flushEffects();
+  const error = must(root.querySelector(".field-error"), "foutmelding");
+  assert(error.textContent.includes("schijf vol"));
+});
+
+Deno.test("done screen: a successful retry clears the earlier error", async () => {
+  let attempt = 0;
+  const { root } = doneHarness({
+    onNew: () => {
+      attempt += 1;
+      return attempt === 1
+        ? Promise.reject(new Error("schijf vol"))
+        : Promise.resolve();
+    },
+  });
+  await flushEffects();
+  const buttons = [...root.querySelectorAll("button")] as Element[];
+  const newButton = buttons.find((button) =>
+    button.textContent === DONE_COPY.newLabel
+  );
+  const target = must(newButton ?? null, "nieuwe-cv-knop");
+  await clickIn(target);
+  await flushEffects();
+  assert(root.querySelector(".field-error") !== null);
+  await clickIn(target);
+  await flushEffects();
+  assertEquals(root.querySelector(".field-error"), null);
+});
