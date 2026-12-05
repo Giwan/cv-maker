@@ -12,6 +12,11 @@ export const START_COPY = {
   resumeTitle: "Concept hervatten?",
   resumeLabel: "Verder gaan",
   wipeLabel: "Wissen en opnieuw beginnen",
+  wipeConfirmTitle: "Concept wissen?",
+  wipeConfirmMessage:
+    "Het opgeslagen concept wordt van deze computer verwijderd. Dit kun je niet ongedaan maken.",
+  wipeConfirmLabel: "Ja, wissen",
+  wipeCancelLabel: "Annuleren",
   pdfTooLarge: "Dit pdf-bestand is te groot.",
   importFailedPrefix: "Cv openen mislukt: ",
   wipeFailedPrefix: "Wissen mislukt: ",

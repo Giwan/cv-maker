@@ -14,6 +14,7 @@ export const DONE_COPY = {
   fileNote:
     "Een pdf die je eerder hebt opgeslagen blijft staan. Die kun je opnieuw openen in de app om verder te bewerken.",
   newLabel: "Nieuwe cv maken",
+  openLabel: "Bestaande cv openen",
 } as const;
 
 export const BOOT_COPY = {

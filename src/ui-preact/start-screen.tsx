@@ -1,15 +1,14 @@
-import { useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { APP_EYEBROW } from "../constants/fields.ts";
-import { MIME_PDF } from "../constants/media.ts";
-import { MAX_PDF_BYTES } from "../constants/pdf.ts";
 import {
-  importFailedText,
   START_COPY,
   storedSummaryText,
   wipeFailedText,
 } from "../constants/start.ts";
 import { isError, isPresent } from "../guards.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
+import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
 function errorMessage(cause: unknown): string {
@@ -28,30 +27,11 @@ function ScreenHeader() {
   );
 }
 
-function PdfInput(
-  { inputRef, onBytes }: {
-    inputRef: { current: HTMLInputElement | null };
-    onBytes: (input: HTMLInputElement) => void;
-  },
-) {
-  return (
-    <input
-      ref={inputRef}
-      type="file"
-      accept={MIME_PDF}
-      class="visually-hidden"
-      tabindex={-1}
-      aria-hidden="true"
-      onChange={(event) => onBytes(event.currentTarget)}
-    />
-  );
-}
-
 export function StartScreen(
   { storedConcept, onNew, onResume, onOpenPdf }: StartScreenProps,
 ) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingWipe, setConfirmingWipe] = useState(false);
 
   const startNew = async () => {
     setError(null);
@@ -60,28 +40,6 @@ export function StartScreen(
     } catch (cause) {
       setError(wipeFailedText(errorMessage(cause)));
     }
-  };
-
-  const openBytes = async (input: HTMLInputElement) => {
-    setError(null);
-    const file = input.files?.[0];
-    if (!isPresent(file)) return;
-    if (file.size > MAX_PDF_BYTES) {
-      setError(START_COPY.pdfTooLarge);
-      return;
-    }
-    try {
-      await onOpenPdf(new Uint8Array(await file.arrayBuffer()));
-    } catch (cause) {
-      setError(importFailedText(errorMessage(cause)));
-    }
-  };
-
-  const openPicker = () => {
-    const input = inputRef.current;
-    if (!isPresent(input)) return;
-    input.value = "";
-    input.click();
   };
 
   return (
@@ -100,12 +58,8 @@ export function StartScreen(
             label={START_COPY.newLabel}
             onClick={() => void startNew()}
           />
-          <TextButton label={START_COPY.openLabel} onClick={openPicker} />
+          <PdfOpenButton label={START_COPY.openLabel} onOpenPdf={onOpenPdf} />
         </div>
-        <PdfInput
-          inputRef={inputRef}
-          onBytes={(input) => void openBytes(input)}
-        />
       </div>
       {isPresent(storedConcept)
         ? (
@@ -124,7 +78,7 @@ export function StartScreen(
               />
               <TextButton
                 label={START_COPY.wipeLabel}
-                onClick={() => void startNew()}
+                onClick={() => setConfirmingWipe(true)}
               />
             </div>
           </div>
@@ -132,6 +86,21 @@ export function StartScreen(
         : null}
       {isPresent(error)
         ? <p class="field-error" role="alert">{error}</p>
+        : null}
+      {confirmingWipe
+        ? (
+          <ConfirmDialog
+            title={START_COPY.wipeConfirmTitle}
+            message={START_COPY.wipeConfirmMessage}
+            confirmLabel={START_COPY.wipeConfirmLabel}
+            cancelLabel={START_COPY.wipeCancelLabel}
+            onConfirm={() => {
+              setConfirmingWipe(false);
+              void startNew();
+            }}
+            onCancel={() => setConfirmingWipe(false)}
+          />
+        )
         : null}
     </div>
   );

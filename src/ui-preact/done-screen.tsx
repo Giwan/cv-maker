@@ -1,9 +1,10 @@
 import { APP_EYEBROW } from "../constants/fields.ts";
 import { DONE_COPY } from "../constants/finish.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
+import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
-export function DoneScreen({ onNew }: DoneScreenProps) {
+export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
   return (
     <div class="narrow">
       <header class="app-header">
@@ -22,6 +23,7 @@ export function DoneScreen({ onNew }: DoneScreenProps) {
             label={DONE_COPY.newLabel}
             onClick={() => onNew()}
           />
+          <PdfOpenButton label={DONE_COPY.openLabel} onOpenPdf={onOpenPdf} />
         </div>
       </div>
     </div>

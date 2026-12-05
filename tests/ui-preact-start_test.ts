@@ -97,14 +97,23 @@ Deno.test("start screen: a stored concept shows the resume card with only the sa
   assertEquals(root.textContent.includes("Giwan"), false);
 });
 
-Deno.test("start screen: new and wipe both call onNew; resume calls onResume", async () => {
+Deno.test("start screen: new calls onNew and resume calls onResume", async () => {
   const { root, calls } = startHarness({ storedConcept: conceptFixture() });
   await clickIn(buttonWithText(root, START_COPY.newLabel));
   assertEquals(calls.newCalls, 1);
-  await clickIn(buttonWithText(root, START_COPY.wipeLabel));
-  assertEquals(calls.newCalls, 2);
   await clickIn(buttonWithText(root, START_COPY.resumeLabel));
   assertEquals(calls.resumeCalls, 1);
+});
+
+Deno.test("start screen: wipe asks confirmation and only confirmed wipe calls onNew", async () => {
+  const { root, calls } = startHarness({ storedConcept: conceptFixture() });
+  await clickIn(buttonWithText(root, START_COPY.wipeLabel));
+  assertEquals(calls.newCalls, 0);
+  await clickIn(buttonWithText(root, START_COPY.wipeCancelLabel));
+  assertEquals(calls.newCalls, 0);
+  await clickIn(buttonWithText(root, START_COPY.wipeLabel));
+  await clickIn(buttonWithText(root, START_COPY.wipeConfirmLabel));
+  assertEquals(calls.newCalls, 1);
 });
 
 Deno.test("start screen: the pdf file input is hidden, pdf-only and excluded from tab order", () => {

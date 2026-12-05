@@ -19,4 +19,10 @@ export interface BootErrorScreenProps {
 
 export interface DoneScreenProps {
   onNew: () => void;
+  onOpenPdf: (bytes: Uint8Array) => Promise<void>;
+}
+
+export interface PdfOpenButtonProps {
+  label: string;
+  onOpenPdf: (bytes: Uint8Array) => Promise<void>;
 }

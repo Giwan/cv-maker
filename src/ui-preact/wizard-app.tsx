@@ -16,6 +16,7 @@ import {
   nativeConfirmWipe,
 } from "../runtime/desktop/bindings-shutdown-port.ts";
 import { createBindingsStartPort } from "../runtime/desktop/bindings-start-port.ts";
+import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
 import type {
   SaveCoordinator,
   SessionController,
@@ -66,7 +67,7 @@ export function WizardApp() {
     return {
       controller,
       saveCoordinator,
-      startPort: createBindingsStartPort(),
+      startPort: createBindingsStartPort() ?? createBrowserStartPort(),
       shutdownPort: createBindingsShutdownPort(),
       photo: runtimeServices.photo,
       preview: runtimeServices.preview,
@@ -184,7 +185,7 @@ export function WizardApp() {
     );
   }
   if (screen === SCREEN.done) {
-    return <DoneScreen onNew={() => void startFresh()} />;
+    return <DoneScreen onNew={() => void startFresh()} onOpenPdf={openPdf} />;
   }
   if (screen === SCREEN.shutdown) {
     return (
