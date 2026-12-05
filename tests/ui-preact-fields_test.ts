@@ -3,6 +3,7 @@ import { h } from "preact";
 import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
 import {
+  blurIn,
   createPreactDocument,
   firstField,
   inputValue,
@@ -58,6 +59,10 @@ function errorElement(root: Element): Element {
   const error = root.querySelector(".field-error");
   if (!error) throw new Error("foutmelding ontbreekt in de testfixture");
   return error;
+}
+
+function noErrorYet(root: Element): boolean {
+  return root.querySelector(".field-error") === null;
 }
 
 Deno.test("preact text field: input with type text inside a label, id and aria-labelledby use the slugged qid", () => {
@@ -153,15 +158,64 @@ Deno.test("preact year field: input strips non-digits and caps at four character
   assertEquals(input?.getAttribute("inputmode"), "numeric");
 });
 
-Deno.test("preact year field: incomplete year shows the error and aria-invalid", async () => {
+Deno.test("preact year field: no live region is mounted while the input is valid or empty", () => {
+  const { root } = build(YearField as never, QUESTION_TYPE.year, "");
+  assert(noErrorYet(root));
+  assertEquals(root.querySelector('[role="status"]'), null);
+});
+
+Deno.test("preact year field: typing a partial year never shows the error (soft validation)", async () => {
   const { root } = build(YearField as never, QUESTION_TYPE.year, "");
   const input = firstField(root);
   assert(input);
-  const error = errorElement(root);
-  assertEquals(error.hasAttribute("hidden"), true);
+  await typeIn(input, "2");
+  assert(noErrorYet(root));
+  assertEquals(input?.getAttribute("aria-invalid"), "false");
+  assertEquals(input?.getAttribute("aria-describedby"), null);
   await typeIn(input, "202");
-  assertEquals(error.hasAttribute("hidden"), false);
+  assert(noErrorYet(root));
+  assertEquals(input?.getAttribute("aria-invalid"), "false");
+});
+
+Deno.test("preact year field: blurring with a partial year shows the error, aria-invalid and aria-describedby", async () => {
+  const { root } = build(YearField as never, QUESTION_TYPE.year, "");
+  const input = firstField(root);
+  assert(input);
+  await typeIn(input, "202");
+  await blurIn(input);
   assertEquals(input?.getAttribute("aria-invalid"), "true");
+  assertEquals(
+    input?.getAttribute("aria-describedby"),
+    "veld-test-vraag-fout",
+  );
+  const error = errorElement(root);
+  assertEquals(error.getAttribute("id"), "veld-test-vraag-fout");
+  assertEquals(error.getAttribute("role"), "status");
+});
+
+Deno.test("preact year field: a complete but out-of-range year shows the error without waiting for blur", async () => {
+  const { root } = build(YearField as never, QUESTION_TYPE.year, "", {
+    min: 2000,
+    max: 2010,
+  });
+  const input = firstField(root);
+  assert(input);
+  await typeIn(input, "2011");
+  assertEquals(input?.getAttribute("aria-invalid"), "true");
+  assert(noErrorYet(root) === false);
+});
+
+Deno.test("preact year field: correcting the input after a blur error hides the error again", async () => {
+  const { root } = build(YearField as never, QUESTION_TYPE.year, "");
+  const input = firstField(root);
+  assert(input);
+  await typeIn(input, "202");
+  await blurIn(input);
+  assertEquals(input?.getAttribute("aria-invalid"), "true");
+  await typeIn(input, "2024");
+  assert(noErrorYet(root));
+  assertEquals(input?.getAttribute("aria-invalid"), "false");
+  assertEquals(input?.getAttribute("aria-describedby"), null);
 });
 
 Deno.test("preact year field: invalid years are not saved (defect fix)", async () => {
@@ -182,18 +236,21 @@ Deno.test("preact year field: editing a valid year back to incomplete clears the
   assertEquals(sets, ["2024", ""]);
 });
 
-Deno.test("preact year field: a valid year within default bounds hides the error", async () => {
+Deno.test("preact year field: a valid year within default bounds never mounts the error", async () => {
   const { root, sets } = build(YearField as never, QUESTION_TYPE.year, "");
   const input = firstField(root);
   assert(input);
   await typeIn(input, "2024");
   assertEquals(sets, ["2024"]);
   assertEquals(input?.getAttribute("aria-invalid"), "false");
-  assertEquals(errorElement(root).hasAttribute("hidden"), true);
+  assert(noErrorYet(root));
 });
 
-Deno.test("preact year field: error message names the default range 1950 to current year plus six", () => {
+Deno.test("preact year field: error message names the default range 1950 to current year plus six", async () => {
   const { root } = build(YearField as never, QUESTION_TYPE.year, "");
+  const input = firstField(root);
+  assert(input);
+  await typeIn(input, "1000");
   const max = new Date().getFullYear() + 6;
   assertEquals(
     errorElement(root).textContent,
@@ -214,22 +271,13 @@ Deno.test("preact year field: question min and max override the range validation
   assertEquals(input?.getAttribute("aria-invalid"), "false");
 });
 
-Deno.test("preact year field: empty input is not invalid", async () => {
+Deno.test("preact year field: empty input is not invalid, even after a blur", async () => {
   const { root } = build(YearField as never, QUESTION_TYPE.year, "");
   const input = firstField(root);
   assert(input);
-  await typeIn(input, "2024");
+  await typeIn(input, "202");
+  await blurIn(input);
   await typeIn(input, "");
   assertEquals(input?.getAttribute("aria-invalid"), "false");
-});
-
-Deno.test("preact year field: error element keeps id, class and role for aria-describedby", () => {
-  const { root } = build(YearField as never, QUESTION_TYPE.year, "");
-  const error = errorElement(root);
-  assertEquals(error.getAttribute("id"), "veld-test-vraag-fout");
-  assertEquals(error.getAttribute("role"), "status");
-  assertEquals(
-    firstField(root)?.getAttribute("aria-describedby"),
-    "veld-test-vraag-fout",
-  );
+  assert(noErrorYet(root));
 });

@@ -23,6 +23,7 @@ import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { WIZARD_COPY } from "../src/constants/wizard.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
@@ -151,6 +152,7 @@ function fakePreviewServices(
 function renderWizard(
   saveNow?: () => Promise<void>,
   services: { photo?: PhotoServices; preview?: PreviewServices } = {},
+  extraProps: Record<string, unknown> = {},
 ) {
   const questions = defaultQuestions();
   const controller = createSessionController({
@@ -167,6 +169,7 @@ function renderWizard(
       saveNow,
       photo: services.photo,
       preview: services.preview,
+      ...extraProps,
     }) as never,
   );
   return { controller, root };
@@ -456,8 +459,7 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
       "De preview is in deze omgeving nog niet beschikbaar.",
     ),
   );
-  const [, next] = navButtons(root);
-  assertEquals(disabledOf(next), true);
+  assertEquals(root.querySelector(".wizard-nav"), null);
 });
 
 Deno.test("preact wizard shell: the final step renders the real preview through the render port", async () => {
@@ -517,4 +519,148 @@ Deno.test("preact wizard shell: scrollTo is called with top zero after a step ch
   } finally {
     (globalThis as Record<string, unknown>).scrollTo = original;
   }
+});
+
+function exitButton(root: Element): Element {
+  const found = [...root.querySelectorAll("button")].find((button) =>
+    button.textContent.trim() === WIZARD_COPY.backToStartLabel
+  ) as Element | undefined;
+  return must(found ?? null, "beginschermknop");
+}
+
+function renderWizardWithExit(needsConfirmation: boolean) {
+  const calls = { exits: 0 };
+  const harness = renderWizard(undefined, {}, {
+    backToStart: {
+      needsConfirmation,
+      onExit: () => {
+        calls.exits += 1;
+      },
+    },
+  });
+  return { ...harness, calls };
+}
+
+Deno.test("preact wizard exit: the shell offers a way back to the start screen on every step", async () => {
+  const { root } = renderWizardWithExit(false);
+  await flushEffects();
+  exitButton(root);
+  await clickIn(railButtons(root)[6]);
+  exitButton(root);
+});
+
+Deno.test("preact wizard exit: a persistent runtime exits immediately without a dialog", async () => {
+  const { root, calls } = renderWizardWithExit(false);
+  await flushEffects();
+  await fillName(root);
+  await clickIn(exitButton(root));
+  assertEquals(calls.exits, 1);
+  assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+Deno.test("preact wizard exit: a memory-only runtime with answers warns before losing them", async () => {
+  const { root, calls } = renderWizardWithExit(true);
+  await flushEffects();
+  await fillName(root);
+  await clickIn(exitButton(root));
+  assertEquals(calls.exits, 0);
+  const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
+  assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmTitle));
+  assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmMessage));
+  await clickIn(
+    must(
+      [...dialog.querySelectorAll("button")].find((button) =>
+        button.textContent.trim() === WIZARD_COPY.backToStartCancelLabel
+      ) ?? null,
+      "annuleerknop",
+    ),
+  );
+  assertEquals(calls.exits, 0);
+  assertEquals(root.querySelector('[role="dialog"]'), null);
+  await clickIn(exitButton(root));
+  await clickIn(
+    must(
+      [...root.querySelectorAll('[role="dialog"] button')].find((button) =>
+        button.textContent.trim() === WIZARD_COPY.backToStartConfirmLabel
+      ) ?? null,
+      "bevestigknop",
+    ),
+  );
+  assertEquals(calls.exits, 1);
+});
+
+Deno.test("preact wizard exit: a memory-only runtime without answers exits without warning", async () => {
+  const { root, calls } = renderWizardWithExit(true);
+  await flushEffects();
+  await clickIn(exitButton(root));
+  assertEquals(calls.exits, 1);
+  assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+async function jumpToFinalStep(root: Element): Promise<void> {
+  await clickIn(railButtons(root)[6]);
+}
+
+Deno.test("preact wizard completion: the final step lists missing required questions per step", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await jumpToFinalStep(root);
+  const notices = [...root.querySelectorAll(".notice")];
+  const summary = notices.find((notice) =>
+    notice.textContent.includes(WIZARD_COPY.missingSummaryIntro)
+  );
+  const notice = must(summary ?? null, "ontbrekende-velden-melding");
+  assert(notice.textContent.includes("Wat is je volledige naam?"));
+  const jump = must(
+    [...notice.querySelectorAll("button")].find((button) =>
+      button.textContent.trim() === "Contactgegevens"
+    ) ?? null,
+    "staplink",
+  );
+  await clickIn(jump);
+  assertEquals(
+    root.querySelector(".screen-title")?.textContent,
+    "Contactgegevens",
+  );
+});
+
+Deno.test("preact wizard completion: the summary disappears once every required answer is filled", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await fillName(root);
+  await jumpToFinalStep(root);
+  assertEquals(
+    root.textContent.includes(WIZARD_COPY.missingSummaryIntro),
+    false,
+  );
+});
+
+Deno.test("preact wizard completion: non-final steps never show the completion summary", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  assertEquals(
+    root.textContent.includes(WIZARD_COPY.missingSummaryIntro),
+    false,
+  );
+});
+
+Deno.test("preact wizard arrival: the pdf-opened notice shows once and disappears after navigation", async () => {
+  const { root } = renderWizard(undefined, {}, {
+    arrivalNotice: WIZARD_COPY.pdfOpenedNotice,
+  });
+  await flushEffects();
+  const notice = must(
+    root.querySelector(".notice--ok"),
+    "geopend-melding",
+  );
+  assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+  assertEquals(notice.getAttribute("role"), "status");
+  await clickIn(navButtons(root)[1]);
+  assertEquals(root.querySelector(".notice--ok"), null);
+});
+
+Deno.test("preact wizard arrival: without an arrival notice no success notice renders", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  assertEquals(root.querySelector(".notice--ok"), null);
 });

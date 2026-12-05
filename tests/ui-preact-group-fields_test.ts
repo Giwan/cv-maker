@@ -3,6 +3,7 @@ import { h } from "preact";
 import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
 import {
+  blurIn,
   checkIn,
   clickIn,
   createPreactDocument,
@@ -76,6 +77,18 @@ function removeButton(block: Element): Element {
     block.querySelector(".group-instance-head button"),
     "verwijderknop",
   );
+}
+
+function dialog(root: Element): Element | null {
+  return root.querySelector(".dialog");
+}
+
+function dialogConfirmButton(root: Element): Element {
+  return must(root.querySelector(".dialog .filled-button"), "bevestigknop");
+}
+
+function dialogCancelButton(root: Element): Element {
+  return must(root.querySelector(".dialog .text-button"), "annuleerknop");
 }
 
 function inputIn(block: Element, id: string): Element {
@@ -190,20 +203,69 @@ Deno.test("preact group field: empty entries in the middle of the list are kept 
   ]);
 });
 
-Deno.test("preact group field: remove click splices the entry, re-renders and reports null when empty", async () => {
+Deno.test("preact group field: removing an empty instance needs no confirmation and shows no dialog", async () => {
+  const { root, sets } = build([{ functie: "Bakker" }, {}]);
+  await clickIn(removeButton(instances(root)[1]));
+  assertEquals(dialog(root), null);
+  assertEquals(sets, [[{ functie: "Bakker" }]]);
+  assertEquals(instances(root).length, 1);
+});
+
+Deno.test("preact group field: removing a filled instance asks for confirmation before anything changes", async () => {
   const { root, sets } = build([{ functie: "Bakker" }]);
   await clickIn(removeButton(instances(root)[0]));
+  assertEquals(sets, []);
+  assertEquals(instances(root).length, 1);
+  const box = must(dialog(root), "bevestigingsdialoog");
+  assertEquals(
+    box.querySelector(".dialog__title")?.textContent,
+    "Werkervaring 1 verwijderen?",
+  );
+  assertEquals(
+    box.querySelector(".dialog__message")?.textContent,
+    "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.",
+  );
+  assertEquals(
+    dialogConfirmButton(root).textContent.includes("Verwijderen"),
+    true,
+  );
+  assertEquals(
+    dialogCancelButton(root).textContent.includes("Annuleren"),
+    true,
+  );
+});
+
+Deno.test("preact group field: confirming the removal splices the entry, re-renders and reports null when empty", async () => {
+  const { root, sets } = build([{ functie: "Bakker" }]);
+  await clickIn(removeButton(instances(root)[0]));
+  await clickIn(dialogConfirmButton(root));
   assertEquals(sets, [null]);
   assertEquals(instances(root).length, 0);
+  assertEquals(dialog(root), null);
 });
 
 Deno.test("preact group field: after removing the last entry focus lands on the add button", async () => {
   const { root } = build([{ functie: "Bakker" }]);
   await clickIn(removeButton(instances(root)[0]));
+  await clickIn(dialogConfirmButton(root));
   await flushEffects();
   assertEquals(
     focusedInHarness()?.getAttribute("class"),
     "text-button group-add",
+  );
+});
+
+Deno.test("preact group field: cancelling the removal keeps the entry and returns focus to its remove button", async () => {
+  const { root, sets } = build([{ functie: "Bakker" }]);
+  await clickIn(removeButton(instances(root)[0]));
+  await clickIn(dialogCancelButton(root));
+  assertEquals(sets, []);
+  assertEquals(instances(root).length, 1);
+  assertEquals(dialog(root), null);
+  await flushEffects();
+  assertEquals(
+    focusedInHarness()?.getAttribute("aria-label"),
+    "Werkervaring 1 verwijderen",
   );
 });
 
@@ -213,6 +275,7 @@ Deno.test("preact group field: removing one of several entries keeps the others 
     { functie: "Slager" },
   ]);
   await clickIn(removeButton(instances(root)[0]));
+  await clickIn(dialogConfirmButton(root));
   assertEquals(sets, [[{ functie: "Slager" }]]);
   assertEquals(instances(root).length, 1);
   assertEquals(
@@ -330,6 +393,34 @@ Deno.test("preact group field: nested typing in choice and period children write
   assertEquals(last[0].keuze, "Ja");
 });
 
+Deno.test("preact group field: a partial nested year keeps its text while a sibling field is edited", async () => {
+  const doc = createPreactDocument();
+  const sets: unknown[] = [];
+  const question = megaGroup();
+  function Harness() {
+    const [current, setCurrent] = useState<unknown>([{}]);
+    return h(GroupField as never, {
+      question,
+      value: current,
+      onAnswer: (_qid: string, next: unknown) => {
+        sets.push(next);
+        setCurrent(next);
+      },
+    }) as never;
+  }
+  const root = renderInto(doc, h(Harness as never, {} as never) as never);
+  const year = must(root.querySelector("#veld-pakket-0-jaar"), "jaarveld");
+  await typeIn(year, "202");
+  assertEquals(inputValue(year), "202");
+  assertEquals(sets, [null]);
+  const text = must(root.querySelector("#veld-pakket-0-tekst"), "tekstveld");
+  await typeIn(text, "Bakker");
+  assertEquals(inputValue(year), "202");
+  assertEquals(sets[sets.length - 1], [{ tekst: "Bakker" }]);
+  await typeIn(year, "2024");
+  assertEquals(sets[sets.length - 1], [{ tekst: "Bakker", jaar: "2024" }]);
+});
+
 function renderSlice(targetStep?: number) {
   const questions = defaultQuestions();
   const controller = createSessionController({
@@ -440,6 +531,10 @@ Deno.test("preact wizard slice: two entries typed then removing the first keeps 
     "Werkervaring 1 verwijderen",
   );
   await clickIn(firstRemove);
+  await clickIn(must(
+    workCard(root).querySelector(".dialog .filled-button"),
+    "bevestigknop",
+  ));
   await flushEffects();
   assertEquals(controller.snapshot().concept?.answers.work, [
     { position: "Slager" },
@@ -472,6 +567,12 @@ Deno.test("preact wizard slice: removing the only entry removes the answer and f
       "verwijderknop",
     ),
   );
+  await clickIn(
+    must(
+      workCard(root).querySelector(".dialog .filled-button"),
+      "bevestigknop",
+    ),
+  );
   await flushEffects();
   assertEquals(controller.snapshot().concept?.answers.work, undefined);
   assertEquals(workCard(root).querySelectorAll(".group-instance").length, 0);
@@ -479,6 +580,35 @@ Deno.test("preact wizard slice: removing the only entry removes the answer and f
     focusedInHarness()?.getAttribute("class"),
     "text-button group-add",
   );
+});
+
+Deno.test("preact wizard slice: a partial graduation year stays visible without an error and is only saved once valid", async () => {
+  const educationStep = 3;
+  const { controller, root } = renderSlice(educationStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="education"]'),
+    "opleidingkaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+  const year = must(
+    card.querySelector("#veld-education-0-year"),
+    "afstudeerjaarveld",
+  );
+  await typeIn(year, "202");
+  assertEquals(inputValue(year), "202");
+  assertEquals(card.querySelector(".field-error"), null);
+  assertEquals(controller.snapshot().concept?.answers.education, undefined);
+  await blurIn(year);
+  assertEquals(inputValue(year), "202");
+  assert(card.querySelector(".field-error"));
+  assertEquals(controller.snapshot().concept?.answers.education, undefined);
+  await typeIn(year, "2024");
+  assertEquals(card.querySelector(".field-error"), null);
+  assertEquals(controller.snapshot().concept?.answers.education, [
+    { year: "2024" },
+  ]);
 });
 
 Deno.test("preact wizard slice: the harness-critical name input stays the first text input", async () => {

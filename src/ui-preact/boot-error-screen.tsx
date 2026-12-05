@@ -1,8 +1,10 @@
 import { BOOT_COPY } from "../constants/finish.ts";
 import type { BootErrorScreenProps } from "../types/ui/start.ts";
 import { TextButton } from "./primitives/text-button.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 
 export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
+  useDocumentTitle(BOOT_COPY.title);
   return (
     <div class="narrow">
       <header class="app-header">

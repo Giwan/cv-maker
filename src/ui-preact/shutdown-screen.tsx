@@ -4,9 +4,11 @@ import { SHUTDOWN_COPY } from "../constants/shutdown.ts";
 import { isPresent } from "../guards.ts";
 import type { ShutdownScreenProps } from "../types/ui/shutdown.ts";
 import { TextButton } from "./primitives/text-button.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 
 function ShutdownHeader() {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  useDocumentTitle(SHUTDOWN_COPY.title);
 
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });

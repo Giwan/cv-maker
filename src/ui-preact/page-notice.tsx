@@ -5,34 +5,23 @@ import {
 } from "../constants/preview.ts";
 import { CHECK_ICON_PATH } from "../constants/fields.ts";
 import type { PageNoticeProps } from "../types/ui/preview.ts";
+import { Notice } from "./notice.tsx";
 
-function NoticeIcon({ path }: { path: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={path} fill="currentColor" />
-    </svg>
-  );
+function multiPage(pageCount: number): boolean {
+  return pageCount > 1;
 }
 
 export function PageNotice({ pageCount }: PageNoticeProps) {
-  if (pageCount > 1) {
+  if (multiPage(pageCount)) {
     return (
-      <div class="notice" role="status">
-        <NoticeIcon path={WARNING_ICON_PATH} />
+      <Notice iconPath={WARNING_ICON_PATH}>
         <p>{pageCountWarningText(pageCount)}</p>
-      </div>
+      </Notice>
     );
   }
   return (
-    <div class="notice notice--ok" role="status">
-      <NoticeIcon path={CHECK_ICON_PATH} />
+    <Notice iconPath={CHECK_ICON_PATH} ok>
       <p>{PREVIEW_SINGLE_PAGE_TEXT}</p>
-    </div>
+    </Notice>
   );
 }

@@ -64,8 +64,16 @@ export function WizardProgress(
   );
 }
 
+function isFinalStep(stepIndex: number, totalSteps: number): boolean {
+  return stepIndex === totalSteps - 1;
+}
+
+function beforeFinalStep(stepIndex: number, totalSteps: number): boolean {
+  return stepIndex === totalSteps - 2;
+}
+
 function nextLabel(stepIndex: number, totalSteps: number): string {
-  return stepIndex === totalSteps - 1
+  return beforeFinalStep(stepIndex, totalSteps)
     ? WIZARD_COPY.previewLabel
     : WIZARD_COPY.nextLabel;
 }
@@ -73,6 +81,7 @@ function nextLabel(stepIndex: number, totalSteps: number): string {
 export function WizardNavigation(
   { stepIndex, totalSteps, onGoToStep }: WizardNavigationProps,
 ) {
+  if (isFinalStep(stepIndex, totalSteps)) return null;
   return (
     <div class="wizard-nav">
       <TextButton
@@ -83,7 +92,6 @@ export function WizardNavigation(
       <TextButton
         className="filled-button"
         label={nextLabel(stepIndex, totalSteps)}
-        disabled={stepIndex === totalSteps - 1}
         onClick={() => onGoToStep(stepIndex + 1)}
       />
     </div>

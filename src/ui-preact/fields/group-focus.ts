@@ -1,9 +1,16 @@
 import { GROUP_FOCUS } from "../../constants/fields.ts";
 import { isPresent } from "../../guards.ts";
-import type { GroupFocusKind } from "../../types/ui/fields.ts";
+import type {
+  GroupFocusKind,
+  GroupFocusRequest,
+} from "../../types/ui/fields.ts";
 
 function isNewInstanceFocus(kind: GroupFocusKind): boolean {
   return kind === GROUP_FOCUS.newInstance;
+}
+
+function isRemoveInstanceFocus(kind: GroupFocusKind): boolean {
+  return kind === GROUP_FOCUS.removeInstance;
 }
 
 function instanceBlocks(root: HTMLElement): Element[] {
@@ -31,11 +38,15 @@ function addButtonOf(root: HTMLElement): HTMLElement | null {
   );
 }
 
+function removeButtonOf(block: Element): HTMLElement | null {
+  return asFocusable(block.querySelector(".group-instance-head button"));
+}
+
 function lastRemoveButtonOf(root: HTMLElement): HTMLElement | null {
   const blocks = instanceBlocks(root);
   const last = blocks[blocks.length - 1];
   if (!isPresent(last)) return null;
-  return asFocusable(last.querySelector(".group-instance-head button"));
+  return removeButtonOf(last);
 }
 
 function focusScreenTitle(): void {
@@ -58,11 +69,19 @@ function focusControls(root: HTMLElement): void {
   focusOrTitle(addButtonOf(root) ?? lastRemoveButtonOf(root));
 }
 
+function focusRemoveInstance(root: HTMLElement, index?: number): void {
+  const blocks = instanceBlocks(root);
+  const block = isPresent(index) ? blocks[index] : undefined;
+  focusOrTitle(isPresent(block) ? removeButtonOf(block) : null);
+}
+
 export function focusGroupTarget(
   root: HTMLElement | null,
-  kind: GroupFocusKind,
+  request: GroupFocusRequest,
 ): void {
   if (!isPresent(root)) return;
-  if (isNewInstanceFocus(kind)) focusNewInstance(root);
-  else focusControls(root);
+  if (isNewInstanceFocus(request.kind)) focusNewInstance(root);
+  else if (isRemoveInstanceFocus(request.kind)) {
+    focusRemoveInstance(root, request.index);
+  } else focusControls(root);
 }

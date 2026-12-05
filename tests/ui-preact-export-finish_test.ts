@@ -1,11 +1,13 @@
 import type { Element } from "deno-dom";
-import { h } from "preact";
+import { h, render } from "preact";
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import {
   clickIn,
   createPreactDocument,
+  disabledOf,
   flushEffects,
   renderInto,
+  rootOf,
 } from "./preact-harness.ts";
 import { FINISH_COPY } from "../src/constants/finish.ts";
 import {
@@ -42,16 +44,23 @@ function tinyRenderPort(): PdfRenderPort {
   };
 }
 
+let draftSerial = 0;
+
+function freshCreatedAt(): string {
+  draftSerial += 1;
+  return new Date(Date.UTC(2026, 1, 3, 4, 5, draftSerial)).toISOString();
+}
+
 function conceptFixture(
   extraAnswers: Record<string, unknown> = {},
+  createdAt: string = freshCreatedAt(),
 ): ConceptFile {
-  const now = "2026-02-03T04:05:06.000Z";
   return {
     schemaVersion: 1,
     questions: { id: "test", version: 1 },
     answers: { "basics.name": "Giwan", ...extraAnswers },
     ui: { lastStepId: "afronden" },
-    meta: { createdAt: now, updatedAt: now, appVersion: "test" },
+    meta: { createdAt, updatedAt: createdAt, appVersion: "test" },
   };
 }
 
@@ -68,9 +77,10 @@ function buttonWithText(root: Element, text: string): Element {
 }
 
 function exportHarness(
-  exported: { kind: "ok" } | { kind: "download" } | { kind: "fail" } = {
-    kind: "ok",
-  },
+  exported: { kind: "ok" } | { kind: "written" } | { kind: "download" } | {
+    kind: "fail";
+  } | { kind: "cancel" } = { kind: "ok" },
+  concept: ConceptFile = conceptFixture(),
 ) {
   const calls = {
     exports: [] as ConceptFile[],
@@ -79,10 +89,18 @@ function exportHarness(
   };
   const exportServices: ExportServices = {
     port: {
-      exportPdf: (concept) => {
-        calls.exports.push(concept);
+      exportPdf: (input) => {
+        calls.exports.push(input);
         if (exported.kind === "fail") {
           return Promise.reject(new Error("schijf vol"));
+        }
+        if (exported.kind === "cancel") return Promise.resolve(null);
+        if (exported.kind === "written") {
+          return Promise.resolve({
+            pageCount: 1,
+            fileName: "CV - Giwan - 2026-02-03 0405.pdf",
+            written: true,
+          });
         }
         if (exported.kind === "download") {
           return Promise.resolve({
@@ -105,29 +123,43 @@ function exportHarness(
   };
   const preview: PreviewServices = { port: tinyRenderPort(), urls: fakeUrls() };
   const doc = createPreactDocument();
-  const concept = conceptFixture();
-  const root = renderInto(
+  const mount = (current: ConceptFile) =>
+    renderInto(
+      doc,
+      h(PreviewScreen as never, {
+        concept: current,
+        preview,
+        exportServices,
+        finish,
+        onBack: () => {},
+      }) as never,
+    );
+  const root = mount(concept);
+  return {
+    root,
+    calls,
+    concept,
     doc,
-    h(PreviewScreen as never, {
-      concept,
-      preview,
-      exportServices,
-      finish,
-      onBack: () => {},
-    }) as never,
-  );
-  return { root, calls, concept };
+    remount: (current: ConceptFile) => {
+      render(null as never, rootOf(doc) as never);
+      return mount(current);
+    },
+  };
 }
 
 async function renderReady(): Promise<void> {
   await flushEffects();
 }
 
+async function exportThroughUi(root: Element): Promise<void> {
+  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
+  await flushEffects();
+}
+
 Deno.test("export: clicking export renders the pdf through the port and shows the saved path", async () => {
   const { root, calls, concept } = exportHarness();
   await renderReady();
-  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
-  await flushEffects();
+  await exportThroughUi(root);
   assertEquals(calls.exports.length, 1);
   assertEquals(calls.exports[0], concept);
   const status = must(
@@ -137,26 +169,63 @@ Deno.test("export: clicking export renders the pdf through the port and shows th
   assertIncludes(status.textContent, "Opgeslagen: /tmp/CV - Giwan.pdf");
 });
 
-Deno.test("export: a browser download result says the download started instead of claiming a completed save", async () => {
-  const { root } = exportHarness({ kind: "download" });
+Deno.test("export: a successful export guides the user to check the file before finishing", async () => {
+  const { root } = exportHarness();
   await renderReady();
-  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
-  await flushEffects();
+  await exportThroughUi(root);
   const status = must(
     root.querySelector('[role="status"]:not(.notice)'),
     "exportstatus",
   );
-  assertEquals(
+  assertIncludes(status.textContent, FINISH_COPY.checkBeforeFinishHint);
+});
+
+Deno.test("export: a picker-written result honestly reports a completed save with the chosen name", async () => {
+  const { root } = exportHarness({ kind: "written" });
+  await renderReady();
+  await exportThroughUi(root);
+  const status = must(
+    root.querySelector('[role="status"]:not(.notice)'),
+    "exportstatus",
+  );
+  assertIncludes(
+    status.textContent,
+    "Opgeslagen: CV - Giwan - 2026-02-03 0405.pdf",
+  );
+});
+
+Deno.test("export: a browser download result says the download started instead of claiming a completed save", async () => {
+  const { root } = exportHarness({ kind: "download" });
+  await renderReady();
+  await exportThroughUi(root);
+  const status = must(
+    root.querySelector('[role="status"]:not(.notice)'),
+    "exportstatus",
+  );
+  assertIncludes(
     status.textContent,
     "Download gestart: CV - Giwan - 2026-02-03 0405.pdf",
   );
 });
 
+Deno.test("export: a cancelled export reports neutrally without an error and without clearing anything", async () => {
+  const { root, calls } = exportHarness({ kind: "cancel" });
+  await renderReady();
+  await exportThroughUi(root);
+  const status = must(
+    root.querySelector('[role="status"]:not(.notice)'),
+    "exportstatus",
+  );
+  assertEquals(status.textContent, FINISH_COPY.exportCancelledText);
+  assertEquals(root.querySelector('[role="alert"]'), null);
+  assertEquals(calls.clears, 0);
+  assertEquals(calls.finished, 0);
+});
+
 Deno.test("export: exporting never wipes the stored concept (export and finish are separate)", async () => {
   const { root, calls } = exportHarness();
   await renderReady();
-  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
-  await flushEffects();
+  await exportThroughUi(root);
   assertEquals(calls.exports.length, 1);
   assertEquals(calls.clears, 0);
   assertEquals(calls.finished, 0);
@@ -165,16 +234,122 @@ Deno.test("export: exporting never wipes the stored concept (export and finish a
 Deno.test("export: a failing export shows the honest failure and no success", async () => {
   const { root } = exportHarness({ kind: "fail" });
   await renderReady();
-  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
-  await flushEffects();
+  await exportThroughUi(root);
   const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
   assertEquals(alert.textContent, "Opslaan mislukt: schijf vol");
-  assert(root.querySelector("p[role='status']") === null);
+  assertEquals(
+    root.querySelector('[role="status"]:not(.notice)'),
+    null,
+  );
+});
+
+Deno.test("finish gating: before any export the finish action is disabled with a visible explanation", async () => {
+  const { root } = exportHarness();
+  await renderReady();
+  const button = buttonWithText(root, PREVIEW_FINISH_LABEL);
+  assertEquals(disabledOf(button), true);
+  assertIncludes(root.textContent, FINISH_COPY.exportRequiredHint);
+});
+
+Deno.test("finish gating: a successful export enables the finish action and drops the explanation", async () => {
+  const { root } = exportHarness();
+  await renderReady();
+  await exportThroughUi(root);
+  const button = buttonWithText(root, PREVIEW_FINISH_LABEL);
+  assertEquals(disabledOf(button), false);
+  assertEquals(
+    root.textContent.includes(FINISH_COPY.exportRequiredHint),
+    false,
+  );
+});
+
+Deno.test("finish gating: a download-started export also enables finishing because the confirmation remains the real gate", async () => {
+  const { root } = exportHarness({ kind: "download" });
+  await renderReady();
+  await exportThroughUi(root);
+  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), false);
+});
+
+Deno.test("finish gating: a cancelled export never enables finishing", async () => {
+  const { root } = exportHarness({ kind: "cancel" });
+  await renderReady();
+  await exportThroughUi(root);
+  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), true);
+});
+
+Deno.test("finish gating: a failed export never enables finishing", async () => {
+  const { root } = exportHarness({ kind: "fail" });
+  await renderReady();
+  await exportThroughUi(root);
+  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), true);
+});
+
+Deno.test("finish gating: unchanged content keeps the export fresh across a remount", async () => {
+  const harness = exportHarness();
+  await renderReady();
+  await exportThroughUi(harness.root);
+  const remounted = harness.remount(harness.concept);
+  await renderReady();
+  assertEquals(
+    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    false,
+  );
+});
+
+Deno.test("finish gating: changed content after the export is stale and gates finishing again with the stale explanation", async () => {
+  const harness = exportHarness();
+  await renderReady();
+  await exportThroughUi(harness.root);
+  const changed: ConceptFile = {
+    ...harness.concept,
+    answers: { ...harness.concept.answers, "basics.name": "Aangepast" },
+  };
+  const remounted = harness.remount(changed);
+  await renderReady();
+  assertEquals(
+    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    true,
+  );
+  assertIncludes(remounted.textContent, FINISH_COPY.exportStaleHint);
+  assertEquals(
+    remounted.textContent.includes(FINISH_COPY.exportRequiredHint),
+    false,
+  );
+});
+
+Deno.test("finish gating: re-exporting the changed content enables finishing again", async () => {
+  const harness = exportHarness();
+  await renderReady();
+  await exportThroughUi(harness.root);
+  const changed: ConceptFile = {
+    ...harness.concept,
+    answers: { ...harness.concept.answers, "basics.name": "Aangepast" },
+  };
+  const remounted = harness.remount(changed);
+  await renderReady();
+  await exportThroughUi(remounted);
+  assertEquals(
+    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    false,
+  );
+});
+
+Deno.test("finish gating: an export for another draft never enables finishing this one", async () => {
+  const first = exportHarness();
+  await renderReady();
+  await exportThroughUi(first.root);
+  const second = exportHarness();
+  await renderReady();
+  assertEquals(
+    disabledOf(buttonWithText(second.root, PREVIEW_FINISH_LABEL)),
+    true,
+  );
 });
 
 Deno.test("finish: clicking finish first asks explicit confirmation with the legacy shape", async () => {
   const { root, calls } = exportHarness();
   await renderReady();
+  await exportThroughUi(root);
   await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
   await flushEffects();
   const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
@@ -189,6 +364,7 @@ Deno.test("finish: clicking finish first asks explicit confirmation with the leg
 Deno.test("finish: cancelling the confirmation wipes nothing", async () => {
   const { root, calls } = exportHarness();
   await renderReady();
+  await exportThroughUi(root);
   await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
   await flushEffects();
   await clickIn(buttonWithText(root, FINISH_COPY.cancelLabel));
@@ -201,6 +377,7 @@ Deno.test("finish: cancelling the confirmation wipes nothing", async () => {
 Deno.test("finish: confirming wipes the stored concept and only then reports finished", async () => {
   const { root, calls } = exportHarness();
   await renderReady();
+  await exportThroughUi(root);
   await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
   await flushEffects();
   await clickIn(buttonWithText(root, FINISH_COPY.confirmLabel));
@@ -221,6 +398,11 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
       calls.finished += 1;
     },
   };
+  const exportServices: ExportServices = {
+    port: {
+      exportPdf: () => Promise.resolve({ pageCount: 1, path: "/tmp/cv.pdf" }),
+    },
+  };
   const preview: PreviewServices = { port: tinyRenderPort(), urls: fakeUrls() };
   const doc = createPreactDocument();
   const root = renderInto(
@@ -228,11 +410,13 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
     h(PreviewScreen as never, {
       concept: conceptFixture(),
       preview,
+      exportServices,
       finish,
       onBack: () => {},
     }) as never,
   );
   await renderReady();
+  await exportThroughUi(root);
   await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
   await flushEffects();
   await clickIn(buttonWithText(root, FINISH_COPY.confirmLabel));
@@ -241,6 +425,25 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
   assertEquals(calls.finished, 0);
   const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
   assertEquals(alert.textContent, "Afronden mislukt: schijf vergrendeld");
+});
+
+Deno.test("finish: without export services the finish action stays available as the only way out", async () => {
+  const preview: PreviewServices = { port: tinyRenderPort(), urls: fakeUrls() };
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(PreviewScreen as never, {
+      concept: conceptFixture(),
+      preview,
+      finish: {
+        clearStoredConcept: () => Promise.resolve(),
+        onFinished: () => {},
+      },
+      onBack: () => {},
+    }) as never,
+  );
+  await renderReady();
+  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), false);
 });
 
 Deno.test("preview: a missing stored photo file surfaces an honest notice instead of staying silent", async () => {
@@ -305,4 +508,20 @@ Deno.test("preview: without export or finish services no export or finish button
   await renderReady();
   assertEquals(root.textContent.includes(PREVIEW_EXPORT_LABEL), false);
   assertEquals(root.textContent.includes(PREVIEW_FINISH_LABEL), false);
+});
+
+Deno.test("preview layout: the primary actions sit in a sticky bar above the preview iframe", async () => {
+  const { root } = exportHarness();
+  await renderReady();
+  const bar = must(root.querySelector(".preview-actions"), "actiebalk");
+  const frame = must(root.querySelector("iframe.preview-frame"), "frame");
+  const barButtons = [...bar.querySelectorAll("button")].map((button) =>
+    button.textContent.trim()
+  );
+  assert(barButtons.includes("Inhoud aanpassen"));
+  assert(barButtons.includes(PREVIEW_EXPORT_LABEL));
+  assert(barButtons.includes(PREVIEW_FINISH_LABEL));
+  const order = [...root.querySelectorAll(".preview-actions, iframe")];
+  assert(order[0] === bar);
+  assert(order[1] === frame);
 });

@@ -17,6 +17,8 @@ export const START_COPY = {
     "Het opgeslagen concept wordt van deze computer verwijderd. Dit kun je niet ongedaan maken.",
   wipeConfirmLabel: "Ja, wissen",
   wipeCancelLabel: "Annuleren",
+  newConfirmTitle: "Nieuwe cv maken?",
+  newConfirmLabel: "Ja, nieuwe cv maken",
   pdfTooLarge: "Dit pdf-bestand is te groot.",
   importFailedPrefix: "Cv openen mislukt: ",
   wipeFailedPrefix: "Wissen mislukt: ",

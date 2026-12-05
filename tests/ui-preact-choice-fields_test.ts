@@ -215,10 +215,37 @@ Deno.test("preact rating field: checking an option reports the option label", as
   assertEquals(sets, ["Matig"]);
 });
 
-Deno.test("preact rating field: clicking the selected rating clears it (defect fix)", async () => {
+Deno.test("preact rating field: clicking the selected rating keeps the selection (standard radio behaviour)", async () => {
   const { root, sets } = ratingBuild("Goed");
   await clickIn(inputs(root)[1]);
+  assertEquals(sets, []);
+  assertEquals(checkedOf(inputs(root)[1]), true);
+});
+
+Deno.test("preact rating field: no clear button is rendered while nothing is selected", () => {
+  const { root } = ratingBuild(undefined);
+  assertEquals(root.querySelector("button"), null);
+});
+
+Deno.test("preact rating field: the clear button appears once a rating is selected", async () => {
+  const { root } = ratingBuild(undefined);
+  await checkIn(inputs(root)[0], true);
+  const button = must(root.querySelector("button"), "wisknop");
+  assertEquals(button.textContent.includes("Wissen"), true);
+});
+
+Deno.test("preact rating field: the clear button unsets the answer and focuses the first radio", async () => {
+  const { root, sets } = ratingBuild("Goed");
+  const button = must(root.querySelector("button"), "wisknop");
+  await clickIn(button);
   assertEquals(sets, [null]);
+  assertEquals(checkedOf(inputs(root)[1]), false);
+  await flushEffects();
+  assertEquals(
+    focusedInHarness()?.getAttribute("id"),
+    "rating-test-vraag-0",
+  );
+  assertEquals(root.querySelector("button"), null);
 });
 
 function picklistBuild(

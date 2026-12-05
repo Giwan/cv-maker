@@ -12,6 +12,8 @@ export interface WizardStepProps {
   answers: Record<string, unknown>;
   concept: ConceptFile | null;
   showRequiredErrors: boolean;
+  missingRequired?: MissingRequiredGroup[];
+  arrivalNotice?: string | null;
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
@@ -50,6 +52,22 @@ export interface WizardNavigationProps {
   onGoToStep: (stepIndex: number) => void;
 }
 
+export interface MissingRequiredGroup {
+  step: Step;
+  stepIndex: number;
+  missing: Question[];
+}
+
+export interface MissingSummaryProps {
+  groups: MissingRequiredGroup[];
+  onGoToStep: (stepIndex: number) => void;
+}
+
+export interface BackToStartProps {
+  needsConfirmation: boolean;
+  onExit: () => void;
+}
+
 export interface WizardShellProps {
   step: Step;
   steps: Step[];
@@ -57,6 +75,8 @@ export interface WizardShellProps {
   answers: Record<string, unknown>;
   concept: ConceptFile | null;
   showRequiredErrors: boolean;
+  backToStart?: BackToStartProps;
+  arrivalNotice?: string | null;
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
@@ -68,6 +88,8 @@ export interface WizardShellProps {
 export interface WizardProps {
   controller: SessionController;
   saveNow?: () => Promise<void>;
+  backToStart?: BackToStartProps;
+  arrivalNotice?: string | null;
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;

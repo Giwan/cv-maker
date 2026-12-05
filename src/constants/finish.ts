@@ -5,6 +5,13 @@ export const FINISH_COPY = {
   confirmLabel: "Ja, afronden",
   cancelLabel: "Annuleren",
   failedPrefix: "Afronden mislukt: ",
+  exportRequiredHint:
+    "Sla eerst je cv op als pdf. Daarna kun je afronden en je gegevens wissen.",
+  exportStaleHint:
+    "Je hebt de inhoud na het opslaan aangepast. Sla de pdf opnieuw op voordat je afrondt.",
+  checkBeforeFinishHint:
+    "Controleer het bestand. Klopt alles? Rond dan af en wis je gegevens.",
+  exportCancelledText: "Opslaan geannuleerd — er is geen bestand opgeslagen.",
 } as const;
 
 export const DONE_COPY = {

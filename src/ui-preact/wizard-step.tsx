@@ -4,11 +4,14 @@ import {
   hasMissingRequiredQuestions,
   isRequiredQuestion,
 } from "../application/step-validation.ts";
-import { APP_NAME } from "../constants/app.ts";
-import { APP_EYEBROW, UNMIGRATED_FIELD_NOTICE } from "../constants/fields.ts";
+import {
+  APP_EYEBROW,
+  CHECK_ICON_PATH,
+  UNMIGRATED_FIELD_NOTICE,
+} from "../constants/fields.ts";
 import { PREVIEW_UNAVAILABLE_NOTICE } from "../constants/preview.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
-import { isEmpty, isPresent } from "../guards.ts";
+import { hasContent, isEmpty, isPresent } from "../guards.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type {
   QuestionCardProps,
@@ -18,6 +21,9 @@ import type {
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
 import { PreviewScreen } from "./preview-screen.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
+import { MissingSummary } from "./missing-summary.tsx";
+import { Notice } from "./notice.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 import { WizardNavigation, WizardProgress } from "./wizard-chrome.tsx";
 
 function answerValue(
@@ -68,8 +74,8 @@ function QuestionCard(
 
 function StepHeader({ title, intro }: StepHeaderProps) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
+  useDocumentTitle(title);
   useEffect(() => {
-    document.title = `${title} — ${APP_NAME}`;
     titleRef.current?.focus();
   }, [title]);
   return (
@@ -112,6 +118,18 @@ function EmptyStepContent(
   );
 }
 
+function isFinalStep(stepIndex: number, totalSteps: number): boolean {
+  return stepIndex === totalSteps - 1;
+}
+
+function ArrivalNotice({ text }: { text: string }) {
+  return (
+    <Notice iconPath={CHECK_ICON_PATH} ok>
+      <p>{text}</p>
+    </Notice>
+  );
+}
+
 export function WizardStep(
   {
     step,
@@ -120,6 +138,8 @@ export function WizardStep(
     answers,
     concept,
     showRequiredErrors,
+    missingRequired,
+    arrivalNotice,
     photo,
     preview,
     exportServices,
@@ -130,15 +150,26 @@ export function WizardStep(
 ) {
   const validationVisible = showRequiredErrors &&
     hasMissingRequiredQuestions(step, answers);
+  const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
+    hasContent(missingRequired);
   return (
     <div class="content">
       <StepHeader title={step.title} intro={step.intro} />
       <WizardProgress stepIndex={stepIndex} totalSteps={totalSteps} />
+      {isPresent(arrivalNotice) ? <ArrivalNotice text={arrivalNotice} /> : null}
       {validationVisible
         ? (
           <p class="field-error" role="alert">
             {WIZARD_COPY.requiredStepNotice}
           </p>
+        )
+        : null}
+      {summaryVisible
+        ? (
+          <MissingSummary
+            groups={missingRequired ?? []}
+            onGoToStep={onGoToStep}
+          />
         )
         : null}
       <div class="cards">

@@ -6,21 +6,26 @@ import {
   GROUP_DEFAULT_COLUMNS,
   GROUP_DEFAULT_MAX,
   GROUP_FOCUS,
+  GROUP_REMOVE_CANCEL_LABEL,
+  GROUP_REMOVE_CONFIRM_MESSAGE,
   GROUP_REMOVE_LABEL,
   groupInstanceTitle,
+  groupItemLabel,
   groupRemoveAriaLabel,
+  groupRemoveConfirmTitle,
   TRASH_ICON_PATH,
   UNMIGRATED_FIELD_NOTICE,
 } from "../../constants/fields.ts";
-import { isPresent, isRecord } from "../../guards.ts";
+import { hasContent, isPresent, isRecord } from "../../guards.ts";
 import type {
   AnswerFieldProps,
   GroupChildCardProps,
   GroupEntry,
-  GroupFocusKind,
+  GroupFocusRequest,
   GroupInstanceProps,
 } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
+import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { useLocalMirror } from "../use-local-mirror.ts";
 import { AnswerField, isAnswerFieldType } from "./answer-field.tsx";
@@ -39,6 +44,10 @@ import {
 
 function entryValue(entry: unknown, child: Question): unknown {
   return isRecord(entry) ? entry[child.qid] : undefined;
+}
+
+function entryLabel(question: Question): string {
+  return groupItemLabel(question.qid, question.label);
 }
 
 function GroupChildCard(
@@ -72,6 +81,7 @@ function GroupInstance(
   { question, entry, index, scope, onWrite, onRemove }: GroupInstanceProps,
 ) {
   const position = index + 1;
+  const itemLabel = entryLabel(question);
   const instanceScope = childScopeFor(scope, question.qid, index);
   const columns = question.columns ?? GROUP_DEFAULT_COLUMNS;
   return (
@@ -81,13 +91,13 @@ function GroupInstance(
     >
       <div class="group-instance-head">
         <h3 class="group-instance-title">
-          {groupInstanceTitle(question.label, position)}
+          {groupInstanceTitle(itemLabel, position)}
         </h3>
         <TextButton
           iconPath={TRASH_ICON_PATH}
           iconSize={18}
           label={GROUP_REMOVE_LABEL}
-          ariaLabel={groupRemoveAriaLabel(question.label, position)}
+          ariaLabel={groupRemoveAriaLabel(itemLabel, position)}
           onClick={() => onRemove(index)}
         />
       </div>
@@ -110,7 +120,10 @@ export function GroupField(
 ) {
   const mirror = useLocalMirror<unknown>(value, sameGroupValue);
   const entries = entriesFromValue(mirror.local);
-  const [pendingFocus, setPendingFocus] = useState<GroupFocusKind | null>(null);
+  const [pendingFocus, setPendingFocus] = useState<GroupFocusRequest | null>(
+    null,
+  );
+  const [pendingRemoval, setPendingRemoval] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -132,13 +145,36 @@ export function GroupField(
   const add = () => {
     const next = withAddedEntry(entries);
     report(next, next);
-    setPendingFocus(GROUP_FOCUS.newInstance);
+    setPendingFocus({ kind: GROUP_FOCUS.newInstance });
   };
 
   const remove = (index: number) => {
     const next = withoutEntry(entries, index);
     report(next, removeReport(next));
-    setPendingFocus(GROUP_FOCUS.controls);
+    setPendingFocus({ kind: GROUP_FOCUS.controls });
+  };
+
+  const requestRemove = (index: number) => {
+    if (hasContent(entries[index])) {
+      setPendingRemoval(index);
+      return;
+    }
+    remove(index);
+  };
+
+  const confirmRemoval = () => {
+    if (!isPresent(pendingRemoval)) return;
+    remove(pendingRemoval);
+    setPendingRemoval(null);
+  };
+
+  const cancelRemoval = () => {
+    if (!isPresent(pendingRemoval)) return;
+    setPendingFocus({
+      kind: GROUP_FOCUS.removeInstance,
+      index: pendingRemoval,
+    });
+    setPendingRemoval(null);
   };
 
   const max = question.max ?? GROUP_DEFAULT_MAX;
@@ -152,7 +188,7 @@ export function GroupField(
           index={index}
           scope={scope}
           onWrite={write}
-          onRemove={remove}
+          onRemove={requestRemove}
         />
       ))}
       {entries.length < max
@@ -163,6 +199,21 @@ export function GroupField(
             iconSize={18}
             label={question.addLabel ?? GROUP_ADD_LABEL}
             onClick={add}
+          />
+        )
+        : null}
+      {isPresent(pendingRemoval)
+        ? (
+          <ConfirmDialog
+            title={groupRemoveConfirmTitle(
+              entryLabel(question),
+              pendingRemoval + 1,
+            )}
+            message={GROUP_REMOVE_CONFIRM_MESSAGE}
+            confirmLabel={GROUP_REMOVE_LABEL}
+            cancelLabel={GROUP_REMOVE_CANCEL_LABEL}
+            onConfirm={confirmRemoval}
+            onCancel={cancelRemoval}
           />
         )
         : null}

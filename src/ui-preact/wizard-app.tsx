@@ -30,6 +30,7 @@ import { DoneScreen } from "./done-screen.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
 import { StartScreen } from "./start-screen.tsx";
+import { registerUnloadGuard } from "./unload-guard.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
 
@@ -41,12 +42,21 @@ function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
 }
 
+function lacksPersistence(saveCoordinator: SaveCoordinator | null): boolean {
+  return !isPresent(saveCoordinator);
+}
+
+function conceptHasAnswers(controller: SessionController): boolean {
+  return hasContent(controller.snapshot().concept?.answers);
+}
+
 export function WizardApp() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [screen, setScreen] = useState<WizardScreen>(SCREEN.loading);
   const [bootError, setBootError] = useState<string | null>(null);
   const [storedConcept, setStoredConcept] = useState<ConceptFile | null>(null);
   const [shutdownError, setShutdownError] = useState<string | null>(null);
+  const [entryNotice, setEntryNotice] = useState<string | null>(null);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
   const [session] = useState(() => {
     const questions = defaultQuestions();
@@ -96,9 +106,20 @@ export function WizardApp() {
 
   useEffect(() => {
     void boot(session.startPort);
+    const cleanups: Array<() => void> = [];
     const saveNow = session.saveCoordinator?.saveNow;
-    if (!isPresent(saveNow)) return;
-    return registerLifecycleFlush(globalThis, () => saveNow());
+    if (isPresent(saveNow)) {
+      cleanups.push(registerLifecycleFlush(globalThis, () => saveNow()));
+    }
+    if (lacksPersistence(session.saveCoordinator)) {
+      cleanups.push(
+        registerUnloadGuard(
+          globalThis,
+          () => conceptHasAnswers(session.controller),
+        ),
+      );
+    }
+    return () => cleanups.forEach((cleanup) => cleanup());
   }, [session]);
 
   useEffect(() => {
@@ -143,12 +164,14 @@ export function WizardApp() {
   const startFresh = async () => {
     if (isPresent(session.startPort)) await session.startPort.clearConcept();
     setStoredConcept(null);
+    setEntryNotice(null);
     session.controller.startNewConcept();
     setScreen(SCREEN.wizard);
   };
 
   const resumeStored = () => {
     if (!isPresent(storedConcept)) return;
+    setEntryNotice(null);
     session.controller.adoptConcept(storedConcept);
     setScreen(SCREEN.wizard);
   };
@@ -160,7 +183,19 @@ export function WizardApp() {
     });
     session.controller.adoptConcept(concept);
     await session.saveCoordinator?.saveNow();
+    setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
     setScreen(SCREEN.wizard);
+  };
+
+  const exitToStart = async () => {
+    if (lacksPersistence(session.saveCoordinator)) {
+      session.controller.clearConcept();
+      setScreen(SCREEN.start);
+      return;
+    }
+    await session.saveCoordinator?.saveNow();
+    setStoredConcept(storedWithAnswers(session.controller.snapshot().concept));
+    setScreen(SCREEN.start);
   };
 
   const startPort = session.startPort;
@@ -215,6 +250,11 @@ export function WizardApp() {
       <Wizard
         controller={session.controller}
         saveNow={session.saveCoordinator?.saveNow}
+        backToStart={{
+          needsConfirmation: lacksPersistence(session.saveCoordinator),
+          onExit: exitToStart,
+        }}
+        arrivalNotice={entryNotice}
         photo={session.photo ?? undefined}
         preview={session.preview ?? undefined}
         exportServices={session.exportServices ?? undefined}

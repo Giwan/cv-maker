@@ -1,9 +1,15 @@
+import { isRequiredQuestion } from "../../application/step-validation.ts";
+import {
+  REQUIRED_MARKER,
+  REQUIRED_MARKER_TEXT,
+} from "../../constants/fields.ts";
 import { WIZARD_COPY } from "../../constants/wizard.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
 import { cardTitleId } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
+import { isConditionallyHidden } from "./conditional-visibility.ts";
 
 function isWide(question: Question): boolean {
   return isTextarea(question.type) || isPeriod(question.type);
@@ -29,10 +35,20 @@ export function cardDataQid(scope: string, qid: string): string {
   return `${scope}${qid}`;
 }
 
+function RequiredIndication() {
+  return (
+    <>
+      <span aria-hidden="true">{` ${REQUIRED_MARKER}`}</span>
+      <span class="visually-hidden">{` ${REQUIRED_MARKER_TEXT}`}</span>
+    </>
+  );
+}
+
 export function FieldCard(
   { question, filled, requiredError = false, scope = "", children }:
     FieldCardProps,
 ) {
+  if (isConditionallyHidden(question.qid)) return null;
   const titleId = cardTitleId(scope, question.qid);
   const grouped = isGroup(question.type);
   return (
@@ -44,7 +60,10 @@ export function FieldCard(
     >
       <div class="card-head">
         <div>
-          <h2 id={titleId} class="card-title">{question.label}</h2>
+          <h2 id={titleId} class="card-title">
+            {question.label}
+            {isRequiredQuestion(question) ? <RequiredIndication /> : null}
+          </h2>
           {question.help ? <p class="card-help">{question.help}</p> : null}
         </div>
         <span
@@ -57,7 +76,11 @@ export function FieldCard(
       </div>
       {children}
       {requiredError
-        ? <p class="field-error">{WIZARD_COPY.requiredFieldNotice}</p>
+        ? (
+          <p class="field-error" role="alert">
+            {WIZARD_COPY.requiredFieldNotice}
+          </p>
+        )
         : null}
     </div>
   );

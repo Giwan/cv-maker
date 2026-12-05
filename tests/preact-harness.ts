@@ -145,6 +145,12 @@ export async function typeIn(
   await flushEffects();
 }
 
+export async function blurIn(element: Element | null): Promise<void> {
+  if (!element) throw new Error("invoerelement ontbreekt in de testfixture");
+  element.dispatchEvent(new Event("blur", { bubbles: true }));
+  await flushEffects();
+}
+
 export function firstField(root: Element): Element | null {
   return root.querySelector("input, select, textarea");
 }

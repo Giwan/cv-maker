@@ -1,6 +1,5 @@
+import { BEFORE_UNLOAD } from "../constants/lifecycle.ts";
 import type { LifecycleEventTarget } from "../types/ui/lifecycle.ts";
-
-const BEFORE_UNLOAD = "beforeunload";
 
 export function registerLifecycleFlush(
   target: LifecycleEventTarget,

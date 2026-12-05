@@ -21,6 +21,7 @@ import { photoFileName } from "../media.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type {
+  DraftExportSnapshot,
   ExportServices,
   FinishServices,
   PdfExportResult,
@@ -32,6 +33,29 @@ import type {
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+
+let lastExportSnapshot: DraftExportSnapshot | null = null;
+
+function answersJson(concept: ConceptFile): string {
+  return JSON.stringify(concept.answers);
+}
+
+function registerSuccessfulExport(concept: ConceptFile): void {
+  lastExportSnapshot = {
+    draftCreatedAt: concept.meta.createdAt,
+    answersJson: answersJson(concept),
+  };
+}
+
+function hasExportForDraft(concept: ConceptFile): boolean {
+  return isPresent(lastExportSnapshot) &&
+    lastExportSnapshot.draftCreatedAt === concept.meta.createdAt;
+}
+
+function hasCurrentExportForDraft(concept: ConceptFile): boolean {
+  return hasExportForDraft(concept) &&
+    lastExportSnapshot?.answersJson === answersJson(concept);
+}
 
 function errorMessage(cause: unknown): string {
   return isError(cause) ? cause.message : String(cause);
@@ -100,26 +124,34 @@ function PhotoMissingNotice() {
 
 function exportResultText(result: PdfExportResult): string {
   if (isPresent(result.path)) return exportSuccessText(result.path);
+  if (result.written) return exportSuccessText(result.fileName ?? "");
   return exportDownloadStartedText(result.fileName ?? "");
 }
 
-function ExportAction(
-  { concept, exportServices }: {
-    concept: ConceptFile;
-    exportServices: ExportServices;
-  },
+function usePdfExport(
+  concept: ConceptFile,
+  exportServices: ExportServices | undefined,
 ) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [succeeded, setSucceeded] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const startExport = async () => {
+    if (!isPresent(exportServices)) return;
     setBusy(true);
     setError(null);
     setStatus(null);
+    setSucceeded(false);
     try {
       const result = await exportServices.port.exportPdf(concept);
-      setStatus(exportResultText(result));
+      if (!isPresent(result)) {
+        setStatus(FINISH_COPY.exportCancelledText);
+      } else {
+        registerSuccessfulExport(concept);
+        setStatus(exportResultText(result));
+        setSucceeded(true);
+      }
     } catch (cause) {
       setError(exportFailedText(errorMessage(cause)));
     } finally {
@@ -127,27 +159,44 @@ function ExportAction(
     }
   };
 
+  return { status, error, succeeded, busy, startExport };
+}
+
+function ExportStatus(
+  { status, succeeded }: { status: string; succeeded: boolean },
+) {
   return (
-    <>
-      <TextButton
-        label={PREVIEW_EXPORT_LABEL}
-        disabled={busy}
-        onClick={() => void startExport()}
-      />
-      {isPresent(status) ? <p role="status">{status}</p> : null}
-      {isPresent(error)
-        ? <p class="field-error" role="alert">{error}</p>
+    <div class="preview-feedback" role="status">
+      <p>{status}</p>
+      {succeeded
+        ? <p class="card-help">{FINISH_COPY.checkBeforeFinishHint}</p>
         : null}
-    </>
+    </div>
   );
 }
 
-function FinishAction(
-  { finish }: { finish: FinishServices },
+function finishGateHint(
+  concept: ConceptFile,
+  exportAvailable: boolean,
+): string | null {
+  if (!exportAvailable) return null;
+  if (hasCurrentExportForDraft(concept)) return null;
+  return hasExportForDraft(concept)
+    ? FINISH_COPY.exportStaleHint
+    : FINISH_COPY.exportRequiredHint;
+}
+
+function FinishControl(
+  { finish, concept, exportAvailable }: {
+    finish: FinishServices;
+    concept: ConceptFile;
+    exportAvailable: boolean;
+  },
 ) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const hint = finishGateHint(concept, exportAvailable);
 
   const confirmFinish = async () => {
     setBusy(true);
@@ -169,11 +218,14 @@ function FinishAction(
       <TextButton
         className="filled-button"
         label={PREVIEW_FINISH_LABEL}
-        disabled={busy}
+        disabled={busy || isPresent(hint)}
         onClick={() => setConfirming(true)}
       />
+      {isPresent(hint)
+        ? <p class="preview-feedback card-help">{hint}</p>
+        : null}
       {isPresent(error)
-        ? <p class="field-error" role="alert">{error}</p>
+        ? <p class="preview-feedback field-error" role="alert">{error}</p>
         : null}
       {confirming
         ? (
@@ -188,6 +240,55 @@ function FinishAction(
         )
         : null}
     </>
+  );
+}
+
+function PreviewActionBar(
+  { concept, exportServices, finish, exportRun, onBack }: {
+    concept: ConceptFile;
+    exportServices: ExportServices | undefined;
+    finish: FinishServices | undefined;
+    exportRun: ReturnType<typeof usePdfExport>;
+    onBack: () => void;
+  },
+) {
+  return (
+    <div class="actions preview-actions">
+      <TextButton label={PREVIEW_BACK_LABEL} onClick={onBack} />
+      {isPresent(exportServices)
+        ? (
+          <TextButton
+            label={PREVIEW_EXPORT_LABEL}
+            disabled={exportRun.busy}
+            onClick={() => void exportRun.startExport()}
+          />
+        )
+        : null}
+      {isPresent(finish)
+        ? (
+          <FinishControl
+            finish={finish}
+            concept={concept}
+            exportAvailable={isPresent(exportServices)}
+          />
+        )
+        : null}
+      {isPresent(exportRun.status)
+        ? (
+          <ExportStatus
+            status={exportRun.status}
+            succeeded={exportRun.succeeded}
+          />
+        )
+        : null}
+      {isPresent(exportRun.error)
+        ? (
+          <p class="preview-feedback field-error" role="alert">
+            {exportRun.error}
+          </p>
+        )
+        : null}
+    </div>
   );
 }
 
@@ -210,8 +311,16 @@ function PreviewReady(
     onBack: () => void;
   },
 ) {
+  const exportRun = usePdfExport(concept, exportServices);
   return (
-    <>
+    <div class="preview">
+      <PreviewActionBar
+        concept={concept}
+        exportServices={exportServices}
+        finish={finish}
+        exportRun={exportRun}
+        onBack={onBack}
+      />
       <PageNotice pageCount={pageCount} />
       {photoMissing ? <PhotoMissingNotice /> : null}
       <iframe
@@ -219,14 +328,7 @@ function PreviewReady(
         src={objectUrl}
         title={PREVIEW_FRAME_TITLE}
       />
-      <div class="actions">
-        <TextButton label={PREVIEW_BACK_LABEL} onClick={onBack} />
-        {isPresent(exportServices)
-          ? <ExportAction concept={concept} exportServices={exportServices} />
-          : null}
-        {isPresent(finish) ? <FinishAction finish={finish} /> : null}
-      </div>
-    </>
+    </div>
   );
 }
 

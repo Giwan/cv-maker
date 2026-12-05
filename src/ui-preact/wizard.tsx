@@ -1,9 +1,9 @@
 import { useState } from "preact/hooks";
 import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
-import { assert, isPresent } from "../guards.ts";
+import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { Step } from "../types/questions.ts";
-import type { WizardProps } from "../types/ui/wizard.ts";
+import type { BackToStartProps, WizardProps } from "../types/ui/wizard.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { WizardShell } from "./wizard-shell.tsx";
 
@@ -28,11 +28,32 @@ function addValidatedStepId(stepIds: string[], stepId: string): string[] {
   return stepIds.includes(stepId) ? stepIds : [...stepIds, stepId];
 }
 
+function exitPropsForAnswers(
+  backToStart: BackToStartProps | undefined,
+  answers: Record<string, unknown>,
+): BackToStartProps | undefined {
+  if (!isPresent(backToStart)) return undefined;
+  return {
+    needsConfirmation: backToStart.needsConfirmation && hasContent(answers),
+    onExit: backToStart.onExit,
+  };
+}
+
 export function Wizard(
-  { controller, saveNow, photo, preview, exportServices, finish }: WizardProps,
+  {
+    controller,
+    saveNow,
+    backToStart,
+    arrivalNotice: initialNotice,
+    photo,
+    preview,
+    exportServices,
+    finish,
+  }: WizardProps,
 ) {
   const snapshot = useSessionSnapshot(controller);
   const [validatedStepIds, setValidatedStepIds] = useState<string[]>([]);
+  const [arrivalNotice, setArrivalNotice] = useState(initialNotice ?? null);
   const step = currentStep(snapshot);
   const answers = answersOf(snapshot);
 
@@ -44,6 +65,7 @@ export function Wizard(
     const previousIndex = snapshot.stepIndex;
     controller.goToStep(targetIndex);
     if (controller.snapshot().stepIndex !== previousIndex) {
+      setArrivalNotice(null);
       void saveNow?.();
       scrollToTop();
     }
@@ -57,6 +79,8 @@ export function Wizard(
       answers={answers}
       concept={snapshot.concept}
       showRequiredErrors={validatedStepIds.includes(step.id)}
+      backToStart={exitPropsForAnswers(backToStart, answers)}
+      arrivalNotice={arrivalNotice}
       photo={photo}
       preview={preview}
       exportServices={exportServices}

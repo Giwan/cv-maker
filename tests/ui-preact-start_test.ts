@@ -5,6 +5,7 @@ import {
   clickIn,
   createPreactDocument,
   flushEffects,
+  focusedInHarness,
   renderInto,
 } from "./preact-harness.ts";
 import { MAX_PDF_BYTES } from "../src/constants/pdf.ts";
@@ -97,12 +98,31 @@ Deno.test("start screen: a stored concept shows the resume card with only the sa
   assertEquals(root.textContent.includes("Giwan"), false);
 });
 
-Deno.test("start screen: new calls onNew and resume calls onResume", async () => {
-  const { root, calls } = startHarness({ storedConcept: conceptFixture() });
+Deno.test("start screen: new without a stored concept calls onNew directly", async () => {
+  const { root, calls } = startHarness();
   await clickIn(buttonWithText(root, START_COPY.newLabel));
   assertEquals(calls.newCalls, 1);
+  assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+Deno.test("start screen: resume calls onResume", async () => {
+  const { root, calls } = startHarness({ storedConcept: conceptFixture() });
   await clickIn(buttonWithText(root, START_COPY.resumeLabel));
   assertEquals(calls.resumeCalls, 1);
+});
+
+Deno.test("start screen: new with a stored concept asks confirmation before wiping it", async () => {
+  const { root, calls } = startHarness({ storedConcept: conceptFixture() });
+  await clickIn(buttonWithText(root, START_COPY.newLabel));
+  assertEquals(calls.newCalls, 0);
+  const dialog = must(root.querySelector('[role="dialog"]'), "bevestigdialoog");
+  assertIncludes(dialog.textContent, START_COPY.newConfirmTitle);
+  assertIncludes(dialog.textContent, START_COPY.wipeConfirmMessage);
+  await clickIn(buttonWithText(root, START_COPY.wipeCancelLabel));
+  assertEquals(calls.newCalls, 0);
+  await clickIn(buttonWithText(root, START_COPY.newLabel));
+  await clickIn(buttonWithText(root, START_COPY.newConfirmLabel));
+  assertEquals(calls.newCalls, 1);
 });
 
 Deno.test("start screen: wipe asks confirmation and only confirmed wipe calls onNew", async () => {
@@ -187,4 +207,18 @@ Deno.test("start screen: a failing wipe shows the exact prefixed wipe error", as
   await flushEffects();
   const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
   assertEquals(alert.textContent, "Wissen mislukt: schijf vol");
+});
+
+Deno.test("start screen: the screen title receives focus on mount", async () => {
+  const { root } = startHarness();
+  await flushEffects();
+  const title = must(root.querySelector("h1.screen-title"), "screen-title");
+  assertEquals(focusedInHarness() === title, true);
+  assertEquals(title.getAttribute("tabindex"), "-1");
+});
+
+Deno.test("start screen: the document title is the app name", async () => {
+  startHarness();
+  await flushEffects();
+  assertEquals(document.title, "CV-Maker");
 });

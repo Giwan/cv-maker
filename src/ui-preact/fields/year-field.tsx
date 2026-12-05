@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { isYearInputValid } from "../../application/answer-validation.ts";
 import { systemClock } from "../../clock.ts";
 import {
@@ -33,14 +34,32 @@ function reportableValue(question: Question, text: string): string {
   return isYearInputValid(question, text) ? text : "";
 }
 
+function isCompleteYear(text: string): boolean {
+  return text.length === YEAR_INPUT_LENGTH;
+}
+
+function isInvalidYear(question: Question, text: string): boolean {
+  return hasContent(text) && !isYearInputValid(question, text);
+}
+
+function errorVisible(
+  question: Question,
+  text: string,
+  touched: boolean,
+): boolean {
+  if (!isInvalidYear(question, text)) return false;
+  return touched || isCompleteYear(text);
+}
+
 export function YearField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
   const id = fieldInputId(scope, question.qid);
   const errorId = fieldErrorId(scope, question.qid);
   const mirror = useLocalMirror(initialText(value), sameText);
+  const [touched, setTouched] = useState(false);
   const text = mirror.local;
-  const invalid = hasContent(text) && !isYearInputValid(question, text);
+  const showError = errorVisible(question, text, touched);
 
   const handleInput = (input: string) => {
     const cleaned = digitsOnly(input);
@@ -60,19 +79,19 @@ export function YearField(
         placeholder={question.placeholder ?? DEFAULT_YEAR_PLACEHOLDER}
         autocomplete="off"
         aria-labelledby={cardTitleId(scope, question.qid)}
-        aria-describedby={errorId}
-        aria-invalid={invalid ? "true" : "false"}
+        aria-describedby={showError ? errorId : undefined}
+        aria-invalid={showError ? "true" : "false"}
         value={text}
         onInput={(event) => handleInput(event.currentTarget.value)}
+        onBlur={() => setTouched(true)}
       />
-      <p
-        id={errorId}
-        class="field-error"
-        role="status"
-        hidden={!invalid}
-      >
-        {yearRangeErrorText(minYear(question), maxYear(question))}
-      </p>
+      {showError
+        ? (
+          <p id={errorId} class="field-error" role="status">
+            {yearRangeErrorText(minYear(question), maxYear(question))}
+          </p>
+        )
+        : null}
     </label>
   );
 }

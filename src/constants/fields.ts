@@ -1,3 +1,5 @@
+import { ANSWER_NO } from "./answers.ts";
+
 export const FIELD_ID_PREFIX = "veld";
 
 export const FIELD_TITLE_ID_PREFIX = "titel";
@@ -59,6 +61,11 @@ export const TRASH_ICON_PATH =
 
 export const GROUP_REMOVE_LABEL = "Verwijderen";
 
+export const GROUP_REMOVE_CANCEL_LABEL = "Annuleren";
+
+export const GROUP_REMOVE_CONFIRM_MESSAGE =
+  "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.";
+
 export const GROUP_ADD_LABEL = "Toevoegen";
 
 export const GROUP_DEFAULT_MAX = 10;
@@ -68,7 +75,17 @@ export const GROUP_DEFAULT_COLUMNS = 2;
 export const GROUP_FOCUS = {
   newInstance: "new-instance",
   controls: "controls",
+  removeInstance: "remove-instance",
 } as const;
+
+export const GROUP_ITEM_LABELS: Record<string, string> = {
+  languages: "Taal",
+  certificates: "Certificaat",
+};
+
+export function groupItemLabel(qid: string, label: string): string {
+  return GROUP_ITEM_LABELS[qid] ?? label;
+}
 
 export function groupInstanceTitle(label: string, position: number): string {
   return `${label} ${position}`;
@@ -77,3 +94,28 @@ export function groupInstanceTitle(label: string, position: number): string {
 export function groupRemoveAriaLabel(label: string, position: number): string {
   return `${label} ${position} verwijderen`;
 }
+
+export function groupRemoveConfirmTitle(
+  label: string,
+  position: number,
+): string {
+  return `${groupInstanceTitle(label, position)} verwijderen?`;
+}
+
+export const RATING_CLEAR_LABEL = "Wissen";
+
+export const REQUIRED_MARKER = "*";
+
+export const REQUIRED_MARKER_TEXT = "verplicht";
+
+export const LICENCE_QID = "basics.driversLicense";
+
+export const LICENCE_DETAILS_QID = "basics.driversLicenseDetails";
+
+export const CONDITIONAL_VISIBILITY_RULES = [
+  {
+    qid: LICENCE_DETAILS_QID,
+    dependsOn: LICENCE_QID,
+    hiddenWhen: ANSWER_NO,
+  },
+] as const;

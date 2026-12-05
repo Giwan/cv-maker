@@ -1,16 +1,25 @@
+import { useEffect, useRef } from "preact/hooks";
 import { APP_EYEBROW } from "../constants/fields.ts";
 import { DONE_COPY } from "../constants/finish.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 
 export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  useDocumentTitle(DONE_COPY.title);
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
   return (
     <div class="narrow">
       <header class="app-header">
         <div>
           <p class="eyebrow">{APP_EYEBROW}</p>
-          <h1 class="screen-title" tabindex={-1}>{DONE_COPY.title}</h1>
+          <h1 ref={titleRef} class="screen-title" tabindex={-1}>
+            {DONE_COPY.title}
+          </h1>
           <p class="screen-subtitle">{DONE_COPY.subtitle}</p>
         </div>
       </header>

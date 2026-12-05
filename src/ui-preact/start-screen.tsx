@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { APP_EYEBROW } from "../constants/fields.ts";
 import {
   START_COPY,
@@ -10,17 +10,25 @@ import type { StartScreenProps } from "../types/ui/start.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 
 function errorMessage(cause: unknown): string {
   return isError(cause) ? cause.message : String(cause);
 }
 
 function ScreenHeader() {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  useDocumentTitle();
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
   return (
     <header class="app-header">
       <div>
         <p class="eyebrow">{APP_EYEBROW}</p>
-        <h1 class="screen-title" tabindex={-1}>{START_COPY.title}</h1>
+        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
+          {START_COPY.title}
+        </h1>
         <p class="screen-subtitle">{START_COPY.subtitle}</p>
       </div>
     </header>
@@ -32,6 +40,7 @@ export function StartScreen(
 ) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingWipe, setConfirmingWipe] = useState(false);
+  const [confirmingNew, setConfirmingNew] = useState(false);
 
   const startNew = async () => {
     setError(null);
@@ -40,6 +49,14 @@ export function StartScreen(
     } catch (cause) {
       setError(wipeFailedText(errorMessage(cause)));
     }
+  };
+
+  const requestNew = () => {
+    if (isPresent(storedConcept)) {
+      setConfirmingNew(true);
+      return;
+    }
+    void startNew();
   };
 
   return (
@@ -56,7 +73,7 @@ export function StartScreen(
           <TextButton
             className="filled-button"
             label={START_COPY.newLabel}
-            onClick={() => void startNew()}
+            onClick={requestNew}
           />
           <PdfOpenButton label={START_COPY.openLabel} onOpenPdf={onOpenPdf} />
         </div>
@@ -99,6 +116,21 @@ export function StartScreen(
               void startNew();
             }}
             onCancel={() => setConfirmingWipe(false)}
+          />
+        )
+        : null}
+      {confirmingNew
+        ? (
+          <ConfirmDialog
+            title={START_COPY.newConfirmTitle}
+            message={START_COPY.wipeConfirmMessage}
+            confirmLabel={START_COPY.newConfirmLabel}
+            cancelLabel={START_COPY.wipeCancelLabel}
+            onConfirm={() => {
+              setConfirmingNew(false);
+              void startNew();
+            }}
+            onCancel={() => setConfirmingNew(false)}
           />
         )
         : null}

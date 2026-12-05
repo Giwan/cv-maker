@@ -4,10 +4,11 @@ export interface PdfExportResult {
   pageCount: number;
   fileName?: string;
   path?: string;
+  written?: boolean;
 }
 
 export interface PdfExportPort {
-  exportPdf(concept: ConceptFile): Promise<PdfExportResult>;
+  exportPdf(concept: ConceptFile): Promise<PdfExportResult | null>;
 }
 
 export interface ExportServices {
@@ -27,3 +28,27 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
 }
+
+export interface DraftExportSnapshot {
+  draftCreatedAt: string;
+  answersJson: string;
+}
+
+export interface SavePickerWritable {
+  write(data: Uint8Array): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface SavePickerFileHandle {
+  name: string;
+  createWritable(): Promise<SavePickerWritable>;
+}
+
+export interface SavePickerOptions {
+  suggestedName?: string;
+  startIn?: string;
+}
+
+export type ShowSaveFilePicker = (
+  options: SavePickerOptions,
+) => Promise<SavePickerFileHandle>;

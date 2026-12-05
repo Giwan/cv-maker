@@ -1,5 +1,8 @@
 import type { ComponentChildren } from "preact";
-import type { GROUP_FOCUS } from "../../constants/fields.ts";
+import type {
+  CONDITIONAL_VISIBILITY_RULES,
+  GROUP_FOCUS,
+} from "../../constants/fields.ts";
 import type { ObjectUrls, PhotoPort } from "../application.ts";
 import type { Question } from "../questions.ts";
 
@@ -73,6 +76,14 @@ export interface LocalMirror<T> {
 }
 
 export type GroupFocusKind = (typeof GROUP_FOCUS)[keyof typeof GROUP_FOCUS];
+
+export interface GroupFocusRequest {
+  kind: GroupFocusKind;
+  index?: number;
+}
+
+export type ConditionalVisibilityRule =
+  (typeof CONDITIONAL_VISIBILITY_RULES)[number];
 
 export type GroupEntry = Record<string, unknown>;
 

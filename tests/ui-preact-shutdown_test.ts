@@ -241,6 +241,12 @@ Deno.test("shutdown screen: the screen title receives focus on mount", async () 
   assertEquals(title.getAttribute("tabindex"), "-1");
 });
 
+Deno.test("shutdown screen: the document title names the screen and the app", async () => {
+  screenHarness(true);
+  await flushEffects();
+  assertEquals(document.title, `${SHUTDOWN_COPY.title} — CV-Maker`);
+});
+
 Deno.test("shutdown screen: interactive primitives carry the WKWebView tabindex", () => {
   const { root } = screenHarness(true);
   const buttons = [...root.querySelectorAll("button")] as Element[];
