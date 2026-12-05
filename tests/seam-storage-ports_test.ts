@@ -23,10 +23,21 @@ const fixedClock: Clock = {
 Deno.test("savePhoto uses the injected clock for the photo file name", async () => {
   await withTempDirs(async () => {
     const saved = await savePhoto(TINY_PNG, MIME_PNG, fixedClock);
-    const expected = `foto-${FIXED_MOMENT.getTime()}.png`;
 
-    assertEquals(saved.file, expected);
-    assertEquals([...await Deno.readFile(photoPath(expected))], [...TINY_PNG]);
+    assert(saved.file.startsWith(`foto-${FIXED_MOMENT.getTime()}-`));
+    assert(saved.file.endsWith(".png"));
+    assertEquals([...await Deno.readFile(photoPath(saved.file))], [
+      ...TINY_PNG,
+    ]);
+  });
+});
+
+Deno.test("savePhoto never collides for two saves in the same millisecond", async () => {
+  await withTempDirs(async () => {
+    const first = await savePhoto(TINY_PNG, MIME_PNG, fixedClock);
+    const second = await savePhoto(TINY_PNG, MIME_PNG, fixedClock);
+
+    assert(first.file !== second.file);
   });
 });
 

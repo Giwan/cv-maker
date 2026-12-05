@@ -14,6 +14,12 @@ import type { PhotoInput } from "../types/pdf.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { PhotoStore, StoredPhotoReference } from "../types/storage.ts";
 
+function uniquePhotoFileName(extension: string, clock: Clock): string {
+  const stamp = clock.now().getTime();
+  const entropy = crypto.randomUUID().slice(0, 8);
+  return `foto-${stamp}-${entropy}.${extension}`;
+}
+
 export async function savePhoto(
   bytes: Uint8Array,
   mime: string,
@@ -22,7 +28,7 @@ export async function savePhoto(
   assert(isAllowedPhotoMime(mime), PHOTO_MIME_ERROR);
   assert(isWithinPhotoSize(bytes.byteLength), PHOTO_SIZE_ERROR);
   const extension = extensionForMime(mime);
-  const file = `foto-${clock.now().getTime()}.${extension}`;
+  const file = uniquePhotoFileName(extension, clock);
   await ensureDir(appDataDir());
   await Deno.writeFile(photoPath(file), bytes);
   return { file, mime };
