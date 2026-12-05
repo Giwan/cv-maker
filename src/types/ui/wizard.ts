@@ -73,3 +73,9 @@ export interface WizardProps {
   exportServices?: ExportServices;
   finish?: FinishServices;
 }
+
+export interface WizardRuntimeServices {
+  photo: PhotoServices | null;
+  preview: PreviewServices | null;
+  exportServices: ExportServices | null;
+}

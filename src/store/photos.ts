@@ -1,11 +1,11 @@
-import { systemClock } from "../clock.ts";
 import {
-  MAX_PHOTO_BYTES,
-  PHOTO_MIME_ERROR,
-  PHOTO_MIME_TYPES,
-  PHOTO_SIZE_ERROR,
-} from "../constants/media.ts";
+  isAllowedPhotoMime,
+  isWithinPhotoSize,
+} from "../application/photo-validation.ts";
+import { systemClock } from "../clock.ts";
+import { PHOTO_MIME_ERROR, PHOTO_SIZE_ERROR } from "../constants/media.ts";
 import { QID } from "../constants/qids.ts";
+import { assert } from "../guards.ts";
 import { extensionForMime, mimeForFile, photoFileName } from "../media.ts";
 import { appDataDir, photoPath } from "../paths.ts";
 import { ensureDir, removeFile } from "../storage.ts";
@@ -14,19 +14,13 @@ import type { PhotoInput } from "../types/pdf.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { PhotoStore, StoredPhotoReference } from "../types/storage.ts";
 
-const ALLOWED_MIME = new Set<string>(PHOTO_MIME_TYPES);
-
 export async function savePhoto(
   bytes: Uint8Array,
   mime: string,
   clock: Clock = systemClock,
 ): Promise<StoredPhotoReference> {
-  if (!ALLOWED_MIME.has(mime)) {
-    throw new Error(PHOTO_MIME_ERROR);
-  }
-  if (bytes.byteLength > MAX_PHOTO_BYTES) {
-    throw new Error(PHOTO_SIZE_ERROR);
-  }
+  assert(isAllowedPhotoMime(mime), PHOTO_MIME_ERROR);
+  assert(isWithinPhotoSize(bytes.byteLength), PHOTO_SIZE_ERROR);
   const extension = extensionForMime(mime);
   const file = `foto-${clock.now().getTime()}.${extension}`;
   await ensureDir(appDataDir());

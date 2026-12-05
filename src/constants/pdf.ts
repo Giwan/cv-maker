@@ -15,3 +15,5 @@ export const PDF_KEY = {
 export const CV_EXPORT_KIND = "cv-maker/cv";
 
 export const MAX_PDF_BYTES = 20_000_000;
+
+export const PDF_FILE_EXTENSION = "pdf";

@@ -26,11 +26,11 @@
 
 Direct dependencies are exact pins, with no floating ranges:
 
-| Package   | Version   | Published        | Why present                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------- | --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `preact`  | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                                                                                                                                                                                                                           |
-| `pdf-lib` | `1.17.1`  | —                | Same pin as the Deno `npm:pdf-lib@1.17.1` import; needed since batch S1 because the probe bundle decodes imported PDFs locally through the pure `decodeCvPdf` use case — direct evidence pdf-lib runs browser-side. Since the S5 completion batch the import use case loads through a dynamic `import()`: pdf-lib sits in a lazy `pdf-import` chunk (~422 kB) that only downloads when the user opens a PDF, and the entry chunk is ~59 kB as a consequence. |
-| `vite`    | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`.                                                                                                                                                                                                          |
+| Package   | Version   | Published        | Why present                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | --------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preact`  | `10.29.8` | 1 August 2026    | Latest stable Preact 10.x found in the npm registry; runtime and TSX types. Registry integrity: `sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==`.                                                                                                                                                                                                                                                               |
+| `pdf-lib` | `1.17.1`  | —                | Same pin as the Deno `npm:pdf-lib@1.17.1` import; needed since batch S1 because the probe bundle decodes imported PDFs locally through the pure `decodeCvPdf` use case — direct evidence pdf-lib runs browser-side. PDF import, preview rendering and export load through dynamic `import()` boundaries: Vite places pdf-lib in a shared lazy chunk (~422 kB) that only downloads with one of those PDF flows, while the entry chunk is ~63 kB as a consequence. |
+| `vite`    | `8.4.0`   | 26 November 2026 | Newest stable Vite at least seven days old at the probe date; `8.4.1` was published on 2 December and was therefore too new. Registry integrity: `sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==`.                                                                                                                                                                                                              |
 
 `@preact/preset-vite` is deliberately absent. Vite 8's built-in Oxc transform
 supports the automatic JSX runtime through `oxc.jsx.importSource`, so the probe
@@ -81,13 +81,13 @@ The output is `dist/web-probe/`; Vite's cache is `dist/web-probe-cache/`; all of
 `dist/` remains ignored. The original 3 December slice measured `probe.html`
 0.32 kB and one JavaScript asset of 21.86 kB (8.97 kB gzip as reported by Vite);
 the wizard-shell build is larger and content hashes mean the file name changes
-with content. Since the S5 completion batch the build emits multiple assets: the
-entry chunk (~59 kB), the lazy `pdf-import` chunk (~422 kB, pdf-lib), the
-embedded legacy stylesheet `src/ui/styles.css` (~11 kB, linked from `probe.html`
-through the Vite build — not rewritten, not copied) and the favicon.
-`probe.html` wraps `#probe-root` in `<main id="app">` because the shared
-stylesheet hangs the page layout on the `#app` selector; the probe root keeps
-its own identity inside that layout shell.
+with content. The current build emits multiple assets: the entry chunk (~63 kB),
+small lazy use-case chunks for import, render and export, the shared lazy
+pdf-lib chunk (~422 kB), the embedded legacy stylesheet `src/ui/styles.css` (~11
+kB, linked from `probe.html` through the Vite build — not rewritten, not copied)
+and the favicon. `probe.html` wraps `#probe-root` in `<main id="app">` because
+the shared stylesheet hangs the page layout on the `#app` selector; the probe
+root keeps its own identity inside that layout shell.
 
 ## 3. What is proven
 
@@ -137,8 +137,9 @@ its own identity inside that layout shell.
 - **No real application-menu acceptance yet.** The hidden menu item exists only
   with `CV_UI_PROBE=1`; a person still needs to open `deno task dev` and check
   the menu navigation, focus and typing in the actual application window.
-- **No `pdf-lib` browser proof.** The bundle does not render or decode PDF bytes
-  locally.
+- **No real-browser `pdf-lib` proof yet.** The bundle can render, export and
+  decode PDF bytes locally and the Deno integration tests exercise those paths;
+  a manual offline browser pass remains open.
 - **No browser storage, privacy or PWA proof.** There is no IndexedDB consent
   flow, service worker, offline proof, manifest or `/api` removal. The probe can
   write through the existing desktop `saveConcept` binding, but that is not a

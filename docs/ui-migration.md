@@ -588,8 +588,12 @@ export and finish are no longer one binding-shaped operation:
    for now. ⚠️ The save-dialog/Downloads destination change decided in the
    contracts (§10.1) is deliberately **not** part of this batch: it is a
    separate increment per [distribution.md](distribution.md) and applies to both
-   wizards at once. Export success shows the path inline (`Opgeslagen: <pad>`,
-   `role="status"`), failure shows `Opslaan mislukt:
+   wizards at once. Desktop export success shows the path inline
+   (`Opgeslagen:
+   <pad>`, `role="status"`); a browser blob download only says
+   `Download
+   gestart: <bestandsnaam>` because the browser cannot prove
+   completion. Failure shows `Opslaan mislukt:
    <reden>` inline — export
    **never** clears anything, proven in `tests/ui-preact-export-finish_test.ts`.
 2. **Finish** (`Afronden en gegevens wissen`) opens an explicit confirmation

@@ -170,9 +170,10 @@ means explicitly deferred.
 
 ## Phase boundary and status
 
-The PWA/storage/browser composition remains unbuilt. The desktop cutover has
-landed: the Preact wizard is the production truth on `/` and the legacy wizard
-renderer is removed (ui-migration §17); the browser composition, storage
-adapters and the editor migration remain open. No approval here authorises
-pushing, publishing or account changes. D3: ⏳ in progress; D9: 🔲 separate
-exploration.
+The PWA/storage composition remains unbuilt. The desktop cutover has landed: the
+Preact wizard is the production truth on `/` and the legacy wizard renderer is
+removed (ui-migration §17). A first browser runtime composition has landed for
+session-only photos, local preview rendering and blob-download PDF export
+without `/api`; browser start/resume, persistent storage adapters, PWA packaging
+and the editor migration remain open. No approval here authorises pushing,
+publishing or account changes. D3: ⏳ in progress; D9: 🔲 separate exploration.

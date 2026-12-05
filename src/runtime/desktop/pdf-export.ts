@@ -1,5 +1,6 @@
 import { systemClock } from "../../clock.ts";
-import { timestamp } from "../../naming.ts";
+import { PDF_FILE_EXTENSION } from "../../constants/pdf.ts";
+import { exportPdfBaseName } from "../../naming.ts";
 import { exportDir, fileNameOf } from "../../paths.ts";
 import { uniquePath } from "../../storage.ts";
 import type { Clock } from "../../types/clock.ts";
@@ -15,8 +16,8 @@ export function createDesktopPdfExportPort(
 ): PdfExportPort {
   return {
     exportPdf: async (input) => {
-      const base = `${input.suggestedBaseName} - ${timestamp(clock.now())}`;
-      const path = await uniquePath(exportDir(), base, "pdf");
+      const base = exportPdfBaseName(input.suggestedBaseName, clock.now());
+      const path = await uniquePath(exportDir(), base, PDF_FILE_EXTENSION);
       await writer.write(path, input.bytes);
       return { fileName: fileNameOf(path), path };
     },

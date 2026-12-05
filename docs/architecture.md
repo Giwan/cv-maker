@@ -283,10 +283,15 @@ the coordinator's immediate `saveNow()` after the controller has atomically
 adopted the target step, and `beforeunload` flushes pending saves best-effort
 through `registerLifecycleFlush`. On the desktop the ports come from
 `src/runtime/desktop/bindings-*.ts`, narrow adapters over the existing bindings:
-save, start, photo, render, export and shutdown. Plain browser preview has no
-storage adapter yet and therefore no persistence. The coordinator and the Preact
-components do not know which runtime implements the ports. PDF import loads
-through a dynamic `import()` so `pdf-lib` stays out of the entry chunk.
+save, start, photo, render, export and shutdown.
+`src/ui-preact/wizard-services.ts` chooses those adapters first and otherwise
+composes the browser adapters from `src/runtime/browser/`: an in-memory photo
+port, a local render port and a blob-download export port. Plain browser use
+still has no storage adapter and therefore no persistence; photos and rendered
+bytes live only for the session. The coordinator and the Preact components do
+not know which runtime implements the ports. PDF import, preview rendering and
+export load through dynamic `import()` boundaries so `pdf-lib` stays out of the
+entry chunk.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
 `package-lock.json` and `vite-probe.config.js` (the working names predate the
@@ -368,12 +373,13 @@ one debounced write after 400 ms, an accepted step change writes immediately and
 a queued follow-up write covers revisions that arrive during an in-flight save.
 
 **Preview and export.** The final wizard step renders the preview through the
-render port (`renderPdf` on the desktop — the exact server-side render path) and
-displays the bytes as a blob URL in an iframe, owned and revoked by the effect
-that created it. Export (`Opslaan als PDF`) goes through the export port
-(`exportSession` on the desktop) and never clears anything; finishing is a
-separate action with an explicit confirmation dialog and only then clears draft
-and photo. The file name and the choices for the customer are in the README.
+render port (`renderPdf` on the desktop, the same pure use case locally in a
+plain browser) and displays the bytes as a blob URL in an iframe, owned and
+revoked by the effect that created it. Export (`Opslaan als PDF`) goes through
+the export port (`exportSession` on the desktop, a browser download without a
+path in a plain browser) and never clears anything; finishing is a separate
+action with an explicit confirmation dialog and only then clears draft and
+photo. The file name and the choices for the customer are in the README.
 
 **Question management.** `/beheer` reads and writes the questions file via
 `saveQuestions`, and exports/imports it via `exportQuestions` /

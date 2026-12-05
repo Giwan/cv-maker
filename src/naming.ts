@@ -1,4 +1,5 @@
 import { systemClock } from "./clock.ts";
+import { PDF_FILE_EXTENSION } from "./constants/pdf.ts";
 
 const MAX_FILE_NAME_LENGTH = 80;
 
@@ -12,4 +13,15 @@ export function timestamp(now = systemClock.now()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${
     pad(now.getDate())
   } ${pad(now.getHours())}${pad(now.getMinutes())}`;
+}
+
+export function exportPdfBaseName(
+  suggestedBaseName: string,
+  now = systemClock.now(),
+): string {
+  return `${suggestedBaseName} - ${timestamp(now)}`;
+}
+
+export function pdfFileName(baseName: string): string {
+  return `${baseName}.${PDF_FILE_EXTENSION}`;
 }

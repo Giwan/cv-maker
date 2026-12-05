@@ -68,7 +68,9 @@ function buttonWithText(root: Element, text: string): Element {
 }
 
 function exportHarness(
-  exported: { kind: "ok" } | { kind: "fail" } = { kind: "ok" },
+  exported: { kind: "ok" } | { kind: "download" } | { kind: "fail" } = {
+    kind: "ok",
+  },
 ) {
   const calls = {
     exports: [] as ConceptFile[],
@@ -81,6 +83,12 @@ function exportHarness(
         calls.exports.push(concept);
         if (exported.kind === "fail") {
           return Promise.reject(new Error("schijf vol"));
+        }
+        if (exported.kind === "download") {
+          return Promise.resolve({
+            pageCount: 1,
+            fileName: "CV - Giwan - 2026-02-03 0405.pdf",
+          });
         }
         return Promise.resolve({ pageCount: 1, path: "/tmp/CV - Giwan.pdf" });
       },
@@ -127,6 +135,21 @@ Deno.test("export: clicking export renders the pdf through the port and shows th
     "exportstatus",
   );
   assertIncludes(status.textContent, "Opgeslagen: /tmp/CV - Giwan.pdf");
+});
+
+Deno.test("export: a browser download result says the download started instead of claiming a completed save", async () => {
+  const { root } = exportHarness({ kind: "download" });
+  await renderReady();
+  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
+  await flushEffects();
+  const status = must(
+    root.querySelector('[role="status"]:not(.notice)'),
+    "exportstatus",
+  );
+  assertEquals(
+    status.textContent,
+    "Download gestart: CV - Giwan - 2026-02-03 0405.pdf",
+  );
 });
 
 Deno.test("export: exporting never wipes the stored concept (export and finish are separate)", async () => {

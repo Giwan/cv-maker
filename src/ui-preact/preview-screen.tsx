@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { MIME_PDF } from "../constants/media.ts";
 import {
+  exportDownloadStartedText,
   exportFailedText,
   exportSuccessText,
   PREVIEW_BACK_LABEL,
@@ -19,7 +20,11 @@ import { isError, isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
-import type { ExportServices, FinishServices } from "../types/ui/export.ts";
+import type {
+  ExportServices,
+  FinishServices,
+  PdfExportResult,
+} from "../types/ui/export.ts";
 import type {
   PreviewRenderState,
   PreviewScreenProps,
@@ -93,6 +98,11 @@ function PhotoMissingNotice() {
   );
 }
 
+function exportResultText(result: PdfExportResult): string {
+  if (isPresent(result.path)) return exportSuccessText(result.path);
+  return exportDownloadStartedText(result.fileName ?? "");
+}
+
 function ExportAction(
   { concept, exportServices }: {
     concept: ConceptFile;
@@ -109,7 +119,7 @@ function ExportAction(
     setStatus(null);
     try {
       const result = await exportServices.port.exportPdf(concept);
-      setStatus(exportSuccessText(result.path ?? result.fileName ?? ""));
+      setStatus(exportResultText(result));
     } catch (cause) {
       setError(exportFailedText(errorMessage(cause)));
     } finally {

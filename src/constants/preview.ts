@@ -36,6 +36,8 @@ export const PREVIEW_FINISH_LABEL = "Afronden en gegevens wissen";
 
 export const EXPORT_SUCCESS_PREFIX = "Opgeslagen: ";
 
+export const EXPORT_DOWNLOAD_STARTED_PREFIX = "Download gestart: ";
+
 export const EXPORT_FAILED_PREFIX = "Opslaan mislukt: ";
 
 export const PREVIEW_PHOTO_MISSING_NOTICE =
@@ -43,6 +45,10 @@ export const PREVIEW_PHOTO_MISSING_NOTICE =
 
 export function exportSuccessText(path: string): string {
   return `${EXPORT_SUCCESS_PREFIX}${path}`;
+}
+
+export function exportDownloadStartedText(fileName: string): string {
+  return `${EXPORT_DOWNLOAD_STARTED_PREFIX}${fileName}`;
 }
 
 export function exportFailedText(message: string): string {

@@ -10,9 +10,6 @@ import {
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { hasContent, isError, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
-import { createBindingsExportPort } from "../runtime/desktop/bindings-export-port.ts";
-import { createBindingsPhotoPort } from "../runtime/desktop/bindings-photo-port.ts";
-import { createBindingsRenderPort } from "../runtime/desktop/bindings-render-port.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import {
   createBindingsShutdownPort,
@@ -24,39 +21,16 @@ import type {
   SessionController,
 } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
-import type { PhotoServices } from "../types/ui/fields.ts";
-import type { PreviewServices } from "../types/ui/preview.ts";
-import type { ExportServices } from "../types/ui/export.ts";
 import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
 import { APP_VERSION } from "../version.ts";
 import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
 import { DoneScreen } from "./done-screen.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
-import { browserObjectUrls } from "./object-urls.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
 import { StartScreen } from "./start-screen.tsx";
 import { Wizard } from "./wizard.tsx";
-
-function wizardPhotoServices(): PhotoServices | null {
-  const port = createBindingsPhotoPort();
-  const urls = browserObjectUrls();
-  if (!isPresent(port) || !isPresent(urls)) return null;
-  return { port, urls };
-}
-
-function wizardPreviewServices(): PreviewServices | null {
-  const port = createBindingsRenderPort();
-  const urls = browserObjectUrls();
-  if (!isPresent(port) || !isPresent(urls)) return null;
-  return { port, urls };
-}
-
-function wizardExportServices(): ExportServices | null {
-  const port = createBindingsExportPort();
-  if (!isPresent(port)) return null;
-  return { port };
-}
+import { createWizardRuntimeServices } from "./wizard-services.ts";
 
 function errorMessage(cause: unknown): string {
   return isError(cause) ? cause.message : String(cause);
@@ -74,8 +48,9 @@ export function WizardApp() {
   const [shutdownError, setShutdownError] = useState<string | null>(null);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
   const [session] = useState(() => {
+    const questions = defaultQuestions();
     const controller: SessionController = createSessionController({
-      questions: defaultQuestions(),
+      questions,
       appVersion: APP_VERSION,
     });
     const savePort = createBindingsSavePort();
@@ -87,14 +62,15 @@ export function WizardApp() {
         onError: () => setSaveFailed(true),
       })
       : null;
+    const runtimeServices = createWizardRuntimeServices(questions);
     return {
       controller,
       saveCoordinator,
       startPort: createBindingsStartPort(),
       shutdownPort: createBindingsShutdownPort(),
-      photo: wizardPhotoServices(),
-      preview: wizardPreviewServices(),
-      exportServices: wizardExportServices(),
+      photo: runtimeServices.photo,
+      preview: runtimeServices.preview,
+      exportServices: runtimeServices.exportServices,
     };
   });
 
