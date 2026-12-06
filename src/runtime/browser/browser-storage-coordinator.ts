@@ -62,6 +62,7 @@ export function createBrowserStorageCoordinator(
   let activeConsentedAt: string | null = null;
   let activeConsentAppVersion = options.appVersion;
   let storedDrafts: BrowserStorageState["storedDrafts"] = [];
+  let operationQueue: Promise<void> = Promise.resolve();
 
   function snapshot(): BrowserStorageState {
     return freezeDeep({
@@ -76,6 +77,15 @@ export function createBrowserStorageCoordinator(
   function publish(): void {
     const current = snapshot();
     [...listeners].forEach((listener) => listener(current));
+  }
+
+  function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    const result = operationQueue.then(operation, operation);
+    operationQueue = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
   }
 
   function activeConcept(): ConceptFile | null {
@@ -123,6 +133,7 @@ export function createBrowserStorageCoordinator(
     if (!isPresent(concept) || storageIntent === STORAGE_INTENT.temporary) {
       return true;
     }
+    const firstWrite = !isPresent(activeDraftId);
     const draftId = activeDraftId ?? createDraftId();
     activeDraftId = draftId;
     activeConsentedAt = activeConsentedAt ?? isoNow();
@@ -135,6 +146,9 @@ export function createBrowserStorageCoordinator(
       activeConsentAppVersion = record.draft.appVersion;
       storageMode = STORAGE_MODE.remembered;
       persistence = { kind: PERSISTENCE_KIND.saved, savedAt: isoNow() };
+      if (firstWrite) {
+        void options.persistencePort?.persist().catch(() => false);
+      }
       await refreshStoredDrafts();
       publish();
       return true;
@@ -154,7 +168,7 @@ export function createBrowserStorageCoordinator(
     activeConsentAppVersion = options.appVersion;
   }
 
-  async function chooseRemembered(): Promise<boolean> {
+  async function chooseRememberedInternal(): Promise<boolean> {
     if (!isPresent(activeConcept())) return false;
     if (storageMode === STORAGE_MODE.remembered) return true;
     storageIntent = STORAGE_INTENT.remembered;
@@ -163,7 +177,7 @@ export function createBrowserStorageCoordinator(
     return await persistCurrent();
   }
 
-  async function chooseTemporary(): Promise<boolean> {
+  async function chooseTemporaryInternal(): Promise<boolean> {
     if (storageIntent === STORAGE_INTENT.temporary) return true;
     const draftId = activeDraftId;
     if (!isPresent(draftId)) {
@@ -188,18 +202,18 @@ export function createBrowserStorageCoordinator(
     }
   }
 
-  function prepareNewDraft(): void {
+  function prepareNewDraftInternal(): void {
     options.photoPort?.clear();
     resetActiveDraft();
     publish();
   }
 
-  function prepareImportedDraft(): void {
+  function prepareImportedDraftInternal(): void {
     resetActiveDraft();
     publish();
   }
 
-  async function resumeStoredDraft(
+  async function resumeStoredDraftInternal(
     draftId: string,
   ): Promise<ConceptFile | null> {
     const loaded = await options.store.loadDraft(draftId);
@@ -226,14 +240,14 @@ export function createBrowserStorageCoordinator(
     return concept;
   }
 
-  async function discardStoredDraft(draftId: string): Promise<void> {
+  async function discardStoredDraftInternal(draftId: string): Promise<void> {
     assert(draftId !== activeDraftId, ACTIVE_DRAFT_DISCARD_ERROR);
     await options.store.clearDraft(draftId);
     await refreshStoredDrafts();
     publish();
   }
 
-  async function clearActiveStoredDraft(): Promise<void> {
+  async function clearActiveStoredDraftInternal(): Promise<void> {
     const draftId = activeDraftId;
     try {
       if (isPresent(draftId)) await options.store.clearDraft(draftId);
@@ -253,19 +267,25 @@ export function createBrowserStorageCoordinator(
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    refreshDrafts: async () => {
-      await refreshStoredDrafts();
-      publish();
-    },
-    prepareNewDraft,
-    prepareImportedDraft,
-    chooseRemembered,
-    chooseTemporary,
-    saveNow: async () => {
-      await persistCurrent();
-    },
-    resumeStoredDraft,
-    discardStoredDraft,
-    clearActiveStoredDraft,
+    refreshDrafts: () =>
+      enqueue(async () => {
+        await refreshStoredDrafts();
+        publish();
+      }),
+    prepareNewDraft: () =>
+      enqueue(() => Promise.resolve(prepareNewDraftInternal())),
+    prepareImportedDraft: () =>
+      enqueue(() => Promise.resolve(prepareImportedDraftInternal())),
+    chooseRemembered: () => enqueue(chooseRememberedInternal),
+    chooseTemporary: () => enqueue(chooseTemporaryInternal),
+    saveNow: () =>
+      enqueue(async () => {
+        await persistCurrent();
+      }),
+    resumeStoredDraft: (draftId) =>
+      enqueue(() => resumeStoredDraftInternal(draftId)),
+    discardStoredDraft: (draftId) =>
+      enqueue(() => discardStoredDraftInternal(draftId)),
+    clearActiveStoredDraft: () => enqueue(clearActiveStoredDraftInternal),
   };
 }

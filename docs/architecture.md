@@ -299,11 +299,16 @@ stores inside one `cv-maker-storage` database and writes or clears them in one
 transaction. The coordinator keeps three facts separate: the user's intent, the
 established storage mode and the result of the last write or clear. A draft is
 temporary by default; only the explicit **Bewaar op dit apparaat** action writes
-it. Returning to temporary deletes the stored copy first and keeps the in-memory
-draft intact. Stored draft summaries expose metadata only, never names or other
-answers. The coordinator and the Preact components do not know which runtime
-implements the ports. PDF import, preview rendering and export load through
-dynamic `import()` boundaries so `pdf-lib` stays out of the entry chunk.
+it. After the first successful write the app requests durable browser storage
+through `navigator.storage.persist()` where available, while the UI presents
+that strictly as a request rather than a guarantee. Returning to temporary
+deletes the stored copy first and keeps the in-memory draft intact. Coordinator
+writes, clears and resumes pass through one operation queue, so a late operation
+cannot interleave inside another storage mutation. Stored draft summaries expose
+metadata only, never names or other answers. The coordinator and the Preact
+components do not know which runtime implements the ports. PDF import, preview
+rendering and export load through dynamic `import()` boundaries so `pdf-lib`
+stays out of the entry chunk.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
 `package-lock.json` and `vite-probe.config.js` (the working names predate the

@@ -113,6 +113,30 @@ Deno.test("browser storage coordinator: a failed first write keeps intent visibl
   assertEquals(await store.listDrafts(), []);
 });
 
+Deno.test("browser storage coordinator: browser persistence is requested once after the first successful remembered write", async () => {
+  const base = harness();
+  let requests = 0;
+  const coordinator = createBrowserStorageCoordinator({
+    controller: base.controller,
+    store: base.store,
+    photoPort: base.photoPort,
+    persistencePort: {
+      persist: () => {
+        requests += 1;
+        return Promise.resolve(true);
+      },
+    },
+    appVersion: APP_VERSION,
+    clock: fixedClock,
+    createDraftId: () => "draft-one",
+  });
+
+  await coordinator.chooseRemembered();
+  await coordinator.saveNow();
+
+  assertEquals(requests, 1);
+});
+
 Deno.test("browser storage coordinator: withdrawal deletes storage first and keeps the in-memory draft", async () => {
   const { coordinator, store, controller } = harness();
   const conceptBefore = controller.snapshot().concept;
@@ -214,10 +238,41 @@ Deno.test("browser storage coordinator: a failed withdrawal never presents the d
   assertEquals((await backing.listDrafts()).length, 1);
 });
 
+Deno.test("browser storage coordinator: write and clear operations are serialised", async () => {
+  const backing = createMemoryDraftStore();
+  const events: string[] = [];
+  let releaseWrite: () => void = () => {};
+  const writeGate = new Promise<void>((resolve) => {
+    releaseWrite = resolve;
+  });
+  const store: BrowserDraftStore = {
+    ...backing,
+    saveDraft: async (draft, photo) => {
+      events.push("save:start");
+      await writeGate;
+      await backing.saveDraft(draft, photo);
+      events.push("save:end");
+    },
+    clearDraft: async (draftId) => {
+      events.push("clear");
+      await backing.clearDraft(draftId);
+    },
+  };
+  const { coordinator } = harness(store);
+
+  const remembering = coordinator.chooseRemembered();
+  const withdrawal = coordinator.chooseTemporary();
+  releaseWrite();
+  await Promise.all([remembering, withdrawal]);
+
+  assertEquals(events, ["save:start", "save:end", "clear"]);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.temporary);
+});
+
 Deno.test("browser storage coordinator: an imported pdf stays temporary until the user chooses otherwise", async () => {
   const { coordinator, store } = harness();
 
-  coordinator.prepareImportedDraft();
+  await coordinator.prepareImportedDraft();
   await coordinator.saveNow();
 
   assertEquals(await store.listDrafts(), []);

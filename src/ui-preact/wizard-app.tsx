@@ -17,6 +17,7 @@ import {
 } from "../runtime/browser/browser-draft-store.ts";
 import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
 import { createBrowserStorageCoordinator } from "../runtime/browser/browser-storage-coordinator.ts";
+import { createBrowserPersistencePort } from "../runtime/browser/browser-persistence-port.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import {
   createBindingsShutdownPort,
@@ -83,6 +84,7 @@ function createBrowserStorage(
     controller,
     store: createIndexedDbDraftStore(),
     photoPort,
+    persistencePort: createBrowserPersistencePort(),
     appVersion: APP_VERSION,
   });
 }
@@ -237,7 +239,7 @@ export function WizardApp() {
 
   const startFresh = async () => {
     if (isPresent(session.browserStorage)) {
-      session.browserStorage.prepareNewDraft();
+      await session.browserStorage.prepareNewDraft();
     } else if (isPresent(session.startPort)) {
       await session.startPort.clearConcept();
     }
@@ -269,7 +271,7 @@ export function WizardApp() {
     const concept = await importPdfDraft(bytes, {
       photoPort: session.photo?.port ?? null,
     });
-    session.browserStorage?.prepareImportedDraft();
+    await session.browserStorage?.prepareImportedDraft();
     session.controller.adoptConcept(concept);
     await session.saveCoordinator?.saveNow();
     setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
@@ -278,7 +280,7 @@ export function WizardApp() {
 
   const exitToStart = async () => {
     if (usesMemoryOnly(session.persistentByDefault, browserStorageState)) {
-      session.browserStorage?.prepareNewDraft();
+      await session.browserStorage?.prepareNewDraft();
       session.controller.clearConcept();
       setScreen(SCREEN.start);
       return;

@@ -88,6 +88,17 @@ const tsPredicates = Object.keys(questionType).filter((name) =>
   name.startsWith("is")
 ).sort();
 
+Deno.test("browser code has no implicit persistent storage writes", () => {
+  const forbidden = ["localStorage", "sessionStorage", "document.cookie"];
+  const offenders = files.filter((file) =>
+    forbidden.some((term) => file.text.includes(term))
+  ).map((file) => file.path);
+  assertEquals(offenders, []);
+  const indexedDbUsers = files.filter((file) => file.text.includes("indexedDB"))
+    .map((file) => file.path);
+  assertEquals(indexedDbUsers, ["src/runtime/browser/browser-draft-store.ts"]);
+});
+
 Deno.test("elk vraagtype heeft een Preact-veldcomponent", () => {
   for (const type of QUESTION_TYPES) {
     assert(

@@ -39,6 +39,14 @@ export interface LoadedStoredDraft {
   photo: StoredPhoto | null;
 }
 
+export interface NavigatorStoragePersistence {
+  persist?: () => Promise<boolean>;
+}
+
+export interface BrowserStoragePersistencePort {
+  persist(): Promise<boolean>;
+}
+
 export interface BrowserDraftStore {
   listDrafts(): Promise<StoredDraftSummary[]>;
   loadDraft(draftId: string): Promise<LoadedStoredDraft | null>;
@@ -79,8 +87,8 @@ export interface BrowserStorageCoordinator {
   snapshot(): BrowserStorageState;
   subscribe(listener: BrowserStorageListener): () => void;
   refreshDrafts(): Promise<void>;
-  prepareNewDraft(): void;
-  prepareImportedDraft(): void;
+  prepareNewDraft(): Promise<void>;
+  prepareImportedDraft(): Promise<void>;
   chooseRemembered(): Promise<boolean>;
   chooseTemporary(): Promise<boolean>;
   saveNow(): Promise<void>;
@@ -95,6 +103,7 @@ export interface BrowserStorageCoordinatorOptions {
   controller: SessionController;
   store: BrowserDraftStore;
   photoPort: BrowserPhotoPort | null;
+  persistencePort?: BrowserStoragePersistencePort | null;
   appVersion: string;
   clock?: Clock;
   createDraftId?: DraftIdFactory;
