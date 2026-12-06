@@ -35,4 +35,5 @@ export interface PwaUpdateOptions {
 
 export interface PwaUpdateNoticeProps {
   controller: PwaUpdateController;
+  busy?: boolean;
 }

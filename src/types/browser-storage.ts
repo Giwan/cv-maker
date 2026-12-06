@@ -94,6 +94,7 @@ export interface BrowserStorageCoordinator {
   chooseRemembered(): Promise<boolean>;
   chooseTemporary(): Promise<boolean>;
   saveNow(): Promise<void>;
+  settle(): Promise<void>;
   resumeStoredDraft(draftId: string): Promise<ConceptFile | null>;
   discardStoredDraft(draftId: string): Promise<void>;
   clearActiveStoredDraft(): Promise<void>;

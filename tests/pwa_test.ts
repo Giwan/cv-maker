@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "./assert.ts";
 import { PWA_SKIP_WAITING_MESSAGE } from "../src/constants/pwa.ts";
+import { flushBeforePwaUpdate } from "../src/application/pwa-update-preparation.ts";
 import { registerServiceWorkerUpdate } from "../src/ui-preact/register-service-worker.ts";
 import type {
   PwaRegistration,
@@ -45,6 +46,8 @@ Deno.test("pwa build: the service worker precaches the real hashed output", asyn
   const config = await text("web-probe/vite-probe.config.js");
 
   assert(config.includes("cache.addAll(PRECACHE_URLS)"));
+  assert(config.includes('key.startsWith("cv-maker-")'));
+  assert(config.includes("response.ok ? response : caches.match"));
   assert(config.includes("createHash"));
   assert(config.includes("writeFileSync"));
   assert(!config.includes("Deno.writeTextFileSync"));
@@ -118,4 +121,42 @@ Deno.test("pwa update: an update waits for the user and posts skip-waiting only 
   } finally {
     if (original) Object.defineProperty(globalThis, "navigator", original);
   }
+});
+
+async function microtasks(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+Deno.test("pwa update: activation preparation waits for the storage queue to settle", async () => {
+  let releaseStorage!: () => void;
+  let saveFlushed = false;
+  let settled = false;
+  const preparation = flushBeforePwaUpdate(
+    () => {
+      saveFlushed = true;
+      return Promise.resolve();
+    },
+    () =>
+      new Promise<void>((resolve) => {
+        releaseStorage = () => {
+          settled = true;
+          resolve();
+        };
+      }),
+  );
+
+  await microtasks();
+  assertEquals(saveFlushed, true);
+  assertEquals(settled, false);
+  let finished = false;
+  void preparation.then(() => {
+    finished = true;
+  });
+  await microtasks();
+  assertEquals(finished, false);
+  releaseStorage();
+  await preparation;
+  await microtasks();
+  assertEquals(finished, true);
 });

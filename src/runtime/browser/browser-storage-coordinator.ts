@@ -306,6 +306,7 @@ export function createBrowserStorageCoordinator(
       enqueue(async () => {
         await persistCurrent();
       }),
+    settle: () => enqueue(() => Promise.resolve()),
     resumeStoredDraft: (draftId) =>
       enqueue(() => resumeStoredDraftInternal(draftId)),
     discardStoredDraft: (draftId) =>

@@ -50,7 +50,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => !Object.is(key, CACHE_NAME)).map((key) => caches.delete(key)),
+        keys
+          .filter((key) => key.startsWith("cv-maker-") && !Object.is(key, CACHE_NAME))
+          .map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
   );
@@ -65,7 +67,9 @@ self.addEventListener("fetch", (event) => {
   if (!Object.is(event.request.method, "GET") || !Object.is(url.origin, self.location.origin)) return;
   if (Object.is(event.request.mode, "navigate")) {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match("./index.html")),
+      fetch(event.request)
+        .then((response) => response.ok ? response : caches.match("./index.html"))
+        .catch(() => caches.match("./index.html")),
     );
     return;
   }

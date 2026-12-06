@@ -9,6 +9,7 @@ import {
 import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
+import { flushBeforePwaUpdate } from "../application/pwa-update-preparation.ts";
 import { STORAGE_MODE } from "../constants/browser-storage.ts";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import { SCREEN } from "../constants/screens.ts";
@@ -132,6 +133,7 @@ export function WizardApp() {
   const [pwaUpdateController, setPwaUpdateController] = useState<
     PwaUpdateController | null
   >(null);
+  const [pwaUpdatePreparing, setPwaUpdatePreparing] = useState(false);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
   const [session] = useState(() => {
     const questions = defaultQuestions();
@@ -194,6 +196,23 @@ export function WizardApp() {
     tabCoordinator: session.tabCoordinator,
     onUnsupported: showUnsupportedTabs,
   });
+
+  const applyPwaUpdate = () => {
+    if (!isPresent(pwaUpdateController) || pwaUpdatePreparing) return;
+    setPwaUpdatePreparing(true);
+    void flushBeforePwaUpdate(
+      session.saveCoordinator?.saveNow,
+      session.browserStorage?.settle,
+    ).then(() => {
+      pwaUpdateController.applyUpdate();
+      setPwaUpdatePreparing(false);
+    });
+  };
+  const pwaNoticeController: PwaUpdateController | null = isPresent(
+      pwaUpdateController,
+    )
+    ? { applyUpdate: applyPwaUpdate }
+    : null;
   const claimActivation = tabOwnership.claimActivation;
   const takeOverTab = tabOwnership.takeOver;
   const browseOnly = tabOwnership.browseOnly;
@@ -477,8 +496,13 @@ export function WizardApp() {
   }
   return (
     <>
-      {pwaUpdateAvailable && isPresent(pwaUpdateController)
-        ? <PwaUpdateNotice controller={pwaUpdateController} />
+      {pwaUpdateAvailable && isPresent(pwaNoticeController)
+        ? (
+          <PwaUpdateNotice
+            controller={pwaNoticeController}
+            busy={pwaUpdatePreparing}
+          />
+        )
         : null}
       {saveFailed
         ? <p class="field-error" role="alert">{WIZARD_COPY.saveFailedNotice}</p>

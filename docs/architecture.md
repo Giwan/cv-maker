@@ -341,12 +341,16 @@ preview:web-probe` serves them for a plain browser. The same build
 copies the web-app manifest and icons and generates `sw.js` after the hashed
 assets are known. The service worker precaches the application shell, code-split
 PDF chunks, manifest and icons in one content-hashed cache. Navigations use the
-network first and fall back to the cached shell; hashed assets are cache-first.
-A new worker waits instead of interrupting work; the wizard offers a
-user-controlled **Vernieuwen** action that sends `SKIP_WAITING`, after which
-`controllerchange` reloads. The nested package keeps npm's lockfile ownership
-separate from `deno.lock`. Evidence, versions and honest limits are in
-[preact-probe.md](preact-probe.md).
+network first and fall back to the cached shell both when the network fails and
+when the server returns a non-success response; hashed assets are cache-first.
+Activation deletes only older `cv-maker-` caches, never unrelated caches in the
+same origin. A new worker waits instead of interrupting work; the wizard offers
+a user-controlled **Vernieuwen** action. That action first flushes the save
+coordinator and waits for the browser-storage queue to settle, so an in-flight
+`SAVING`/`CLEARING` transaction is not interrupted, and only then sends
+`SKIP_WAITING`; `controllerchange` reloads. The nested package keeps npm's
+lockfile ownership separate from `deno.lock`. Evidence, versions and honest
+limits are in [preact-probe.md](preact-probe.md).
 
 ### 2.7 Packaged wizard assets
 

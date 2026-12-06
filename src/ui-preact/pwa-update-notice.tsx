@@ -3,7 +3,7 @@ import type { PwaUpdateNoticeProps } from "../types/pwa.ts";
 import { TextButton } from "./primitives/text-button.tsx";
 
 export function PwaUpdateNotice(
-  { controller }: PwaUpdateNoticeProps,
+  { controller, busy = false }: PwaUpdateNoticeProps,
 ) {
   return (
     <aside class="pwa-update" aria-live="polite">
@@ -13,7 +13,8 @@ export function PwaUpdateNotice(
       </div>
       <TextButton
         className="filled-button"
-        label={PWA_UPDATE_COPY.action}
+        label={busy ? PWA_UPDATE_COPY.pendingAction : PWA_UPDATE_COPY.action}
+        disabled={busy}
         onClick={() => controller.applyUpdate()}
       />
     </aside>

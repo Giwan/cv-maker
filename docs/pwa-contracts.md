@@ -419,6 +419,13 @@ Central clears cancel the pending debounce before the clear is enqueued.
 Already-started writes are not cancelled mid-transaction; they remain ordered
 before the clear, and no later timer may recreate the cleared record.
 
+PWA update activation is a storage-aware action: clicking **Vernieuwen** first
+flushes the save coordinator and waits until the browser-storage operation queue
+settles. Only then may the waiting service worker receive `SKIP_WAITING`. A
+failed write does not block the update after the transaction itself has
+finished; the existing honest save-failure state remains visible in the old or
+reloaded session.
+
 ### 7.1 Clear actions: action-effect matrix
 
 The four actions with clearing effect have sharp, non-overlapping
