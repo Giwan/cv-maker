@@ -867,3 +867,19 @@ textarea:focus-visible {
 .editor-questions {
   margin-top: 12px;
 }
+
+.pwa-update {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 420px;
+  padding: 14px;
+  border: 1px solid #c8b99f;
+  border-radius: 12px;
+  background: #fffaf1;
+  box-shadow: 0 8px 28px rgb(39 50 74 / 18%);
+}

@@ -257,15 +257,15 @@ One evidence bundle per release, in repo or release notes:
 
 ### 9.3 Overall status overview (updated per phase)
 
-| Claim cluster                           | Automatable part                 | Manual part                                            | Status          |
-| --------------------------------------- | -------------------------------- | ------------------------------------------------------ | --------------- |
-| No CV content over network              | canary + allowlist + bundle scan | review runtime paths                                   | Open            |
-| Temporary writes nothing                | storage inspection               | OS traces honestly excluded in copy                    | Open            |
-| Remember/withdraw/clear race-proof      | contract + tab tests             | —                                                      | Open            |
-| PDF is bridge/backup                    | roundtrip matrix                 | import on real devices                                 | partly existing |
-| PWA installable/offline                 | Chromium harness                 | iOS/Android                                            | Open            |
-| Export save dialog correct on all paths | picker + fallback tests          | native dialog macOS/Windows; real download observation | Open            |
-| Desktop native parity                   | structural tests                 | WKWebView/Windows acceptance                           | partly existing |
+| Claim cluster                           | Automatable part                                 | Manual part                                            | Status          |
+| --------------------------------------- | ------------------------------------------------ | ------------------------------------------------------ | --------------- |
+| No CV content over network              | canary + allowlist + bundle scan                 | review runtime paths                                   | Open            |
+| Temporary writes nothing                | source privacy scan + browser storage inspection | OS traces honestly excluded in copy                    | Partly existing |
+| Remember/withdraw/clear race-proof      | contract/serialisation tests + browser smoke     | multi-tab proof                                        | Partly existing |
+| PDF is bridge/backup                    | roundtrip matrix                                 | import on real devices                                 | partly existing |
+| PWA installable/offline                 | Chromium harness                                 | iOS/Android                                            | Open            |
+| Export save dialog correct on all paths | picker + fallback tests                          | native dialog macOS/Windows; real download observation | Open            |
+| Desktop native parity                   | structural tests                                 | WKWebView/Windows acceptance                           | partly existing |
 
 ---
 

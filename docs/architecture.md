@@ -315,9 +315,16 @@ The npm toolchain is isolated in `web-probe/`: `package.json`,
 cutover; final naming is open decision D0-14). `deno task build:web-probe`
 builds static files into ignored `dist/web-probe/`;
 `deno task
-preview:web-probe` serves them for a plain browser. The nested
-package keeps npm's lockfile ownership separate from `deno.lock`. Evidence,
-versions and honest limits are in [preact-probe.md](preact-probe.md).
+preview:web-probe` serves them for a plain browser. The same build
+copies the web-app manifest and icons and generates `sw.js` after the hashed
+assets are known. The service worker precaches the application shell, code-split
+PDF chunks, manifest and icons in one content-hashed cache. Navigations use the
+network first and fall back to the cached shell; hashed assets are cache-first.
+A new worker waits instead of interrupting work; the wizard offers a
+user-controlled **Vernieuwen** action that sends `SKIP_WAITING`, after which
+`controllerchange` reloads. The nested package keeps npm's lockfile ownership
+separate from `deno.lock`. Evidence, versions and honest limits are in
+[preact-probe.md](preact-probe.md).
 
 ### 2.7 Packaged wizard assets
 

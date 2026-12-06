@@ -2,10 +2,7 @@ import { createHandlers, registerBindings } from "./src/bindings.ts";
 import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { ASSET_PATH, MENU_ID, PAGE } from "./src/constants/menu.ts";
-import {
-  WIZARD_ASSET_URL_PREFIX,
-  WIZARD_BUNDLE_INDEX,
-} from "./src/constants/wizard-bundle.ts";
+import { WIZARD_BUNDLE_INDEX } from "./src/constants/wizard-bundle.ts";
 import {
   API_PATH,
   ENV_VAR,
@@ -19,7 +16,9 @@ import { readEnv } from "./src/env.ts";
 import { hasContent, isError, isPresent } from "./src/guards.ts";
 import {
   isImmutableWizardAsset,
+  isWizardBundleAssetPath,
   readWizardAsset,
+  readWizardAssetBytes,
 } from "./src/wizard-assets.ts";
 import { decodeValue, encodeValue } from "./src/transport/encoding.ts";
 import type {
@@ -41,6 +40,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".png": "image/png",
 };
 
 const PAGES: Record<string, string> = {
@@ -75,13 +76,16 @@ const NO_STORE = "no-store";
 const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
 
 function assetResponse(
-  body: string,
+  body: string | Uint8Array,
   contentType: string,
   cacheControl: string = NO_STORE,
 ): Response {
-  return new Response(body, {
-    headers: { "content-type": contentType, "cache-control": cacheControl },
-  });
+  return new Response(
+    typeof body === "string" ? body : body.buffer as ArrayBuffer,
+    {
+      headers: { "content-type": contentType, "cache-control": cacheControl },
+    },
+  );
 }
 
 function notFound(): Response {
@@ -145,12 +149,12 @@ function wizardCacheControl(name: string): string {
 }
 
 async function serveWizardAsset(pathname: string): Promise<Response | null> {
-  if (!pathname.startsWith(WIZARD_ASSET_URL_PREFIX)) return null;
+  if (!isWizardBundleAssetPath(pathname)) return null;
   const name = wizardAssetName(pathname);
   const contentType = CONTENT_TYPES[extensionOf(name)];
   if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
   try {
-    const body = await readWizardAsset(name);
+    const body = await readWizardAssetBytes(name);
     return assetResponse(body, contentType, wizardCacheControl(name));
   } catch {
     return null;

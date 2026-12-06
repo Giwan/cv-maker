@@ -29,6 +29,7 @@ import type {
   SaveCoordinator,
   SessionController,
 } from "../types/application.ts";
+import type { PwaReloadLocation, PwaUpdateController } from "../types/pwa.ts";
 import type {
   BrowserStorageCoordinator,
   BrowserStorageState,
@@ -39,6 +40,8 @@ import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
 import { APP_VERSION } from "../version.ts";
 import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
+import { PwaUpdateNotice } from "./pwa-update-notice.tsx";
+import { registerServiceWorkerUpdate } from "./register-service-worker.ts";
 import { DoneScreen } from "./done-screen.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
@@ -65,6 +68,10 @@ function usesMemoryOnly(
 ): boolean {
   return !persistentByDefault &&
     storageState?.storageMode !== STORAGE_MODE.remembered;
+}
+
+function reloadPage(): void {
+  (globalThis as { location?: PwaReloadLocation }).location?.reload();
 }
 
 function browserPhotoPortOf(
@@ -100,6 +107,10 @@ export function WizardApp() {
   >(null);
   const [shutdownError, setShutdownError] = useState<string | null>(null);
   const [entryNotice, setEntryNotice] = useState<string | null>(null);
+  const [pwaUpdateAvailable, setPwaUpdateAvailable] = useState(false);
+  const [pwaUpdateController, setPwaUpdateController] = useState<
+    PwaUpdateController | null
+  >(null);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
   const [session] = useState(() => {
     const questions = defaultQuestions();
@@ -138,6 +149,14 @@ export function WizardApp() {
       exportServices: runtimeServices.exportServices,
     };
   });
+
+  useEffect(() => {
+    const controller = registerServiceWorkerUpdate({
+      onAvailable: () => setPwaUpdateAvailable(true),
+      onControlled: reloadPage,
+    });
+    setPwaUpdateController(controller);
+  }, []);
 
   const boot = async (startPort: StartPort | null) => {
     setBootError(null);
@@ -344,6 +363,9 @@ export function WizardApp() {
   }
   return (
     <>
+      {pwaUpdateAvailable && isPresent(pwaUpdateController)
+        ? <PwaUpdateNotice controller={pwaUpdateController} />
+        : null}
       {saveFailed
         ? <p class="field-error" role="alert">{WIZARD_COPY.saveFailedNotice}</p>
         : null}
