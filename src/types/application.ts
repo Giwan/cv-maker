@@ -52,6 +52,7 @@ export interface SaveCoordinatorOptions {
 
 export interface SaveCoordinator {
   saveNow(): Promise<void>;
+  cancelPending(): void;
   dispose(): void;
 }
 

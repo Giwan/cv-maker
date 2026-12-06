@@ -868,6 +868,40 @@ textarea:focus-visible {
   margin-top: 12px;
 }
 
+.tab-takeover {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 25;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: min(760px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--warning, #8a6100) 35%,
+    transparent);
+  border-radius: 16px;
+  background: #fffaf1;
+  box-shadow: 0 8px 28px rgb(39 50 74 / 18%);
+  transform: translateX(-50%);
+}
+
+.tab-takeover h2,
+.tab-takeover p {
+  margin-top: 0;
+}
+
+.tab-takeover p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .tab-takeover {
+    flex-direction: column;
+  }
+}
+
 .pwa-update {
   position: fixed;
   right: 16px;

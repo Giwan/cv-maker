@@ -6,6 +6,7 @@ import {
   fixtureQuestions,
   TINY_PNG,
 } from "./char-pdf-fixtures.ts";
+import { createSaveCoordinator } from "../src/application/save-coordinator.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import {
   ACTIVE_DRAFT_DISCARD_ERROR,
@@ -88,6 +89,51 @@ Deno.test("browser storage coordinator: choosing remembered writes draft and pho
   assertEquals(loaded.photo.mimeType, MIME_PNG);
   assertEquals([...loaded.photo.bytes], [...TINY_PNG]);
   assertEquals((await store.listDrafts())[0].draftId, "draft-one");
+});
+
+Deno.test("browser storage coordinator: remembered writes carry writer identity and a monotonic revision", async () => {
+  const base = harness();
+  let writable = true;
+  const coordinator = createBrowserStorageCoordinator({
+    controller: base.controller,
+    store: base.store,
+    photoPort: base.photoPort,
+    appVersion: APP_VERSION,
+    clock: fixedClock,
+    createDraftId: () => "draft-one",
+    writerSessionId: () => "tab-session-one",
+    canWrite: () => writable,
+  });
+
+  await coordinator.chooseRemembered();
+  const first = await base.store.loadDraft("draft-one");
+  assertEquals(first?.draft.writerSessionId, "tab-session-one");
+  assertEquals(first?.draft.writerRevision, 1);
+
+  base.controller.setAnswer(QID.name, "Aangepast");
+  await coordinator.saveNow();
+  const second = await base.store.loadDraft("draft-one");
+  assertEquals(second?.draft.writerRevision, 2);
+  assert(
+    (second?.draft.writerRevision ?? 0) > (first?.draft.writerRevision ?? 0),
+  );
+
+  const revisionBeforeBlock = second?.draft.writerRevision;
+  writable = false;
+  base.controller.setAnswer(QID.name, "Te laat");
+  await coordinator.saveNow();
+  const blocked = await base.store.loadDraft("draft-one");
+  assertEquals(blocked?.draft.writerRevision, revisionBeforeBlock);
+  assertEquals(blocked?.draft.concept.answers[QID.name], "Aangepast");
+
+  let clearRejected = false;
+  try {
+    await coordinator.clearActiveStoredDraft();
+  } catch {
+    clearRejected = true;
+  }
+  assertEquals(clearRejected, true);
+  assertEquals((await base.store.listDrafts()).length, 1);
 });
 
 function failingWriteStore(store: BrowserDraftStore): BrowserDraftStore {
@@ -173,6 +219,11 @@ Deno.test("browser storage coordinator: resuming seeds the memory photo port and
   );
   assertEquals(second.coordinator.snapshot().activeDraftId, "draft-one");
   assertEquals(second.controller.snapshot().concept, resumed);
+
+  second.controller.setAnswer(QID.name, "Na hervatten");
+  await second.coordinator.saveNow();
+  const rewritten = await store.loadDraft("draft-one");
+  assertEquals(rewritten?.draft.writerRevision, 2);
 });
 
 function controlledStore(store: BrowserDraftStore) {
@@ -236,6 +287,32 @@ Deno.test("browser storage coordinator: a failed withdrawal never presents the d
     PERSISTENCE_KIND.clearFailed,
   );
   assertEquals((await backing.listDrafts()).length, 1);
+});
+
+Deno.test("browser storage coordinator: cancelling pending saves before a central clear prevents restoration", async () => {
+  const store = createMemoryDraftStore();
+  const base = harness(store);
+  const saves: ConceptFile[] = [];
+  const saveCoordinator = createSaveCoordinator({
+    controller: base.controller,
+    savePort: {
+      save: (concept) => {
+        saves.push(concept);
+        return base.coordinator.saveNow();
+      },
+    },
+    debounceMs: 20,
+  });
+
+  await base.coordinator.chooseRemembered();
+  base.controller.setAnswer(QID.name, "Te laat voor wissen");
+  saveCoordinator.cancelPending();
+  await base.coordinator.clearActiveStoredDraft();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+
+  assertEquals(await store.listDrafts(), []);
+  assertEquals(saves.length, 0);
+  saveCoordinator.dispose();
 });
 
 Deno.test("browser storage coordinator: write and clear operations are serialised", async () => {

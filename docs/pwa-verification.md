@@ -135,27 +135,53 @@ Every row of the state-machine table (`docs/privacy-and-storage.md` §4) gets at
 least one test. Environment unit+integration unless noted; evidence: test-run
 log. The key ones:
 
-| Claim                                                   | Test                                                                                                                                             | Status               |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| Remembered marked only after successful write           | Failing mock store; assert `TEMPORARY` + error, no success message, work intact                                                                  | Open — impl. follows |
-| Withdrawal deletes first, switches only then            | Failing delete; assert `REMEMBERED` + error, no false safety                                                                                     | Open                 |
-| Late saves from abandoned tab restore nothing           | Tab A clears; stale tab B fires delayed save; assert rejected on revision/session identity — two real tabs                                       | Open                 |
-| Second tab gets takeover choice                         | Open second tab mid-session; assert conflict choice, no double writer — two real tabs                                                            | Open                 |
-| bfcache restore refreshes storage status                | Navigate away/back; clear in second tab meanwhile; assert correct status at `pageshow` — Chromium; MDN lifecycle as source                       | Open                 |
-| Writes during interaction, no `beforeunload` dependence | Background/kill emulation: last debounce write already done before close — harness + manual mobile (§8)                                          | Open                 |
-| Quota full keeps work available                         | Mock throws `QuotaExceededError`; assert honest error, RAM work intact, no success claim                                                         | Open                 |
-| Corrupt/outdated schema in IndexedDB                    | Corrupt + deviating-schemaVersion fixtures; assert honest message, no silent wipe                                                                | Open                 |
-| Worker update interrupts no active session              | Update mid-entry; assert notice, no forced reload; after manual reload draft intact — simulated worker versions                                  | Open                 |
-| Private window/ephemeral storage                        | Private-profile flow: temporary mode fully works, remembered choice honest about limits — Chromium/Firefox private, manual iOS; evidence: report | Open                 |
-| Restart: remembered survives, memory does not           | Opt-in save, full restart; assert start in `EMPTY`, index visible, resume loads with `REMEMBERED` — + desktop manual                             | Open                 |
-| Takeover by tab B stops writes in tab A                 | B takes over; assert A read-only/warned, fires no saves, its writes rejected — two real tabs                                                     | Open                 |
-| Update during `SAVING`/`CLEARING` does not interrupt    | Update mid-write/delete; assert transaction completes, notice waits, no forced reload — simulated versions                                       | Open                 |
-| Reload after update notice keeps remembered drafts      | Manual reload post-notice; assert new version, IndexedDB intact                                                                                  | Open                 |
-| Central clear cleans everything                         | After `finishSession`: records gone, blob URLs revoked, DOM empty, file inputs reset, saves/timers stopped; late writes restore nothing          | Open                 |
-| `IMPORT_CONFLICT` continue keeps qid answers            | Import unknown-set fixture, continue; assert qid answers incl. out-of-set qids; status `TEMPORARY`                                               | Open                 |
-| `IMPORT_CONFLICT` abort discards everything             | Same fixture, abort; assert no answers in session, no write, previous state restored                                                             | Open                 |
-| Version difference same set is no conflict              | Known id + deviating version; assert no conflict choice, notice visible, qid answers kept                                                        | Open                 |
-| Debounce write in `REMEMBERED` on content change        | Change answer; assert write with correct identity/revision; on failure `REMEMBERED` + error, work in RAM, no success message                     | Open                 |
+| Claim                                                   | Test                                                                                                                                             | Status                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Remembered marked only after successful write           | Failing mock store; assert `TEMPORARY` + error, no success message, work intact                                                                  | Open — impl. follows   |
+| Withdrawal deletes first, switches only then            | Failing delete; assert `REMEMBERED` + error, no false safety                                                                                     | Open                   |
+| Late saves from abandoned tab restore nothing           | Tab A clears; stale tab B fires delayed save; assert rejected on revision/session identity — two real tabs                                       | Partly existing        |
+| Second tab gets takeover choice                         | Open second tab mid-session; assert conflict choice, no double writer — two real tabs                                                            | Chromium passed        |
+| bfcache restore refreshes storage status                | Navigate away/back; clear in second tab meanwhile; assert correct status at `pageshow` — Chromium; MDN lifecycle as source                       | Unit passed; real open |
+| Writes during interaction, no `beforeunload` dependence | Background/kill emulation: last debounce write already done before close — harness + manual mobile (§8)                                          | Open                   |
+| Quota full keeps work available                         | Mock throws `QuotaExceededError`; assert honest error, RAM work intact, no success claim                                                         | Open                   |
+| Corrupt/outdated schema in IndexedDB                    | Corrupt + deviating-schemaVersion fixtures; assert honest message, no silent wipe                                                                | Open                   |
+| Worker update interrupts no active session              | Update mid-entry; assert notice, no forced reload; after manual reload draft intact — simulated worker versions                                  | Open                   |
+| Private window/ephemeral storage                        | Private-profile flow: temporary mode fully works, remembered choice honest about limits — Chromium/Firefox private, manual iOS; evidence: report | Open                   |
+| Restart: remembered survives, memory does not           | Opt-in save, full restart; assert start in `EMPTY`, index visible, resume loads with `REMEMBERED` — + desktop manual                             | Open                   |
+| Takeover by tab B stops writes in tab A                 | B takes over; assert A read-only/warned, fires no saves, its writes rejected — two real tabs                                                     | Chromium passed        |
+| Update during `SAVING`/`CLEARING` does not interrupt    | Update mid-write/delete; assert transaction completes, notice waits, no forced reload — simulated versions                                       | Open                   |
+| Reload after update notice keeps remembered drafts      | Manual reload post-notice; assert new version, IndexedDB intact                                                                                  | Open                   |
+| Central clear cleans everything                         | After `finishSession`: records gone, blob URLs revoked, DOM empty, file inputs reset, saves/timers stopped; late writes restore nothing          | Partly existing        |
+| `IMPORT_CONFLICT` continue keeps qid answers            | Import unknown-set fixture, continue; assert qid answers incl. out-of-set qids; status `TEMPORARY`                                               | Open                   |
+| `IMPORT_CONFLICT` abort discards everything             | Same fixture, abort; assert no answers in session, no write, previous state restored                                                             | Open                   |
+| Version difference same set is no conflict              | Known id + deviating version; assert no conflict choice, notice visible, qid answers kept                                                        | Open                   |
+| Debounce write in `REMEMBERED` on content change        | Change answer; assert write with correct identity/revision; on failure `REMEMBERED` + error, work in RAM, no success message                     | Partly existing        |
+
+### 5.0 Local multi-tab evidence — 6 December 2026
+
+Manual Chromium evidence on `localhost:8000` covered the rows now marked
+`Chromium passed`:
+
+- a tab already editing held `cv-maker-active-session` in Web Locks;
+- opening a second tab showed **Deze cv is al geopend** immediately, before any
+  editing action, with takeover and browse-only choices;
+- browse-only showed only metadata and no resume/delete/edit actions, while
+  retaining an explicit **Toch overnemen** escape;
+- takeover made the first tab read-only/warned and preserved the latest
+  remembered answer in IndexedDB before ownership moved;
+- a programmatic late input in the losing tab did not alter the stored record;
+- voluntary return to start released the lock and woke the conflict tab;
+- closing the writer released the Web Lock, after which takeover in the
+  remaining tab succeeded;
+- the inspected record contained `writerSessionId` and `writerRevision` and no
+  additional identity data;
+- unit evidence additionally proves that a resumed draft continues the stored
+  write revision upward, that a repeated flush without a new controller revision
+  does not write twice, and that cancelling pending saves before a central clear
+  leaves no restorable record.
+
+This is evidence for correctness in one Chromium environment, not yet the full
+release browser matrix.
 
 ---
 
@@ -257,15 +283,15 @@ One evidence bundle per release, in repo or release notes:
 
 ### 9.3 Overall status overview (updated per phase)
 
-| Claim cluster                           | Automatable part                                 | Manual part                                            | Status          |
-| --------------------------------------- | ------------------------------------------------ | ------------------------------------------------------ | --------------- |
-| No CV content over network              | canary + allowlist + bundle scan                 | review runtime paths                                   | Open            |
-| Temporary writes nothing                | source privacy scan + browser storage inspection | OS traces honestly excluded in copy                    | Partly existing |
-| Remember/withdraw/clear race-proof      | contract/serialisation tests + browser smoke     | multi-tab proof                                        | Partly existing |
-| PDF is bridge/backup                    | roundtrip matrix                                 | import on real devices                                 | partly existing |
-| PWA installable/offline                 | Chromium harness                                 | iOS/Android                                            | Open            |
-| Export save dialog correct on all paths | picker + fallback tests                          | native dialog macOS/Windows; real download observation | Open            |
-| Desktop native parity                   | structural tests                                 | WKWebView/Windows acceptance                           | partly existing |
+| Claim cluster                           | Automatable part                                 | Manual part                                             | Status          |
+| --------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- | --------------- |
+| No CV content over network              | canary + allowlist + bundle scan                 | review runtime paths                                    | Open            |
+| Temporary writes nothing                | source privacy scan + browser storage inspection | OS traces honestly excluded in copy                     | Partly existing |
+| Remember/withdraw/clear race-proof      | contract/serialisation tests + browser smoke     | Chromium two-tab proof exists; broader matrix continues | Partly existing |
+| PDF is bridge/backup                    | roundtrip matrix                                 | import on real devices                                  | partly existing |
+| PWA installable/offline                 | Chromium harness                                 | iOS/Android                                             | Open            |
+| Export save dialog correct on all paths | picker + fallback tests                          | native dialog macOS/Windows; real download observation  | Open            |
+| Desktop native parity                   | structural tests                                 | WKWebView/Windows acceptance                            | partly existing |
 
 ---
 
@@ -277,6 +303,9 @@ One evidence bundle per release, in repo or release notes:
 - MDN — `pagehide`/lifecycle and bfcache (write-during-interaction rule, bfcache
   tests):
   `https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event`
+- MDN — Web Locks API and Broadcast Channel API (multi-tab ownership evidence):
+  `https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API`
+  `https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API`
 - `showSaveFilePicker` / File System Access API availability (Chromium-only —
   Chrome/Edge desktop, Android Chrome 132+; Safari/Firefox opposed): verify the
   support matrix at implementation time.

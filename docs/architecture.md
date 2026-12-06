@@ -305,10 +305,32 @@ that strictly as a request rather than a guarantee. Returning to temporary
 deletes the stored copy first and keeps the in-memory draft intact. Coordinator
 writes, clears and resumes pass through one operation queue, so a late operation
 cannot interleave inside another storage mutation. Stored draft summaries expose
-metadata only, never names or other answers. The coordinator and the Preact
-components do not know which runtime implements the ports. PDF import, preview
-rendering and export load through dynamic `import()` boundaries so `pdf-lib`
-stays out of the entry chunk.
+metadata only, never names or other answers. Remembered records additionally
+carry a random writer-session id and a monotonically increasing storage-write
+revision; they contain no personal data beyond the draft itself.
+
+Browser write ownership uses an exclusive Web Lock named
+`cv-maker-active-session`, coordinated by
+`src/runtime/browser/browser-tab-coordinator.ts`. Opening a second browser tab
+queries that lock before showing the start screen. If another tab owns it, the
+new tab chooses between taking over and read-only browsing of stored drafts.
+`BroadcastChannel` carries only random session ids with takeover/release events,
+never draft content. A takeover first flushes the old writer through the save
+coordinator; `saveNow()` itself waits for any in-flight write and then performs
+a final write of the latest permitted state, without repeating a write when the
+revision is unchanged. Only afterwards does the old tab release the lock, become
+read-only/warned and offer PDF export of the visible state. Storage writes and
+destructive storage actions check the same ownership state, so operations
+arriving after the handoff are rejected rather than overwriting the new owner's
+session. Central clears cancel the pending debounce before clearing; writes
+already in flight stay ordered before the clear. Closing or crashing a writer
+releases the Web Lock at browser level; a conflict tab can then complete
+takeover explicitly. A persisted `pageshow` refreshes the stored-draft index
+after bfcache restoration.
+
+The coordinator and the Preact components do not know which runtime implements
+the storage ports. PDF import, preview rendering and export load through dynamic
+`import()` boundaries so `pdf-lib` stays out of the entry chunk.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
 `package-lock.json` and `vite-probe.config.js` (the working names predate the

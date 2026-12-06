@@ -1,4 +1,4 @@
-export const BROWSER_STORAGE_SCHEMA_VERSION = 1;
+export const BROWSER_STORAGE_SCHEMA_VERSION = 2;
 
 export const BROWSER_STORAGE_DATABASE = {
   name: "cv-maker-storage",
@@ -32,5 +32,7 @@ export const INDEXEDDB_UNAVAILABLE =
 export const STORAGE_WRITE_FAILED = "Opslaan op dit apparaat is niet gelukt.";
 export const STORAGE_CLEAR_FAILED =
   "Verwijderen van de opgeslagen kopie is niet gelukt.";
+export const WRITE_OWNERSHIP_LOST =
+  "Dit tabblad is geen actieve schrijver meer.";
 export const ACTIVE_DRAFT_DISCARD_ERROR =
   "Het actieve concept kan niet via de startlijst worden verwijderd.";

@@ -4,12 +4,17 @@ import { createSessionController } from "../src/application/session-controller.t
 import { QID } from "../src/constants/qids.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { registerLifecycleFlush } from "../src/ui-preact/lifecycle-flush.ts";
+import { registerPageShowRefresh } from "../src/ui-preact/pageshow-refresh.ts";
 import type {
   ConceptSavePort,
   SaveScheduler,
 } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
-import type { LifecycleEventTarget } from "../src/types/ui/lifecycle.ts";
+import type {
+  LifecycleEventTarget,
+  PageShowEventTarget,
+  PageShowListener,
+} from "../src/types/ui/lifecycle.ts";
 
 interface FakeTimer {
   id: number;
@@ -63,6 +68,27 @@ function fakeTarget() {
   };
   const fire = (type: string) => {
     (listeners.get(type) ?? []).forEach((listener) => listener());
+  };
+  return { target, fire, listeners };
+}
+
+function fakePageShowTarget() {
+  const listeners = new Map<string, PageShowListener[]>();
+  const target: PageShowEventTarget = {
+    addEventListener: (type, listener) => {
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]);
+    },
+    removeEventListener: (type, listener) => {
+      listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((item) => item !== listener),
+      );
+    },
+  };
+  const fire = (persisted: boolean) => {
+    (listeners.get("pageshow") ?? []).forEach((listener) =>
+      listener({ persisted })
+    );
   };
   return { target, fire, listeners };
 }
@@ -151,4 +177,17 @@ Deno.test("lifecycle: an unload flush with an empty draft writes nothing", async
   await flushMicrotasks();
   assertEquals(saved.length, 0);
   coordinator.dispose();
+});
+
+Deno.test("lifecycle: only a persisted pageshow refreshes browser storage state", () => {
+  const { target, fire } = fakePageShowTarget();
+  let refreshes = 0;
+  registerPageShowRefresh(target, () => {
+    refreshes += 1;
+  });
+
+  fire(false);
+  assertEquals(refreshes, 0);
+  fire(true);
+  assertEquals(refreshes, 1);
 });

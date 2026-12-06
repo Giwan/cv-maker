@@ -26,6 +26,8 @@ export interface StoredDraft {
   photoRef: { draftId: string } | null;
   consentedAt: string;
   appVersion: string;
+  writerSessionId: string | null;
+  writerRevision: number;
 }
 
 export interface StoredPhoto {
@@ -107,4 +109,6 @@ export interface BrowserStorageCoordinatorOptions {
   appVersion: string;
   clock?: Clock;
   createDraftId?: DraftIdFactory;
+  writerSessionId?: () => string | null;
+  canWrite?: () => boolean;
 }

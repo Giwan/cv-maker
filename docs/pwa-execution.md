@@ -69,15 +69,15 @@ Owner-only actions — account creation, custom-domain configuration, publicatio
 signing identities, reviewer appointment and real Windows hardware — are
 evidence blockers rather than silently completed work.
 
-| Workstream                        | Current target                                                                                    | Status         | Evidence / next step                                                                                                                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tracking and scope                | Keep this file current as the single execution board                                              | ⏳ in progress | Initial board created; detailed gap map follows                                                                                                                                           |
-| Conscious browser storage         | Implement temporary-by-default storage, opt-in remembering, resume, revoke and wipe semantics     | ⏳ in progress | IndexedDB store, coordinator, UI opt-in/resume/revoke built; Chromium smoke passed; operation queue, persistence request and source privacy scan added; multi-tab conflict hardening open |
-| Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow                  | 🔲 open        | No production `build:web` output yet                                                                                                                                                      |
-| Remaining UI migration debt       | Editor migration, dialog focus containment, naming cleanup and automatable selftest/native checks | 🔲 open        | Editor still legacy on `/beheer`                                                                                                                                                          |
-| Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                                 | ⏳ in progress | Browser picker/fallback exists; desktop native save dialog remains open                                                                                                                   |
-| Public information site           | Static site within repository scope, with claims limited to proven behaviour                      | 🔲 open        | Scope and open decisions in `public-site.md`                                                                                                                                              |
-| Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers        | ⏳ in progress | `deno task verify` green with storage tests; Chromium IndexedDB smoke evidence collected manually                                                                                         |
+| Workstream                        | Current target                                                                                    | Status            | Evidence / next step                                                                                                                                                                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tracking and scope                | Keep this file current as the single execution board                                              | ⏳ in progress    | Initial board created; detailed gap map follows                                                                                                                                                                                                       |
+| Conscious browser storage         | Implement temporary-by-default storage, opt-in remembering, resume, revoke and wipe semantics     | ✅ passed — local | IndexedDB store, coordinator, UI opt-in/resume/revoke, single-writer Web Lock ownership, takeover/read-only UI and stale-write protection built; automated tests plus two-tab Chromium evidence collected; broader matrix rows remain in verification |
+| Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow                  | 🔲 open           | No production `build:web` output yet                                                                                                                                                                                                                  |
+| Remaining UI migration debt       | Editor migration, dialog focus containment, naming cleanup and automatable selftest/native checks | 🔲 open           | Editor still legacy on `/beheer`                                                                                                                                                                                                                      |
+| Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                                 | ⏳ in progress    | Browser picker/fallback exists; desktop native save dialog remains open                                                                                                                                                                               |
+| Public information site           | Static site within repository scope, with claims limited to proven behaviour                      | 🔲 open           | Scope and open decisions in `public-site.md`                                                                                                                                                                                                          |
+| Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers        | ⏳ in progress    | `deno task verify` green with storage/tab tests; Chromium IndexedDB and two-tab takeover/stale-write evidence collected manually                                                                                                                      |
 
 ## Task briefing and definition of done
 
@@ -142,7 +142,7 @@ means explicitly deferred.
 | Id    | Question           | Proposed direction                                                 | Owner doc    | Status     |
 | ----- | ------------------ | ------------------------------------------------------------------ | ------------ | ---------- |
 | D0-01 | Active concept     | One active per origin; drafts resumable                            | privacy      | ✅ decided |
-| D0-02 | Tab coordination   | BroadcastChannel + heartbeat fallback                              | privacy      | ❓         |
+| D0-02 | Tab coordination   | Exclusive Web Lock + BroadcastChannel takeover/release             | privacy      | ✅ decided |
 | D0-03 | Photo layout       | Separate IndexedDB record; wipe both                               | privacy      | ✅ prov.   |
 | D0-04 | Conflict UI        | Continue by qid or cancel                                          | privacy      | ❓         |
 | D0-05 | Draft summary      | Time/progress only                                                 | privacy      | ❓         |
@@ -190,10 +190,12 @@ means explicitly deferred.
 
 ## Phase boundary and status
 
-The PWA/storage composition remains unbuilt. The desktop cutover has landed: the
-Preact wizard is the production truth on `/` and the legacy wizard renderer is
-removed (ui-migration §17). A first browser runtime composition has landed for
-session-only photos, local preview rendering and blob-download PDF export
-without `/api`; browser start/resume, persistent storage adapters, PWA packaging
-and the editor migration remain open. No approval here authorises pushing,
-publishing or account changes. D3: ⏳ in progress; D9: 🔲 separate exploration.
+The static PWA composition is partly built, while public deployment evidence
+remains open. The desktop cutover has landed: the Preact wizard is the
+production truth on `/` and the legacy wizard renderer is removed (ui-migration
+§17). The browser runtime now covers session-only photos, local preview/export
+without `/api`, conscious IndexedDB storage, single-writer tab coordination and
+the static service-worker foundation. Public deployment/install evidence,
+update-rollback evidence and the editor migration remain open. No approval here
+authorises pushing, publishing or account changes. D3: ✅ passed locally; D9: 🔲
+separate exploration.

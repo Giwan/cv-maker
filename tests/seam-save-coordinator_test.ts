@@ -194,6 +194,38 @@ Deno.test("save coordinator: several revisions during one flight collapse into a
   assertEquals(saved[1].answers[QID.name], "Giwan");
 });
 
+Deno.test("save coordinator: saveNow waits for an in-flight write before returning", async () => {
+  let release: (value: void) => void = () => {};
+  let first = true;
+  const saved: ConceptFile[] = [];
+  const port: ConceptSavePort = {
+    save: (concept) => {
+      saved.push(concept);
+      if (!first) return Promise.resolve();
+      first = false;
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    },
+  };
+  const { controller, clock, coordinator } = coordinatorFixture(port);
+  controller.setAnswer(QID.name, "G");
+  clock.advance(DEBOUNCE);
+  await flushMicrotasks();
+  controller.setAnswer(QID.name, "Giwan");
+
+  let returned = false;
+  const flush = coordinator.saveNow().then(() => {
+    returned = true;
+  });
+  await flushMicrotasks(3);
+  assertEquals(returned, false);
+  release();
+  await flush;
+  assertEquals(returned, true);
+  assertEquals(saved.at(-1)?.answers[QID.name], "Giwan");
+});
+
 Deno.test("save coordinator: a failed save reports through the injected error port and later saves still run", async () => {
   let fail = true;
   const saved: ConceptFile[] = [];
@@ -238,4 +270,29 @@ Deno.test("save coordinator: dispose cancels the subscription and the pending ti
   clock.advance(DEBOUNCE * 2);
   await flushMicrotasks();
   assertEquals(saved.length, 0);
+});
+
+Deno.test("save coordinator: cancelPending drops the debounce without ending later saves", async () => {
+  const { controller, clock, coordinator, saved } = coordinatorFixture();
+  controller.setAnswer(QID.name, "Giwan");
+  coordinator.cancelPending();
+  clock.advance(DEBOUNCE * 2);
+  await flushMicrotasks();
+  assertEquals(saved.length, 0);
+
+  controller.setAnswer(QID.name, "Opnieuw");
+  clock.advance(DEBOUNCE);
+  await flushMicrotasks();
+  assertEquals(saved.length, 1);
+  assertEquals(saved[0].answers[QID.name], "Opnieuw");
+  coordinator.dispose();
+});
+
+Deno.test("save coordinator: a repeated flush without a new revision does not write twice", async () => {
+  const { controller, coordinator, saved } = coordinatorFixture();
+  controller.setAnswer(QID.name, "Giwan");
+  await coordinator.saveNow();
+  await coordinator.saveNow();
+  assertEquals(saved.length, 1);
+  coordinator.dispose();
 });

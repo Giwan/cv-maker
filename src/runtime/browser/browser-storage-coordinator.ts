@@ -6,6 +6,7 @@ import {
   STORAGE_INTENT,
   STORAGE_MODE,
   STORAGE_WRITE_FAILED,
+  WRITE_OWNERSHIP_LOST,
 } from "../../constants/browser-storage.ts";
 import { QID } from "../../constants/qids.ts";
 import { assert, isPresent } from "../../guards.ts";
@@ -61,6 +62,7 @@ export function createBrowserStorageCoordinator(
   let activeDraftId: string | null = null;
   let activeConsentedAt: string | null = null;
   let activeConsentAppVersion = options.appVersion;
+  let activeWriteRevision = 0;
   let storedDrafts: BrowserStorageState["storedDrafts"] = [];
   let operationQueue: Promise<void> = Promise.resolve();
 
@@ -108,6 +110,7 @@ export function createBrowserStorageCoordinator(
   async function storedRecord(
     draftId: string,
     concept: ConceptFile,
+    writerRevision: number,
   ): Promise<{ draft: StoredDraft; photo: StoredPhoto | null }> {
     const photo = await storedPhotoFor(draftId, concept);
     const consentedAt = activeConsentedAt ?? isoNow();
@@ -119,9 +122,18 @@ export function createBrowserStorageCoordinator(
         photoRef: isPresent(photo) ? { draftId } : null,
         consentedAt,
         appVersion: activeConsentAppVersion,
+        writerSessionId: options.writerSessionId?.() ?? null,
+        writerRevision,
       },
       photo,
     };
+  }
+
+  function assertWriteOwnership(): void {
+    assert(
+      !isPresent(options.canWrite) || options.canWrite(),
+      WRITE_OWNERSHIP_LOST,
+    );
   }
 
   async function refreshStoredDrafts(): Promise<void> {
@@ -133,6 +145,7 @@ export function createBrowserStorageCoordinator(
     if (!isPresent(concept) || storageIntent === STORAGE_INTENT.temporary) {
       return true;
     }
+    if (isPresent(options.canWrite) && !options.canWrite()) return false;
     const firstWrite = !isPresent(activeDraftId);
     const draftId = activeDraftId ?? createDraftId();
     activeDraftId = draftId;
@@ -140,8 +153,14 @@ export function createBrowserStorageCoordinator(
     persistence = { kind: PERSISTENCE_KIND.saving, startedAt: isoNow() };
     publish();
     try {
-      const record = await storedRecord(draftId, concept);
+      const writeRevision = activeWriteRevision + 1;
+      const record = await storedRecord(
+        draftId,
+        concept,
+        writeRevision,
+      );
       await options.store.saveDraft(record.draft, record.photo);
+      activeWriteRevision = writeRevision;
       activeConsentedAt = record.draft.consentedAt;
       activeConsentAppVersion = record.draft.appVersion;
       storageMode = STORAGE_MODE.remembered;
@@ -166,6 +185,7 @@ export function createBrowserStorageCoordinator(
     activeDraftId = null;
     activeConsentedAt = null;
     activeConsentAppVersion = options.appVersion;
+    activeWriteRevision = 0;
   }
 
   async function chooseRememberedInternal(): Promise<boolean> {
@@ -178,6 +198,7 @@ export function createBrowserStorageCoordinator(
   }
 
   async function chooseTemporaryInternal(): Promise<boolean> {
+    assertWriteOwnership();
     if (storageIntent === STORAGE_INTENT.temporary) return true;
     const draftId = activeDraftId;
     if (!isPresent(draftId)) {
@@ -235,12 +256,14 @@ export function createBrowserStorageCoordinator(
     activeDraftId = draftId;
     activeConsentedAt = loaded.draft.consentedAt;
     activeConsentAppVersion = loaded.draft.appVersion;
+    activeWriteRevision = loaded.draft.writerRevision ?? 0;
     options.controller.adoptConcept(concept);
     publish();
     return concept;
   }
 
   async function discardStoredDraftInternal(draftId: string): Promise<void> {
+    assertWriteOwnership();
     assert(draftId !== activeDraftId, ACTIVE_DRAFT_DISCARD_ERROR);
     await options.store.clearDraft(draftId);
     await refreshStoredDrafts();
@@ -248,6 +271,7 @@ export function createBrowserStorageCoordinator(
   }
 
   async function clearActiveStoredDraftInternal(): Promise<void> {
+    assertWriteOwnership();
     const draftId = activeDraftId;
     try {
       if (isPresent(draftId)) await options.store.clearDraft(draftId);

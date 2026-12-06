@@ -19,6 +19,8 @@ function storedDraft(
     photoRef: { draftId },
     consentedAt: "2026-01-01T10:00:00.000Z",
     appVersion: APP_VERSION,
+    writerSessionId: "test-session",
+    writerRevision: 3,
   };
 }
 

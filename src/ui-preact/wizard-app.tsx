@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import {
+  isBrowseOnlyBrowserTabStatus,
+  isConflictBrowserTabStatus,
+  isReadOnlyBrowserTabStatus,
+  isUnsupportedBrowserTabStatus,
+  isWritableBrowserTabStatus,
+} from "../application/browser-tab-predicates.ts";
 import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
 import { STORAGE_MODE } from "../constants/browser-storage.ts";
+import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import { SCREEN } from "../constants/screens.ts";
 import {
   CV_SHUTDOWN_GLOBAL,
@@ -18,6 +26,9 @@ import {
 import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
 import { createBrowserStorageCoordinator } from "../runtime/browser/browser-storage-coordinator.ts";
 import { createBrowserPersistencePort } from "../runtime/browser/browser-persistence-port.ts";
+import { createBrowserTabChannel } from "../runtime/browser/browser-tab-channel.ts";
+import { createBrowserTabCoordinator } from "../runtime/browser/browser-tab-coordinator.ts";
+import { createBrowserTabLock } from "../runtime/browser/browser-tab-lock.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import {
   createBindingsShutdownPort,
@@ -30,6 +41,7 @@ import type {
   SessionController,
 } from "../types/application.ts";
 import type { PwaReloadLocation, PwaUpdateController } from "../types/pwa.ts";
+import type { BrowserTabCoordinator } from "../types/browser-tabs.ts";
 import type {
   BrowserStorageCoordinator,
   BrowserStorageState,
@@ -44,8 +56,12 @@ import { PwaUpdateNotice } from "./pwa-update-notice.tsx";
 import { registerServiceWorkerUpdate } from "./register-service-worker.ts";
 import { DoneScreen } from "./done-screen.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
+import { registerPageShowRefresh } from "./pageshow-refresh.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
 import { StartScreen } from "./start-screen.tsx";
+import { TabConflictScreen } from "./tab-conflict-screen.tsx";
+import { TabTakenOverNotice } from "./tab-taken-over-notice.tsx";
+import { useBrowserTabOwnership } from "./use-browser-tab-ownership.ts";
 import { registerUnloadGuard } from "./unload-guard.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
@@ -85,6 +101,7 @@ function browserPhotoPortOf(
 function createBrowserStorage(
   controller: SessionController,
   photoPort: BrowserPhotoPort | null,
+  tabCoordinator: BrowserTabCoordinator | null,
 ): BrowserStorageCoordinator | null {
   if (!isPresent(photoPort) || !hasIndexedDb()) return null;
   return createBrowserStorageCoordinator({
@@ -93,6 +110,10 @@ function createBrowserStorage(
     photoPort,
     persistencePort: createBrowserPersistencePort(),
     appVersion: APP_VERSION,
+    writerSessionId: () => tabCoordinator?.snapshot().sessionId ?? null,
+    canWrite: () =>
+      isPresent(tabCoordinator) &&
+      isWritableBrowserTabStatus(tabCoordinator.snapshot().status),
   });
 }
 
@@ -121,15 +142,27 @@ export function WizardApp() {
     const desktopSavePort = createBindingsSavePort();
     const persistentByDefault = isPresent(desktopSavePort);
     const runtimeServices = createWizardRuntimeServices(questions);
+    let saveCoordinator: SaveCoordinator | null = null;
+    const tabChannel = persistentByDefault ? null : createBrowserTabChannel();
+    const tabCoordinator = isPresent(tabChannel)
+      ? createBrowserTabCoordinator({
+        lock: createBrowserTabLock(),
+        channel: tabChannel,
+        flushPendingWrites: async () => {
+          await saveCoordinator?.saveNow();
+        },
+      })
+      : null;
     const browserStorage = createBrowserStorage(
       controller,
       browserPhotoPortOf(runtimeServices.photo, persistentByDefault),
+      tabCoordinator,
     );
     const browserSavePort = isPresent(browserStorage)
       ? { save: () => browserStorage.saveNow() }
       : null;
     const savePort = desktopSavePort ?? browserSavePort;
-    const saveCoordinator: SaveCoordinator | null = isPresent(savePort)
+    saveCoordinator = isPresent(savePort)
       ? createSaveCoordinator({
         controller,
         savePort,
@@ -142,6 +175,7 @@ export function WizardApp() {
       saveCoordinator,
       persistentByDefault,
       browserStorage,
+      tabCoordinator,
       startPort: createBindingsStartPort() ?? createBrowserStartPort(),
       shutdownPort: createBindingsShutdownPort(),
       photo: runtimeServices.photo,
@@ -149,6 +183,21 @@ export function WizardApp() {
       exportServices: runtimeServices.exportServices,
     };
   });
+
+  const showUnsupportedTabs = () => {
+    setBootError(BROWSER_TAB_COPY.unsupported);
+    setScreen(SCREEN.bootError);
+  };
+
+  const tabOwnership = useBrowserTabOwnership({
+    persistentByDefault: session.persistentByDefault,
+    tabCoordinator: session.tabCoordinator,
+    onUnsupported: showUnsupportedTabs,
+  });
+  const claimActivation = tabOwnership.claimActivation;
+  const takeOverTab = tabOwnership.takeOver;
+  const browseOnly = tabOwnership.browseOnly;
+  const browserTabState = tabOwnership.state;
 
   useEffect(() => {
     const controller = registerServiceWorkerUpdate({
@@ -162,6 +211,15 @@ export function WizardApp() {
     setBootError(null);
     setScreen(SCREEN.loading);
     try {
+      if (!session.persistentByDefault) {
+        if (!isPresent(session.tabCoordinator)) {
+          throw new Error(BROWSER_TAB_COPY.unsupported);
+        }
+        const tabStatus = await tabOwnership.detectConflict();
+        if (isUnsupportedBrowserTabStatus(tabStatus)) {
+          throw new Error(BROWSER_TAB_COPY.unsupported);
+        }
+      }
       if (isPresent(session.browserStorage)) {
         await session.browserStorage.refreshDrafts();
         setStoredConcept(null);
@@ -199,6 +257,11 @@ export function WizardApp() {
     if (isPresent(saveNow)) {
       cleanups.push(registerLifecycleFlush(globalThis, () => saveNow()));
     }
+    cleanups.push(
+      registerPageShowRefresh(globalThis, async () => {
+        await session.browserStorage?.refreshDrafts();
+      }),
+    );
     if (!session.persistentByDefault) {
       cleanups.push(
         registerUnloadGuard(
@@ -210,7 +273,10 @@ export function WizardApp() {
         ),
       );
     }
-    return () => cleanups.forEach((cleanup) => cleanup());
+    return () => {
+      cleanups.forEach((cleanup) => cleanup());
+      void session.tabCoordinator?.dispose();
+    };
   }, [session]);
 
   useEffect(() => {
@@ -235,6 +301,7 @@ export function WizardApp() {
     const result = await closeApplication({
       close: (wipe) => port.close(wipe),
       clearStoredConcept: async () => {
+        session.saveCoordinator?.cancelPending();
         if (isPresent(session.browserStorage)) {
           await session.browserStorage.clearActiveStoredDraft();
           return;
@@ -257,55 +324,87 @@ export function WizardApp() {
   };
 
   const startFresh = async () => {
-    if (isPresent(session.browserStorage)) {
-      await session.browserStorage.prepareNewDraft();
-    } else if (isPresent(session.startPort)) {
-      await session.startPort.clearConcept();
-    }
-    setStoredConcept(null);
-    setEntryNotice(null);
-    session.controller.startNewConcept();
-    setScreen(SCREEN.wizard);
+    const activate = async () => {
+      if (isPresent(session.browserStorage)) {
+        await session.browserStorage.prepareNewDraft();
+      } else if (isPresent(session.startPort)) {
+        await session.startPort.clearConcept();
+      }
+      setStoredConcept(null);
+      setEntryNotice(null);
+      session.controller.startNewConcept();
+      setScreen(SCREEN.wizard);
+    };
+    if (await claimActivation(activate)) await activate();
   };
 
   const resumeStored = async (draftId?: string) => {
-    setEntryNotice(null);
-    if (isPresent(session.browserStorage) && isPresent(draftId)) {
-      try {
-        const concept = await session.browserStorage.resumeStoredDraft(draftId);
-        if (isPresent(concept)) setScreen(SCREEN.wizard);
-      } catch (cause) {
-        setBootError(errorMessage(cause));
-        setScreen(SCREEN.bootError);
+    const activate = async () => {
+      setEntryNotice(null);
+      if (isPresent(session.browserStorage) && isPresent(draftId)) {
+        try {
+          const concept = await session.browserStorage.resumeStoredDraft(
+            draftId,
+          );
+          if (isPresent(concept)) setScreen(SCREEN.wizard);
+        } catch (cause) {
+          setBootError(errorMessage(cause));
+          setScreen(SCREEN.bootError);
+        }
+        return;
       }
-      return;
-    }
-    if (!isPresent(storedConcept)) return;
-    session.controller.adoptConcept(storedConcept);
-    setScreen(SCREEN.wizard);
+      if (!isPresent(storedConcept)) return;
+      session.controller.adoptConcept(storedConcept);
+      setScreen(SCREEN.wizard);
+    };
+    if (await claimActivation(activate)) await activate();
   };
 
   const openPdf = async (bytes: Uint8Array) => {
-    const { importPdfDraft } = await import("../application/pdf-import.ts");
-    const concept = await importPdfDraft(bytes, {
-      photoPort: session.photo?.port ?? null,
-    });
-    await session.browserStorage?.prepareImportedDraft();
-    session.controller.adoptConcept(concept);
-    await session.saveCoordinator?.saveNow();
-    setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
-    setScreen(SCREEN.wizard);
+    const activate = async () => {
+      const { importPdfDraft } = await import("../application/pdf-import.ts");
+      const concept = await importPdfDraft(bytes, {
+        photoPort: session.photo?.port ?? null,
+      });
+      await session.browserStorage?.prepareImportedDraft();
+      session.controller.adoptConcept(concept);
+      await session.saveCoordinator?.saveNow();
+      setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
+      setScreen(SCREEN.wizard);
+    };
+    if (await claimActivation(activate)) await activate();
+  };
+
+  const discardStoredDraft = async (draftId: string) => {
+    const activate = async () => {
+      try {
+        await session.browserStorage?.discardStoredDraft(draftId);
+      } finally {
+        await session.tabCoordinator?.releaseActive();
+      }
+    };
+    if (await claimActivation(activate)) await activate();
   };
 
   const exitToStart = async () => {
     if (usesMemoryOnly(session.persistentByDefault, browserStorageState)) {
       await session.browserStorage?.prepareNewDraft();
       session.controller.clearConcept();
-      setScreen(SCREEN.start);
-      return;
+    } else {
+      await session.saveCoordinator?.saveNow();
+      setStoredConcept(
+        storedWithAnswers(session.controller.snapshot().concept),
+      );
     }
-    await session.saveCoordinator?.saveNow();
-    setStoredConcept(storedWithAnswers(session.controller.snapshot().concept));
+    await session.tabCoordinator?.releaseActive();
+    setScreen(SCREEN.start);
+  };
+
+  const exitAfterTakeover = async () => {
+    await session.browserStorage?.prepareNewDraft();
+    session.controller.clearConcept();
+    setStoredConcept(null);
+    setEntryNotice(null);
     setScreen(SCREEN.start);
   };
 
@@ -313,6 +412,7 @@ export function WizardApp() {
   const finish = isPresent(startPort)
     ? {
       clearStoredConcept: async () => {
+        session.saveCoordinator?.cancelPending();
         if (isPresent(session.browserStorage)) {
           await session.browserStorage.clearActiveStoredDraft();
           return;
@@ -320,9 +420,14 @@ export function WizardApp() {
         await startPort.clearConcept();
       },
       onFinished: () => {
-        setStoredConcept(null);
-        session.controller.clearConcept();
-        setScreen(SCREEN.done);
+        const complete = () => {
+          setStoredConcept(null);
+          session.controller.clearConcept();
+          setScreen(SCREEN.done);
+        };
+        const release = session.tabCoordinator?.releaseActive() ??
+          Promise.resolve();
+        void release.catch(() => undefined).then(complete);
       },
     }
     : undefined;
@@ -350,13 +455,22 @@ export function WizardApp() {
     );
   }
   if (screen === SCREEN.start) {
+    if (isConflictBrowserTabStatus(browserTabState?.status)) {
+      return (
+        <TabConflictScreen onTakeOver={takeOverTab} onBrowseOnly={browseOnly} />
+      );
+    }
     return (
       <StartScreen
         storedConcept={storedConcept}
         storedDrafts={storedDrafts}
+        readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
         onNew={startFresh}
         onResume={resumeStored}
-        onDiscardDraft={session.browserStorage?.discardStoredDraft}
+        onDiscardDraft={isPresent(session.browserStorage)
+          ? discardStoredDraft
+          : undefined}
+        onTakeOver={takeOverTab}
         onOpenPdf={openPdf}
       />
     );
@@ -369,29 +483,40 @@ export function WizardApp() {
       {saveFailed
         ? <p class="field-error" role="alert">{WIZARD_COPY.saveFailedNotice}</p>
         : null}
-      <Wizard
-        controller={session.controller}
-        saveNow={session.saveCoordinator?.saveNow}
-        backToStart={{
-          needsConfirmation: usesMemoryOnly(
-            session.persistentByDefault,
-            browserStorageState,
-          ),
-          onExit: exitToStart,
-        }}
-        arrivalNotice={entryNotice}
-        photo={session.photo ?? undefined}
-        preview={session.preview ?? undefined}
-        exportServices={session.exportServices ?? undefined}
-        finish={finish}
-        storage={isPresent(browserStorageState)
-          ? {
-            state: browserStorageState,
-            onRemember: () => session.browserStorage?.chooseRemembered(),
-            onTemporary: () => session.browserStorage?.chooseTemporary(),
-          }
-          : undefined}
-      />
+      {isReadOnlyBrowserTabStatus(browserTabState?.status)
+        ? (
+          <TabTakenOverNotice
+            concept={session.controller.snapshot().concept}
+            exportServices={session.exportServices ?? undefined}
+            onExit={exitAfterTakeover}
+          />
+        )
+        : null}
+      <div inert={isReadOnlyBrowserTabStatus(browserTabState?.status)}>
+        <Wizard
+          controller={session.controller}
+          saveNow={session.saveCoordinator?.saveNow}
+          backToStart={{
+            needsConfirmation: usesMemoryOnly(
+              session.persistentByDefault,
+              browserStorageState,
+            ),
+            onExit: exitToStart,
+          }}
+          arrivalNotice={entryNotice}
+          photo={session.photo ?? undefined}
+          preview={session.preview ?? undefined}
+          exportServices={session.exportServices ?? undefined}
+          finish={finish}
+          storage={isPresent(browserStorageState)
+            ? {
+              state: browserStorageState,
+              onRemember: () => session.browserStorage?.chooseRemembered(),
+              onTemporary: () => session.browserStorage?.chooseTemporary(),
+            }
+            : undefined}
+        />
+      </div>
     </>
   );
 }

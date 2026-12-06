@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { APP_EYEBROW } from "../constants/fields.ts";
+import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import {
   START_COPY,
   storedDraftSummaryText,
@@ -11,6 +12,7 @@ import type { StoredDraftSummary } from "../types/browser-storage.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
+import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 
@@ -65,8 +67,9 @@ function LegacyResumeCard(
 }
 
 function StoredDraftCard(
-  { draft, onResume, onDiscard }: {
+  { draft, readOnly, onResume, onDiscard }: {
     draft: StoredDraftSummary;
+    readOnly: boolean;
     onResume: StartScreenProps["onResume"];
     onDiscard: (draftId: string) => void;
   },
@@ -79,17 +82,19 @@ function StoredDraftCard(
           <p class="card-help">{storedDraftSummaryText(draft.updatedAt)}</p>
         </div>
       </div>
-      <div class="actions">
-        <TextButton
-          className="filled-button"
-          label={START_COPY.resumeLabel}
-          onClick={() => void onResume(draft.draftId)}
-        />
-        <TextButton
-          label={START_COPY.deleteDraftLabel}
-          onClick={() => onDiscard(draft.draftId)}
-        />
-      </div>
+      {readOnly ? null : (
+        <div class="actions">
+          <TextButton
+            className="filled-button"
+            label={START_COPY.resumeLabel}
+            onClick={() => void onResume(draft.draftId)}
+          />
+          <TextButton
+            label={START_COPY.deleteDraftLabel}
+            onClick={() => onDiscard(draft.draftId)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -98,9 +103,11 @@ export function StartScreen(
   {
     storedConcept,
     storedDrafts = [],
+    readOnly = false,
     onNew,
     onResume,
     onDiscardDraft,
+    onTakeOver,
     onOpenPdf,
   }: StartScreenProps,
 ) {
@@ -148,14 +155,23 @@ export function StartScreen(
             <p class="card-help">{START_COPY.openCardIntro}</p>
           </div>
         </div>
-        <div class="actions">
-          <TextButton
-            className="filled-button"
-            label={START_COPY.newLabel}
-            onClick={requestNew}
-          />
-          <PdfOpenButton label={START_COPY.openLabel} onOpenPdf={onOpenPdf} />
-        </div>
+        {readOnly
+          ? isPresent(onTakeOver)
+            ? <BrowseOnlyNotice onTakeOver={onTakeOver} />
+            : <p class="card-help">{BROWSER_TAB_COPY.browseNotice}</p>
+          : (
+            <div class="actions">
+              <TextButton
+                className="filled-button"
+                label={START_COPY.newLabel}
+                onClick={requestNew}
+              />
+              <PdfOpenButton
+                label={START_COPY.openLabel}
+                onOpenPdf={onOpenPdf}
+              />
+            </div>
+          )}
       </div>
       {isPresent(storedConcept)
         ? (
@@ -170,6 +186,7 @@ export function StartScreen(
         <StoredDraftCard
           key={draft.draftId}
           draft={draft}
+          readOnly={readOnly}
           onResume={onResume}
           onDiscard={setDiscardingDraftId}
         />

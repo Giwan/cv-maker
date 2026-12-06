@@ -9,9 +9,11 @@ export interface StartPort {
 export interface StartScreenProps {
   storedConcept: ConceptFile | null;
   storedDrafts?: StoredDraftSummary[];
+  readOnly?: boolean;
   onNew: () => Promise<void> | void;
   onResume: (draftId?: string) => Promise<void> | void;
   onDiscardDraft?: (draftId: string) => Promise<void>;
+  onTakeOver?: () => Promise<boolean>;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
 }
 

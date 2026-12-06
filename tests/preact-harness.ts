@@ -1,7 +1,7 @@
 import { type Document, DOMParser, Element } from "deno-dom";
 import type { ComponentChildren } from "preact";
 import { options, render } from "preact";
-import { isEmpty } from "../src/guards.ts";
+import { isEmpty, isPresent } from "../src/guards.ts";
 
 type FrameCallback = (time: number) => void;
 
@@ -60,6 +60,7 @@ proto.focus ??= function (this: Element) {
 };
 
 let lastFocused: Element | null = null;
+let activeHarnessRoot: Element | null = null;
 
 export function focusedInHarness(): Element | null {
   return lastFocused;
@@ -96,6 +97,10 @@ export function createPreactDocument(): Document {
     "text/html",
   );
   patchCreateElement(doc);
+  if (isPresent(activeHarnessRoot)) {
+    render(null, activeHarnessRoot as unknown as HTMLElement);
+  }
+  activeHarnessRoot = rootOf(doc);
   (globalThis as Record<string, unknown>).document = doc;
   return doc;
 }

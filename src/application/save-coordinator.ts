@@ -33,8 +33,8 @@ export function createSaveCoordinator(
   const scheduler = options.scheduler ?? systemScheduler();
   const debounceMs = options.debounceMs ?? DEFAULT_SAVE_DEBOUNCE_MS;
   let timer: unknown = null;
-  let saving = false;
-  let pendingSave = false;
+  let saveChain: Promise<void> = Promise.resolve();
+  let lastWrittenRevision: number | null = null;
   let disposed = false;
 
   function clearPendingTimer(): void {
@@ -43,27 +43,24 @@ export function createSaveCoordinator(
     timer = null;
   }
 
-  async function save(): Promise<void> {
-    if (disposed) return;
-    if (saving) {
-      pendingSave = true;
-      return;
-    }
+  async function writeActiveConcept(): Promise<void> {
+    const state = options.controller.snapshot();
     const concept = saveableConcept(options);
-    if (!isPresent(concept)) return;
-    saving = true;
+    if (!isPresent(concept) || state.revision === lastWrittenRevision) return;
     try {
       await options.savePort.save(concept);
+      lastWrittenRevision = state.revision;
       options.onSaved?.();
     } catch (error) {
       options.onError?.(error);
-    } finally {
-      saving = false;
-      if (pendingSave && !disposed) {
-        pendingSave = false;
-        void save();
-      }
     }
+  }
+
+  function save(): Promise<void> {
+    if (disposed) return saveChain;
+    const operation = saveChain.then(writeActiveConcept);
+    saveChain = operation;
+    return operation;
   }
 
   function scheduleSave(): void {
@@ -81,6 +78,10 @@ export function createSaveCoordinator(
     await save();
   }
 
+  function cancelPending(): void {
+    clearPendingTimer();
+  }
+
   function dispose(): void {
     disposed = true;
     clearPendingTimer();
@@ -89,5 +90,5 @@ export function createSaveCoordinator(
 
   const unsubscribe = options.controller.subscribe(scheduleSave);
 
-  return { saveNow, dispose };
+  return { saveNow, cancelPending, dispose };
 }

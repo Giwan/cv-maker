@@ -220,12 +220,22 @@ Additional rows — import, restart, tab conflict and app update:
 - Writes carry a session identity and a monotonically increasing revision
   number; a late write from an abandoned tab or after a clear is rejected. There
   is no restoration of cleared information via late saves, timers or other tabs.
-- ❓ Detection mechanism still open: `BroadcastChannel` or `localStorage`
-  heartbeat (D0-P2). `storage` events alone are insufficient — they do not fire
-  in the writing tab.
+- ✅ Detection mechanism (D0-P2): an exclusive Web Lock marks the one active
+  writing session for the origin and is released automatically when the tab
+  crashes or closes. `BroadcastChannel` carries takeover and release
+  notifications. No personal data or heartbeat record is written for this
+  coordination. Web Locks are available in the release-target browsers (Chrome
+  69+, Edge 79+, Firefox 96+, Safari 15.4+); without either primitive the app
+  must present active editing as unavailable rather than silently weakening
+  single-writer safety.
 - A takeover during an in-flight `SAVING`/`CLEARING` transaction waits until
   that transaction completes; write ownership moves only afterwards, never
-  mid-transaction.
+  mid-transaction. The takeover retry budget is 1.5 seconds (15 attempts at 100
+  ms). A timeout only reports that takeover failed and never moves ownership;
+  the user can retry or close the other tab.
+- A central clear first cancels the pending debounce. Already-started writes
+  remain ordered before the clear through the save and storage queues, so a late
+  timer cannot restore a cleared record.
 
 ### 4.5 App updates (service worker)
 
@@ -259,12 +269,12 @@ draft D0-01 ✅, separate photo record ✅, dedicated custom domain as target
 origin ✅, signing/notarisation deferred to the final release phase ✅) are
 baked into the text above and no longer open.
 
-| #        | Decision point                                                                                     | Proposal                                                                                  |
-| -------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| ❓ D0-P2 | Tab coordination via `BroadcastChannel` or `localStorage` heartbeat?                               | `BroadcastChannel` with heartbeat fallback; exact latency budget in the verification doc. |
-| ❓ D0-P4 | Exact UI form of the import-conflict choice for unknown question-set id (semantics fixed in §4.2)? | Choice between continue on qid match or abort; no silent qid dropping.                    |
-| ❓ D0-P5 | What does the start screen show about stored drafts on shared devices?                             | Only updated-time and progress, no name/contact details.                                  |
-| ❓ D0-P6 | Request `navigator.storage.persist()` after opt-in or not?                                         | Request with honest explanation; never present as guarantee.                              |
+| #        | Decision point                                                                                     | Proposal                                                                                                                                            |
+| -------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ✅ D0-P2 | Tab coordination mechanism?                                                                        | Exclusive Web Lock for write ownership plus `BroadcastChannel` for takeover/release messages; unsupported primitives block active editing honestly. |
+| ❓ D0-P4 | Exact UI form of the import-conflict choice for unknown question-set id (semantics fixed in §4.2)? | Choice between continue on qid match or abort; no silent qid dropping.                                                                              |
+| ❓ D0-P5 | What does the start screen show about stored drafts on shared devices?                             | Only updated-time and progress, no name/contact details.                                                                                            |
+| ❓ D0-P6 | Request `navigator.storage.persist()` after opt-in or not?                                         | Request with honest explanation; never present as guarantee.                                                                                        |
 
 Deployment details of the dedicated custom domain ✅ are deferred to the project
 owner (see `docs/distribution.md`).
@@ -290,6 +300,10 @@ owner (see `docs/distribution.md`).
   `https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria`
 - MDN — `pagehide` event and lifecycle/bfcache:
   `https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event`
+- MDN — Web Locks API and Broadcast Channel API (same-origin write ownership and
+  tab notifications):
+  `https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API`
+  `https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API`
 - GitHub Pages — visitor IP logging:
   `https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages`
 

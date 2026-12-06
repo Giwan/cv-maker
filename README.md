@@ -36,11 +36,14 @@ still runs legacy in its own entrypoint.** The browser runtime now keeps photos
 in memory, renders the preview locally and exports through a blob download
 without calling `/api`. Browser drafts are temporary by default; the client can
 explicitly store them in IndexedDB on the device, resume them and withdraw that
-choice again. The static browser bundle now carries a web-app manifest, install
-icons and a generated precaching service worker with a user-controlled update
-notice; offline use has been smoke-tested locally. Public deployment,
-real-device install evidence, storage multi-tab hardening and the editor
-migration remain open. The design documents are the source of truth:
+choice again. One active writing session per origin is coordinated through a Web
+Lock plus BroadcastChannel takeover messages: a second tab can take over or
+browse stored drafts read-only, while the losing tab becomes read-only/warned.
+The static browser bundle now carries a web-app manifest, install icons and a
+generated precaching service worker with a user-controlled update notice;
+offline use has been smoke-tested locally. Public deployment, real-device
+install evidence and the editor migration remain open. The design documents are
+the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite

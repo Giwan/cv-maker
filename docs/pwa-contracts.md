@@ -265,6 +265,8 @@ type StoredDraft = {
   photoRef: { draftId: string } | null;
   consentedAt: string;
   appVersion: string;
+  writerSessionId: string | null;
+  writerRevision: number;
 };
 ```
 
@@ -275,6 +277,14 @@ type StoredDraft = {
   (the key in the `photos` store, equal to the `draftId`); `null` when there is
   no photo. The photo bytes themselves are not in the draft record. ✅
   (provisionally settled plumbing: separate record per draft)
+- `writerSessionId` — random id of the tab session that performed the write;
+  `null` only for records written before writer coordination or outside the
+  coordinated browser runtime. It is not a person, device or account identifier.
+- `writerRevision` — a monotonically increasing storage-write revision for this
+  draft. Resuming continues from the stored number, so later writes never reuse
+  or lower it even though a newly resumed controller has its own memory
+  revision. The runtime uses the pair with `writerSessionId` to reject stale
+  writes honestly. Storage schema version 2 starts this metadata.
 
 ```ts
 type StoredPhoto = {
@@ -388,6 +398,26 @@ named action set as part of D0; detailed implementation (exact signatures in
 | `exportPdf()`        | Generate the PDF and offer it to the runtime exporter without clearing.                                   |
 | `finishSession()`    | After explicit user confirmation ("I am done"): clear everything — see §7.1.                              |
 | `clearSession()`     | End the in-memory session without deleting the stored copy — see §7.1.                                    |
+
+### Tab ownership
+
+| Action                          | Intent                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `detectActiveSessionConflict()` | During boot, expose an already-held origin write lock without claiming it.                       |
+| `claimActiveSession()`          | Claim the single writing session before starting, resuming, importing or deleting stored drafts. |
+| `takeOverActiveSession()`       | Ask the current writer to flush and release, then claim ownership for this tab.                  |
+| `browseStoredDraftsOnly()`      | Show stored-draft metadata without editing, deleting or resuming while another tab is active.    |
+| `releaseActiveSession()`        | Release write ownership when the editing session ends; browser close/crash also releases it.     |
+
+A takeover is complete only after the old writer's pending save chain and the
+browser storage operation queue have finished. The takeover retry budget is 1.5
+seconds (15 attempts at 100 ms); a timeout is an honest failure and never moves
+ownership. The losing tab becomes read-only/warned; it may export the visible
+state but may not mutate the session or browser storage.
+
+Central clears cancel the pending debounce before the clear is enqueued.
+Already-started writes are not cancelled mid-transaction; they remain ordered
+before the clear, and no later timer may recreate the cleared record.
 
 ### 7.1 Clear actions: action-effect matrix
 
@@ -638,9 +668,11 @@ neutral, no error, nothing written.
   without overwriting visible state.
 - `clearSession` invalidates existing pending saves and renders.
 - Two tabs may not both silently overwrite the same stored copy. ✅ Fixed: the
-  single-writer strategy with one active draft per origin (D0-01). ❓ The
-  detection mechanism (`BroadcastChannel` vs `localStorage` heartbeat) remains
-  an open D0 decision before phase 5.
+  single-writer strategy with one active draft per origin (D0-01). Write
+  ownership is an exclusive Web Lock; `BroadcastChannel` carries takeover and
+  release notifications. A takeover flushes pending work before the old writer
+  releases the lock; the old tab becomes read-only/warned and may export what is
+  visible before leaving.
 - The controller is responsible for cancellation; components clean up their own
   DOM/listener/blob resources but are no second save coordinator.
 
@@ -712,9 +744,9 @@ or another fitting file under `src/types/`. TSX files contain no standalone
 
 1. Final names and exact file splitting under `src/types/ui/`,
    `src/application/`, `src/runtime/browser/` and `src/runtime/desktop/`.
-2. Single-writer implementation for multiple tabs: locking, active session claim
-   or visible conflict message — and the detection mechanism (`BroadcastChannel`
-   vs heartbeat).
+2. ✅ Single-writer implementation for multiple tabs: exclusive Web Lock plus
+   `BroadcastChannel` takeover messages, with a visible conflict choice and a
+   read-only/warned losing tab.
 3. Whether an unknown question set in release 1 shows read-only information,
    allows safe editing of known `qid`s, or refuses import.
 4. Final presentation of temporary/remembered status and Dutch copy for storage

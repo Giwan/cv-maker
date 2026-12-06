@@ -8,6 +8,7 @@ import {
   focusedInHarness,
   renderInto,
 } from "./preact-harness.ts";
+import { BROWSER_TAB_COPY } from "../src/constants/browser-tabs.ts";
 import { MAX_PDF_BYTES } from "../src/constants/pdf.ts";
 import { START_COPY } from "../src/constants/start.ts";
 import type { ConceptFile } from "../src/types/session.ts";
@@ -134,6 +135,29 @@ Deno.test("start screen: wipe asks confirmation and only confirmed wipe calls on
   await clickIn(buttonWithText(root, START_COPY.wipeLabel));
   await clickIn(buttonWithText(root, START_COPY.wipeConfirmLabel));
   assertEquals(calls.newCalls, 1);
+});
+
+Deno.test("start screen: browse-only shows stored metadata but no editing or deletion actions", () => {
+  const { root } = startHarness({
+    readOnly: true,
+    onTakeOver: () => Promise.resolve(false),
+    storedDrafts: [{
+      draftId: "draft-one",
+      questionSetId: "test",
+      questionSetVersion: 1,
+      createdAt: "2026-02-03T04:05:06.000Z",
+      updatedAt: "2026-02-03T04:05:06.000Z",
+      hasPhoto: false,
+      answerCount: 3,
+      storageSchemaVersion: 1,
+    }],
+  });
+  assertIncludes(root.textContent, BROWSER_TAB_COPY.browseNotice);
+  assertIncludes(root.textContent, "Laatst opgeslagen op");
+  assertEquals(root.textContent.includes(START_COPY.newLabel), false);
+  assertEquals(root.textContent.includes(START_COPY.resumeLabel), false);
+  assertEquals(root.textContent.includes(START_COPY.deleteDraftLabel), false);
+  assertIncludes(root.textContent, BROWSER_TAB_COPY.takeoverShortLabel);
 });
 
 Deno.test("start screen: the pdf file input is hidden, pdf-only and excluded from tab order", () => {
