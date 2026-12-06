@@ -63,12 +63,23 @@ function restoreFocus(element: HTMLElement | null): void {
 }
 
 export function ConfirmDialog(
-  { title, message, confirmLabel, cancelLabel, onConfirm, onCancel }:
-    ConfirmDialogProps,
+  {
+    title,
+    message,
+    confirmLabel,
+    cancelLabel,
+    onConfirm,
+    onCancel,
+    saveLabel,
+    onSave,
+    busy = false,
+    error,
+  }: ConfirmDialogProps,
 ) {
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const offersSave = isPresent(saveLabel) && isPresent(onSave);
 
   useEffect(() => {
     const restoreInert = isPresent(backdropRef.current)
@@ -84,7 +95,7 @@ export function ConfirmDialog(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (isEscapeKey(event)) {
-      onCancel();
+      if (!busy) onCancel();
       return;
     }
     if (isPresent(panelRef.current)) trapTabKey(event, panelRef.current);
@@ -103,21 +114,36 @@ export function ConfirmDialog(
       >
         <h2 class="dialog__title" id="dialog-title">{title}</h2>
         <p class="dialog__message" id="dialog-message">{message}</p>
+        {isPresent(error)
+          ? <p class="field-error" role="alert">{error}</p>
+          : null}
         <div class="dialog__actions">
           <button
             type="button"
             tabindex={WEBKIT_TABINDEX}
             class="text-button"
             ref={cancelRef}
+            disabled={busy}
             onClick={() => onCancel()}
           >
             {cancelLabel}
           </button>
           <TextButton
-            className="filled-button"
+            className={offersSave ? "text-button" : "filled-button"}
             label={confirmLabel}
+            disabled={busy}
             onClick={() => onConfirm()}
           />
+          {offersSave
+            ? (
+              <TextButton
+                className="filled-button"
+                label={saveLabel}
+                disabled={busy}
+                onClick={() => onSave?.()}
+              />
+            )
+            : null}
         </div>
       </div>
     </div>

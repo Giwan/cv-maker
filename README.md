@@ -87,7 +87,9 @@ deno task dev:web    # → http://127.0.0.1:8000
 The default set has seven steps: **Contactgegevens**, **Profiel**,
 **Werkervaring**, **Opleiding**, **Vaardigheden en talen**, **Certificaten** and
 **Afronden**. Every question has a stable `qid`; groups (work experience,
-education, languages, certificates) are repeatable.
+education, languages, certificates) are repeatable. Group cards use the full
+wizard width so their nested fields have enough room; narrow screens collapse to
+one column.
 
 When the questions file changes, answers to existing `qid`s are preserved;
 answers to removed questions are not erased, new questions start empty.

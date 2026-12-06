@@ -1,9 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { MIME_PDF } from "../constants/media.ts";
 import {
-  exportDownloadStartedText,
-  exportFailedText,
-  exportSuccessText,
   PREVIEW_BACK_LABEL,
   PREVIEW_ERROR_BACK_LABEL,
   PREVIEW_EXPORT_LABEL,
@@ -16,16 +13,11 @@ import {
 } from "../constants/preview.ts";
 import { FINISH_COPY, finishFailedText } from "../constants/finish.ts";
 import { QID } from "../constants/qids.ts";
-import { isError, isPresent } from "../guards.ts";
+import { isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
-import type {
-  DraftExportSnapshot,
-  ExportServices,
-  FinishServices,
-  PdfExportResult,
-} from "../types/ui/export.ts";
+import type { ExportServices, FinishServices } from "../types/ui/export.ts";
 import type {
   PreviewRenderState,
   PreviewScreenProps,
@@ -33,33 +25,12 @@ import type {
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
-
-let lastExportSnapshot: DraftExportSnapshot | null = null;
-
-function answersJson(concept: ConceptFile): string {
-  return JSON.stringify(concept.answers);
-}
-
-function registerSuccessfulExport(concept: ConceptFile): void {
-  lastExportSnapshot = {
-    draftCreatedAt: concept.meta.createdAt,
-    answersJson: answersJson(concept),
-  };
-}
-
-function hasExportForDraft(concept: ConceptFile): boolean {
-  return isPresent(lastExportSnapshot) &&
-    lastExportSnapshot.draftCreatedAt === concept.meta.createdAt;
-}
-
-function hasCurrentExportForDraft(concept: ConceptFile): boolean {
-  return hasExportForDraft(concept) &&
-    lastExportSnapshot?.answersJson === answersJson(concept);
-}
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
+import {
+  errorMessage,
+  hasCurrentExportForDraft,
+  hasExportForDraft,
+  usePdfExport,
+} from "./use-pdf-export.ts";
 
 function isReady(
   state: PreviewRenderState,
@@ -120,46 +91,6 @@ function PhotoMissingNotice() {
       <p>{PREVIEW_PHOTO_MISSING_NOTICE}</p>
     </div>
   );
-}
-
-function exportResultText(result: PdfExportResult): string {
-  if (isPresent(result.path)) return exportSuccessText(result.path);
-  if (result.written) return exportSuccessText(result.fileName ?? "");
-  return exportDownloadStartedText(result.fileName ?? "");
-}
-
-function usePdfExport(
-  concept: ConceptFile,
-  exportServices: ExportServices | undefined,
-) {
-  const [status, setStatus] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [succeeded, setSucceeded] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const startExport = async () => {
-    if (!isPresent(exportServices)) return;
-    setBusy(true);
-    setError(null);
-    setStatus(null);
-    setSucceeded(false);
-    try {
-      const result = await exportServices.port.exportPdf(concept);
-      if (!isPresent(result)) {
-        setStatus(FINISH_COPY.exportCancelledText);
-      } else {
-        registerSuccessfulExport(concept);
-        setStatus(exportResultText(result));
-        setSucceeded(true);
-      }
-    } catch (cause) {
-      setError(exportFailedText(errorMessage(cause)));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return { status, error, succeeded, busy, startExport };
 }
 
 function ExportStatus(

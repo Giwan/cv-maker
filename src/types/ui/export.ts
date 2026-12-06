@@ -27,6 +27,10 @@ export interface ConfirmDialogProps {
   cancelLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  saveLabel?: string;
+  onSave?: () => void;
+  busy?: boolean;
+  error?: string | null;
 }
 
 export interface DraftExportSnapshot {

@@ -379,6 +379,14 @@ hold `[{}]` after the first add, exactly as legacy stored it. The group card
 keeps `role="group"` with `aria-labelledby` on the card title; child cards keep
 their scoped `data-qid` and input ids (`veld-work-0-position`).
 
+_Layout correction after cutover._ A group card is a composite container rather
+than a simple input and therefore spans the full card-grid width. That gives
+each nested instance enough measure for its own two-column grid on wide screens;
+on narrow screens the instance collapses to one column. The narrow shell track
+uses `minmax(0, 1fr)`, keeping the horizontally scrollable step rail inside the
+viewport instead of letting its content width force page-level horizontal
+scrolling.
+
 _Wizard slice extension._ The probe slice now renders the real Werkervaring step
 — the first step with a group question in `defaultQuestions()` — under the
 harness-critical Contact step. The webview harness contract is unchanged: the

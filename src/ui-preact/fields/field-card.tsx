@@ -12,7 +12,8 @@ import { CheckIcon } from "./check-icon.tsx";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
 
 function isWide(question: Question): boolean {
-  return isTextarea(question.type) || isPeriod(question.type);
+  return isTextarea(question.type) || isPeriod(question.type) ||
+    isGroup(question.type);
 }
 
 function cardClass(

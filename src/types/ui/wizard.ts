@@ -66,6 +66,8 @@ export interface MissingSummaryProps {
 export interface BackToStartProps {
   needsConfirmation: boolean;
   onExit: () => void;
+  concept?: ConceptFile | null;
+  exportServices?: ExportServices;
 }
 
 export interface WizardShellProps {

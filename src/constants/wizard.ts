@@ -7,11 +7,14 @@ export const WIZARD_COPY = {
   requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
   requiredFieldNotice: "Dit veld is verplicht.",
   saveFailedNotice: "Opslaan mislukt.",
-  backToStartLabel: "Naar het beginscherm",
-  backToStartConfirmTitle: "Terug naar het beginscherm?",
-  backToStartConfirmMessage:
-    "Deze browser bewaart je antwoorden niet. Ga je terug naar het beginscherm, dan ben je alles kwijt wat je hebt ingevuld.",
-  backToStartConfirmLabel: "Ja, terug",
+  backToStartLabel: "Opnieuw",
+  backToStartConfirmTitle: "Opnieuw beginnen?",
+  backToStartConfirmMessage: "Je gegevens worden niet bewaard.",
+  backToStartSaveHint:
+    "Sla je cv op als pdf — die kun je later weer openen en verder bewerken.",
+  backToStartSaveLabel: "Opslaan",
+  backToStartDiscardLabel: "Niet opslaan",
+  backToStartConfirmLabel: "Ja, opnieuw beginnen",
   backToStartCancelLabel: "Annuleren",
   missingSummaryIntro: "Deze verplichte velden zijn nog niet ingevuld:",
   pdfOpenedNotice: "Cv geopend — je antwoorden zijn ingevuld.",
@@ -19,4 +22,9 @@ export const WIZARD_COPY = {
 
 export function stepCountText(stepIndex: number, totalSteps: number): string {
   return `Stap ${stepIndex + 1} van ${totalSteps}`;
+}
+
+export function backToStartMessage(withSave: boolean): string {
+  if (!withSave) return WIZARD_COPY.backToStartConfirmMessage;
+  return `${WIZARD_COPY.backToStartConfirmMessage} ${WIZARD_COPY.backToStartSaveHint}`;
 }

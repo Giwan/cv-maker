@@ -276,6 +276,12 @@ step is marked as validated and shows the missing required fields when the user
 returns. Prop types live in `src/types/ui/`; wizard copy is centralised in
 `src/constants/`.
 
+The card grid has two columns. Textarea, period and group cards span both
+columns because composite or long-form content needs the full measure; simple
+inputs stay half-width. Below 900 px the shell becomes one `minmax(0, 1fr)`
+column, so the horizontal step rail scrolls inside its own track instead of
+widening the page.
+
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`
 from `src/types/application.ts`. An accepted step change additionally invokes
@@ -371,6 +377,15 @@ session controller, which owns the immutable draft by `qid`. The save ordering
 lives in `src/application/save-coordinator.ts` (§2.6): revisions coalesce into
 one debounced write after 400 ms, an accepted step change writes immediately and
 a queued follow-up write covers revisions that arrive during an in-flight save.
+
+**Leaving the wizard.** Every step offers _Opnieuw_ to return to the start
+screen. On the desktop the autosaved draft makes the exit silent and resumable,
+so no confirmation ever appears. In a plain browser nothing persists: once
+answers exist, a confirmation dialog warns that the data is not kept and offers
+_Opslaan_ to export the PDF from within the dialog — a successful export exits
+immediately, a cancelled or failed one keeps the dialog open and reports the
+failure honestly. Without export capability the dialog degrades to a plain
+confirm. With empty answers the exit is always immediate.
 
 **Preview and export.** The final wizard step renders the preview through the
 render port (`renderPdf` on the desktop, the same pure use case locally in a

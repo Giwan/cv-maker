@@ -124,7 +124,7 @@ Deno.test("wizard app browser: the exit to start asks confirmation once answers 
     await clickIn(buttonWithText(root, WIZARD_COPY.backToStartLabel));
     const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
     assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmMessage));
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartConfirmLabel));
+    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartDiscardLabel));
     assertEquals(onStartScreen(root), true);
   });
 });

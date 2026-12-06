@@ -33,6 +33,8 @@ export function WizardShell(
             <BackToStart
               needsConfirmation={backToStart.needsConfirmation}
               onExit={backToStart.onExit}
+              concept={concept}
+              exportServices={exportServices}
             />
           )
           : null}

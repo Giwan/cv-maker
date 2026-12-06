@@ -19,8 +19,10 @@ import type {
   PhotoPort,
 } from "../src/types/application.ts";
 import type { PhotoServices } from "../src/types/ui/fields.ts";
+import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
+import { EXPORT_FAILED_PREFIX } from "../src/constants/preview.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { WIZARD_COPY } from "../src/constants/wizard.ts";
@@ -61,6 +63,17 @@ function styleOf(element: Element): Record<string, string> {
   return (element as unknown as { style: Record<string, string> }).style;
 }
 
+function blockBetween(text: string, start: string, end: string): string {
+  const startIndex = text.indexOf(start);
+  const endIndex = text.indexOf(end, startIndex + start.length);
+  if (startIndex < 0 || endIndex < 0) return "";
+  return text.slice(startIndex, endIndex);
+}
+
+function narrowShellCss(css: string): string {
+  return blockBetween(css, "@media (max-width: 900px)", ".step-rail");
+}
+
 function must(element: Element | null, what: string): Element {
   if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
   return element;
@@ -88,10 +101,13 @@ Deno.test("preact card shell: a filled answer shows the check and the filled cla
   assertEquals(card.classList.contains("card--filled"), true);
 });
 
-Deno.test("preact card shell: textarea cards span full width, text half", () => {
+Deno.test("preact card shell: textarea and group cards span full width, text half", () => {
   const area = renderCard(makeQuestion(QUESTION_TYPE.textarea), false)
     .firstElementChild as Element;
   assertEquals(area.getAttribute("class"), "card card--full");
+  const group = renderCard(makeQuestion(QUESTION_TYPE.group), false)
+    .firstElementChild as Element;
+  assertEquals(group.getAttribute("class"), "card card--full");
   const text = renderCard(makeQuestion(QUESTION_TYPE.text), false)
     .firstElementChild as Element;
   assertEquals(text.getAttribute("class"), "card card--half");
@@ -283,6 +299,13 @@ function navButtons(root: Element): Element[] {
 async function fillName(root: Element): Promise<void> {
   await typeIn(must(firstField(root), "naamveld"), "Giwan");
 }
+
+Deno.test("preact wizard layout: the narrow shell column can shrink instead of forcing horizontal page scroll", async () => {
+  const css = await Deno.readTextFile("src/ui/styles.css");
+  assert(
+    narrowShellCss(css).includes("grid-template-columns: minmax(0, 1fr);"),
+  );
+});
 
 Deno.test("preact wizard shell: the rail lists every default step with aria-current on the active step", async () => {
   const { root } = renderWizard();
@@ -521,11 +544,15 @@ Deno.test("preact wizard shell: scrollTo is called with top zero after a step ch
   }
 });
 
-function exitButton(root: Element): Element {
+function buttonWithText(root: Element, text: string): Element {
   const found = [...root.querySelectorAll("button")].find((button) =>
-    button.textContent.trim() === WIZARD_COPY.backToStartLabel
+    button.textContent.trim() === text
   ) as Element | undefined;
-  return must(found ?? null, "beginschermknop");
+  return must(found ?? null, `knop '${text}'`);
+}
+
+function exitButton(root: Element): Element {
+  return buttonWithText(root, WIZARD_COPY.backToStartLabel);
 }
 
 function renderWizardWithExit(needsConfirmation: boolean) {
@@ -595,6 +622,98 @@ Deno.test("preact wizard exit: a memory-only runtime without answers exits witho
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 1);
   assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+function fakeExportServices(
+  outcome: "success" | "cancelled" | "failure",
+  exported: unknown[],
+) {
+  return {
+    port: {
+      exportPdf: (concept: unknown): Promise<PdfExportResult | null> => {
+        exported.push(concept);
+        if (outcome === "cancelled") return Promise.resolve(null);
+        if (outcome === "failure") {
+          return Promise.reject(new Error("schijf vol"));
+        }
+        return Promise.resolve({
+          pageCount: 1,
+          fileName: "cv-test.pdf",
+          written: true,
+        });
+      },
+    },
+  };
+}
+
+function renderWizardWithSave(outcome: "success" | "cancelled" | "failure") {
+  const calls = { exits: 0 };
+  const exported: unknown[] = [];
+  const harness = renderWizard(undefined, {}, {
+    backToStart: {
+      needsConfirmation: true,
+      onExit: () => {
+        calls.exits += 1;
+      },
+    },
+    exportServices: fakeExportServices(outcome, exported),
+  });
+  return { ...harness, calls, exported };
+}
+
+async function openExitDialog(root: Element): Promise<Element> {
+  await fillName(root);
+  await clickIn(exitButton(root));
+  return must(root.querySelector('[role="dialog"]'), "dialoog");
+}
+
+Deno.test("preact wizard exit: an export-capable runtime offers to save before losing answers", async () => {
+  const { root } = renderWizardWithSave("success");
+  await flushEffects();
+  const dialog = await openExitDialog(root);
+  assert(dialog.textContent.includes(WIZARD_COPY.backToStartSaveHint));
+  buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel);
+  buttonWithText(dialog, WIZARD_COPY.backToStartDiscardLabel);
+  assertEquals(
+    [...dialog.querySelectorAll("button")].some((button) =>
+      button.textContent.trim() === WIZARD_COPY.backToStartConfirmLabel
+    ),
+    false,
+  );
+});
+
+Deno.test("preact wizard exit: saving in the dialog exports the concept and exits honestly", async () => {
+  const { root, calls, exported } = renderWizardWithSave("success");
+  await flushEffects();
+  const dialog = await openExitDialog(root);
+  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  assertEquals(exported.length, 1);
+  assertEquals(calls.exits, 1);
+  assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+Deno.test("preact wizard exit: a cancelled save keeps the dialog open without exiting", async () => {
+  const { root, calls, exported } = renderWizardWithSave("cancelled");
+  await flushEffects();
+  const dialog = await openExitDialog(root);
+  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  assertEquals(exported.length, 1);
+  assertEquals(calls.exits, 0);
+  must(root.querySelector('[role="dialog"]'), "dialoog");
+});
+
+Deno.test("preact wizard exit: a failing save shows the honest error inside the dialog", async () => {
+  const { root, calls } = renderWizardWithSave("failure");
+  await flushEffects();
+  const dialog = await openExitDialog(root);
+  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  assertEquals(calls.exits, 0);
+  const dialogAfter = must(root.querySelector('[role="dialog"]'), "dialoog");
+  assert(dialogAfter.textContent.includes(EXPORT_FAILED_PREFIX));
+  assertEquals(
+    dialogAfter.querySelector('[role="alert"]') === null,
+    false,
+  );
 });
 
 async function jumpToFinalStep(root: Element): Promise<void> {
