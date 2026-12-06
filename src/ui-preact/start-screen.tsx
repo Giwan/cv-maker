@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { APP_EYEBROW } from "../constants/fields.ts";
 import {
   START_COPY,
+  storedDraftSummaryText,
   storedSummaryText,
   wipeFailedText,
 } from "../constants/start.ts";
 import { isError, isPresent } from "../guards.ts";
+import type { StoredDraftSummary } from "../types/browser-storage.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
@@ -35,17 +37,94 @@ function ScreenHeader() {
   );
 }
 
+function LegacyResumeCard(
+  { storedConcept, onResume, onWipe }: {
+    storedConcept: NonNullable<StartScreenProps["storedConcept"]>;
+    onResume: StartScreenProps["onResume"];
+    onWipe: () => void;
+  },
+) {
+  return (
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">{START_COPY.resumeTitle}</h2>
+          <p class="card-help">{storedSummaryText(storedConcept)}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <TextButton
+          className="filled-button"
+          label={START_COPY.resumeLabel}
+          onClick={() => void onResume()}
+        />
+        <TextButton label={START_COPY.wipeLabel} onClick={onWipe} />
+      </div>
+    </div>
+  );
+}
+
+function StoredDraftCard(
+  { draft, onResume, onDiscard }: {
+    draft: StoredDraftSummary;
+    onResume: StartScreenProps["onResume"];
+    onDiscard: (draftId: string) => void;
+  },
+) {
+  return (
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">{START_COPY.resumeTitle}</h2>
+          <p class="card-help">{storedDraftSummaryText(draft.updatedAt)}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <TextButton
+          className="filled-button"
+          label={START_COPY.resumeLabel}
+          onClick={() => void onResume(draft.draftId)}
+        />
+        <TextButton
+          label={START_COPY.deleteDraftLabel}
+          onClick={() => onDiscard(draft.draftId)}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function StartScreen(
-  { storedConcept, onNew, onResume, onOpenPdf }: StartScreenProps,
+  {
+    storedConcept,
+    storedDrafts = [],
+    onNew,
+    onResume,
+    onDiscardDraft,
+    onOpenPdf,
+  }: StartScreenProps,
 ) {
   const [error, setError] = useState<string | null>(null);
   const [confirmingWipe, setConfirmingWipe] = useState(false);
   const [confirmingNew, setConfirmingNew] = useState(false);
+  const [discardingDraftId, setDiscardingDraftId] = useState<string | null>(
+    null,
+  );
 
   const startNew = async () => {
     setError(null);
     try {
       await onNew();
+    } catch (cause) {
+      setError(wipeFailedText(errorMessage(cause)));
+    }
+  };
+
+  const discardDraft = async (draftId: string) => {
+    setDiscardingDraftId(null);
+    setError(null);
+    try {
+      await onDiscardDraft?.(draftId);
     } catch (cause) {
       setError(wipeFailedText(errorMessage(cause)));
     }
@@ -80,27 +159,21 @@ export function StartScreen(
       </div>
       {isPresent(storedConcept)
         ? (
-          <div class="card">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title">{START_COPY.resumeTitle}</h2>
-                <p class="card-help">{storedSummaryText(storedConcept)}</p>
-              </div>
-            </div>
-            <div class="actions">
-              <TextButton
-                className="filled-button"
-                label={START_COPY.resumeLabel}
-                onClick={() => onResume()}
-              />
-              <TextButton
-                label={START_COPY.wipeLabel}
-                onClick={() => setConfirmingWipe(true)}
-              />
-            </div>
-          </div>
+          <LegacyResumeCard
+            storedConcept={storedConcept}
+            onResume={onResume}
+            onWipe={() => setConfirmingWipe(true)}
+          />
         )
         : null}
+      {storedDrafts.map((draft) => (
+        <StoredDraftCard
+          key={draft.draftId}
+          draft={draft}
+          onResume={onResume}
+          onDiscard={setDiscardingDraftId}
+        />
+      ))}
       {isPresent(error)
         ? <p class="field-error" role="alert">{error}</p>
         : null}
@@ -131,6 +204,18 @@ export function StartScreen(
               void startNew();
             }}
             onCancel={() => setConfirmingNew(false)}
+          />
+        )
+        : null}
+      {isPresent(discardingDraftId)
+        ? (
+          <ConfirmDialog
+            title={START_COPY.wipeConfirmTitle}
+            message={START_COPY.wipeConfirmMessage}
+            confirmLabel={START_COPY.wipeConfirmLabel}
+            cancelLabel={START_COPY.wipeCancelLabel}
+            onConfirm={() => void discardDraft(discardingDraftId)}
+            onCancel={() => setDiscardingDraftId(null)}
           />
         )
         : null}

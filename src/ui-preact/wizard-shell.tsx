@@ -19,6 +19,7 @@ export function WizardShell(
     preview,
     exportServices,
     finish,
+    storage,
     onAnswer,
     onGoToStep,
   }: WizardShellProps,
@@ -52,6 +53,7 @@ export function WizardShell(
         preview={preview}
         exportServices={exportServices}
         finish={finish}
+        storage={storage}
         onAnswer={onAnswer}
         onGoToStep={onGoToStep}
       />

@@ -446,6 +446,10 @@ body {
   align-self: flex-start;
 }
 
+.storage-control {
+  margin-bottom: 12px;
+}
+
 button,
 .button,
 .filled-button {

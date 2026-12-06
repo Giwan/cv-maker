@@ -1,9 +1,16 @@
 import type { SessionController } from "../application.ts";
+import type { BrowserStorageState } from "../browser-storage.ts";
 import type { Question, Step } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
 import type { PreviewServices } from "./preview.ts";
+
+export interface StorageControlProps {
+  state: BrowserStorageState;
+  onRemember: () => Promise<boolean> | void;
+  onTemporary: () => Promise<boolean> | void;
+}
 
 export interface WizardStepProps {
   step: Step;
@@ -18,6 +25,7 @@ export interface WizardStepProps {
   preview?: PreviewServices;
   exportServices?: ExportServices;
   finish?: FinishServices;
+  storage?: StorageControlProps;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -83,6 +91,7 @@ export interface WizardShellProps {
   preview?: PreviewServices;
   exportServices?: ExportServices;
   finish?: FinishServices;
+  storage?: StorageControlProps;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -96,6 +105,7 @@ export interface WizardProps {
   preview?: PreviewServices;
   exportServices?: ExportServices;
   finish?: FinishServices;
+  storage?: StorageControlProps;
 }
 
 export interface WizardRuntimeServices {

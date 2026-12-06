@@ -34,9 +34,10 @@ licence. **Status: the cutover has landed — the Preact wizard is the productio
 truth on desktop; the legacy wizard renderer is removed and the question editor
 still runs legacy in its own entrypoint.** The browser runtime now keeps photos
 in memory, renders the preview locally and exports through a blob download
-without calling `/api`; persistent browser storage, browser packaging and the
-editor migration have not happened yet. The design documents are the source of
-truth:
+without calling `/api`. Browser drafts are temporary by default; the client can
+explicitly store them in IndexedDB on the device, resume them and withdraw that
+choice again. PWA packaging, storage-persistence hardening and the editor
+migration have not happened yet. The design documents are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
@@ -75,8 +76,8 @@ Two pitfalls in Deno 2.9:
 
 For wizard development in a plain browser (without a desktop window). The wizard
 renders photo previews and PDFs locally in browser memory and never calls
-`/api`; the server only needs to serve the static assets. There is no browser
-draft persistence yet:
+`/api`; the server only needs to serve the static assets. Drafts stay temporary
+unless the client explicitly chooses **Bewaar op dit apparaat**:
 
 ```sh
 deno task dev:web    # → http://127.0.0.1:8000

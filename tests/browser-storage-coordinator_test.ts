@@ -1,0 +1,252 @@
+import { assert, assertEquals } from "./assert.ts";
+import {
+  errorMessage,
+  FIXTURE_PHOTO_FILE,
+  fixtureConcept,
+  fixtureQuestions,
+  TINY_PNG,
+} from "./char-pdf-fixtures.ts";
+import { createSessionController } from "../src/application/session-controller.ts";
+import {
+  ACTIVE_DRAFT_DISCARD_ERROR,
+  PERSISTENCE_KIND,
+  STORAGE_INTENT,
+  STORAGE_MODE,
+} from "../src/constants/browser-storage.ts";
+import { MIME_PNG } from "../src/constants/media.ts";
+import { QID } from "../src/constants/qids.ts";
+import { photoFileName } from "../src/media.ts";
+import { createBrowserStorageCoordinator } from "../src/runtime/browser/browser-storage-coordinator.ts";
+import { createMemoryDraftStore } from "../src/runtime/browser/memory-draft-store.ts";
+import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
+import type { BrowserDraftStore } from "../src/types/browser-storage.ts";
+import type { Clock } from "../src/types/clock.ts";
+import type { ConceptFile } from "../src/types/session.ts";
+import { APP_VERSION } from "../src/version.ts";
+
+const FIXED_MOMENT = new Date("2026-02-03T04:05:06.000Z");
+
+const fixedClock: Clock = {
+  now: () => new Date(FIXED_MOMENT.getTime()),
+};
+
+function harness(
+  store: BrowserDraftStore = createMemoryDraftStore(),
+  concept: ConceptFile | null = fixtureConcept(),
+) {
+  const controller = createSessionController({
+    questions: fixtureQuestions(),
+    appVersion: APP_VERSION,
+    initialConcept: concept,
+    clock: fixedClock,
+  });
+  const photoPort = createMemoryPhotoPort(fixedClock);
+  const ids = ["draft-one", "draft-two"];
+  const coordinator = createBrowserStorageCoordinator({
+    controller,
+    store,
+    photoPort,
+    appVersion: APP_VERSION,
+    clock: fixedClock,
+    createDraftId: () => ids.shift() ?? "draft-extra",
+  });
+  return { controller, store, photoPort, coordinator };
+}
+
+function seedPhoto(
+  photoPort: ReturnType<typeof createMemoryPhotoPort>,
+): void {
+  photoPort.seed(FIXTURE_PHOTO_FILE, { bytes: TINY_PNG, mime: MIME_PNG });
+}
+
+Deno.test("browser storage coordinator: a temporary draft writes nothing", async () => {
+  const { coordinator, store } = harness();
+
+  await coordinator.saveNow();
+
+  assertEquals(await store.listDrafts(), []);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.temporary);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.temporary);
+  assertEquals(coordinator.snapshot().persistence.kind, PERSISTENCE_KIND.idle);
+});
+
+Deno.test("browser storage coordinator: choosing remembered writes draft and photo before establishing the state", async () => {
+  const { coordinator, store, photoPort } = harness();
+  seedPhoto(photoPort);
+
+  const chosen = await coordinator.chooseRemembered();
+
+  assertEquals(chosen, true);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.remembered);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.remembered);
+  assertEquals(coordinator.snapshot().persistence.kind, PERSISTENCE_KIND.saved);
+  assertEquals(coordinator.snapshot().activeDraftId, "draft-one");
+  const loaded = await store.loadDraft("draft-one");
+  if (!loaded?.photo) throw new Error("opgeslagen concept of foto ontbreekt");
+  assertEquals(loaded.draft.consentedAt, FIXED_MOMENT.toISOString());
+  assertEquals(loaded.draft.appVersion, APP_VERSION);
+  assertEquals(loaded.photo.mimeType, MIME_PNG);
+  assertEquals([...loaded.photo.bytes], [...TINY_PNG]);
+  assertEquals((await store.listDrafts())[0].draftId, "draft-one");
+});
+
+function failingWriteStore(store: BrowserDraftStore): BrowserDraftStore {
+  return {
+    ...store,
+    saveDraft: () => Promise.reject(new Error("schijf vol")),
+  };
+}
+
+Deno.test("browser storage coordinator: a failed first write keeps intent visible without establishing remembered storage", async () => {
+  const store = createMemoryDraftStore();
+  const { coordinator } = harness(failingWriteStore(store));
+
+  const chosen = await coordinator.chooseRemembered();
+
+  assertEquals(chosen, false);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.remembered);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.temporary);
+  assertEquals(
+    coordinator.snapshot().persistence.kind,
+    PERSISTENCE_KIND.saveFailed,
+  );
+  assertEquals(await store.listDrafts(), []);
+});
+
+Deno.test("browser storage coordinator: withdrawal deletes storage first and keeps the in-memory draft", async () => {
+  const { coordinator, store, controller } = harness();
+  const conceptBefore = controller.snapshot().concept;
+
+  await coordinator.chooseRemembered();
+  const withdrawn = await coordinator.chooseTemporary();
+
+  assertEquals(withdrawn, true);
+  assertEquals(await store.listDrafts(), []);
+  assertEquals(controller.snapshot().concept, conceptBefore);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.temporary);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.temporary);
+  assertEquals(coordinator.snapshot().activeDraftId, null);
+});
+
+Deno.test("browser storage coordinator: resuming seeds the memory photo port and marks the draft remembered", async () => {
+  const store = createMemoryDraftStore();
+  const first = harness(store);
+  seedPhoto(first.photoPort);
+  await first.coordinator.chooseRemembered();
+  const second = harness(store, null);
+
+  const resumed = await second.coordinator.resumeStoredDraft("draft-one");
+
+  if (!resumed) throw new Error("hervat concept ontbreekt");
+  const file = photoFileName(resumed.answers[QID.photo]);
+  assert(file !== null);
+  assertEquals([...(await second.photoPort.read(file ?? "") ?? [])], [
+    ...TINY_PNG,
+  ]);
+  assertEquals(
+    second.coordinator.snapshot().storageMode,
+    STORAGE_MODE.remembered,
+  );
+  assertEquals(second.coordinator.snapshot().activeDraftId, "draft-one");
+  assertEquals(second.controller.snapshot().concept, resumed);
+});
+
+function controlledStore(store: BrowserDraftStore) {
+  let writesFail = false;
+  let clearsFail = false;
+  return {
+    store: {
+      ...store,
+      saveDraft: (
+        draft: Parameters<BrowserDraftStore["saveDraft"]>[0],
+        photo: Parameters<BrowserDraftStore["saveDraft"]>[1],
+      ) =>
+        writesFail
+          ? Promise.reject(new Error("schrijven mislukt"))
+          : store.saveDraft(draft, photo),
+      clearDraft: (draftId: string) =>
+        clearsFail
+          ? Promise.reject(new Error("wissen mislukt"))
+          : store.clearDraft(draftId),
+    } satisfies BrowserDraftStore,
+    failWrites: () => {
+      writesFail = true;
+    },
+    failClears: () => {
+      clearsFail = true;
+    },
+  };
+}
+
+Deno.test("browser storage coordinator: a later write failure keeps established remembered mode honest", async () => {
+  const backing = createMemoryDraftStore();
+  const controlled = controlledStore(backing);
+  const { coordinator } = harness(controlled.store);
+  await coordinator.chooseRemembered();
+  controlled.failWrites();
+
+  await coordinator.saveNow();
+
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.remembered);
+  assertEquals(
+    coordinator.snapshot().persistence.kind,
+    PERSISTENCE_KIND.saveFailed,
+  );
+  assertEquals((await backing.listDrafts()).length, 1);
+});
+
+Deno.test("browser storage coordinator: a failed withdrawal never presents the draft as temporary", async () => {
+  const backing = createMemoryDraftStore();
+  const controlled = controlledStore(backing);
+  const { coordinator } = harness(controlled.store);
+  await coordinator.chooseRemembered();
+  controlled.failClears();
+
+  const withdrawn = await coordinator.chooseTemporary();
+
+  assertEquals(withdrawn, false);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.remembered);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.remembered);
+  assertEquals(
+    coordinator.snapshot().persistence.kind,
+    PERSISTENCE_KIND.clearFailed,
+  );
+  assertEquals((await backing.listDrafts()).length, 1);
+});
+
+Deno.test("browser storage coordinator: an imported pdf stays temporary until the user chooses otherwise", async () => {
+  const { coordinator, store } = harness();
+
+  coordinator.prepareImportedDraft();
+  await coordinator.saveNow();
+
+  assertEquals(await store.listDrafts(), []);
+  assertEquals(coordinator.snapshot().storageIntent, STORAGE_INTENT.temporary);
+  assertEquals(coordinator.snapshot().storageMode, STORAGE_MODE.temporary);
+});
+
+Deno.test("browser storage coordinator: the active draft cannot be discarded through the start-list action", async () => {
+  const { coordinator } = harness();
+  await coordinator.chooseRemembered();
+
+  const message = await errorMessage(() =>
+    coordinator.discardStoredDraft("draft-one")
+  );
+
+  assertEquals(message, ACTIVE_DRAFT_DISCARD_ERROR);
+});
+
+Deno.test("browser storage coordinator: discarding another stored draft leaves the active draft untouched", async () => {
+  const store = createMemoryDraftStore();
+  const { coordinator } = harness(store);
+  await coordinator.chooseRemembered();
+  const other = harness(store);
+  await other.coordinator.chooseRemembered();
+
+  await coordinator.discardStoredDraft("draft-two");
+
+  assertEquals((await store.listDrafts()).map((draft) => draft.draftId), [
+    "draft-one",
+  ]);
+  assertEquals(coordinator.snapshot().activeDraftId, "draft-one");
+});

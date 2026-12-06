@@ -12,9 +12,10 @@ export const START_COPY = {
   resumeTitle: "Concept hervatten?",
   resumeLabel: "Verder gaan",
   wipeLabel: "Wissen en opnieuw beginnen",
+  deleteDraftLabel: "Concept verwijderen",
   wipeConfirmTitle: "Concept wissen?",
   wipeConfirmMessage:
-    "Het opgeslagen concept wordt van deze computer verwijderd. Dit kun je niet ongedaan maken.",
+    "Het opgeslagen concept wordt van dit apparaat verwijderd. Dit kun je niet ongedaan maken.",
   wipeConfirmLabel: "Ja, wissen",
   wipeCancelLabel: "Annuleren",
   newConfirmTitle: "Nieuwe cv maken?",
@@ -43,4 +44,8 @@ function updatedText(concept: ConceptFile): string {
 
 export function storedSummaryText(concept: ConceptFile): string {
   return `Laatst opgeslagen op ${updatedText(concept)}.`;
+}
+
+export function storedDraftSummaryText(updatedAt: string): string {
+  return `Laatst opgeslagen op ${new Date(updatedAt).toLocaleString("nl-NL")}.`;
 }

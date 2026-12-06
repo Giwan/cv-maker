@@ -49,6 +49,7 @@ export function Wizard(
     preview,
     exportServices,
     finish,
+    storage,
   }: WizardProps,
 ) {
   const snapshot = useSessionSnapshot(controller);
@@ -85,6 +86,7 @@ export function Wizard(
       preview={preview}
       exportServices={exportServices}
       finish={finish}
+      storage={storage}
       onAnswer={controller.setAnswer}
       onGoToStep={goToStep}
     />

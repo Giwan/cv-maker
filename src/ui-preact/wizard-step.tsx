@@ -25,6 +25,7 @@ import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 import { WizardNavigation, WizardProgress } from "./wizard-chrome.tsx";
+import { StorageControl } from "./storage-control.tsx";
 
 function answerValue(
   answers: Record<string, unknown>,
@@ -144,6 +145,7 @@ export function WizardStep(
     preview,
     exportServices,
     finish,
+    storage,
     onAnswer,
     onGoToStep,
   }: WizardStepProps,
@@ -169,6 +171,15 @@ export function WizardStep(
           <MissingSummary
             groups={missingRequired ?? []}
             onGoToStep={onGoToStep}
+          />
+        )
+        : null}
+      {isPresent(storage)
+        ? (
+          <StorageControl
+            state={storage.state}
+            onRemember={storage.onRemember}
+            onTemporary={storage.onTemporary}
           />
         )
         : null}

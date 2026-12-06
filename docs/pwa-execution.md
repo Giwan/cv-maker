@@ -1,9 +1,11 @@
 # PWA execution — work packages, gates and collaboration
 
-> 🚧 **Status: execution design; D3 probe in progress.** Only the isolated
-> Profile/`basics.summary` toolchain probe described in
-> [preact-probe.md](preact-probe.md) exists. The gates and batches below are not
-> complete.
+> ⏳ **Status: active execution towards the full browser/PWA roadmap.** The
+> desktop Preact wizard cutover has landed; browser storage, PWA packaging, the
+> editor migration, public-site work and integrated-release evidence remain open
+> or in progress. This file is the execution tracker: update the gate table,
+> decision register and execution board in the same commit as the work they
+> describe.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -58,6 +60,24 @@ Contract changes go through A. Other files are read-only to each package.
 | H Desktop/distribution     | native session/store, editor navigation, package acceptance                     | D2                      |
 | I Public site/evidence     | `site/`, content/distribution proposals; no app state                           | D0 + scope              |
 | J Independent verification | own tests/findings; no hidden product fixes                                     | D0, continuous          |
+
+## Active execution board
+
+Goal selected on 6 December 2026: complete the full browser/PWA roadmap as far
+as this repository and the available macOS development environment allow.
+Owner-only actions — account creation, custom-domain configuration, publication,
+signing identities, reviewer appointment and real Windows hardware — are
+evidence blockers rather than silently completed work.
+
+| Workstream                        | Current target                                                                                    | Status         | Evidence / next step                                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Tracking and scope                | Keep this file current as the single execution board                                              | ⏳ in progress | Initial board created; detailed gap map follows                                                                          |
+| Conscious browser storage         | Implement temporary-by-default storage, opt-in remembering, resume, revoke and wipe semantics     | ⏳ in progress | IndexedDB store, coordinator, UI opt-in/resume/revoke built; Chromium smoke passed; privacy scan and race hardening open |
+| Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow                  | 🔲 open        | No production `build:web` output yet                                                                                     |
+| Remaining UI migration debt       | Editor migration, dialog focus containment, naming cleanup and automatable selftest/native checks | 🔲 open        | Editor still legacy on `/beheer`                                                                                         |
+| Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                                 | ⏳ in progress | Browser picker/fallback exists; desktop native save dialog remains open                                                  |
+| Public information site           | Static site within repository scope, with claims limited to proven behaviour                      | 🔲 open        | Scope and open decisions in `public-site.md`                                                                             |
+| Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers        | ⏳ in progress | `deno task verify` green with storage tests; Chromium IndexedDB smoke evidence collected manually                        |
 
 ## Task briefing and definition of done
 

@@ -80,6 +80,11 @@ export interface PhotoPort {
   read(file: string): Promise<Uint8Array | null>;
 }
 
+export interface BrowserPhotoPort extends PhotoPort {
+  seed(file: string, input: PhotoInput): void;
+  clear(): void;
+}
+
 export interface PdfRenderPort {
   render(concept: ConceptFile): Promise<RenderedPdf>;
 }

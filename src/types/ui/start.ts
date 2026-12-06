@@ -1,3 +1,4 @@
+import type { StoredDraftSummary } from "../browser-storage.ts";
 import type { ConceptFile } from "../session.ts";
 
 export interface StartPort {
@@ -7,8 +8,10 @@ export interface StartPort {
 
 export interface StartScreenProps {
   storedConcept: ConceptFile | null;
+  storedDrafts?: StoredDraftSummary[];
   onNew: () => Promise<void> | void;
-  onResume: () => void;
+  onResume: (draftId?: string) => Promise<void> | void;
+  onDiscardDraft?: (draftId: string) => Promise<void>;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
 }
 

@@ -292,12 +292,18 @@ through `registerLifecycleFlush`. On the desktop the ports come from
 save, start, photo, render, export and shutdown.
 `src/ui-preact/wizard-services.ts` chooses those adapters first and otherwise
 composes the browser adapters from `src/runtime/browser/`: an in-memory photo
-port, a local render port and a blob-download export port. Plain browser use
-still has no storage adapter and therefore no persistence; photos and rendered
-bytes live only for the session. The coordinator and the Preact components do
-not know which runtime implements the ports. PDF import, preview rendering and
-export load through dynamic `import()` boundaries so `pdf-lib` stays out of the
-entry chunk.
+port, a local render port and a blob-download export port. When IndexedDB is
+available, `wizard-app.tsx` additionally composes the browser draft store and
+storage coordinator. The store keeps concepts and photo bytes in separate object
+stores inside one `cv-maker-storage` database and writes or clears them in one
+transaction. The coordinator keeps three facts separate: the user's intent, the
+established storage mode and the result of the last write or clear. A draft is
+temporary by default; only the explicit **Bewaar op dit apparaat** action writes
+it. Returning to temporary deletes the stored copy first and keeps the in-memory
+draft intact. Stored draft summaries expose metadata only, never names or other
+answers. The coordinator and the Preact components do not know which runtime
+implements the ports. PDF import, preview rendering and export load through
+dynamic `import()` boundaries so `pdf-lib` stays out of the entry chunk.
 
 The npm toolchain is isolated in `web-probe/`: `package.json`,
 `package-lock.json` and `vite-probe.config.js` (the working names predate the
@@ -359,11 +365,13 @@ the temporary directory is removed and the rename is reverted in `finally`.
 
 ## 3. The main flows
 
-**Start-up.** The wizard boots through the start port (`loadState` on the
-desktop): the façade reads the questions file and the draft and includes the
-export directory and app version. The start screen offers: start a new CV, open
-a previously exported PDF, or — if there is a draft with answers — resume or
-clear that draft. A stored draft without answers is cleared during boot.
+**Start-up.** On the desktop the wizard boots through the start port
+(`loadState`): the façade reads the questions file and the draft. In a browser
+with IndexedDB the storage coordinator instead lists stored draft summaries. The
+start screen offers: start a new CV, open a previously exported PDF, or
+resume/delete an individual stored draft. Starting a new browser draft does not
+delete other remembered drafts. A legacy desktop draft without answers is
+cleared during boot.
 
 **Opening an existing CV.** The start screen offers a file picker for a PDF. The
 bytes go through `importPdfDraft` (`src/application/pdf-import.ts`): the pure
@@ -379,13 +387,14 @@ one debounced write after 400 ms, an accepted step change writes immediately and
 a queued follow-up write covers revisions that arrive during an in-flight save.
 
 **Leaving the wizard.** Every step offers _Opnieuw_ to return to the start
-screen. On the desktop the autosaved draft makes the exit silent and resumable,
-so no confirmation ever appears. In a plain browser nothing persists: once
-answers exist, a confirmation dialog warns that the data is not kept and offers
-_Opslaan_ to export the PDF from within the dialog — a successful export exits
-immediately, a cancelled or failed one keeps the dialog open and reports the
-failure honestly. Without export capability the dialog degrades to a plain
-confirm. With empty answers the exit is always immediate.
+screen. On the desktop, or in a browser after remembered storage has been
+established, the autosaved draft makes the exit silent and resumable, so no
+confirmation appears. In a memory-only browser session a confirmation dialog
+warns that the data is not kept and offers _Opslaan_ to export the PDF from
+within the dialog — a successful export exits immediately, a cancelled or failed
+one keeps the dialog open and reports the failure honestly. Without export
+capability the dialog degrades to a plain confirm. With empty answers the exit
+is always immediate.
 
 **Preview and export.** The final wizard step renders the preview through the
 render port (`renderPdf` on the desktop, the same pure use case locally in a

@@ -1,0 +1,101 @@
+import type { SessionController } from "./application.ts";
+import type { Clock } from "./clock.ts";
+import type { BrowserPhotoPort } from "./application.ts";
+import type { ConceptFile } from "./session.ts";
+import type {
+  PERSISTENCE_KIND,
+  STORAGE_INTENT,
+  STORAGE_MODE,
+} from "../constants/browser-storage.ts";
+
+export interface StoredDraftSummary {
+  draftId: string;
+  questionSetId: string;
+  questionSetVersion: number;
+  createdAt: string;
+  updatedAt: string;
+  hasPhoto: boolean;
+  answerCount: number;
+  storageSchemaVersion: number;
+}
+
+export interface StoredDraft {
+  draftId: string;
+  storageSchemaVersion: number;
+  concept: ConceptFile;
+  photoRef: { draftId: string } | null;
+  consentedAt: string;
+  appVersion: string;
+}
+
+export interface StoredPhoto {
+  draftId: string;
+  bytes: Uint8Array;
+  mimeType: string;
+}
+
+export interface LoadedStoredDraft {
+  draft: StoredDraft;
+  photo: StoredPhoto | null;
+}
+
+export interface BrowserDraftStore {
+  listDrafts(): Promise<StoredDraftSummary[]>;
+  loadDraft(draftId: string): Promise<LoadedStoredDraft | null>;
+  saveDraft(draft: StoredDraft, photo: StoredPhoto | null): Promise<void>;
+  clearDraft(draftId: string): Promise<void>;
+}
+
+export type StorageIntent =
+  (typeof STORAGE_INTENT)[keyof typeof STORAGE_INTENT];
+export type StorageMode = (typeof STORAGE_MODE)[keyof typeof STORAGE_MODE];
+export type PersistenceKind =
+  (typeof PERSISTENCE_KIND)[keyof typeof PERSISTENCE_KIND];
+
+export type PersistenceStatus =
+  | { kind: typeof PERSISTENCE_KIND.unavailable; reason: string }
+  | { kind: typeof PERSISTENCE_KIND.idle }
+  | { kind: typeof PERSISTENCE_KIND.saving; startedAt: string }
+  | { kind: typeof PERSISTENCE_KIND.saved; savedAt: string }
+  | {
+    kind: typeof PERSISTENCE_KIND.saveFailed;
+    message: string;
+    retriable: boolean;
+  }
+  | { kind: typeof PERSISTENCE_KIND.clearing }
+  | { kind: typeof PERSISTENCE_KIND.clearFailed; message: string };
+
+export interface BrowserStorageState {
+  storageIntent: StorageIntent;
+  storageMode: StorageMode;
+  persistence: PersistenceStatus;
+  activeDraftId: string | null;
+  storedDrafts: StoredDraftSummary[];
+}
+
+export type BrowserStorageListener = (state: BrowserStorageState) => void;
+
+export interface BrowserStorageCoordinator {
+  snapshot(): BrowserStorageState;
+  subscribe(listener: BrowserStorageListener): () => void;
+  refreshDrafts(): Promise<void>;
+  prepareNewDraft(): void;
+  prepareImportedDraft(): void;
+  chooseRemembered(): Promise<boolean>;
+  chooseTemporary(): Promise<boolean>;
+  saveNow(): Promise<void>;
+  resumeStoredDraft(draftId: string): Promise<ConceptFile | null>;
+  discardStoredDraft(draftId: string): Promise<void>;
+  clearActiveStoredDraft(): Promise<void>;
+}
+
+export type DraftIdFactory = () => string;
+
+export interface BrowserStorageCoordinatorOptions {
+  controller: SessionController;
+  store: BrowserDraftStore;
+  photoPort: BrowserPhotoPort | null;
+  appVersion: string;
+  clock?: Clock;
+  createDraftId?: DraftIdFactory;
+}

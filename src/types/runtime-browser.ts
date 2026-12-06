@@ -1,7 +1,6 @@
 import type { ObjectUrls, PhotoPort } from "./application.ts";
 import type { Clock } from "./clock.ts";
 import type { QuestionSet } from "./questions.ts";
-
 export interface BrowserRenderPortOptions {
   questions: QuestionSet;
   photoPort: PhotoPort | null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
+import { STORAGE_MODE } from "../constants/browser-storage.ts";
 import { SCREEN } from "../constants/screens.ts";
 import {
   CV_SHUTDOWN_GLOBAL,
@@ -10,17 +11,28 @@ import {
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { hasContent, isError, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
+import {
+  createIndexedDbDraftStore,
+  hasIndexedDb,
+} from "../runtime/browser/browser-draft-store.ts";
+import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
+import { createBrowserStorageCoordinator } from "../runtime/browser/browser-storage-coordinator.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import {
   createBindingsShutdownPort,
   nativeConfirmWipe,
 } from "../runtime/desktop/bindings-shutdown-port.ts";
 import { createBindingsStartPort } from "../runtime/desktop/bindings-start-port.ts";
-import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
 import type {
+  BrowserPhotoPort,
   SaveCoordinator,
   SessionController,
 } from "../types/application.ts";
+import type {
+  BrowserStorageCoordinator,
+  BrowserStorageState,
+  StoredDraftSummary,
+} from "../types/browser-storage.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
@@ -42,12 +54,37 @@ function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
 }
 
-function lacksPersistence(saveCoordinator: SaveCoordinator | null): boolean {
-  return !isPresent(saveCoordinator);
-}
-
 function conceptHasAnswers(controller: SessionController): boolean {
   return hasContent(controller.snapshot().concept?.answers);
+}
+
+function usesMemoryOnly(
+  persistentByDefault: boolean,
+  storageState: BrowserStorageState | null,
+): boolean {
+  return !persistentByDefault &&
+    storageState?.storageMode !== STORAGE_MODE.remembered;
+}
+
+function browserPhotoPortOf(
+  photo: { port: unknown } | null,
+  persistentByDefault: boolean,
+): BrowserPhotoPort | null {
+  if (persistentByDefault || !isPresent(photo)) return null;
+  return photo.port as BrowserPhotoPort;
+}
+
+function createBrowserStorage(
+  controller: SessionController,
+  photoPort: BrowserPhotoPort | null,
+): BrowserStorageCoordinator | null {
+  if (!isPresent(photoPort) || !hasIndexedDb()) return null;
+  return createBrowserStorageCoordinator({
+    controller,
+    store: createIndexedDbDraftStore(),
+    photoPort,
+    appVersion: APP_VERSION,
+  });
 }
 
 export function WizardApp() {
@@ -55,6 +92,10 @@ export function WizardApp() {
   const [screen, setScreen] = useState<WizardScreen>(SCREEN.loading);
   const [bootError, setBootError] = useState<string | null>(null);
   const [storedConcept, setStoredConcept] = useState<ConceptFile | null>(null);
+  const [storedDrafts, setStoredDrafts] = useState<StoredDraftSummary[]>([]);
+  const [browserStorageState, setBrowserStorageState] = useState<
+    BrowserStorageState | null
+  >(null);
   const [shutdownError, setShutdownError] = useState<string | null>(null);
   const [entryNotice, setEntryNotice] = useState<string | null>(null);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
@@ -64,7 +105,17 @@ export function WizardApp() {
       questions,
       appVersion: APP_VERSION,
     });
-    const savePort = createBindingsSavePort();
+    const desktopSavePort = createBindingsSavePort();
+    const persistentByDefault = isPresent(desktopSavePort);
+    const runtimeServices = createWizardRuntimeServices(questions);
+    const browserStorage = createBrowserStorage(
+      controller,
+      browserPhotoPortOf(runtimeServices.photo, persistentByDefault),
+    );
+    const browserSavePort = isPresent(browserStorage)
+      ? { save: () => browserStorage.saveNow() }
+      : null;
+    const savePort = desktopSavePort ?? browserSavePort;
     const saveCoordinator: SaveCoordinator | null = isPresent(savePort)
       ? createSaveCoordinator({
         controller,
@@ -73,10 +124,11 @@ export function WizardApp() {
         onError: () => setSaveFailed(true),
       })
       : null;
-    const runtimeServices = createWizardRuntimeServices(questions);
     return {
       controller,
       saveCoordinator,
+      persistentByDefault,
+      browserStorage,
       startPort: createBindingsStartPort() ?? createBrowserStartPort(),
       shutdownPort: createBindingsShutdownPort(),
       photo: runtimeServices.photo,
@@ -88,12 +140,19 @@ export function WizardApp() {
   const boot = async (startPort: StartPort | null) => {
     setBootError(null);
     setScreen(SCREEN.loading);
-    if (!isPresent(startPort)) {
-      session.controller.startNewConcept();
-      setScreen(SCREEN.wizard);
-      return;
-    }
     try {
+      if (isPresent(session.browserStorage)) {
+        await session.browserStorage.refreshDrafts();
+        setStoredConcept(null);
+        setStoredDrafts(session.browserStorage.snapshot().storedDrafts);
+        setScreen(SCREEN.start);
+        return;
+      }
+      if (!isPresent(startPort)) {
+        session.controller.startNewConcept();
+        setScreen(SCREEN.wizard);
+        return;
+      }
       const loaded = storedWithAnswers(await startPort.loadConcept());
       if (!isPresent(loaded)) await startPort.clearConcept().catch(() => {});
       setStoredConcept(loaded);
@@ -107,15 +166,26 @@ export function WizardApp() {
   useEffect(() => {
     void boot(session.startPort);
     const cleanups: Array<() => void> = [];
+    if (isPresent(session.browserStorage)) {
+      const updateStorage = (state: BrowserStorageState) => {
+        setBrowserStorageState(state);
+        setStoredDrafts(state.storedDrafts);
+      };
+      updateStorage(session.browserStorage.snapshot());
+      cleanups.push(session.browserStorage.subscribe(updateStorage));
+    }
     const saveNow = session.saveCoordinator?.saveNow;
     if (isPresent(saveNow)) {
       cleanups.push(registerLifecycleFlush(globalThis, () => saveNow()));
     }
-    if (lacksPersistence(session.saveCoordinator)) {
+    if (!session.persistentByDefault) {
       cleanups.push(
         registerUnloadGuard(
           globalThis,
-          () => conceptHasAnswers(session.controller),
+          () =>
+            conceptHasAnswers(session.controller) &&
+            session.browserStorage?.snapshot().storageMode !==
+              STORAGE_MODE.remembered,
         ),
       );
     }
@@ -144,6 +214,10 @@ export function WizardApp() {
     const result = await closeApplication({
       close: (wipe) => port.close(wipe),
       clearStoredConcept: async () => {
+        if (isPresent(session.browserStorage)) {
+          await session.browserStorage.clearActiveStoredDraft();
+          return;
+        }
         if (isPresent(session.startPort)) {
           await session.startPort.clearConcept();
         }
@@ -162,16 +236,30 @@ export function WizardApp() {
   };
 
   const startFresh = async () => {
-    if (isPresent(session.startPort)) await session.startPort.clearConcept();
+    if (isPresent(session.browserStorage)) {
+      session.browserStorage.prepareNewDraft();
+    } else if (isPresent(session.startPort)) {
+      await session.startPort.clearConcept();
+    }
     setStoredConcept(null);
     setEntryNotice(null);
     session.controller.startNewConcept();
     setScreen(SCREEN.wizard);
   };
 
-  const resumeStored = () => {
-    if (!isPresent(storedConcept)) return;
+  const resumeStored = async (draftId?: string) => {
     setEntryNotice(null);
+    if (isPresent(session.browserStorage) && isPresent(draftId)) {
+      try {
+        const concept = await session.browserStorage.resumeStoredDraft(draftId);
+        if (isPresent(concept)) setScreen(SCREEN.wizard);
+      } catch (cause) {
+        setBootError(errorMessage(cause));
+        setScreen(SCREEN.bootError);
+      }
+      return;
+    }
+    if (!isPresent(storedConcept)) return;
     session.controller.adoptConcept(storedConcept);
     setScreen(SCREEN.wizard);
   };
@@ -181,6 +269,7 @@ export function WizardApp() {
     const concept = await importPdfDraft(bytes, {
       photoPort: session.photo?.port ?? null,
     });
+    session.browserStorage?.prepareImportedDraft();
     session.controller.adoptConcept(concept);
     await session.saveCoordinator?.saveNow();
     setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
@@ -188,7 +277,8 @@ export function WizardApp() {
   };
 
   const exitToStart = async () => {
-    if (lacksPersistence(session.saveCoordinator)) {
+    if (usesMemoryOnly(session.persistentByDefault, browserStorageState)) {
+      session.browserStorage?.prepareNewDraft();
       session.controller.clearConcept();
       setScreen(SCREEN.start);
       return;
@@ -201,7 +291,13 @@ export function WizardApp() {
   const startPort = session.startPort;
   const finish = isPresent(startPort)
     ? {
-      clearStoredConcept: () => startPort.clearConcept(),
+      clearStoredConcept: async () => {
+        if (isPresent(session.browserStorage)) {
+          await session.browserStorage.clearActiveStoredDraft();
+          return;
+        }
+        await startPort.clearConcept();
+      },
       onFinished: () => {
         setStoredConcept(null);
         session.controller.clearConcept();
@@ -236,8 +332,10 @@ export function WizardApp() {
     return (
       <StartScreen
         storedConcept={storedConcept}
+        storedDrafts={storedDrafts}
         onNew={startFresh}
         onResume={resumeStored}
+        onDiscardDraft={session.browserStorage?.discardStoredDraft}
         onOpenPdf={openPdf}
       />
     );
@@ -251,7 +349,10 @@ export function WizardApp() {
         controller={session.controller}
         saveNow={session.saveCoordinator?.saveNow}
         backToStart={{
-          needsConfirmation: lacksPersistence(session.saveCoordinator),
+          needsConfirmation: usesMemoryOnly(
+            session.persistentByDefault,
+            browserStorageState,
+          ),
           onExit: exitToStart,
         }}
         arrivalNotice={entryNotice}
@@ -259,6 +360,13 @@ export function WizardApp() {
         preview={session.preview ?? undefined}
         exportServices={session.exportServices ?? undefined}
         finish={finish}
+        storage={isPresent(browserStorageState)
+          ? {
+            state: browserStorageState,
+            onRemember: () => session.browserStorage?.chooseRemembered(),
+            onTemporary: () => session.browserStorage?.chooseTemporary(),
+          }
+          : undefined}
       />
     </>
   );
