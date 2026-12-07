@@ -4,7 +4,7 @@ const OUTPUT_ROOT = new URL("../dist/pages/", import.meta.url);
 const CHECKSUM_FILE = "SHA256SUMS.txt";
 const FILE_LIST_FILE = "artifact-files.txt";
 const ROOT_BASE = "/";
-const PROJECT_BASE = "/simplecv/";
+const PROJECT_BASE = "/cv-maker/";
 
 async function readArtifactText(path: string): Promise<string> {
   return await Deno.readTextFile(new URL(path, OUTPUT_ROOT));
@@ -42,8 +42,7 @@ async function assertExactFileSet(): Promise<string[]> {
   const actual = (await filesUnder(OUTPUT_ROOT)).sort();
   assert(
     JSON.stringify(actual) === JSON.stringify(expected),
-    `dist/pages bevat afwijkende bestanden.\nVerwacht: ${
-      expected.join(", ")
+    `dist/pages bevat afwijkende bestanden.\nVerwacht: ${expected.join(", ")
     }\nWerkelijk: ${actual.join(", ")}`,
   );
   return expected.filter((file) => file !== FILE_LIST_FILE);
