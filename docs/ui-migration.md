@@ -912,9 +912,10 @@ screen behaviour is pinned in the `ui-preact` screen tests.
 6. ~~Build pipeline naming~~ — **resolved**: the npm/Vite toolchain now uses
    `web/`, `dist/web/` and `build:web`; the probe names survive only as
    historical records in `docs/preact-probe.md` and the cutover narrative.
-7. **The selftest** (`CV_SELFTEST=1`) already did not run in the compiled
-   `deno desktop` runtime before the cutover and is unchanged manual debt; it
-   does not click through the start screen.
+7. ~~The compiled selftest~~ — **resolved**: the smoke test is now a static
+   import, so `deno desktop` includes it in the compiled runtime. Broader start
+   screen interaction remains manual native verification rather than a compiled
+   runtime limitation.
 8. ~~One flaky test~~ — **resolved after the cutover**: preact flushes effects
    through a 35 ms `setTimeout` fallback when `requestAnimationFrame` is absent
    (the Deno CLI), so every post-effect assertion raced a fixed wall-clock

@@ -7,6 +7,7 @@ import { ENV_VAR, SELFTEST_ENABLED } from "./src/constants/environment.ts";
 import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
+import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
 import { hasContent } from "./src/guards.ts";
 import {
@@ -201,7 +202,6 @@ function installCloseGuard(target: BrowserWindow): void {
 function maybeRunSelftest(target: BrowserWindow): void {
   if (readEnv(ENV_VAR.selftest) !== SELFTEST_ENABLED) return;
   setTimeout(async () => {
-    const { runSmokeTest } = await import("./src/selftest.ts");
     await runSmokeTest(target);
     allowClose = true;
     target.close();

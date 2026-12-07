@@ -536,9 +536,9 @@ Type-only imports are scanned conservatively as ordinary static imports.
 The tasks and the working method are in `README.md`. The boundary of the
 automation: the tests cover the pure logic (mapping, validation, storage,
 transport, PDF layout) and the conventions; the visual quality of the PDF and
-real key presses are assessed manually. The smoke test via `CV_SELFTEST=1` does
-not yet work in the compiled `deno desktop` runtime, because it cannot parse the
-dynamic import of `src/selftest.ts`.
+real key presses are assessed manually. The smoke test via `CV_SELFTEST=1` is a
+static import, so `deno desktop` includes it in the compiled runtime; broader
+start-screen interaction remains manual platform evidence.
 
 ### Desktop identity
 

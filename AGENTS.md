@@ -82,8 +82,8 @@ are:
 - Verify tab order structurally (DOM + tabindex attributes), not with simulated
   `KeyboardEvent`s — those never move the real focus. Real keystrokes can only
   be tested manually in the running app.
-- `CV_SELFTEST=1` currently does not work in `deno desktop`: the compiled
-  runtime cannot parse the dynamically imported `src/selftest.ts`.
+- `CV_SELFTEST=1` is statically included in the compiled desktop runtime;
+  broader interaction remains manual native verification.
 
 ## Checking desktop identity
 
