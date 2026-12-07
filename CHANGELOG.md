@@ -1,5 +1,26 @@
 # Changes
 
+## Browser/PWA release implementation
+
+- The browser runtime now shares the production Preact wizard and question
+  editor with desktop. `POST /api` and the legacy wizard/editor scripts are
+  retired; browser rendering, PDF import and export run locally.
+- Browser drafts are temporary by default. Explicit remembering stores draft and
+  photo records in IndexedDB; withdrawal and finishing clear them. One active
+  writer per origin is coordinated with a Web Lock and BroadcastChannel takeover
+  flow.
+- The static PWA build includes manifest, icons and a generated precaching
+  service worker with a user-controlled update notice that flushes pending saves
+  before activation.
+- The public information site is static Dutch HTML. `dist/pages` combines the
+  site at `/` with the app at `/app/`; `pwa:check` and `pages:check` validate
+  root and project-subpath serving.
+- Desktop export uses native save dialogs; browser export uses the save picker
+  where available and an honest blob download elsewhere. Release packaging,
+  checksums, metadata and protected GitHub workflows exist. Real deployment,
+  devices, Windows hardware, signing/notarisation and publication remain owner
+  evidence.
+
 ## Cutover: the Preact wizard is the production wizard
 
 - The wizard on `/` is the Preact/TSX/Vite composition that first ran behind the
@@ -14,8 +35,7 @@
 - The legacy wizard renderer is removed: `src/ui/index.html`, `src/ui/app/` and
   `src/ui/fields/`, plus the generated `/app.js` and `/fields.js` routes. Parity
   was proven per batch in the `ui-preact` tests; the implementation-bound
-  characterisation tests are replaced and their retirement is recorded per file
-  in `docs/ui-migration.md` §17.2.
+  characterisation tests are replaced by component and application tests.
 - The question editor on `/beheer` keeps running unchanged in legacy form with
   its own scripts (`dom.js`, `helpers.js`, `transport.js`, `predicates.js`,
   `question-type.js`, `editor.js`, `beheer.js` and the generated
@@ -44,8 +64,8 @@
 - Added the opt-in development route `/probe/` and menu item **Profielprobe**,
   both active only with `CV_UI_PROBE=1`; without that variable the probe route
   is absent and existing wizard behaviour is unchanged.
-- Browser and WKWebView probe evidence, remaining manual checks and packaging
-  requirements are documented in `docs/preact-probe.md`.
+- The probe was temporary evidence only; current toolchain and packaging facts
+  live in the build configuration and architecture documentation.
 
 ## Bewerkbare pdf-cv's
 

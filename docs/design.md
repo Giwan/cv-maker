@@ -4,11 +4,10 @@ _Version 2.2 — 25 November 2026. Design system: **Material Design 3**
 (m3.material.io), with the Google Forms look as the starting point: purple as
 the primary colour, cards with an outline, filled text fields._
 
-_This document describes the current desktop wizard (as-built). For the planned
-browser/PWA version, the future designs
-[privacy-and-storage.md](privacy-and-storage.md) and
-[pwa-contracts.md](pwa-contracts.md) are authoritative; they include how storage
-permission will be incorporated into the user flow._
+_This document describes the current wizard as-built. The same components are
+used in the desktop webview and the browser/PWA. Storage permission and export
+semantics are specified in [privacy-and-storage.md](privacy-and-storage.md) and
+[pwa-contracts.md](pwa-contracts.md)._
 
 ---
 
@@ -30,8 +29,9 @@ frame. The cards within the group follow the same card approach.
 
 ### Layout: desktop first
 
-This is a **desktop application**; the window is 1120 × 800 px by default. The
-available width is used instead of a narrow centred column.
+This is a **desktop-first application**; the desktop window is 1120 × 900 px by
+default and the browser layout uses the same width breakpoints. The available
+width is used instead of a narrow centred column.
 
 | Width    | Layout                                                                                                                                                                                                                                      |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -162,25 +162,26 @@ question, buttons one below the other.
   `<link href="fonts.googleapis…">`). This is also the GDPR-safe route: loading
   Google fonts from their CDN sends IP addresses to Google and has already led
   to a complaint in the EU.
-- **Icons:** Material Symbols as self-hosted WOFF2 — for example via the npm
-  package `material-symbols` (contains only fonts + CSS) or the variable font
-  from fonts.google.com/icons, bundled in the app directory. Required icons:
-  `check_circle`, `close`, possibly `photo_camera`.
+- **Icons:** the implemented check/add icons are inline SVG paths in the Preact
+  components, so no icon-font dependency or network font is needed.
 - **Logo:** a white document with a profile silhouette on a purple background.
   The shapes are large and flat, so that the brand mark remains legible at
   favicon and dock size. `src/ui/favicon.svg` is the vector source;
   `assets/icons/` contains the rendered app icons.
-- **Roboto:** same principle — bundle Roboto woff2, or, as a pragmatic PoC
-  choice, accept the system font as a fallback
-  (`font-family: Roboto, Arial, sans-serif`). Roboto is not present by default
-  on many Windows systems; if the rendering differs in the demo, bundle the
-  font.
+- **Roboto:** the current stylesheet uses the local system stack
+  (`"Roboto", "Segoe UI", system-ui, -apple-system, sans-serif`) without
+  downloading or bundling Roboto. The Roboto look is therefore approximate on
+  systems without that font; no external font request is acceptable.
 - `tokens.css` contains only the system tokens (§2); component classes refer
   only to tokens.
-- The card component is one reusable function with props: `vraag`, `type`,
-  `opties`, `waarde`, `geldig`.
-- Layout: two-column grid on desktop, one column on narrow screens; max-width
-  720 px, centred; desktop-only for the PoC.
+- Cards are small typed Preact field components behind the `AnswerField`
+  dispatch; shared chrome (shell, rail, dialogs, buttons) lives in separate
+  components.
+- Layout: two-column card grid on wide screens, one column on narrow screens;
+  the wizard shell is at most 1120 px wide.
+- The browser storage choice is a card with `aria-live="polite"`: temporary is
+  the default, **Bewaar op dit apparaat** is the opt-in action, withdrawal asks
+  confirmation and failures appear inline with `role="alert"`.
 - Deviations from M3 (for example card border at elevation 0 instead of
   elevation) are noted with the component as a deliberate Forms adaptation — not
   as a bug.
@@ -215,9 +216,10 @@ The PDF template is a separate design and follows
 
 ## 9. Preview before export
 
-The preview is a **real PDF preview** in the webview, not an HTML approximation:
-the backend generates the same PDF as the export and the webview displays it in
-an `<iframe>`/`<embed>` with a blob URL. The preview is read-only.
+The preview is a **real PDF preview**, not an HTML approximation: the shared PDF
+renderer produces the same bytes as the export and the UI displays them in an
+`<iframe>` with a blob URL. Desktop renders through its binding; the browser
+renders locally. The preview is read-only.
 
 - **Overflow:** if the content does not fit on one page, the preview shows a
   clear warning with the page number. Multiple pages are always allowed; one
@@ -227,11 +229,13 @@ an `<iframe>`/`<embed>` with a blob URL. The preview is read-only.
   column width) remains fixed.
 - **Back to the wizard:** from the preview, the customer returns to the relevant
   step; the preview refreshes after every change.
-- **Export:** the button "Opslaan als PDF en gegevens wissen" uses exactly the
-  same PDF bytes as the preview.
-- **Confirmation:** "Afronden en gegevens wissen" first opens an M3 basic dialog
+- **Export:** the button "Opslaan als PDF" uses exactly the same PDF bytes as
+  the preview and never clears anything. A current successful export is required
+  before the finish button becomes enabled; editing afterwards makes that export
+  stale.
+- **Confirmation:** "Afronden en gegevens wissen" opens an M3 basic dialog
   (shape 28 px, title 24 px, supporting text, actions at the bottom right) with
-  "Annuleren" and "Ja, afronden". The warning says that the data will be removed
-  from the computer, that only the PDF remains and that that PDF cannot be read
-  back into the app. Cancelling or Escape aborts completion; the focus remains
-  in the dialog and then returns to the button.
+  "Annuleren" and "Ja, afronden". The warning says that finishing itself saves
+  no PDF, that the data will be removed from the computer and that an earlier
+  exported PDF can be reopened for further editing. Cancelling or Escape aborts
+  completion; the focus remains in the dialog and then returns to the button.

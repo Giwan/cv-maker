@@ -1,16 +1,17 @@
-# Distribution — GitHub Pages and Releases design
+# Distribution — GitHub Pages and Releases
 
-> ⏳ **Status: partially implemented locally.** The combined static Pages
-> artifact, scriptless information site, service-worker app and checksum file
-> are built and validated in the repository. GitHub Actions, real Pages/DNS,
-> public Releases and signing/publication remain owner-only or follow-up work.
+> ✅ **Status: repository implementation complete.** The combined static Pages
+> artefact, scriptless information site, service-worker app, checksum file,
+> desktop packaging scripts and least-privilege workflows are built and locally
+> validated. Real GitHub Actions runs, Pages/DNS, public Releases, real-device
+> evidence and signing/publication remain owner-only or external steps.
 
-Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
-not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
+Legend: 🎯 goal · ✅ implemented/decided · ⚠️ caveat/honest limit · 🔒 privacy ·
+📦 distribution · 🧪 verification · 🧩 architecture
 
-D0 approval does not authorise pushing publicly, enabling Pages, publishing
-Releases, configuring DNS, adding signing credentials or changing account
-settings. Those need separate permission.
+Repository implementation does not authorise pushing publicly, enabling Pages,
+publishing Releases, configuring DNS, adding signing credentials or changing
+account settings. Those need separate owner permission.
 
 ## 🎯 Goals and current baseline
 
@@ -27,12 +28,12 @@ reproducible provenance; no forced update; simple self-hosting; honest limits.
 can be compared; it does not prove identical hosting or remove
 supply-chain/device risk.
 
-Existing desktop facts: build tasks compile current/all targets with `src/ui`
-and scoped read/write/env/run permissions; name/identifier are
+Existing desktop facts: build tasks compile current/all targets with the
+embedded `dist/web` bundle and scoped read/write/env permissions plus the two
+native save-dialog executables; name/identifier are
 `CV-Maker`/`com.simplecv.cv-maker`; output is `./dist/CV-Maker`; icons are
 checked in. `.dmg` needs macOS `hdiutil`; unsigned downloads may trigger
-Gatekeeper; real-machine acceptance remains open. Future Preact/PWA asset
-inclusion and a clean downloaded package still need deliberate tests.
+Gatekeeper; real-machine acceptance remains open.
 
 ## 🧩 Static production architecture
 
@@ -48,7 +49,7 @@ flowchart LR
   A --> D[Desktop packages] --> GR[GitHub Releases]
 ```
 
-Fixed boundaries, whatever the final folder names:
+Fixed boundaries:
 
 - no production `Deno.serve`, `/api` endpoint or API fallback;
 - no Vite preview, Deno Deploy, Fresh SSR or proxy in the first production form;
@@ -108,8 +109,10 @@ Static HTML may mitigate part of the risk:
 <meta name="referrer" content="no-referrer">
 ```
 
-The minimum CSP is ❓ open and must be tested with modules, local fonts,
-blob/iframe preview, workers and downloads. Meta CSP is weaker than response
+The information site already carries a restrictive meta CSP and
+`referrer: no-referrer`. The application shell does not yet carry an equivalent
+meta CSP because modules, blob/iframe preview, workers and downloads must be
+validated together on the real browser matrix. Meta CSP is weaker than response
 headers and must be described as risk reduction, not complete protection.
 
 🔒 HTTPS must be enforced in the Pages settings. GitHub may log visitor IP
@@ -120,7 +123,7 @@ needs no GitHub API or account.
 
 ## PDF export save behaviour ✅
 
-| Runtime        | Designed behaviour                                                                                                         |
+| Runtime        | Implemented behaviour                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Desktop        | native dialog via bindings defaults to OS Downloads; claim a path only after a successful write                            |
 | Chromium       | Chromium-only progressive `showSaveFilePicker` with `startIn: "downloads"`; report written/cancelled/write-failed honestly |
@@ -138,7 +141,7 @@ Repository workflows now exist for validation and release assembly. They do not
 prove deployment or Windows behaviour because they have not yet run in GitHub
 Actions. Actions are pinned by commit SHA, with minimum job permissions.
 
-| Workflow      | Proposed shape                                                                                                                                                      | Indicative permissions                                                 |
+| Workflow      | Existing shape                                                                                                                                                      | Indicative permissions                                                 |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | `pages.yml`   | main/manual/PR validation → pinned toolchain → verify/build → exact Pages-artifact scan → upload → `github-pages` environment deploy                                | validation `contents: read`; deploy `pages: write` + `id-token: write` |
 | `release.yml` | explicit tag/manual trigger → macOS/Windows matrix → package → checksums/metadata → release candidate → `release-publication` environment approval → GitHub Release | build/assemble `contents: read`; publish `contents: write`             |
@@ -157,8 +160,9 @@ Current targets include `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`;
 Linux is not silently added. `deno task release:package` packages the app for
 the host platform after `deno task build`; `deno task release:assemble` combines
 downloaded platform artefacts, writes aggregate metadata and recalculates
-SHA-256 checksums. The macOS path is locally exercised; the Windows path awaits
-real runner/hardware evidence.
+SHA-256 checksums. Windows packaging accepts either the `dist/CV-Maker/`
+directory shape or a single `dist/CV-Maker.exe`. The macOS path is locally
+exercised; the Windows path awaits real runner/hardware evidence.
 
 | Platform | Minimum acceptance                                                                                                                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -207,5 +211,5 @@ explicit approval; repository/Pages/DNS/environment/signing changes are outside
 ordinary code review. Rollback or artefact deletion also needs explicit
 consideration once users may depend on a version.
 
-Open and deferred distribution decisions are tracked centrally in
-[pwa-execution.md](pwa-execution.md).
+Open external evidence is tracked in [pwa-verification.md](pwa-verification.md)
+and summarised in [roadmap.md](roadmap.md).

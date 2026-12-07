@@ -3,9 +3,8 @@
 _This document describes the data contracts as the code uses them: the questions
 file, the draft and the mapping to JSON Resume. Where the files live and how the
 layers work together is in [architecture.md](architecture.md). The design
-decisions are in §9. This is the as-built description; the future contracts for
-the browser/PWA version are in [pwa-contracts.md](pwa-contracts.md) and the
-accompanying storage promises in
+decisions are in §9. Browser storage and runtime contracts are in
+[pwa-contracts.md](pwa-contracts.md) and the accompanying storage promises in
 [privacy-and-storage.md](privacy-and-storage.md)._
 
 ---
@@ -26,8 +25,9 @@ Starting points:
 - **One source of truth per datum.** The question definition determines the
   label, the type and the place in the CV; the session state contains only
   answers.
-- **No database.** Two JSON files and one PDF per session.
-- **Everything local.** No network, no external assets.
+- **No server database.** Desktop uses JSON files; opted-in browser drafts use
+  IndexedDB records on the same device.
+- **Everything local.** No application network API, no external assets.
 
 ---
 
@@ -36,13 +36,19 @@ Starting points:
 | File                                  | Role                              | Location                                          | Lifetime                          |
 | ------------------------------------- | --------------------------------- | ------------------------------------------------- | --------------------------------- |
 | `cv-vragen.json`                      | Question definitions (management) | app data folder; default set baked into the build | Stays until the editor changes it |
-| `.concept.json`                       | Session state (answers)           | app data folder                                   | Until finishing or erasing        |
-| `CV - <naam> - <yyyy-mm-dd HHmm>.pdf` | End product                       | export folder                                     | Stays                             |
+| `.concept.json`                       | Desktop session state (answers)   | app data folder                                   | Until finishing or erasing        |
+| `cv-maker-storage`                    | Browser remembered drafts/photos  | IndexedDB, only after explicit opt-in             | Until withdrawal or clearing      |
+| `CV - <naam> - <yyyy-mm-dd HHmm>.pdf` | End product                       | consciously chosen save location                  | Stays outside app control         |
 
 - **App data folder** (per user): `~/Library/Application Support/CV-maker/`
   (macOS), `%APPDATA%\CV-maker\` (Windows).
-- **Export folder**: `~/Documents/CV-exports/` (macOS and Windows).
-- `CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override both paths.
+- **CV export destination:** chosen consciously in the native save dialog on
+  desktop, defaulting to the OS Downloads folder; in the browser the save picker
+  or the browser download location applies.
+- **Question-file export folder**: `~/Documents/CV-exports/` (macOS and
+  Windows).
+- `CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override the app-data and
+  question-export paths.
 
 ---
 
@@ -173,17 +179,24 @@ checkbox "Nog bezig (heden)".
 - Not filled in = `null` or omitted. An empty string counts as empty.
 - `tot: "heden"` means "still ongoing"; when building the CV `endDate` is
   omitted (JSON Resume: current position).
-- For a photo the file itself is in the app data folder; the draft only
-  preserves the file name and the MIME type.
+- For a desktop photo the file itself is in the app data folder; the draft only
+  preserves the file name and the MIME type. In the browser the bytes stay in
+  memory or in the opted-in IndexedDB photo record.
 
 ### 4.3 Autosave and recovery
 
 - **Debounce:** 400 ms after the last change.
-- **Always save:** on step change and before closing the window.
-- **Atomic:** write to `.concept.json.tmp`, then `rename` to `.concept.json`.
-- **Recovery:** if the draft exists at startup with answers, the resume screen
-  opens.
-- **Finishing:** "Sessie afronden" removes the draft and the photo.
+- **Save on step change:** an accepted step change flushes immediately.
+- **Desktop:** write to `.concept.json.tmp`, then `rename` to `.concept.json`;
+  the draft exists persistently by default.
+- **Browser:** the same `ConceptFile` is held in memory by default. Only after
+  explicit opt-in is it written inside a `StoredDraft` record in IndexedDB;
+  photo bytes live in the sibling object store.
+- **Recovery:** on desktop an existing draft with answers produces the resume
+  card; in the browser only explicitly remembered drafts appear as metadata on
+  the start screen.
+- **Finishing:** "Afronden en gegevens wissen" removes the active stored draft
+  and the photo after explicit confirmation.
 
 ---
 
@@ -231,8 +244,9 @@ becomes a `{ name }` in `skills[]`.
   position number (1–5) that the PDF draws as dots.
 - **Transform:** `lines` splits a textarea into a string array, `skills` into a
   `{name}` array. Without transform the value lands unchanged on `map`.
-- **Photo:** `basics.image` gets a `file://` URI to the file;
-  `basics.custom.photoPath` preserves the path. The PDF embeds the bytes.
+- **Photo:** desktop uses a `file://` URI to the stored file; the shared
+  portable answer reference is `cv-photo:<file>`. In both runtimes the PDF
+  embeds the bytes rather than depending on the path.
 - **`additionalProperties`:** the JSON Resume schema allows extra fields; own
   additions live under `custom` and are ignored by the PDF.
 
@@ -282,9 +296,10 @@ as questions; the data model already supports them.
 
 - **Export:** write to the export folder as `cv-vragen - <yyyy-mm-dd HHmm>.json`
   via `uniquePath`; never overwrites.
-- **Import:** file picker in the webview (`<input type="file">`), content via a
-  binding to the backend. A bare `QuestionSet` without envelope is also
-  accepted.
+- **Import:** file picker in the desktop question editor
+  (`<input type="file">`), content via a binding to the backend. A bare
+  `QuestionSet` without envelope is also accepted. The browser release
+  deliberately has no question-file bindings.
 
 ### 7.2 Reuse on import
 
@@ -321,16 +336,15 @@ reading the questions file and draft.
 
 ## 9. Decisions
 
-_The design decisions of the pilot. References in the Technical Architecture
-Document and the Roadmap point here._
+_The design decisions of the pilot. The Roadmap points here._
 
 | #   | Decision                                                                                                                       |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Q1  | Interaction model: hybrid — one step per screen, multiple cards per step, scrolling within the step.                           |
-| Q2  | Draft in the app data folder; PDF in the export folder.                                                                        |
+| Q2  | Desktop draft in the app data folder; PDF in a consciously chosen save location.                                               |
 | Q3  | PDF template according to `docs/voorbeeld-sjabloon-cv.jpg`; only languages get level dots; certificates instead of references. |
 | Q4  | Icons as inline SVG; system font stack (no font file).                                                                         |
-| Q5  | Copy photo to the app data folder; `file://` URI in JSON Resume; remove on finishing/erasing.                                  |
+| Q5  | Desktop copies the photo to the app data folder; browser photos stay in memory or opted-in IndexedDB; both are cleared.        |
 | Q6  | In-app closing screen; native `confirm()` as fallback.                                                                         |
 | Q7  | Question editor via menu item + route `/beheer`.                                                                               |
 | Q8  | Default set as §6; skills as free text (one per line), no pick list.                                                           |

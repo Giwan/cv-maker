@@ -21,35 +21,42 @@ and the design decisions in §9 of the [data model](data-model.md)._
 
 ---
 
-## Roadmap — browser, PWA and open source
+## Browser, PWA and open source — repository implementation complete
 
-Alongside the desktop app there is an approved design direction for a wider
-distribution. **Status: design (phase 0) — none of it has been built yet;
-product code follows only after separate D0 approval.** The phases and gates are
-in [pwa-execution.md](pwa-execution.md); the design documents below are the
-source of truth for the design.
+The browser/PWA roadmap has been implemented as far as this repository and the
+available macOS development environment allow. The same Preact wizard now runs
+as a static browser/PWA and in the desktop app; the question editor is part of
+the same production bundle (desktop-only file bindings). Browser drafts are
+temporary by default, explicit remembering uses IndexedDB, tab ownership uses
+Web Locks plus BroadcastChannel, PDF import/export works locally, the service
+worker and manifest are built, and the combined public-site/application artefact
+is validated locally.
 
-- **Static PWA on GitHub Pages.** The same wizard will soon run in the browser
-  as an installable progressive web app, without its own backend. Target
-  architecture: [pwa-architecture.md](pwa-architecture.md).
-- **Desktop continues to exist.** The macOS/Windows apps will be downloaded via
-  GitHub Releases; the browser version does not replace the desktop. See
-  [distribution.md](distribution.md).
-- **Separate public information site** for non-technical users and institutional
-  reviewers, with privacy evidence and open-source accountability. See
-  [public-site.md](public-site.md).
-- **MIT licence as intention**: open source, with prior verification of the
-  rights holder and dependency/asset licences.
-- **Privacy-first storage.** Temporary will soon be the default: the application
-  does not write personal data to persistent storage. Remembering on one's own
-  device is explicit opt-in per draft. The precise promises are in
-  [privacy-and-storage.md](privacy-and-storage.md), the technical contracts in
-  [pwa-contracts.md](pwa-contracts.md) and the evidence per claim in
-  [pwa-verification.md](pwa-verification.md). The UI migration to
-  Preact/TSX/Vite is in [ui-migration.md](ui-migration.md).
+- **Static PWA for GitHub Pages.** Built and locally validated at root and
+  project-subpath locations. Architecture:
+  [pwa-architecture.md](pwa-architecture.md).
+- **Desktop continues to exist.** macOS/Windows packaging, checksums, metadata
+  and protected release workflows exist. See [distribution.md](distribution.md).
+- **Separate public information site** exists under `site/` and is assembled
+  with the app in `dist/pages`. See [public-site.md](public-site.md).
+- **MIT licence** is present in the repository; publication and release review
+  remain owner actions.
+- **Privacy-first storage** is implemented for the browser: temporary by
+  default, remembering as explicit opt-in per draft, withdrawal by deleting the
+  stored copy first, and storage-aware PWA updates. The promises are in
+  [privacy-and-storage.md](privacy-and-storage.md), the contracts in
+  [pwa-contracts.md](pwa-contracts.md) and the evidence in
+  [pwa-verification.md](pwa-verification.md).
 
-This direction reprioritises the list below: the e-mail item (2) is deferred and
-item 3 is now partly built.
+Only owner-only/external evidence remains open: real GitHub Pages deployment and
+custom origin, the real-device install/update matrix, Windows/WebView2 hardware
+verification, macOS/Windows signing and notarisation, publication of actual
+GitHub Releases, and the manual native UX pass (Cmd+Tab, menu and close
+behaviour). These are evidence/release blockers, not unfinished implementation
+work in this repository.
+
+The direction still reprioritises the list below: the e-mail item (2) remains
+deferred and item 3 is built.
 
 ---
 
@@ -59,7 +66,7 @@ item 3 is now partly built.
 | - | ---------------------------------------------------- | --------------------------------------- | ---------- |
 | 1 | Finish and test the Windows version                  | ⏳ in progress                          | —          |
 | 2 | E-mail with PDF/DOCX before erasing                  | ⏸️ deferred (privacy-first, no backend) | 4 (DOCX)   |
-| 3 | Load a previously created CV and continue editing    | ⏳ partly built (reopening pdf works)   | —          |
+| 3 | Load a previously created CV and continue editing    | ✅ built                                | —          |
 | 4 | DOCX export                                          | 🔲 design                               | —          |
 | 5 | Support for multiple templates                       | 🔲 design                               | —          |
 | 6 | Central question management (organisation, e.g. UWV) | 🔲 design                               | —          |
@@ -67,11 +74,11 @@ item 3 is now partly built.
 ### 1. Finish and test the Windows version
 
 The cross-compile works (`deno task build:all`), but the builds have not yet run
-on real machines. To verify on Windows: the export folder and app data folder
-paths, the PDF preview in WebView2 (blob URL in an iframe; the fallback option
-is `pdfjs-dist` on canvas), the closing flow and the OS text scaling. Then the
-acceptance test: an independent user creates a CV on Windows and macOS using
-only the instructions.
+on real machines. To verify on Windows: the chosen save location and app data
+folder paths, the PDF preview in WebView2 (blob URL in an iframe; the fallback
+option is `pdfjs-dist` on canvas), the closing flow and the OS text scaling.
+Then the acceptance test: an independent user creates a CV on Windows and macOS
+using only the instructions.
 
 Acceptance script (from the pilot demonstration):
 
@@ -81,8 +88,8 @@ Acceptance script (from the pilot demonstration):
 3. Close the window → choose to keep the data → restart → "hervatten" → work is
    still there.
 4. Export the PDF and point out the file location.
-5. Finish → draft is gone; point out the app data folder (draft) and the export
-   folder (PDF).
+5. Finish → draft is gone; point out the app data folder (draft) and the
+   consciously chosen save location (PDF).
 6. Evaluate: time per CV, first reaction of staff and role-player.
 
 Desktop acceptance remains a separate, manual step. For macOS, **development
@@ -137,35 +144,13 @@ designed:
 
 ### 3. Load a previously created CV and continue editing
 
-> **Partly built.** The chosen form has now been realised, but differently from
-> the data file described below: every exported pdf carries the entered data
-> along as **embedded attachments** (`cv-data.json` and the photo). On the start
-> screen such a pdf can be opened (**Bestaande cv openen**); answers and photo
-> are then restored as a draft (`src/cv-import.ts`, `src/ui/app/start.js`). What
-> remains open: further verifying behaviour with a meanwhile changed or unknown
-> questions file, and the interaction with the new temporary/remember storage
-> from the privacy roadmap. The original design text below is preserved as
-> context.
-
-As a user I want to load a previously created CV and continue editing it. This
-was initially impossible: on finishing the draft is erased and the PDF cannot be
-converted back into answers.
-
-The natural form: on export, alongside the PDF also write a **data file** in the
-export folder (the answers by `qid`, the same format as the draft). The wizard
-gets an option "open existing CV" that reads such a file as a new draft;
-afterwards everything can be edited and exported again. The `qid` rules cover
-what happens if the questions file has changed in the meantime. To be designed:
-
-- **File form.** Reuse the draft format or a dedicated export envelope as with
-  the questions file (§7 of the [data model](data-model.md))? The photo must
-  come along — the file name alone in the data file is not enough if the app
-  data folder has already been emptied.
-- **Privacy.** This file once again contains all personal data; in the export
-  folder that is the client's choice, but the finishing flow must make that
-  explicit.
-- **Reading back from DOCX/PDF** is an alternative without an extra file, but
-  lossy and fragile; not preferred.
+**Built.** Every exported PDF carries the entered data as embedded attachments
+(`cv-data.json` and, when present, the photo). On the start screen such a PDF
+can be opened (**Bestaande cv openen**); answers and photo are restored as a
+draft. A matching question set opens silently, a different version of the same
+set opens with an informative notice, and an unknown set requires an explicit
+choice before answers are adopted by `qid`. Browser imports always start
+temporary; they are remembered only after the explicit storage choice.
 
 ### 4. DOCX export
 
@@ -185,11 +170,10 @@ one, and how the preview works per template.
 
 ### 6. Central question management for an organisation (example UWV)
 
-> **Enterprise context.** This item touches the later exploration of an
-> organisation portal, which has been delineated as a separate phase 9 in the
-> PWA execution (requirements and scoping, no framework or backend choice yet) —
-> see [pwa-execution.md](pwa-execution.md). How the enterprise status is
-> honestly communicated externally is in [public-site.md](public-site.md).
+> **Enterprise context.** This item is a separate future exploration with no
+> framework or backend choice yet; it is not a release-1 blocker. How the
+> enterprise status is honestly communicated externally is in
+> [public-site.md](public-site.md).
 
 Currently the questions file lives locally per machine and import/export goes
 manually via JSON files. For an organisation with multiple branch offices, one

@@ -1,12 +1,12 @@
 # CV-maker
 
-Desktop application in which a client composes a CV in a short wizard and
-exports it as a PDF. Built with
+Local-first application in which a client composes a CV in a short wizard and
+exports it as a PDF. The same Preact/TypeScript wizard runs as a static
+browser/PWA and as a desktop app on Windows and macOS. The desktop shell uses
 [`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9); the
-wizard and question editor are Preact/TypeScript bundled with Vite. The Deno
-side imports `pdf-lib` for PDF rendering and Preact for typechecking the TSX
-sources; the application bundle itself is built with its own pinned npm
-dependencies in `web/`. The app runs on Windows and macOS.
+wizard and question editor are bundled with Vite. The shared PDF code imports
+`pdf-lib`; the application bundle itself is built with its own pinned npm
+dependencies in `web/`.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -15,48 +15,57 @@ The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 
 | Milestone | Subject                                          | Status |
 | --------- | ------------------------------------------------ | ------ |
-| 1         | Basic form + API                                 | ✅     |
+| 1         | Basic form + desktop shell                       | ✅     |
 | 2         | Wizard with steps, autosave, resuming            | ✅     |
 | 3         | PDF template + preview + export                  | ✅     |
 | 4         | Question management (import/export, `qid` reuse) | ✅     |
-| 5         | Cross-compile Windows/macOS + acceptance         | ⏳     |
+| 5         | Cross-compile Windows/macOS + release packaging  | ✅     |
 
-The functional scope of the pilot has been built. What remains open: verifying
-the builds for Windows and macOS on real machines, and the acceptance tests per
-OS.
+The functional scope of the pilot and the repository part of the browser/PWA
+roadmap has been built and locally verified. What remains open is owner-only or
+external evidence: real deployment and devices, Windows/WebView2 hardware,
+signing/notarisation, publication and the manual native UX pass.
 
-## Roadmap towards browser and PWA
+## Browser and PWA release
 
-There is a design for a static browser/PWA release on GitHub Pages alongside the
-existing desktop app, plus a separate public information site, with
-privacy-first storage (temporary by default, remembering as opt-in) and an MIT
-licence. **Status: the cutover has landed — the Preact wizard is the production
-truth on desktop, and `/beheer` is a Preact question editor in the same
-bundle.** The browser runtime now keeps photos in memory, renders the preview
-locally and exports through a blob download without calling `/api`. Browser
-drafts are temporary by default; the client can explicitly store them in
+The static browser/PWA release exists alongside the desktop app. Repository
+implementation is complete and locally verified: **554 tests** pass through
+`deno task verify`, `deno task pwa:check` validates the static app artefact at
+root and project-subpath locations, and `deno task pages:check` validates the
+combined public-site/app artefact. The Preact wizard is the production truth on
+`/`; `/beheer` is the Preact question editor in the same bundle for the desktop
+runtime. In a plain browser that editor deliberately shows an unavailable state
+because there are no question-file bindings.
+
+The browser runtime renders previews and PDFs locally and never calls `/api`.
+Drafts are temporary by default; the client can explicitly store them in
 IndexedDB on the device, resume them and withdraw that choice again. One active
 writing session per origin is coordinated through a Web Lock plus
 BroadcastChannel takeover messages: a second tab can take over or browse stored
 drafts read-only, while the losing tab becomes read-only/warned. The static
-browser bundle now carries a web-app manifest, install icons and a generated
-precaching service worker with a user-controlled update notice; offline use has
-been smoke-tested locally, and `deno task pwa:check` validates the static
-artifact under both root and project-subpath serving. The public information
-site is also implemented as static, scriptless Dutch HTML under `site/`;
-`deno task pages:check` builds the combined `dist/pages` artifact with the app
-under `/app/`, verifies links, checksums and exact file contents, and serves it
-under both root and `/simplecv/`. Public deployment and real-device install
-evidence remain open. The design documents are the source of truth:
+browser bundle carries a web-app manifest, install icons and a generated
+precaching service worker with a user-controlled update notice that flushes
+pending saves before activation.
 
-- [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
-- [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
+The public information site is implemented as static, scriptless Dutch HTML
+under `site/`; `dist/pages` places the information site at `/` and the app under
+`/app/`. Desktop export uses native save dialogs; browser export uses the save
+picker where available and an honest blob download elsewhere. Release packaging
+produces platform metadata and SHA-256 checksums, and least-privilege GitHub
+workflows for Pages validation/deployment and desktop release assembly exist.
+They have not yet run in GitHub Actions. Public deployment and real-device
+evidence remain owner-only release steps.
+
+The current documents are:
+
+- [docs/pwa-architecture.md](docs/pwa-architecture.md) — browser/desktop runtime
+  architecture
 - [docs/privacy-and-storage.md](docs/privacy-and-storage.md) — privacy promises
   and storage state machine
-- [docs/pwa-contracts.md](docs/pwa-contracts.md) — session contracts and DTOs
+- [docs/pwa-contracts.md](docs/pwa-contracts.md) — session, storage and runtime
+  contracts
 - [docs/pwa-verification.md](docs/pwa-verification.md) — evidence per privacy
-  claim
-- [docs/pwa-execution.md](docs/pwa-execution.md) — phases, gates and status
+  and release claim
 - [docs/public-site.md](docs/public-site.md) — public information site
 - [docs/distribution.md](docs/distribution.md) — GitHub Pages and desktop
   releases
@@ -81,8 +90,9 @@ Two pitfalls in Deno 2.9:
 - **`deno desktop main.ts` only compiles** and does not open a window. You then
   start the window with `open "dist/CV-Maker.app"` (macOS) or by starting the
   binary in `dist/` (Windows).
-- The app needs `--allow-read --allow-write --allow-env`. These are in the tasks
-  in `deno.json`; for a custom build you must pass them yourself.
+- The app needs `--allow-read --allow-write --allow-env` plus scoped
+  `--allow-run=osascript,powershell.exe` for the native save dialog. These are
+  in the tasks in `deno.json`; for a custom build you must pass them yourself.
 
 For wizard development in a plain browser (without a desktop window). The wizard
 renders photo previews and PDFs locally in browser memory and never calls
@@ -132,6 +142,11 @@ save picker with Downloads as the starting location where available; other
 browser downloads follow the browser's own download folder and duplicate-name
 handling.
 
+Finishing is deliberately separate from export. **Afronden en gegevens wissen**
+is enabled only after a successful export of the current draft and then asks for
+explicit confirmation; changing the content afterwards requires a fresh export.
+Finishing itself never saves another PDF.
+
 Every PDF carries the entered data along as embedded attachments: the draft as
 `cv-data.json` and — if present — the photo as `cv-foto`. On the start screen
 the client can reopen such a PDF (**Bestaande cv openen**) to continue editing;
@@ -158,12 +173,12 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task build:all`       | Cross-compile to all targets                        |
 | `deno task build:web`       | Build the Preact wizard bundle with Vite            |
 | `deno task preview:web`     | Serve the built wizard bundle in a plain browser    |
-| `deno task pwa:check`       | Validate the static PWA artifact at root/subpath    |
+| `deno task pwa:check`       | Validate the static PWA artefact at root/subpath    |
 | `deno task site:build`      | Build the static public information site            |
 | `deno task pages:build`     | Combine site and app in `dist/pages` with checksums |
-| `deno task pages:check`     | Validate and serve-test the combined Pages artifact |
+| `deno task pages:check`     | Validate and serve-test the combined Pages artefact |
 | `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build)  |
-| `deno task test`            | `deno test` (mapper, validator, storage, qid)       |
+| `deno task test`            | `deno test` (domain, UI, storage, PWA, release)     |
 | `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests    |
 | `deno task lint`            | `deno lint`                                         |
 | `deno task fmt`             | `deno fmt`                                          |
@@ -180,9 +195,8 @@ The conventions check is part of the test task; the rules and their enforcement
 are in [docs/conventions.md](docs/conventions.md) and [AGENTS.md](AGENTS.md).
 The check task includes the `.tsx` wizard files below `src/`; `deno.json`
 selects the automatic JSX runtime with `preact` as the import source. The exact
-toolchain, the historical probe evidence and the remaining manual checks are in
-[docs/preact-probe.md](docs/preact-probe.md); the cutover record is in
-[docs/ui-migration.md](docs/ui-migration.md) §17.
+Node/Vite/Preact pins are in `web/package.json` and `web/package-lock.json`;
+`web/vite.config.js` is covered by the same source scan.
 
 ### Desktop identity on macOS
 
@@ -236,9 +250,8 @@ for dev and `dist/CV-Maker.app`. Metadata and a created window are no proof of
 the visible name. The acceptance script is in
 [docs/roadmap.md](docs/roadmap.md).
 
-The smoke test through the real webview (CI); in the compiled `deno desktop`
-runtime this does not yet work, see
-[docs/architecture.md](docs/architecture.md):
+The smoke test through the real webview is statically included in development
+and compiled desktop builds:
 
 ```sh
 CV_SELFTEST=1 deno task dev
@@ -264,9 +277,11 @@ deno task build:all        # all targets
 # or per target, with the same permissions as the tasks — run
 # `deno task build:web` first so dist/web is fresh:
 deno desktop --target aarch64-apple-darwin \
-  --allow-read --allow-write --allow-env --include dist/web main.ts
+  --allow-read --allow-write --allow-env \
+  --allow-run=osascript,powershell.exe --include dist/web main.ts
 deno desktop --target x86_64-pc-windows-msvc \
-  --allow-read --allow-write --allow-env --include dist/web main.ts
+  --allow-read --allow-write --allow-env \
+  --allow-run=osascript,powershell.exe --include dist/web main.ts
 ```
 
 The output path is in `deno.json` (`desktop.output`). The app icons are there
@@ -284,38 +299,44 @@ run in GitHub Actions.
 
 ## Open points
 
-- **Acceptance on real machines.** The Windows and macOS builds have not yet run
-  on both OSes; that requires test machines per platform.
-- **Preview rendering.** Verified in the macOS webview: a blob URL in an
-  `<iframe>` shows the PDF. Not yet tested on Windows; the fallback option is
-  `pdfjs-dist` (canvas).
-- **Accessibility.** Whether the webview follows the OS text scaling must be
-  tested per OS; otherwise an in-app text size control is needed.
-- **PDF template.** The remaining deviations from the example (band height,
-  icons, timeline) are in
-  [docs/plans/cv-template-matches-example.md](docs/plans/cv-template-matches-example.md).
-- **Further roadmap.** DOCX export, multiple templates and central question
-  management for an organisation are in
-  [docs/roadmap.md](docs/roadmap.md#still-to-do).
+Repository implementation is complete. The remaining items are owner-only or
+external evidence, not hidden implementation tasks:
+
+- **Real GitHub Pages deployment.** Custom domain/DNS, HTTPS setting, real
+  response headers, deployment, update and rollback evidence.
+- **Real-device browser/PWA matrix.** Installation, offline/restart/update and
+  storage behaviour on the intended Chrome/Edge/Firefox/Safari/Android/iOS
+  matrix.
+- **Windows/WebView2 hardware verification.** Preview rendering, native save
+  dialog, app-data paths, text scaling, window identity and close behaviour on
+  real Windows hardware.
+- **macOS/Windows native UX acceptance.** Cmd+Tab/Dock/application menu/quit on
+  macOS, taskbar/Alt+Tab/window behaviour on Windows, and the manual acceptance
+  script in [docs/roadmap.md](docs/roadmap.md).
+- **Signing and notarisation.** Platform identities, certificates, secrets,
+  Gatekeeper/SmartScreen evidence and the unsigned-build warnings.
+- **Actual publication.** Running the protected GitHub workflows, publishing
+  GitHub Releases, activating public URLs, appointing reviewers and recording
+  the final reporting channel.
+
+Future product ideas — DOCX export, multiple templates and central question
+management — are in [docs/roadmap.md](docs/roadmap.md#still-to-do); they are not
+release-1 blockers.
 
 ## Documentation
 
-| Document                             | Content                           |
-| ------------------------------------ | --------------------------------- |
-| `docs/architecture.md`               | layers, transports, data flow     |
-| `docs/roadmap.md`                    | progress and follow-up roadmap    |
-| `docs/technical-architecture-poc.md` | design choices, scope, risks      |
-| `docs/data-model.md`                 | files, `qid`s, mapping            |
-| `docs/design.md`                     | design and styling                |
-| `docs/pwa-architecture.md`           | design: target architecture PWA   |
-| `docs/ui-migration.md`               | design: Preact/TSX migration      |
-| `docs/preact-probe.md`               | as-built probe evidence           |
-| `docs/privacy-and-storage.md`        | design: privacy and storage       |
-| `docs/pwa-contracts.md`              | design: session contracts         |
-| `docs/pwa-verification.md`           | design: evidence per claim        |
-| `docs/pwa-execution.md`              | design: phases and gates          |
-| `docs/public-site.md`                | public-site requirements/status   |
-| `docs/distribution.md`               | Pages/release requirements/status |
-| `docs/conventions.md`                | code conventions and enforcement  |
-| `CHANGELOG.md`                       | history of changes                |
-| `schema.json`                        | JSON Resume schema                |
+| Document                      | Content                                      |
+| ----------------------------- | -------------------------------------------- |
+| `docs/architecture.md`        | layers, transports, data flow                |
+| `docs/roadmap.md`             | progress and follow-up roadmap               |
+| `docs/data-model.md`          | files, `qid`s, mapping                       |
+| `docs/design.md`              | design and styling                           |
+| `docs/pwa-architecture.md`    | browser/desktop runtime architecture         |
+| `docs/privacy-and-storage.md` | privacy and storage contract                 |
+| `docs/pwa-contracts.md`       | session/runtime contracts                    |
+| `docs/pwa-verification.md`    | evidence per claim and open release evidence |
+| `docs/public-site.md`         | public-site requirements/status              |
+| `docs/distribution.md`        | Pages/release requirements/status            |
+| `docs/conventions.md`         | code conventions and enforcement             |
+| `CHANGELOG.md`                | history of changes                           |
+| `schema.json`                 | JSON Resume schema                           |

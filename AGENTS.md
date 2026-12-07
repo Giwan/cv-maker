@@ -68,9 +68,12 @@ the file and line number.
 - `src/session.ts` — facade; `src/store/` stores, `src/types/` describes.
 - `src/pdf/` — one file per drawing component; `src/pdf.ts` is the entry point.
 - `src/ui-preact/` — the production wizard and question editor (Preact/TSX),
-  built with Vite into `dist/web/`; the server serves the same bundle on `/` and
-  `/beheer`.
+  built with Vite into `dist/web/`; the desktop server serves the same bundle on
+  `/` and `/beheer` (the editor is unavailable without desktop bindings).
 - `src/ui/` — the shared stylesheet and favicon source used by the Vite build.
+- `src/runtime/browser/` — IndexedDB, tab, render, photo and download adapters.
+- `src/runtime/desktop/` — desktop file, photo, dialog and binding adapters.
+- `web/` — the isolated pinned npm/Vite toolchain that builds `dist/web/`.
 - `tests/` — `deno test`; `scripts/` — standalone tools.
 
 ## Platform fact: the webview is WKWebView

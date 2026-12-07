@@ -1,12 +1,12 @@
-# Public information site — design
+# Public information site
 
 > ✅ **Status: implemented locally.** The static information site exists under
 > `site/` and builds into `dist/site`; the combined publication artifact is
 > `dist/pages`. Real repository/release URLs, DNS/Pages publication, reviewer
 > approval and the final public reporting channel remain owner-only.
 
-Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
-not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
+Legend: 🎯 goal · ✅ implemented/decided · ⚠️ caveat/honest limit · 🔒 privacy ·
+📦 distribution · 🧪 verification · 🧩 architecture
 
 ## 🎯 Goal and core message
 
@@ -17,11 +17,12 @@ and what is built/tested. It earns trust through evidence, not sales.
 > nothing goes to a maker-operated server without conscious action. Source,
 > releases and test evidence are checkable; unproven items stay open.
 
-⚠️ Not a product claim until [privacy-and-storage.md](privacy-and-storage.md)
-and [pwa-verification.md](pwa-verification.md) are implemented and green. Until
-then, current desktop reality and planned browser/PWA are separate. Site copy is
-Dutch; project documentation/code/commits move to English (UK); UI text stays
-Dutch until i18n.
+⚠️ Claims may only repeat evidence recorded in
+[privacy-and-storage.md](privacy-and-storage.md) and
+[pwa-verification.md](pwa-verification.md). Repository implementation is green;
+claims that depend on real deployment, devices, signing or reviewers remain
+explicitly open. Site copy is Dutch; project documentation/code/commits use
+English (UK); UI text stays Dutch until i18n.
 
 Surfaces: the public site covers explanation, evidence and downloads without
 user data; the CV app is the browser/PWA or desktop wizard and works
@@ -41,15 +42,15 @@ See [distribution.md](distribution.md).
 
 Minimum page scope (implemented as the agreed seven-page scope):
 
-| Page              | Content                                                                         |
-| ----------------- | ------------------------------------------------------------------------------- |
-| Home              | purpose, audience, browser/desktop actions, honest status                       |
-| How it works      | wizard, real PDF preview, PDF reopening, runtime differences                    |
-| Privacy and data  | storage modes, deletion, PDF attachments, shared computers, hosting logs/limits |
-| Download          | files, versions, checksums, install instructions, platform warnings             |
-| For organisations | low-threshold use, honest enterprise status, self-hosting                       |
-| Evidence/source   | MIT licence, repository, architecture, contracts, verification, risks           |
-| FAQ/contact       | common questions; one chosen public reporting channel, no backend form          |
+| Page              | Content                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Home              | purpose, audience, browser/desktop actions, honest status                                 |
+| How it works      | wizard, real PDF preview, PDF reopening, runtime differences                              |
+| Privacy and data  | storage modes, deletion, PDF attachments, shared computers, hosting logs/limits           |
+| Download          | files, versions, checksums, install instructions, platform warnings                       |
+| For organisations | low-threshold use, honest enterprise status, self-hosting                                 |
+| Evidence/source   | MIT licence, repository, architecture, contracts, verification, risks                     |
+| FAQ/contact       | common questions; reporting-route placeholder until the owner chooses it, no backend form |
 
 ## 🔒 Privacy evidence, not rhetoric
 
@@ -97,19 +98,16 @@ https://github.com/example-organisation/simplecv/releases/download/v1.2.3/SHA256
 ```
 
 Repository owner/name and Pages setup are deferred owner tasks, not open design
-questions. Only tested platforms receive links; others say “not yet tested” (❓
-D0-46).
+questions. Only tested platforms receive links; others say “not yet tested”.
 
-## ❓ Static build choice
+## Static build choice ✅
 
-| Option               | Use when                                 | Benefit                        | Cost                                       |
-| -------------------- | ---------------------------------------- | ------------------------------ | ------------------------------------------ |
-| Simple HTML/Markdown | few pages/little repeated layout         | small supply chain, easy audit | manual duplication as content grows        |
-| Astro-static ❓      | multiple pages/shared layouts justify it | structured static output       | extra Node/dependency and build complexity |
-
-Either choice means fully static local output: no server rendering/islands,
-analytics/cookies/CDNs/remote fonts/widgets; correct base paths; separate
-output; no wizard bundle on information pages. Choice remains ❓ D0-41.
+The implemented choice is simple static HTML fragments plus one shared template,
+rendered by `scripts/build-public-site.ts`. There is no Astro or other site
+framework. The output is fully static: no server rendering/islands, analytics,
+cookies, CDNs, remote fonts or widgets. Base paths are relative, the output is
+separate from the wizard bundle and information pages contain no application
+JavaScript.
 
 ## Content requirements and out of scope
 
@@ -119,7 +117,7 @@ output; no wizard bundle on information pages. Choice remains ❓ D0-41.
   copy or component framework required;
 - every screenshot/CV example visibly fictional (for example “Fictional example
   — Samira de Vries”); never real CVs, client stories, logs or identifiable data
-  (❓ D0-45);
+  (synthetic fixtures only);
 - reporting copy warns visitors not to post real CVs or personal data.
 
 Out of scope: accounts, sync, cloud storage, payments; central records/portal;
@@ -136,5 +134,6 @@ CV assessment; deployment itself.
 3. examples are unmistakably fictional; content and technical reviewers approve;
 4. the distribution owner confirms links, worker scope and storage boundaries.
 
-Open site decisions are tracked centrally in
-[pwa-execution.md](pwa-execution.md).
+Publication evidence and reviewer/reporting-channel blockers are tracked in
+[pwa-verification.md](pwa-verification.md) and
+[distribution.md](distribution.md).

@@ -1,17 +1,19 @@
 # Architecture — CV-maker
 
 _As-built overview: this document describes the code as it currently stands and
-is updated with every change. For the reasoning behind the app, see the
-[Technical Architecture Document](Technisch%20Architectuurdocument%20CV-maker%20PoC.md)
-(design document); for the data contracts, see the [Data model](data-model.md);
-and for the code rules, see [conventions.md](conventions.md)._
+is updated with every change. For the data contracts, see the
+[Data model](data-model.md); for browser/PWA distribution, see
+[pwa-architecture.md](pwa-architecture.md); and for the code rules, see
+[conventions.md](conventions.md)._
 
 ## 1. The big picture
 
-CV-maker is a single Deno program (`main.ts`) with an OS webview as its window.
-The webview contains all screens; all logic that touches the disk or the PDF
-lives in the Deno runtime. No database, no network (except `localhost` in
-development), no framework.
+CV-maker has two runtime compositions around the same application and domain
+code. The desktop app is a single Deno program (`main.ts`) with an OS webview as
+its window; desktop logic that touches files lives in the Deno runtime. The
+browser/PWA composition is a static bundle that runs the same wizard, PDF and
+storage use cases locally without a backend. No database, no network application
+API and no server-side CV processing exists in either runtime.
 
 ```mermaid
 flowchart TD
@@ -100,17 +102,20 @@ same names as the bindings:
 | Handler                                                 | Purpose                                                  |
 | ------------------------------------------------------- | -------------------------------------------------------- |
 | `loadState`                                             | Load questions, draft and app version at startup         |
-| `saveConcept` / `clearConcept`                          | Save or clear the draft atomically (including the photo) |
+| `saveConcept` / `clearConcept`                          | Save the draft atomically; clear the draft and its photo |
 | `renderPdf`                                             | PDF bytes for the preview (`renderSession`)              |
-| `exportSession` / `finishSession`                       | Write the PDF, optionally followed by clearing           |
+| `exportSession` / `finishSession`                       | Native-save export; legacy combined finish binding       |
 | `savePhoto` / `loadPhoto` / `deletePhoto`               | Manage the photo in the app data directory               |
 | `saveQuestions` / `exportQuestions` / `importQuestions` | Question management with `qid` reuse                     |
 
 `registerBindings()` applies `bridgeHandler` from `src/transport/bridge.ts` to
 each of those handlers. That function decodes the arguments and encodes the
-result. The production browser composition does not use these desktop handlers:
-it runs the same application use cases locally. The former development-only
-`POST /api` transport is removed together with the legacy editor.
+result. The production wizard uses `exportSession` plus `clearConcept` as
+separate ports; the combined `finishSession` binding remains as a legacy
+compatibility handler but is not the production finish flow. The production
+browser composition does not use these desktop handlers: it runs the same
+application use cases locally. The former development-only `POST /api` transport
+is removed together with the legacy editor.
 
 #### Binary data
 
@@ -149,9 +154,9 @@ know in which file the storage actually resides.
   operations (create, answer, remove, timestamp and last step).
   **`src/application/answer-validation.ts`** contains the pure completion and
   year-input validation extracted from the legacy fields.
-  **`src/application/session-controller.ts`** is a small framework-independent
+  **`src/application/session-controller.ts`** is the small framework-independent
   controller that publishes frozen snapshots with `revision`, `questions`,
-  `concept` and `stepIndex`; the legacy webview does not use it yet.
+  `concept` and `stepIndex`.
 - **`src/application/export-concept-pdf.ts`** renders and exports through the
   `PdfExportPort` destination port. The port receives bytes, page count and a
   suggested base name; `null` means the user cancelled destination selection.
@@ -337,10 +342,8 @@ the storage ports. PDF import, preview rendering and export load through dynamic
 `import()` boundaries so `pdf-lib` stays out of the entry chunk.
 
 The npm toolchain is isolated in `web/`: `package.json`, `package-lock.json` and
-`vite-probe.config.js` (the working names predate the cutover; final naming is
-open decision D0-14). `deno task build:web` builds static files into ignored
-`dist/web/`; `deno task
-preview:web` serves them for a plain browser. The same
+`vite.config.js`. `deno task build:web` builds static files into ignored
+`dist/web/`; `deno task preview:web` serves them for a plain browser. The same
 build copies the web-app manifest and icons and generates `sw.js` after the
 hashed assets are known. The service worker precaches the application shell,
 code-split PDF chunks, manifest and icons in one content-hashed cache.
@@ -356,27 +359,29 @@ keeps npm's lockfile ownership separate from `deno.lock`. `deno task pwa:check`
 rebuilds the artifact, verifies that HTML/manifest/worker references are
 relative, serves the artifact locally under both `/` and `/simplecv/`, checks
 the runtime assets there and scans the built JavaScript for `/api` references.
-Evidence, versions and honest limits are in [preact-probe.md](preact-probe.md).
+The exact pins are in `web/package.json` and `web/package-lock.json`: Preact
+`10.29.8`, pdf-lib `1.17.1` and Vite `8.4.0`. Vite's built-in Oxc transform is
+used deliberately; `@preact/preset-vite` is not part of the supply chain.
 
 ### 2.7 Packaged wizard assets
 
-`deno task build` first runs the Vite build and then compiles with both
-`--include src/ui` (the editor) and `--include dist/web` (the wizard bundle).
-The development launcher `scripts/desktop-launch.ts` passes the same two
-includes, because `deno task dev` also compiles `main.ts` into a dylib in the
-compile cache: without the embedded bundle the relative resolution below would
-point into that cache and `/` would answer 503. `deno desktop` embeds those
-directories in the compiled binary exactly like `deno compile`: the files land
-in an embedded virtual filesystem that preserves the repo-relative layout. In
-the running binary `import.meta.url` points into that virtual filesystem and
-`Deno.readTextFile` resolves those URLs transparently. Because `main.ts`, `src/`
-and `dist/web/` share the project root, the relative resolution
-`new URL("../dist/web/",
-import.meta.url)` is the same in development and in the
-packaged app; the process working directory plays no role. Hashed assets below
-`assets/` are served as immutable; the HTML stays `no-store`. The embedded copy
-is frozen at compile time, so a wizard rebuild during a running dev session only
-applies after a restart — exactly like the editor files below `src/ui`.
+`deno task build` first runs the Vite build and then compiles with
+`--include dist/web`. The development launcher `scripts/desktop-launch.ts`
+passes the same include, because `deno task dev` also compiles `main.ts` into a
+dylib in the compile cache: without the embedded bundle the relative resolution
+below would point into that cache and `/` would answer 503. `deno desktop`
+embeds the directory in the compiled binary exactly like `deno compile`: the
+files land in an embedded virtual filesystem that preserves the repo-relative
+layout. In the running binary `import.meta.url` points into that virtual
+filesystem and `Deno.readTextFile` resolves those URLs transparently. Because
+`main.ts`, `src/` and `dist/web/` share the project root, the relative
+resolution `new URL("../dist/web/", import.meta.url)` is the same in development
+and in the packaged app; the process working directory plays no role. Hashed
+assets below `assets/` are served as immutable; the HTML stays `no-store`. The
+embedded copy is frozen at compile time, so a wizard rebuild during a running
+dev session only applies after a restart. `src/ui/styles.css` and
+`src/ui/favicon.svg` are inputs to the Vite build and therefore need no separate
+runtime include.
 
 Three runtime facts matter for harnesses. First, the packaged laufey runtime
 chooses its own listen port and ignores a `DENO_SERVE_ADDRESS` passed from
@@ -439,8 +444,9 @@ cleared during boot.
 bytes go through `importPdfDraft` (`src/application/pdf-import.ts`): the pure
 decoder reads the attachments, the photo goes back into the photo store through
 the photo port and the `basics.photo` answer points to that file again. The
-controller adopts the draft, one immediate save follows and the wizard opens at
-the most recently visited step.
+controller adopts the draft and one immediate save attempt follows (persistent
+on desktop, a successful no-op while the browser draft is temporary); the wizard
+opens at the most recently visited step.
 
 **Filling in and autosave.** Every field reports its answer intent to the
 session controller, which owns the immutable draft by `qid`. The save ordering
@@ -463,14 +469,16 @@ render port (`renderPdf` on the desktop, the same pure use case locally in a
 plain browser) and displays the bytes as a blob URL in an iframe, owned and
 revoked by the effect that created it. Export (`Opslaan als PDF`) goes through
 the export port (the native save-dialog binding on the desktop, the save picker
-or blob download in a plain browser) and never clears anything; finishing is a
-separate action with an explicit confirmation dialog and only then clears draft
-and photo. The file name and the choices for the customer are in the README.
+or blob download in a plain browser) and never clears anything. Finishing is a
+separate action: it is enabled only after a current successful export, asks for
+explicit confirmation and only then clears draft and photo. The file name and
+the choices for the customer are in the README.
 
-**Question management.** `/beheer` reads and writes the questions file via
-`saveQuestions`, and exports/imports it via `exportQuestions` /
-`importQuestions`. The rules for `qid` reuse during import are in the
-[Data model](data-model.md).
+**Question management.** In the desktop app `/beheer` reads and writes the
+questions file via `saveQuestions`, and exports/imports it via `exportQuestions`
+/ `importQuestions`. In a plain browser the same editor shell deliberately shows
+its unavailable state because those file bindings do not exist. The rules for
+`qid` reuse during import are in the [Data model](data-model.md).
 
 **Closing.** The window listener in `main.ts` blocks the `close` and calls
 `window.cvShutdown()`. The shutdown screen offers "Gegevens wissen en sluiten",
@@ -480,17 +488,19 @@ webview or in case of an error, the app falls back to `confirm()`.
 
 ## 4. Where the data lives
 
-| What           | Where                                                                                                  | Lifetime                     |
-| -------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| Draft          | app data directory: `~/Library/Application Support/CV-maker/` (macOS), `%APPDATA%\CV-maker\` (Windows) | Until completion or clearing |
-| Photos         | app data directory (copied when selected)                                                              | Until completion or clearing |
-| Questions file | app data directory (`cv-vragen.json`); default set built in                                            | Until the editor changes it  |
-| PDF export     | The file consciously chosen in the native save dialog, defaulting to the OS Downloads folder           | Remains in place             |
+| What                  | Where                                                                                                  | Lifetime                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| Desktop draft         | app data directory: `~/Library/Application Support/CV-maker/` (macOS), `%APPDATA%\CV-maker\` (Windows) | Until completion or clearing |
+| Desktop photos        | app data directory (copied when selected)                                                              | Until completion or clearing |
+| Browser drafts/photos | memory only by default; after explicit opt-in, IndexedDB database `cv-maker-storage`                   | Until withdrawal or clearing |
+| Questions file        | desktop app data directory (`cv-vragen.json`); default set built in                                    | Until the editor changes it  |
+| PDF export            | native save dialog on desktop; save picker or browser download in the browser                          | Remains outside app control  |
 
 `CV_MAKER_DATA_DIR` overrides app-data paths in tests. `CV_MAKER_EXPORT_DIR`
 still applies to question-file exports and test export destinations, not to the
-production CV save dialog. Writing is atomic, so that a crash does not produce
-half a draft.
+production CV save dialog. Desktop writing is atomic, so that a crash does not
+produce half a draft. Browser writes use one IndexedDB transaction across the
+draft and photo object stores.
 
 ## 5. File map
 
@@ -521,18 +531,18 @@ src/
 ├── types/               all standalone type definitions per domain
 ├── store/               storage per domain: concept, photos, questions
 ├── runtime/desktop/     desktop adapters behind runtime ports
-├── transport/           bridge and encoding for both transports
+├── runtime/browser/     browser storage, tab, render, photo and export adapters
+├── transport/           bridge and encoding for desktop bindings
 ├── pdf.ts               PDF entry point
 ├── pdf/                 one file per drawing element
 ├── ui-preact/           the production wizard and question editor (Preact/TSX)
 └── ui/
     ├── styles.css       shared application stylesheet, embedded by Vite
     └── favicon.svg      vector source of the logo and favicon
-scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
-                         desktop-diagnostics.ts + desktop-inspect.swift,
-                         example PDFs and desktop diagnostics
-tests/                   deno test, scanner and webview helpers
-web/               isolated npm/Vite toolchain and lockfile (working name)
+scripts/                 desktop development/checking, sample PDFs, static site/Pages
+                         checks, PWA checks and release packaging/assembly
+tests/                   deno test, scanner, Preact harness and webview helpers
+web/                     isolated pinned npm/Vite toolchain and lockfile
 docs/                    planning, architecture, data model, design, conventions
 ```
 
@@ -562,6 +572,12 @@ package, `node`/`std` filesystem or path modules, `src/env.ts`, `src/paths.ts`,
 forbidden. The application allowlist is deliberately empty. Under `src/pdf.ts`
 and `src/pdf/`, `src/ui*`, `deno-dom` and DOM/framework packages are forbidden.
 Type-only imports are scanned conservatively as ordinary static imports.
+
+The Preact component tests use the patched deno-dom harness in
+`tests/preact-harness.ts`. The harness supplies form-control values, event
+properties, a small style object and a deterministic effect scheduler. It does
+not measure layout, move real focus or model the caret; those remain browser or
+native-webview evidence.
 
 ## 7. Verification
 
@@ -617,11 +633,14 @@ Cmd+Tab name, Dock icons or the application menu; manual acceptance is in
 
 ## 8. Further reading
 
-| Document                                                                                | Contents                                                   |
-| --------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [Technical Architecture Document](Technisch%20Architectuurdocument%20CV-maker%20PoC.md) | Design choices and scope of the pilot                      |
-| [Data model](data-model.md)                                                             | Questions file, draft, `qid` rules, mapping to JSON Resume |
-| [design.md](design.md)                                                                  | Design and styling                                         |
-| [conventions.md](conventions.md)                                                        | Code conventions and enforcement                           |
-| `README.md`                                                                             | Quick start, tasks, status                                 |
-| `schema.json`                                                                           | JSON Resume schema                                         |
+| Document                                         | Contents                                                   |
+| ------------------------------------------------ | ---------------------------------------------------------- |
+| [Data model](data-model.md)                      | Questions file, draft, `qid` rules, mapping to JSON Resume |
+| [pwa-architecture.md](pwa-architecture.md)       | Browser/desktop runtime composition and static artefact    |
+| [privacy-and-storage.md](privacy-and-storage.md) | Privacy promises and storage state machine                 |
+| [pwa-contracts.md](pwa-contracts.md)             | Session, storage and runtime contracts                     |
+| [pwa-verification.md](pwa-verification.md)       | Evidence and open external verification                    |
+| [design.md](design.md)                           | Design and styling                                         |
+| [conventions.md](conventions.md)                 | Code conventions and enforcement                           |
+| `README.md`                                      | Quick start, tasks, status                                 |
+| `schema.json`                                    | JSON Resume schema                                         |
