@@ -42,7 +42,8 @@ async function assertExactFileSet(): Promise<string[]> {
   const actual = (await filesUnder(OUTPUT_ROOT)).sort();
   assert(
     JSON.stringify(actual) === JSON.stringify(expected),
-    `dist/pages bevat afwijkende bestanden.\nVerwacht: ${expected.join(", ")
+    `dist/pages bevat afwijkende bestanden.\nVerwacht: ${
+      expected.join(", ")
     }\nWerkelijk: ${actual.join(", ")}`,
   );
   return expected.filter((file) => file !== FILE_LIST_FILE);
