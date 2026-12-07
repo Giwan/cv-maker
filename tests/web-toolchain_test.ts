@@ -10,8 +10,8 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 Deno.test("the web bundle toolchain uses exact pins and separate lockfile ownership", async () => {
-  const packageJson = await readJson("web-probe/package.json");
-  const packageLock = await readJson("web-probe/package-lock.json");
+  const packageJson = await readJson("web/package.json");
+  const packageLock = await readJson("web/package-lock.json");
   const denoJson = await readJson("deno.json");
 
   assertEquals(record(packageJson.dependencies).preact, "10.29.8");
@@ -39,5 +39,5 @@ Deno.test("web bundle output and node modules stay out of the repository", async
 Deno.test("the conventions scanner includes the vite build file", async () => {
   const paths = (await readSourceFiles()).map((file) => file.path);
 
-  assert(paths.includes("web-probe/vite-probe.config.js"));
+  assert(paths.includes("web/vite.config.js"));
 });

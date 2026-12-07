@@ -2,7 +2,7 @@ import { createHandlers, registerBindings } from "./src/bindings.ts";
 import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
 import { MENU_ID, PAGE, PREACT_PAGES } from "./src/constants/menu.ts";
-import { WIZARD_BUNDLE_INDEX } from "./src/constants/wizard-bundle.ts";
+import { APP_BUNDLE_INDEX } from "./src/constants/app-bundle.ts";
 import { ENV_VAR, SELFTEST_ENABLED } from "./src/constants/environment.ts";
 import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
@@ -10,11 +10,11 @@ import { clearConcept } from "./src/session.ts";
 import { readEnv } from "./src/env.ts";
 import { hasContent } from "./src/guards.ts";
 import {
-  isImmutableWizardAsset,
-  isWizardBundleAssetPath,
-  readWizardAsset,
-  readWizardAssetBytes,
-} from "./src/wizard-assets.ts";
+  isAppBundleAssetPath,
+  isImmutableAppAsset,
+  readAppAsset,
+  readAppAssetBytes,
+} from "./src/app-assets.ts";
 import type {
   BrowserWindow,
   MenuClickEvent,
@@ -74,7 +74,7 @@ function hasPathTraversal(name: string): boolean {
 
 function bundleMissing(): Response {
   return new Response(
-    "De wizardbundle ontbreekt. Draai eerst deno task build:web-probe.",
+    "De wizardbundle ontbreekt. Draai eerst deno task build:web.",
     { status: 503 },
   );
 }
@@ -82,7 +82,7 @@ function bundleMissing(): Response {
 async function serveWizard(pathname: string): Promise<Response | null> {
   if (!(PREACT_PAGES as readonly string[]).includes(pathname)) return null;
   try {
-    return htmlResponse(await readWizardAsset(WIZARD_BUNDLE_INDEX));
+    return htmlResponse(await readAppAsset(APP_BUNDLE_INDEX));
   } catch {
     return bundleMissing();
   }
@@ -93,16 +93,16 @@ function wizardAssetName(pathname: string): string {
 }
 
 function wizardCacheControl(name: string): string {
-  return isImmutableWizardAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
+  return isImmutableAppAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
 }
 
 async function serveWizardAsset(pathname: string): Promise<Response | null> {
-  if (!isWizardBundleAssetPath(pathname)) return null;
+  if (!isAppBundleAssetPath(pathname)) return null;
   const name = wizardAssetName(pathname);
   const contentType = CONTENT_TYPES[extensionOf(name)];
   if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
   try {
-    const body = await readWizardAssetBytes(name);
+    const body = await readAppAssetBytes(name);
     return assetResponse(body, contentType, wizardCacheControl(name));
   } catch {
     return null;

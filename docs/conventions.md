@@ -346,9 +346,8 @@ produces a failing test with the file, line number and the rule itself. The
 scanner has its own tests: a synthetic violation must always be found, otherwise
 nobody notices that the guard is broken.
 
-The scanner covers `src/`, `scripts/`, `main.ts` and
-`web-probe/vite-probe.config.js`, including the `.tsx` wizard files. `tests/` is
-deliberately exempted: a literal may appear in tests to pin down behaviour. The
-static inputs in `src/ui/` are scanned. `tests/boundary-scan_test.ts` separately
-guards the application/PDF import boundaries described in
-[architecture.md](architecture.md).
+The scanner covers `src/`, `scripts/`, `main.ts` and `web/vite.config.js`,
+including the `.tsx` wizard files. `tests/` is deliberately exempted: a literal
+may appear in tests to pin down behaviour. The static inputs in `src/ui/` are
+scanned. `tests/boundary-scan_test.ts` separately guards the application/PDF
+import boundaries described in [architecture.md](architecture.md).

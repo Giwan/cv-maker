@@ -1,7 +1,7 @@
 import { APP_BUNDLE_FILE } from "../src/constants/app.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
 import { HARNESS_MARKER, HARNESS_TEXT } from "../src/constants/harness.ts";
-import { WIZARD_BUNDLE_DIRECTORY } from "../src/constants/wizard-bundle.ts";
+import { APP_BUNDLE_DIRECTORY } from "../src/constants/app-bundle.ts";
 import { hasContent, isPresent } from "../src/guards.ts";
 import { joinPath } from "../src/paths.ts";
 import { isMacOs } from "../src/platform.ts";
@@ -88,7 +88,7 @@ async function cloneApp(appPath: string, target: string): Promise<string> {
 }
 
 async function renameWizardDist(): Promise<() => Promise<void>> {
-  const original = joinPath(ROOT, WIZARD_BUNDLE_DIRECTORY);
+  const original = joinPath(ROOT, APP_BUNDLE_DIRECTORY);
   const hidden = original + HIDDEN_SUFFIX;
   await Deno.rename(original, hidden);
   return async () => {
@@ -98,7 +98,7 @@ async function renameWizardDist(): Promise<() => Promise<void>> {
 
 async function assetSizes(): Promise<Map<string, number>> {
   const sizes = new Map<string, number>();
-  const assetsDir = joinPath(ROOT, WIZARD_BUNDLE_DIRECTORY, "assets");
+  const assetsDir = joinPath(ROOT, APP_BUNDLE_DIRECTORY, "assets");
   for await (const entry of Deno.readDir(assetsDir)) {
     if (!entry.isFile) continue;
     const stat = await Deno.stat(joinPath(assetsDir, entry.name));
@@ -288,14 +288,14 @@ async function main(): Promise<void> {
   const appPath = joinPath(ROOT, "dist", APP_BUNDLE_FILE);
   await Deno.stat(appPath);
   const sizes = await assetSizes();
-  check("wizard-assets aanwezig in dist", hasContent([...sizes.keys()]));
+  check("app-assets aanwezig in dist", hasContent([...sizes.keys()]));
   const tempRoot = await Deno.realPath(
     await Deno.makeTempDir({ prefix: "cv-wizard-packaged-" }),
   );
   console.log(`Tijdelijke testmap: ${tempRoot}`);
   const restore = await renameWizardDist();
   console.log(
-    `${WIZARD_BUNDLE_DIRECTORY} tijdelijk hernoemd; repo-afhankelijkheid uitgesloten`,
+    `${APP_BUNDLE_DIRECTORY} tijdelijk hernoemd; repo-afhankelijkheid uitgesloten`,
   );
   let child: Deno.ChildProcess | null = null;
   let output: ReturnType<typeof captureOutput> | null = null;
@@ -327,7 +327,7 @@ async function main(): Promise<void> {
     if (isPresent(child)) await stopChild(child);
     if (isPresent(output)) await output.close();
     await restore();
-    console.log(`${WIZARD_BUNDLE_DIRECTORY} hersteld`);
+    console.log(`${APP_BUNDLE_DIRECTORY} hersteld`);
     await Deno.remove(tempRoot, { recursive: true });
   }
   if (hasContent(failures)) {

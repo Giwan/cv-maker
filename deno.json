@@ -8,23 +8,23 @@
     "jsxImportSource": "preact"
   },
   "tasks": {
-    "dev": "deno task build:web-probe && deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
-    "dev:web": "deno task build:web-probe && deno run --allow-read --allow-write --allow-env --allow-net main.ts",
+    "dev": "deno task build:web && deno run --allow-read --allow-write --allow-env --allow-run scripts/dev-desktop.ts",
+    "dev:web": "deno task build:web && deno run --allow-read --allow-write --allow-env --allow-net main.ts",
     "desktop:doctor": "deno run --allow-read --allow-env --allow-run scripts/desktop-doctor.ts",
     "desktop:check": "deno run --allow-read --allow-write --allow-env --allow-run scripts/desktop-check.ts",
     "wizard:packaged": "deno run --allow-read --allow-write --allow-env --allow-run --allow-net scripts/wizard-packaged-check.ts",
-    "build": "deno task build:web-probe && deno desktop --allow-read --allow-write --allow-env --include dist/web-probe main.ts",
-    "build:app": "deno desktop --allow-read --allow-write --allow-env --include dist/web-probe main.ts",
-    "build:all": "deno task build:web-probe && deno desktop --all-targets --allow-read --allow-write --allow-env --include dist/web-probe main.ts",
+    "build": "deno task build:web && deno desktop --allow-read --allow-write --allow-env --include dist/web main.ts",
+    "build:app": "deno desktop --allow-read --allow-write --allow-env --include dist/web main.ts",
+    "build:all": "deno task build:web && deno desktop --all-targets --allow-read --allow-write --allow-env --include dist/web main.ts",
     "test": "deno test --allow-read --allow-write --allow-env",
     "check": "deno check main.ts src scripts tests",
     "lint": "deno lint",
     "fmt": "deno fmt",
     "verify": "deno fmt --check && deno lint && deno task check && deno task test",
     "sample": "deno run --allow-write scripts/render-sample.ts",
-    "build:web-probe": "npm --prefix web-probe run build:web-probe --silent",
-    "preview:web-probe": "npm --prefix web-probe run preview:web-probe --silent",
-    "pwa:check": "deno task build:web-probe && deno run --allow-read --allow-net scripts/check-static-pwa.ts"
+    "build:web": "npm --prefix web run build --silent",
+    "preview:web": "npm --prefix web run preview --silent",
+    "pwa:check": "deno task build:web && deno run --allow-read --allow-net scripts/check-static-pwa.ts"
   },
   "desktop": {
     "app": {

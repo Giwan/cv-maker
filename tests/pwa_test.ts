@@ -43,7 +43,7 @@ Deno.test("pwa html: manifest, theme colour and apple icon are linked", async ()
 });
 
 Deno.test("pwa build: the service worker precaches the real hashed output", async () => {
-  const config = await text("web-probe/vite-probe.config.js");
+  const config = await text("web/vite.config.js");
 
   assert(config.includes("cache.addAll(PRECACHE_URLS)"));
   assert(config.includes('key.startsWith("cv-maker-")'));
@@ -54,7 +54,7 @@ Deno.test("pwa build: the service worker precaches the real hashed output", asyn
 });
 
 Deno.test("pwa server: root worker, manifest and binary icons are bundle assets", async () => {
-  const constants = await text("src/constants/wizard-bundle.ts");
+  const constants = await text("src/constants/app-bundle.ts");
   const main = await text("main.ts");
 
   assert(constants.includes('"/sw.js"'));
@@ -62,7 +62,7 @@ Deno.test("pwa server: root worker, manifest and binary icons are bundle assets"
   assert(constants.includes('"/index.html"'));
   assert(constants.includes('"/icons/"'));
   assert(main.includes('".png": "image/png"'));
-  assert(main.includes("readWizardAssetBytes"));
+  assert(main.includes("readAppAssetBytes"));
 });
 
 function updateHarness() {

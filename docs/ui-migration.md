@@ -909,9 +909,9 @@ screen behaviour is pinned in the `ui-preact` screen tests.
 5. ~~The editor migration itself~~ — **resolved in §18**: `/beheer` is a Preact
    editor in the production bundle and the legacy editor scripts/tests/routes
    are removed.
-6. **Build pipeline naming** — the npm/Vite toolchain keeps the `web-probe/`,
-   `dist/web-probe/` and `build:web-probe` working names; final folder naming is
-   open decision D0-14 and changes together with the browser composition.
+6. ~~Build pipeline naming~~ — **resolved**: the npm/Vite toolchain now uses
+   `web/`, `dist/web/` and `build:web`; the probe names survive only as
+   historical records in `docs/preact-probe.md` and the cutover narrative.
 7. **The selftest** (`CV_SELFTEST=1`) already did not run in the compiled
    `deno desktop` runtime before the cutover and is unchanged manual debt; it
    does not click through the start screen.

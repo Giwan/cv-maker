@@ -6,10 +6,10 @@ import { defineConfig } from "vite";
 
 const UI_ROOT = fileURLToPath(new URL("../src/ui-preact/", import.meta.url));
 const OUTPUT_DIRECTORY = fileURLToPath(
-  new URL("../dist/web-probe/", import.meta.url),
+  new URL("../dist/web/", import.meta.url),
 );
 const CACHE_DIRECTORY = fileURLToPath(
-  new URL("../dist/web-probe-cache/", import.meta.url),
+  new URL("../dist/web-cache/", import.meta.url),
 );
 const PREACT_PACKAGE = fileURLToPath(
   new URL("./node_modules/preact/", import.meta.url),

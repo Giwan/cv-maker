@@ -6,7 +6,7 @@ exports it as a PDF. Built with
 wizard and question editor are Preact/TypeScript bundled with Vite. The Deno
 side imports `pdf-lib` for PDF rendering and Preact for typechecking the TSX
 sources; the application bundle itself is built with its own pinned npm
-dependencies in `web-probe/`. The app runs on Windows and macOS.
+dependencies in `web/`. The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -140,23 +140,23 @@ deno task sample     # → sample.pdf in the project folder
 
 ## Tasks
 
-| Task                          | Does                                               |
-| ----------------------------- | -------------------------------------------------- |
-| `deno task dev`               | Desktop app with HMR                               |
-| `deno task dev:web`           | Browser dev mode                                   |
-| `deno task desktop:doctor`    | Read-only diagnosis of desktop identity on macOS   |
-| `deno task desktop:check`     | Isolated macOS startup check with temporary window |
-| `deno task build`             | Desktop build for the current platform             |
-| `deno task build:all`         | Cross-compile to all targets                       |
-| `deno task build:web-probe`   | Build the Preact wizard bundle with Vite           |
-| `deno task preview:web-probe` | Serve the built wizard bundle in a plain browser   |
-| `deno task wizard:packaged`   | Packaged-app wizard proof on macOS (needs a build) |
-| `deno task test`              | `deno test` (mapper, validator, storage, qid)      |
-| `deno task check`             | `deno check` on `main.ts`, `src`, scripts, tests   |
-| `deno task lint`              | `deno lint`                                        |
-| `deno task fmt`               | `deno fmt`                                         |
-| `deno task verify`            | fmt-check + lint + check + test in one go          |
-| `deno task sample`            | Sample PDF with dummy text                         |
+| Task                        | Does                                               |
+| --------------------------- | -------------------------------------------------- |
+| `deno task dev`             | Desktop app with HMR                               |
+| `deno task dev:web`         | Browser dev mode                                   |
+| `deno task desktop:doctor`  | Read-only diagnosis of desktop identity on macOS   |
+| `deno task desktop:check`   | Isolated macOS startup check with temporary window |
+| `deno task build`           | Desktop build for the current platform             |
+| `deno task build:all`       | Cross-compile to all targets                       |
+| `deno task build:web`       | Build the Preact wizard bundle with Vite           |
+| `deno task preview:web`     | Serve the built wizard bundle in a plain browser   |
+| `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build) |
+| `deno task test`            | `deno test` (mapper, validator, storage, qid)      |
+| `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests   |
+| `deno task lint`            | `deno lint`                                        |
+| `deno task fmt`             | `deno fmt`                                         |
+| `deno task verify`          | fmt-check + lint + check + test in one go          |
+| `deno task sample`          | Sample PDF with dummy text                         |
 
 ## Verification
 
@@ -250,11 +250,11 @@ platform toolchain is needed.
 deno task build:all        # all targets
 
 # or per target, with the same permissions as the tasks — run
-# `deno task build:web-probe` first so dist/web-probe is fresh:
+# `deno task build:web` first so dist/web is fresh:
 deno desktop --target aarch64-apple-darwin \
-  --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts
+  --allow-read --allow-write --allow-env --include src/ui --include dist/web main.ts
 deno desktop --target x86_64-pc-windows-msvc \
-  --allow-read --allow-write --allow-env --include src/ui --include dist/web-probe main.ts
+  --allow-read --allow-write --allow-env --include src/ui --include dist/web main.ts
 ```
 
 The output path is in `deno.json` (`desktop.output`). The app icons are there

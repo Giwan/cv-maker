@@ -1,6 +1,6 @@
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
 
-const DIST_ROOT = new URL("../dist/web-probe/", import.meta.url);
+const DIST_ROOT = new URL("../dist/web/", import.meta.url);
 const PROJECT_BASE = "/simplecv/";
 const ROOT_BASE = "/";
 const INDEX_FILE = "index.html";

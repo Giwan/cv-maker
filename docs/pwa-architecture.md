@@ -168,7 +168,7 @@ removal or dev-only retention is D0-15 after the browser composition is proven.
 ⚠️ Vite requires a Node build runtime. The probe confirms Node is build tooling,
 not a server requirement: system Node `v24.11.1` and npm `11.21.2`; Preact
 `10.29.8` and Vite `8.4.0` are exact pins, both more than seven days old when
-probed. `web-probe/package-lock.json` owns the Node tree; `deno.lock` owns Deno
+probed. `web/package-lock.json` owns the Node tree; `deno.lock` owns Deno
 resolution and only records Preact for TSX typechecking. Evidence:
 [preact-probe.md](preact-probe.md).
 

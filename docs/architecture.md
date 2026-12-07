@@ -39,7 +39,7 @@ contract in `src/bindings.ts`.
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
 | Application       | `src/application/`                                                                                           | Pure draft, validation, session and PDF use cases         |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
-| Wizard UI         | `src/ui-preact/`, `web-probe/`                                                                               | The production wizard: Preact/TSX, built with Vite        |
+| Wizard UI         | `src/ui-preact/`, `web/`                                                                                     | The production wizard: Preact/TSX, built with Vite        |
 | Editor UI         | `src/ui-preact/editor-*`                                                                                     | The production question editor in the same Preact bundle  |
 | Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`                                      | A single source of truth for values, types and predicates |
 
@@ -54,16 +54,15 @@ in browser development mode.
 `Deno.serve(handle)` serves the built UI in both cases. The router tries the
 Preact pages `/` and `/beheer`, then the immutable bundle assets below
 `/assets/`, and finally 404. Both pages receive the same built `index.html` from
-the Vite bundle in `dist/web-probe/`, read through `src/wizard-assets.ts`
-resolved against `import.meta.url`, so the same code path serves the real files
-in development and the embedded files in the packaged app. Without a built
-bundle those pages answer 503 with the instruction to run
-`deno task build:web-probe`; `dev` and `dev:web` run that build first. The probe
-route, the legacy editor routes and the development `POST /api` transport are
-retired and answer 404. The server therefore contains no business logic: every
-desktop action goes through a native binding. `Deno.serve` reads
-`DENO_SERVE_ADDRESS` in the format `tcp:host:port` (`tcp:127.0.0.1:8765`);
-`host:port`, `http://` and `tcp://` are rejected.
+the Vite bundle in `dist/web/`, read through `src/app-assets.ts` resolved
+against `import.meta.url`, so the same code path serves the real files in
+development and the embedded files in the packaged app. Without a built bundle
+those pages answer 503 with the instruction to run `deno task build:web`; `dev`
+and `dev:web` run that build first. The probe route, the legacy editor routes
+and the development `POST /api` transport are retired and answer 404. The server
+therefore contains no business logic: every desktop action goes through a native
+binding. `Deno.serve` reads `DENO_SERVE_ADDRESS` in the format `tcp:host:port`
+(`tcp:127.0.0.1:8765`); `host:port`, `http://` and `tcp://` are rejected.
 
 Two special cases live in `main.ts` rather than in the handler set:
 
@@ -325,48 +324,47 @@ The coordinator and the Preact components do not know which runtime implements
 the storage ports. PDF import, preview rendering and export load through dynamic
 `import()` boundaries so `pdf-lib` stays out of the entry chunk.
 
-The npm toolchain is isolated in `web-probe/`: `package.json`,
-`package-lock.json` and `vite-probe.config.js` (the working names predate the
-cutover; final naming is open decision D0-14). `deno task build:web-probe`
-builds static files into ignored `dist/web-probe/`;
-`deno task
-preview:web-probe` serves them for a plain browser. The same build
-copies the web-app manifest and icons and generates `sw.js` after the hashed
-assets are known. The service worker precaches the application shell, code-split
-PDF chunks, manifest and icons in one content-hashed cache. Navigations use the
-network first and fall back to the cached shell both when the network fails and
-when the server returns a non-success response; hashed assets are cache-first.
-Activation deletes only older `cv-maker-` caches, never unrelated caches in the
-same origin. A new worker waits instead of interrupting work; the wizard offers
-a user-controlled **Vernieuwen** action. That action first flushes the save
-coordinator and waits for the browser-storage queue to settle, so an in-flight
-`SAVING`/`CLEARING` transaction is not interrupted, and only then sends
-`SKIP_WAITING`; `controllerchange` reloads. The nested package keeps npm's
-lockfile ownership separate from `deno.lock`. `deno task pwa:check` rebuilds the
-artifact, verifies that HTML/manifest/worker references are relative, serves the
-artifact locally under both `/` and `/simplecv/`, checks the runtime assets
-there and scans the built JavaScript for `/api` references. Evidence, versions
-and honest limits are in [preact-probe.md](preact-probe.md).
+The npm toolchain is isolated in `web/`: `package.json`, `package-lock.json` and
+`vite-probe.config.js` (the working names predate the cutover; final naming is
+open decision D0-14). `deno task build:web` builds static files into ignored
+`dist/web/`; `deno task
+preview:web` serves them for a plain browser. The same
+build copies the web-app manifest and icons and generates `sw.js` after the
+hashed assets are known. The service worker precaches the application shell,
+code-split PDF chunks, manifest and icons in one content-hashed cache.
+Navigations use the network first and fall back to the cached shell both when
+the network fails and when the server returns a non-success response; hashed
+assets are cache-first. Activation deletes only older `cv-maker-` caches, never
+unrelated caches in the same origin. A new worker waits instead of interrupting
+work; the wizard offers a user-controlled **Vernieuwen** action. That action
+first flushes the save coordinator and waits for the browser-storage queue to
+settle, so an in-flight `SAVING`/`CLEARING` transaction is not interrupted, and
+only then sends `SKIP_WAITING`; `controllerchange` reloads. The nested package
+keeps npm's lockfile ownership separate from `deno.lock`. `deno task pwa:check`
+rebuilds the artifact, verifies that HTML/manifest/worker references are
+relative, serves the artifact locally under both `/` and `/simplecv/`, checks
+the runtime assets there and scans the built JavaScript for `/api` references.
+Evidence, versions and honest limits are in [preact-probe.md](preact-probe.md).
 
 ### 2.7 Packaged wizard assets
 
 `deno task build` first runs the Vite build and then compiles with both
-`--include src/ui` (the editor) and `--include dist/web-probe` (the wizard
-bundle). The development launcher `scripts/desktop-launch.ts` passes the same
-two includes, because `deno task dev` also compiles `main.ts` into a dylib in
-the compile cache: without the embedded bundle the relative resolution below
-would point into that cache and `/` would answer 503. `deno desktop` embeds
-those directories in the compiled binary exactly like `deno compile`: the files
-land in an embedded virtual filesystem that preserves the repo-relative layout.
-In the running binary `import.meta.url` points into that virtual filesystem and
+`--include src/ui` (the editor) and `--include dist/web` (the wizard bundle).
+The development launcher `scripts/desktop-launch.ts` passes the same two
+includes, because `deno task dev` also compiles `main.ts` into a dylib in the
+compile cache: without the embedded bundle the relative resolution below would
+point into that cache and `/` would answer 503. `deno desktop` embeds those
+directories in the compiled binary exactly like `deno compile`: the files land
+in an embedded virtual filesystem that preserves the repo-relative layout. In
+the running binary `import.meta.url` points into that virtual filesystem and
 `Deno.readTextFile` resolves those URLs transparently. Because `main.ts`, `src/`
-and `dist/web-probe/` share the project root, the relative resolution
-`new URL("../dist/web-probe/",
-import.meta.url)` is the same in development and
-in the packaged app; the process working directory plays no role. Hashed assets
-below `assets/` are served as immutable; the HTML stays `no-store`. The embedded
-copy is frozen at compile time, so a wizard rebuild during a running dev session
-only applies after a restart — exactly like the editor files below `src/ui`.
+and `dist/web/` share the project root, the relative resolution
+`new URL("../dist/web/",
+import.meta.url)` is the same in development and in the
+packaged app; the process working directory plays no role. Hashed assets below
+`assets/` are served as immutable; the HTML stays `no-store`. The embedded copy
+is frozen at compile time, so a wizard rebuild during a running dev session only
+applies after a restart — exactly like the editor files below `src/ui`.
 
 Three runtime facts matter for harnesses. First, the packaged laufey runtime
 chooses its own listen port and ignores a `DENO_SERVE_ADDRESS` passed from
@@ -382,7 +380,7 @@ does.
 
 `deno task wizard:packaged` is the automated production proof. The task clones
 `dist/CV-Maker.app` into a temporary directory, temporarily renames the repo's
-`dist/web-probe` so a repo read is impossible, starts the cloned binary with a
+`dist/web` so a repo read is impossible, starts the cloned binary with a
 temporary working directory, and checks the wizard html and the hashed asset
 over HTTP including content types, cache policy and the exact byte size — plus
 the retired `/probe/` and `/app.js` routes answering 404. It then compiles
@@ -502,7 +500,7 @@ scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
                          desktop-diagnostics.ts + desktop-inspect.swift,
                          example PDFs and desktop diagnostics
 tests/                   deno test, scanner and webview helpers
-web-probe/               isolated npm/Vite toolchain and lockfile (working name)
+web/               isolated npm/Vite toolchain and lockfile (working name)
 docs/                    planning, architecture, data model, design, conventions
 ```
 
