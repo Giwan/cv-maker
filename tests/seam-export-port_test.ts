@@ -71,24 +71,86 @@ Deno.test("desktop export port plans the timestamped path and writes through the
         return Promise.resolve();
       },
     };
-    const port = createDesktopPdfExportPort(fixedClock, writer);
+    const expectedPath = joinPath(exportDir, "gekozen-bestand.pdf");
+    const suggestions: string[] = [];
+    const port = createDesktopPdfExportPort(
+      fixedClock,
+      writer,
+      (suggestedFileName) => {
+        suggestions.push(suggestedFileName);
+        return Promise.resolve(expectedPath);
+      },
+    );
     const bytes = new Uint8Array([1, 2, 3]);
     const result = await port.exportPdf({
       suggestedBaseName: "CV - Ada Example",
       bytes,
       pageCount: 1,
     });
-    const expectedPath = joinPath(
-      exportDir,
-      `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
-    );
 
     assertEquals(result, {
-      fileName: `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
+      fileName: "gekozen-bestand.pdf",
       path: expectedPath,
     });
+    assertEquals(suggestions, [
+      `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
+    ]);
     assertEquals(writes.length, 1);
     assertEquals(writes[0].path, expectedPath);
     assertEquals([...writes[0].bytes], [...bytes]);
+  });
+});
+
+Deno.test("desktop export port: a cancelled target choice writes nothing and returns null", async () => {
+  await withTempDirs(async () => {
+    const writes: Array<{ path: string; bytes: Uint8Array }> = [];
+    const writer: PdfWriter = {
+      write: (path, bytes) => {
+        writes.push({ path, bytes });
+        return Promise.resolve();
+      },
+    };
+    const port = createDesktopPdfExportPort(
+      fixedClock,
+      writer,
+      () => Promise.resolve(null),
+    );
+
+    const result = await port.exportPdf({
+      suggestedBaseName: "CV - Ada Example",
+      bytes: new Uint8Array([1]),
+      pageCount: 1,
+    });
+
+    assertEquals(result, null);
+    assertEquals(writes, []);
+  });
+});
+
+Deno.test("desktop export port: a chosen native target is written exactly without a hidden suffix", async () => {
+  await withTempDirs(async ({ exportDir }) => {
+    const chosen = joinPath(exportDir, "bewuste-keuze.pdf");
+    const writes: Array<{ path: string; bytes: Uint8Array }> = [];
+    const writer: PdfWriter = {
+      write: (path, bytes) => {
+        writes.push({ path, bytes });
+        return Promise.resolve();
+      },
+    };
+    const port = createDesktopPdfExportPort(
+      fixedClock,
+      writer,
+      () => Promise.resolve(chosen),
+    );
+
+    const result = await port.exportPdf({
+      suggestedBaseName: "CV - Ada Example",
+      bytes: new Uint8Array([1, 2, 3]),
+      pageCount: 1,
+    });
+
+    assertEquals(result, { fileName: "bewuste-keuze.pdf", path: chosen });
+    assertEquals(writes.length, 1);
+    assertEquals(writes[0].path, chosen);
   });
 });

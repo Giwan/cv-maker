@@ -20,7 +20,7 @@ flowchart TD
     H["src/bindings.ts<br>one handler set"] --> B["src/transport/bridge.ts<br>decode / encode"]
     B --> F["src/session.ts<br>façade"]
     F --> S["src/store/<br>app data directory"]
-    F --> E["src/exporter.ts<br>PDF to export directory"]
+    F --> E["src/exporter.ts<br>PDF to a consciously chosen file"]
     F --> Q["src/questions-io.ts<br>questions file"]
     F --> R["src/resume.ts + src/pdf/<br>JSON Resume → PDF"]
 ```
@@ -97,14 +97,14 @@ arguments with the isolated desktop check. `APP_BUNDLE_FILE` is derived from
 `createHandlers()` in `src/bindings.ts` gathers the handlers and gives them the
 same names as the bindings:
 
-| Handler                                                 | Purpose                                                            |
-| ------------------------------------------------------- | ------------------------------------------------------------------ |
-| `loadState`                                             | Load questions, draft, export directory and app version at startup |
-| `saveConcept` / `clearConcept`                          | Save or clear the draft atomically (including the photo)           |
-| `renderPdf`                                             | PDF bytes for the preview (`renderSession`)                        |
-| `exportSession` / `finishSession`                       | Write the PDF, optionally followed by clearing                     |
-| `savePhoto` / `loadPhoto` / `deletePhoto`               | Manage the photo in the app data directory                         |
-| `saveQuestions` / `exportQuestions` / `importQuestions` | Question management with `qid` reuse                               |
+| Handler                                                 | Purpose                                                  |
+| ------------------------------------------------------- | -------------------------------------------------------- |
+| `loadState`                                             | Load questions, draft and app version at startup         |
+| `saveConcept` / `clearConcept`                          | Save or clear the draft atomically (including the photo) |
+| `renderPdf`                                             | PDF bytes for the preview (`renderSession`)              |
+| `exportSession` / `finishSession`                       | Write the PDF, optionally followed by clearing           |
+| `savePhoto` / `loadPhoto` / `deletePhoto`               | Manage the photo in the app data directory               |
+| `saveQuestions` / `exportQuestions` / `importQuestions` | Question management with `qid` reuse                     |
 
 `registerBindings()` applies `bridgeHandler` from `src/transport/bridge.ts` to
 each of those handlers. That function decodes the arguments and encodes the
@@ -156,16 +156,22 @@ know in which file the storage actually resides.
   `PdfExportPort` destination port. The port receives bytes, page count and a
   suggested base name; `null` means the user cancelled destination selection.
 - **`src/runtime/desktop/pdf-export.ts`** is the desktop destination adapter: it
-  keeps the current export directory, timestamped file name, unique suffix and
-  byte write exactly as before. **`src/runtime/desktop/photo-reference.ts`**
+  timestamps the suggested file name, asks the injected target chooser and
+  writes only the consciously chosen path. `null` from the chooser is a neutral
+  cancellation. **`src/runtime/desktop/save-dialog.ts`** supplies the native
+  chooser: macOS uses `osascript` with the OS Downloads folder; Windows uses a
+  PowerShell `SaveFileDialog` with Downloads as initial directory. No fallback
+  silently writes elsewhere. **`src/runtime/desktop/photo-reference.ts`**
   resolves the portable photo reference to the legacy app-data path and
   platform-specific `file:` URI.
 - **`src/exporter.ts`** is the desktop adapter for rendering and exporting:
   `renderSession()` loads the question set and photo and delegates to
   `renderConceptPdf()` with the desktop photo-reference adapter.
-  `exportSession()` delegates to `exportConceptPdf()` with the desktop export
-  port and the same photo adapter, and preserves the `PdfWriter` injection seam;
-  `finishSession()` then clears the draft through the `ConceptStore` port.
+  `exportSessionWithSaveDialog()` delegates to `exportConceptPdf()` with the
+  native target chooser and preserves the `PdfWriter`/chooser injection seams;
+  cancellation returns `null` and writes nothing.
+  `finishSessionWithSaveDialog()` clears the draft only after a successful
+  chosen write.
 - **`src/application/decode-cv-pdf.ts`** decodes the embedded draft data and
   photo bytes without writing anything.
 - **`src/cv-import.ts`** is the persistence adapter for a decoded PDF:
@@ -183,12 +189,12 @@ know in which file the storage actually resides.
   and the draft.
 
 Paths and environment are centralised: `src/paths.ts` (app data directory and
-export directory per OS), `src/platform.ts` (`isWindows`, `isMacOs`),
-`src/env.ts` (environment variables), `src/naming.ts` (safe file names) and
-`src/version.ts`. `src/types/clock.ts` defines the small clock port and
-`src/clock.ts` provides the production system clock; PDF envelopes, imports,
-photo file names and export file names accept that clock for deterministic
-tests.
+question-export directory and Downloads default per OS), `src/platform.ts`
+(`isWindows`, `isMacOs`), `src/env.ts` (environment variables), `src/naming.ts`
+(safe file names) and `src/version.ts`. `src/types/clock.ts` defines the small
+clock port and `src/clock.ts` provides the production system clock; PDF
+envelopes, imports, photo file names and export file names accept that clock for
+deterministic tests.
 
 ### 2.4 PDF rendering
 
@@ -432,10 +438,10 @@ is always immediate.
 render port (`renderPdf` on the desktop, the same pure use case locally in a
 plain browser) and displays the bytes as a blob URL in an iframe, owned and
 revoked by the effect that created it. Export (`Opslaan als PDF`) goes through
-the export port (`exportSession` on the desktop, a browser download without a
-path in a plain browser) and never clears anything; finishing is a separate
-action with an explicit confirmation dialog and only then clears draft and
-photo. The file name and the choices for the customer are in the README.
+the export port (the native save-dialog binding on the desktop, the save picker
+or blob download in a plain browser) and never clears anything; finishing is a
+separate action with an explicit confirmation dialog and only then clears draft
+and photo. The file name and the choices for the customer are in the README.
 
 **Question management.** `/beheer` reads and writes the questions file via
 `saveQuestions`, and exports/imports it via `exportQuestions` /
@@ -455,10 +461,12 @@ webview or in case of an error, the app falls back to `confirm()`.
 | Draft          | app data directory: `~/Library/Application Support/CV-maker/` (macOS), `%APPDATA%\CV-maker\` (Windows) | Until completion or clearing |
 | Photos         | app data directory (copied when selected)                                                              | Until completion or clearing |
 | Questions file | app data directory (`cv-vragen.json`); default set built in                                            | Until the editor changes it  |
-| PDF export     | `~/Documents/CV-exports/` (macOS), `Documents\CV-exports\` (Windows)                                   | Remains in place             |
+| PDF export     | The file consciously chosen in the native save dialog, defaulting to the OS Downloads folder           | Remains in place             |
 
-`CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override the paths (tests and
-`dev:web`). Writing is atomic, so that a crash does not produce half a draft.
+`CV_MAKER_DATA_DIR` overrides app-data paths in tests. `CV_MAKER_EXPORT_DIR`
+still applies to question-file exports and test export destinations, not to the
+production CV save dialog. Writing is atomic, so that a crash does not produce
+half a draft.
 
 ## 5. File map
 

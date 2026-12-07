@@ -5,7 +5,7 @@ import {
   TINY_PNG,
   withTempDirs,
 } from "./char-pdf-fixtures.ts";
-import { exportSession } from "../src/exporter.ts";
+import { exportSessionWithSaveDialog } from "../src/exporter.ts";
 import { MIME_PNG } from "../src/constants/media.ts";
 import { timestamp } from "../src/naming.ts";
 import { joinPath, photoPath } from "../src/paths.ts";
@@ -53,7 +53,7 @@ Deno.test("conceptStore implements the narrow concept port against desktop stora
   });
 });
 
-Deno.test("exportSession writes through the PdfWriter port and uses the injected export clock", async () => {
+Deno.test("exportSessionWithSaveDialog writes through the PdfWriter port and uses the injected export clock", async () => {
   await withTempDirs(async ({ exportDir }) => {
     const writes: Array<{ path: string; bytes: Uint8Array }> = [];
     const writer: PdfWriter = {
@@ -63,11 +63,17 @@ Deno.test("exportSession writes through the PdfWriter port and uses the injected
       },
     };
     const concept = fixtureConceptWithoutPhoto();
-    const result = await exportSession(concept, fixedClock, writer);
     const expectedPath = joinPath(
       exportDir,
       `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
     );
+    const result = await exportSessionWithSaveDialog(
+      concept,
+      fixedClock,
+      writer,
+      () => Promise.resolve(expectedPath),
+    );
+    if (!result) throw new Error("de export is onverwacht afgebroken");
 
     assertEquals(result.path, expectedPath);
     assertEquals(writes.length, 1);

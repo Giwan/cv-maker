@@ -196,13 +196,12 @@ Additional rows — import, restart, tab conflict and app update:
 
 - `FINISH` is split into two separate user actions:
   1. **Start export/save** — the PDF is saved through a save dialog defaulting
-     to the OS Downloads folder (the current hardcoded export location is a
-     defect to fix; contract in `docs/pwa-contracts.md` §10.1). Desktop uses a
-     native save dialog via bindings — outcome known. Browser uses
-     `showSaveFilePicker` (`startIn: "downloads"`) where available — outcome
-     known. The blob-download fallback gives no reliable completion or
-     cancellation status: the app records at most "download started at time X"
-     and claims nothing about the file afterwards.
+     to the OS Downloads folder. Desktop uses the implemented native save dialog
+     via bindings — outcome known. Browser uses `showSaveFilePicker`
+     (`startIn: "downloads"`) where available — outcome known. The blob-download
+     fallback gives no reliable completion or cancellation status: the app
+     records at most "download started at time X" and claims nothing about the
+     file afterwards.
   2. **Being done / clearing** — only after explicit user confirmation ("I have
      my PDF") does the app perform the clear action.
 - Cancelling or unknown download status never clears anything.

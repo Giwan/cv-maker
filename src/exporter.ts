@@ -6,6 +6,7 @@ import {
   createDesktopPdfExportPort,
   filePdfWriter,
 } from "./runtime/desktop/pdf-export.ts";
+import { nativePdfTargetChooser } from "./runtime/desktop/save-dialog.ts";
 import { desktopPhotoReference } from "./runtime/desktop/photo-reference.ts";
 import { conceptStore } from "./store/concept.ts";
 import { photoStore } from "./store/photos.ts";
@@ -16,6 +17,7 @@ import type {
 } from "./types/application.ts";
 import type { Clock } from "./types/clock.ts";
 import type { QuestionSet } from "./types/questions.ts";
+import type { PdfSaveTargetChooser } from "./types/save-dialog.ts";
 import type { PdfWriter } from "./types/storage.ts";
 import type {
   ConceptFile,
@@ -47,39 +49,54 @@ function hasExportPath(
   return isPresent(exported.path);
 }
 
-function requireDesktopExport(
-  exported: ExportedConceptPdf | null,
-): DesktopExportedConceptPdf {
-  assert(isPresent(exported), "De pdf-export is afgebroken.");
+async function exportToDesktop(
+  concept: ConceptFile,
+  clock: Clock,
+  writer: PdfWriter,
+  chooseTarget: PdfSaveTargetChooser,
+): Promise<DesktopExportedConceptPdf | null> {
+  const questions = await loadQuestions();
+  const photo = await photoStore.readFor(concept);
+  const exported = await exportConceptPdf({
+    concept,
+    questions,
+    photo,
+    clock,
+    resolvePhotoReference: desktopPhotoReference,
+    destination: createDesktopPdfExportPort(clock, writer, chooseTarget),
+  });
+  if (!isPresent(exported)) return null;
   assert(hasExportPath(exported), "De desktop-export gaf geen pad terug.");
   return exported;
 }
 
-export async function exportSession(
-  concept: ConceptFile,
-  clock: Clock = systemClock,
-  writer: PdfWriter = filePdfWriter,
-): Promise<SessionResult> {
-  const questions = await loadQuestions();
-  const photo = await photoStore.readFor(concept);
-  const exported = requireDesktopExport(
-    await exportConceptPdf({
-      concept,
-      questions,
-      photo,
-      clock,
-      resolvePhotoReference: desktopPhotoReference,
-      destination: createDesktopPdfExportPort(clock, writer),
-    }),
-  );
+function sessionResult(exported: DesktopExportedConceptPdf): SessionResult {
   return { path: exported.path, pageCount: exported.pageCount };
 }
 
-export async function finishSession(
+export async function exportSessionWithSaveDialog(
   concept: ConceptFile,
   clock: Clock = systemClock,
-): Promise<SessionResult> {
-  const result = await exportSession(concept, clock);
+  writer: PdfWriter = filePdfWriter,
+  chooseTarget: PdfSaveTargetChooser = nativePdfTargetChooser(),
+): Promise<SessionResult | null> {
+  const exported = await exportToDesktop(concept, clock, writer, chooseTarget);
+  return isPresent(exported) ? sessionResult(exported) : null;
+}
+
+export async function finishSessionWithSaveDialog(
+  concept: ConceptFile,
+  clock: Clock = systemClock,
+  writer: PdfWriter = filePdfWriter,
+  chooseTarget: PdfSaveTargetChooser = nativePdfTargetChooser(),
+): Promise<SessionResult | null> {
+  const result = await exportSessionWithSaveDialog(
+    concept,
+    clock,
+    writer,
+    chooseTarget,
+  );
+  if (!isPresent(result)) return null;
   await conceptStore.clear();
   return result;
 }

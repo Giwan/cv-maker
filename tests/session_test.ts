@@ -37,7 +37,6 @@ Deno.test("loadState geeft de standaardset zonder concept", async () => {
   const state = await loadState();
   assertEquals(state.questions.id, "nl-standaard");
   assertEquals(state.concept, null);
-  assertEquals(state.exportDirectory, exportDirectory);
 });
 
 Deno.test("concept wordt atomaar opgeslagen en gelezen", async () => {

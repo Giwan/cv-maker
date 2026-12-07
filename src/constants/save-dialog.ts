@@ -1,0 +1,15 @@
+export const SAVE_DIALOG_COMMAND = {
+  macos: "osascript",
+  windows: "powershell.exe",
+} as const;
+
+export const SAVE_DIALOG_ENV = {
+  suggestedName: "CV_MAKER_SAVE_NAME",
+  downloadsDirectory: "CV_MAKER_DOWNLOADS",
+} as const;
+
+export const SAVE_DIALOG_CANCELLED = "__CV_SAVE_CANCELLED__";
+
+export const SAVE_DIALOG_PROMPT = "Sla de cv-pdf op";
+
+export const PDF_SAVE_FILTER = "PDF-bestanden (*.pdf)|*.pdf";

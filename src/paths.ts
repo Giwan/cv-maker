@@ -44,6 +44,10 @@ export function appDataDir(): string {
   return joinPath(xdg, "cv-maker");
 }
 
+export function downloadsDir(): string {
+  return joinPath(homeDir(), "Downloads");
+}
+
 export function exportDir(): string {
   const override = readEnv(ENV_VAR.exportDir);
   if (override) return override;

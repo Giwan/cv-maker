@@ -1,0 +1,137 @@
+import {
+  PDF_SAVE_FILTER,
+  SAVE_DIALOG_CANCELLED,
+  SAVE_DIALOG_COMMAND,
+  SAVE_DIALOG_ENV,
+  SAVE_DIALOG_PROMPT,
+} from "../../constants/save-dialog.ts";
+import { PDF_FILE_EXTENSION } from "../../constants/pdf.ts";
+import { hasContent } from "../../guards.ts";
+import { downloadsDir } from "../../paths.ts";
+import { isMacOs, isWindows } from "../../platform.ts";
+import type {
+  CommandOutput,
+  CommandRunner,
+  CommandSpec,
+  PdfSaveTargetChooser,
+} from "../../types/save-dialog.ts";
+
+function macOsScript(): string {
+  return `set defaultName to system attribute "${SAVE_DIALOG_ENV.suggestedName}"
+try
+  set chosenFile to choose file name with prompt "${SAVE_DIALOG_PROMPT}" default name defaultName default location (path to downloads folder)
+  return POSIX path of chosenFile
+on error number -128
+  return "${SAVE_DIALOG_CANCELLED}"
+end try`;
+}
+
+function windowsScript(): string {
+  return `Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.SaveFileDialog
+$dialog.Filter = '${PDF_SAVE_FILTER}'
+$dialog.DefaultExt = '.${PDF_FILE_EXTENSION}'
+$dialog.AddExtension = $true
+$dialog.OverwritePrompt = $true
+$dialog.FileName = $env:${SAVE_DIALOG_ENV.suggestedName}
+$dialog.InitialDirectory = $env:${SAVE_DIALOG_ENV.downloadsDirectory}
+$result = $dialog.ShowDialog()
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+} else {
+  Write-Output '${SAVE_DIALOG_CANCELLED}'
+}`;
+}
+
+function dialogEnvironment(suggestedFileName: string): Record<string, string> {
+  return {
+    [SAVE_DIALOG_ENV.suggestedName]: suggestedFileName,
+    [SAVE_DIALOG_ENV.downloadsDirectory]: downloadsDir(),
+  };
+}
+
+export function macOsSaveDialogSpec(suggestedFileName: string): CommandSpec {
+  return {
+    command: SAVE_DIALOG_COMMAND.macos,
+    args: ["-e", macOsScript()],
+    env: dialogEnvironment(suggestedFileName),
+  };
+}
+
+export function windowsSaveDialogSpec(suggestedFileName: string): CommandSpec {
+  return {
+    command: SAVE_DIALOG_COMMAND.windows,
+    args: [
+      "-NoProfile",
+      "-NonInteractive",
+      "-Sta",
+      "-Command",
+      windowsScript(),
+    ],
+    env: dialogEnvironment(suggestedFileName),
+  };
+}
+
+function saveDialogSpec(suggestedFileName: string): CommandSpec {
+  if (isMacOs()) return macOsSaveDialogSpec(suggestedFileName);
+  if (isWindows()) return windowsSaveDialogSpec(suggestedFileName);
+  throw new Error(
+    "Het native opslaan-dialoogvenster wordt op dit platform niet ondersteund.",
+  );
+}
+
+export const denoCommandRunner: CommandRunner = async (spec) => {
+  const output = await new Deno.Command(spec.command, {
+    args: spec.args,
+    env: spec.env,
+    stdout: "piped",
+    stderr: "piped",
+  }).output();
+  const decoder = new TextDecoder();
+  return {
+    code: output.code,
+    stdout: decoder.decode(output.stdout),
+    stderr: decoder.decode(output.stderr),
+  };
+};
+
+function commandFailure(output: CommandOutput): Error {
+  const detail = hasContent(output.stderr)
+    ? output.stderr.trim()
+    : "onbekende fout";
+  return new Error(`Het native opslaan-dialoogvenster is mislukt: ${detail}`);
+}
+
+function finalOutputLine(stdout: string): string {
+  const lines = stdout.split(/\r?\n/).map((line) => line.trim()).filter(
+    hasContent,
+  );
+  return lines.at(-1) ?? "";
+}
+
+function withPdfExtension(path: string): string {
+  const extension = `.${PDF_FILE_EXTENSION}`;
+  return path.toLowerCase().endsWith(extension) ? path : `${path}${extension}`;
+}
+
+export async function chooseNativePdfSavePath(
+  suggestedFileName: string,
+  runner: CommandRunner = denoCommandRunner,
+): Promise<string | null> {
+  const output = await runner(saveDialogSpec(suggestedFileName));
+  if (output.code !== 0) throw commandFailure(output);
+  const chosen = finalOutputLine(output.stdout);
+  if (Object.is(chosen, SAVE_DIALOG_CANCELLED)) return null;
+  if (!hasContent(chosen)) {
+    throw new Error("Het native opslaan-dialoogvenster gaf geen pad terug.");
+  }
+  return withPdfExtension(chosen);
+}
+
+export function nativePdfTargetChooser(
+  runner: CommandRunner = denoCommandRunner,
+): PdfSaveTargetChooser {
+  return (suggestedFileName) =>
+    chooseNativePdfSavePath(suggestedFileName, runner);
+}

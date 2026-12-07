@@ -15,8 +15,8 @@ export interface Handlers {
   saveConcept(concept: ConceptFile): Promise<{ ok: true }>;
   clearConcept(): Promise<{ ok: true }>;
   renderPdf(concept: ConceptFile): Promise<RenderedPdf>;
-  exportSession(concept: ConceptFile): Promise<SessionResult>;
-  finishSession(concept: ConceptFile): Promise<SessionResult>;
+  exportSession(concept: ConceptFile): Promise<SessionResult | null>;
+  finishSession(concept: ConceptFile): Promise<SessionResult | null>;
   savePhoto(input: PhotoInput): Promise<StoredPhotoReference>;
   loadPhoto(file: string): Promise<Uint8Array | null>;
   deletePhoto(file: string): Promise<{ ok: true }>;

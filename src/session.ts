@@ -1,4 +1,3 @@
-import { exportDir } from "./paths.ts";
 import { loadConcept } from "./store/concept.ts";
 import { loadQuestions } from "./store/questions.ts";
 import type { LoadedState } from "./types/session.ts";
@@ -18,7 +17,11 @@ export {
   photoStore,
   savePhoto,
 } from "./store/photos.ts";
-export { exportSession, finishSession, renderSession } from "./exporter.ts";
+export {
+  exportSessionWithSaveDialog,
+  finishSessionWithSaveDialog,
+  renderSession,
+} from "./exporter.ts";
 export { renderConceptPdf } from "./application/render-concept-pdf.ts";
 export { decodeCvPdf } from "./application/decode-cv-pdf.ts";
 export { importCvPdf, persistDecodedCv } from "./cv-import.ts";
@@ -32,7 +35,6 @@ export async function loadState(): Promise<LoadedState> {
   return {
     questions: await loadQuestions(),
     concept: await loadConcept(),
-    exportDirectory: exportDir(),
     appVersion: APP_VERSION,
   };
 }

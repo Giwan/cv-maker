@@ -9,7 +9,6 @@ export type ConceptFile = Concept;
 export interface LoadedState {
   questions: QuestionSet;
   concept: ConceptFile | null;
-  exportDirectory: string;
   appVersion: string;
 }
 

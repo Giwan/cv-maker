@@ -17,6 +17,7 @@ export function createBindingsExportPort(
   return {
     exportPdf: async (concept) => {
       const result = await exportWithCodec(concept);
+      if (!isPresent(result)) return null;
       return { pageCount: result.pageCount, path: result.path };
     },
   };

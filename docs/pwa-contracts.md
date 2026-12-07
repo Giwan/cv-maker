@@ -586,8 +586,8 @@ removes draft, photo and consent data of one id.
 ### 10.1 Export contracts ✅ (updated: save-dialog requirement)
 
 ✅ **Decided:** PDF export uses a save dialog defaulting to the OS Downloads
-folder. The current hardcoded export location is a defect to fix. Three export
-paths exist:
+folder. The desktop path is implemented through the operating system's own save
+dialog. Three export paths exist:
 
 | Path                   | Runtime                                | Mechanism                                                                | Outcome known?                              |
 | ---------------------- | -------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------- |
