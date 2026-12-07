@@ -230,6 +230,7 @@ export function createBrowserStorageCoordinator(
   }
 
   function prepareImportedDraftInternal(): void {
+    options.photoPort?.clear();
     resetActiveDraft();
     publish();
   }

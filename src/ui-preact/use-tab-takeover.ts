@@ -7,9 +7,14 @@ export function useTabTakeover(onTakeOver: () => Promise<boolean>) {
   const attemptTakeover = async () => {
     setBusy(true);
     setFailed(false);
-    const taken = await onTakeOver();
-    if (!taken) setFailed(true);
-    setBusy(false);
+    try {
+      const taken = await onTakeOver();
+      if (!taken) setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return { busy, failed, attemptTakeover };

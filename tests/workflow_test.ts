@@ -27,7 +27,7 @@ Deno.test("pages workflow uses minimum and separated permissions", async () => {
 
 Deno.test("pages workflow pins external actions by commit sha", async () => {
   const workflow = await pagesWorkflow();
-  const uses = [...workflow.matchAll(/uses: ([^\s]+)/g)].map((match) =>
+  const uses = [...workflow.matchAll(/uses:\s+([^\s#]+)/g)].map((match) =>
     match[1]
   );
 
@@ -69,13 +69,14 @@ Deno.test("release workflow separates publication rights behind an environment",
 
   assertIncludes(workflow, "permissions:\n  contents: read");
   assertIncludes(workflow, "permissions:\n      contents: write");
+  assertIncludes(workflow, "environment:");
   assertIncludes(workflow, "name: release-publication");
   assertIncludes(workflow, "needs: assemble");
 });
 
 Deno.test("release workflow pins external actions by commit sha", async () => {
   const workflow = await releaseWorkflow();
-  const uses = [...workflow.matchAll(/uses: ([^\s]+)/g)].map((match) =>
+  const uses = [...workflow.matchAll(/uses:\s+([^\s#]+)/g)].map((match) =>
     match[1]
   );
 

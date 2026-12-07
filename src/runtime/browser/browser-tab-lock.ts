@@ -57,7 +57,7 @@ function acquireExclusive(
 async function heldByAnotherClient(
   manager: BrowserLockManager,
 ): Promise<boolean> {
-  if (!isPresent(manager.query)) return true;
+  if (!isPresent(manager.query)) return false;
   const state = await manager.query();
   return (state.held ?? []).some((lock) =>
     Object.is(lock.name, BROWSER_TAB_LOCK_NAME)

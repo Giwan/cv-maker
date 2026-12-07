@@ -9,6 +9,7 @@ const DIST_ROOT = new URL("../dist/", import.meta.url);
 const RELEASE_ROOT = new URL("release/", DIST_ROOT);
 const MAC_APP = new URL("CV-Maker.app/", DIST_ROOT);
 const WINDOWS_APP = new URL("CV-Maker/", DIST_ROOT);
+const WINDOWS_EXE = new URL("CV-Maker.exe", DIST_ROOT);
 const CHECKSUM_FILE = "SHA256SUMS.txt";
 function metadataFileName(version: string): string {
   return `CV-Maker-v${version}-${platformName()}-${Deno.build.arch}-metadata.json`;
@@ -49,7 +50,23 @@ function sourceDirectory(): URL {
   return isMacOs() ? MAC_APP : WINDOWS_APP;
 }
 
+async function windowsArtifact(): Promise<URL> {
+  const isDirectory = await Deno.stat(WINDOWS_APP)
+    .then((stat) => stat.isDirectory)
+    .catch(() => false);
+  if (isDirectory) return WINDOWS_APP;
+  const isFile = await Deno.stat(WINDOWS_EXE)
+    .then((stat) => stat.isFile)
+    .catch(() => false);
+  if (isFile) return WINDOWS_EXE;
+  throw new Error("Geen Windows-build gevonden in dist/CV-Maker(.exe).");
+}
+
 async function assertSourceExists(source: URL): Promise<void> {
+  if (isWindows()) {
+    await windowsArtifact();
+    return;
+  }
   const stat = await Deno.stat(source);
   assert(stat.isDirectory, `${source.pathname} is geen gebouwde appmap.`);
 }
@@ -92,12 +109,13 @@ async function packageMacOs(zipPath: string, dmgPath: string): Promise<void> {
 }
 
 async function packageWindows(zipPath: string): Promise<void> {
+  const source = await windowsArtifact();
   await run([
     "powershell.exe",
     "-NoProfile",
     "-Command",
     `Compress-Archive -LiteralPath '${
-      pathOf(sourceDirectory())
+      pathOf(source)
     }' -DestinationPath '${zipPath}' -Force`,
   ]);
 }
