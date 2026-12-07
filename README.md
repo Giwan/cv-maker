@@ -135,8 +135,10 @@ handling.
 Every PDF carries the entered data along as embedded attachments: the draft as
 `cv-data.json` and — if present — the photo as `cv-foto`. On the start screen
 the client can reopen such a PDF (**Bestaande cv openen**) to continue editing;
-answers and photo are then restored. The start screen also shows any local draft
-and the option to start over.
+answers and photo are then restored. An unknown question-set reference first
+requires an explicit choice; a different version of the current set opens with
+an informative notice. The start screen also shows any local draft and the
+option to start over.
 
 Creating a sample PDF with dummy text:
 

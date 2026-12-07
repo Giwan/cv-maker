@@ -1,5 +1,6 @@
 import type { StoredDraftSummary } from "../browser-storage.ts";
-import type { ConceptFile } from "../session.ts";
+import type { ConceptFile, DecodedCvPdf } from "../session.ts";
+import type { UnknownSetQuestionCompatibility } from "../question-compatibility.ts";
 
 export interface StartPort {
   loadConcept(): Promise<ConceptFile | null>;
@@ -25,6 +26,11 @@ export interface BootErrorScreenProps {
 export interface DoneScreenProps {
   onNew: () => Promise<void> | void;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
+}
+
+export interface PendingPdfImport {
+  decoded: DecodedCvPdf;
+  compatibility: UnknownSetQuestionCompatibility;
 }
 
 export interface PdfOpenButtonProps {

@@ -18,6 +18,11 @@ export const WIZARD_COPY = {
   backToStartCancelLabel: "Annuleren",
   missingSummaryIntro: "Deze verplichte velden zijn nog niet ingevuld:",
   pdfOpenedNotice: "Cv geopend — je antwoorden zijn ingevuld.",
+  questionSetUpdatedNotice:
+    "De vragenlijst is bijgewerkt. Antwoorden met dezelfde vraagcode blijven behouden.",
+  importConflictTitle: "Andere vragenlijst gevonden",
+  importConflictContinueLabel: "Toch openen",
+  importConflictCancelLabel: "Annuleren",
 } as const;
 
 export function stepCountText(stepIndex: number, totalSteps: number): string {
@@ -27,4 +32,11 @@ export function stepCountText(stepIndex: number, totalSteps: number): string {
 export function backToStartMessage(withSave: boolean): string {
   if (!withSave) return WIZARD_COPY.backToStartConfirmMessage;
   return `${WIZARD_COPY.backToStartConfirmMessage} ${WIZARD_COPY.backToStartSaveHint}`;
+}
+
+export function importConflictMessage(
+  usedId: string,
+  currentId: string,
+): string {
+  return `Deze pdf is gemaakt met vragenlijst "${usedId}". Deze versie van CV-Maker gebruikt "${currentId}". Antwoorden met dezelfde vraagcode worden ingevuld. Antwoorden zonder passende vraag blijven in het concept behouden, maar zijn niet zichtbaar.`;
 }

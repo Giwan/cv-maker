@@ -56,6 +56,7 @@ import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
 import { PwaUpdateNotice } from "./pwa-update-notice.tsx";
 import { registerServiceWorkerUpdate } from "./register-service-worker.ts";
 import { DoneScreen } from "./done-screen.tsx";
+import { PendingImportDialog } from "./pending-import-dialog.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
 import { registerPageShowRefresh } from "./pageshow-refresh.ts";
 import { ShutdownScreen } from "./shutdown-screen.tsx";
@@ -63,6 +64,7 @@ import { StartScreen } from "./start-screen.tsx";
 import { TabConflictScreen } from "./tab-conflict-screen.tsx";
 import { TabTakenOverNotice } from "./tab-taken-over-notice.tsx";
 import { useBrowserTabOwnership } from "./use-browser-tab-ownership.ts";
+import { usePdfImport } from "./use-pdf-import.ts";
 import { registerUnloadGuard } from "./unload-guard.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
@@ -217,6 +219,25 @@ export function WizardApp() {
   const takeOverTab = tabOwnership.takeOver;
   const browseOnly = tabOwnership.browseOnly;
   const browserTabState = tabOwnership.state;
+  const pdfImport = usePdfImport({
+    controller: session.controller,
+    photoPort: session.photo?.port ?? null,
+    browserStorage: session.browserStorage,
+    saveNow: session.saveCoordinator?.saveNow,
+    claimActivation,
+    onOpened: setEntryNotice,
+    openWizard: () => setScreen(SCREEN.wizard),
+  });
+  const openPdf = pdfImport.openPdf;
+  const pendingImportDialog = (
+    <PendingImportDialog
+      pendingImport={pdfImport.pendingImport}
+      error={pdfImport.pendingImportError}
+      busy={pdfImport.pendingImportBusy}
+      onContinue={() => void pdfImport.continuePendingImport()}
+      onCancel={pdfImport.cancelPendingImport}
+    />
+  );
 
   useEffect(() => {
     const controller = registerServiceWorkerUpdate({
@@ -379,21 +400,6 @@ export function WizardApp() {
     if (await claimActivation(activate)) await activate();
   };
 
-  const openPdf = async (bytes: Uint8Array) => {
-    const activate = async () => {
-      const { importPdfDraft } = await import("../application/pdf-import.ts");
-      const concept = await importPdfDraft(bytes, {
-        photoPort: session.photo?.port ?? null,
-      });
-      await session.browserStorage?.prepareImportedDraft();
-      session.controller.adoptConcept(concept);
-      await session.saveCoordinator?.saveNow();
-      setEntryNotice(WIZARD_COPY.pdfOpenedNotice);
-      setScreen(SCREEN.wizard);
-    };
-    if (await claimActivation(activate)) await activate();
-  };
-
   const discardStoredDraft = async (draftId: string) => {
     const activate = async () => {
       try {
@@ -461,7 +467,12 @@ export function WizardApp() {
     );
   }
   if (screen === SCREEN.done) {
-    return <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />;
+    return (
+      <>
+        <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />
+        {pendingImportDialog}
+      </>
+    );
   }
   if (screen === SCREEN.shutdown) {
     return (
@@ -480,18 +491,21 @@ export function WizardApp() {
       );
     }
     return (
-      <StartScreen
-        storedConcept={storedConcept}
-        storedDrafts={storedDrafts}
-        readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
-        onNew={startFresh}
-        onResume={resumeStored}
-        onDiscardDraft={isPresent(session.browserStorage)
-          ? discardStoredDraft
-          : undefined}
-        onTakeOver={takeOverTab}
-        onOpenPdf={openPdf}
-      />
+      <>
+        <StartScreen
+          storedConcept={storedConcept}
+          storedDrafts={storedDrafts}
+          readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
+          onNew={startFresh}
+          onResume={resumeStored}
+          onDiscardDraft={isPresent(session.browserStorage)
+            ? discardStoredDraft
+            : undefined}
+          onTakeOver={takeOverTab}
+          onOpenPdf={openPdf}
+        />
+        {pendingImportDialog}
+      </>
     );
   }
   return (

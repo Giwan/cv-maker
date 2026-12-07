@@ -174,6 +174,12 @@ know in which file the storage actually resides.
   chosen write.
 - **`src/application/decode-cv-pdf.ts`** decodes the embedded draft data and
   photo bytes without writing anything.
+- **`src/application/question-compatibility.ts`** classifies the question-set
+  reference embedded in an imported PDF. Matching sets open silently, a newer or
+  older version of the same set opens with an informative notice, and an unknown
+  set requires the explicit import-conflict choice before adoption. Adoption
+  moves the draft reference to the active set while retaining all answers by
+  `qid`; photo bytes are persisted only after that choice.
 - **`src/cv-import.ts`** is the persistence adapter for a decoded PDF:
   `importCvPdf()` saves the photo again in the photo store through the
   `PhotoStore` port and restores the photo answer. PDFs larger than

@@ -15,6 +15,7 @@ import {
 } from "./preact-harness.ts";
 import { START_COPY } from "../src/constants/start.ts";
 import { WIZARD_COPY } from "../src/constants/wizard.ts";
+import { defaultQuestions } from "../src/questions.ts";
 import { WizardApp } from "../src/ui-preact/wizard-app.tsx";
 
 function must(element: Element | null, what: string): Element {
@@ -228,21 +229,97 @@ function fakePdfFile(bytes: Uint8Array) {
   };
 }
 
+function conceptForActiveQuestions(versionOffset = 0) {
+  const concept = fixtureConceptWithoutPhoto();
+  const active = defaultQuestions();
+  concept.questions = {
+    id: active.id,
+    version: active.version + versionOffset,
+  };
+  return concept;
+}
+
+async function choosePdf(root: Element, bytes: Uint8Array): Promise<void> {
+  const input = must(
+    root.querySelector('input[type="file"]'),
+    "pdf-invoer",
+  );
+  (input as unknown as { files: unknown[] }).files = [fakePdfFile(bytes)];
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await flushEffects();
+}
+
 Deno.test("wizard app: opening a pdf lands in the wizard with a one-time success notice", async () => {
   await withoutBindings(async () => {
     const root = renderApp();
     await flushEffects();
-    const bytes = await pdfWithConcept(fixtureConceptWithoutPhoto());
-    const input = must(
-      root.querySelector('input[type="file"]'),
-      "pdf-invoer",
-    );
-    (input as unknown as { files: unknown[] }).files = [fakePdfFile(bytes)];
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    await flushEffects();
+    const bytes = await pdfWithConcept(conceptForActiveQuestions());
+    await choosePdf(root, bytes);
     assertEquals(onStartScreen(root), false);
     const notice = must(root.querySelector(".notice--ok"), "geopend-melding");
     assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
     assertEquals(notice.getAttribute("role"), "status");
+  });
+});
+
+Deno.test("wizard app: an unknown question set requires an explicit choice before opening", async () => {
+  await withoutBindings(async () => {
+    const root = renderApp();
+    await flushEffects();
+    const bytes = await pdfWithConcept(fixtureConceptWithoutPhoto());
+    await choosePdf(root, bytes);
+
+    assertEquals(onStartScreen(root), true);
+    const dialog = must(
+      root.querySelector('[role="dialog"]'),
+      "importconflict",
+    );
+    assert(dialog.textContent.includes(WIZARD_COPY.importConflictTitle));
+    assert(dialog.textContent.includes("fixture-set"));
+    assert(dialog.textContent.includes("nl-standaard"));
+
+    await clickIn(buttonWithText(root, WIZARD_COPY.importConflictCancelLabel));
+    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(onStartScreen(root), true);
+    assertEquals(root.querySelector(".notice--ok"), null);
+  });
+});
+
+Deno.test("wizard app: continuing an unknown-set import opens matching qids without discarding the draft", async () => {
+  await withoutBindings(async () => {
+    const root = renderApp();
+    await flushEffects();
+    const bytes = await pdfWithConcept(fixtureConceptWithoutPhoto());
+    await choosePdf(root, bytes);
+    await clickIn(
+      buttonWithText(root, WIZARD_COPY.importConflictContinueLabel),
+    );
+
+    assertEquals(onStartScreen(root), false);
+    assertEquals(root.querySelector('[role="dialog"]'), null);
+    const notice = must(root.querySelector(".notice--ok"), "geopend-melding");
+    assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+    const nameField = must(
+      root.querySelector("#veld-basics-name"),
+      "naamveld",
+    );
+    assertEquals(
+      (nameField as unknown as { value: string }).value,
+      "Ada Example",
+    );
+  });
+});
+
+Deno.test("wizard app: same set with another version opens directly with an informative notice", async () => {
+  await withoutBindings(async () => {
+    const root = renderApp();
+    await flushEffects();
+    const bytes = await pdfWithConcept(conceptForActiveQuestions(1));
+    await choosePdf(root, bytes);
+
+    assertEquals(onStartScreen(root), false);
+    assertEquals(root.querySelector('[role="dialog"]'), null);
+    const notice = must(root.querySelector(".notice--ok"), "versiemelding");
+    assert(notice.textContent.includes(WIZARD_COPY.questionSetUpdatedNotice));
   });
 });

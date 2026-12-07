@@ -4,7 +4,7 @@ import { isPresent } from "../guards.ts";
 import type { PdfImportOptions } from "../types/application.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { PhotoInput } from "../types/pdf.ts";
-import type { ConceptFile } from "../types/session.ts";
+import type { ConceptFile, DecodedCvPdf } from "../types/session.ts";
 import { decodeCvPdf } from "./decode-cv-pdf.ts";
 import { copyValue } from "./immutable.ts";
 
@@ -18,13 +18,28 @@ async function persistImportedPhoto(
   concept.answers[QID.photo] = { file: saved.file, mime: saved.mime };
 }
 
+export async function decodePdfImport(
+  bytes: Uint8Array,
+  options: PdfImportOptions = {},
+): Promise<DecodedCvPdf> {
+  return await decodeCvPdf(bytes, options.clock ?? systemClock);
+}
+
+export async function persistDecodedPdfImport(
+  decoded: DecodedCvPdf,
+  photoPort: PhotoPort | null | undefined,
+): Promise<ConceptFile> {
+  const concept = copyValue(decoded.concept);
+  await persistImportedPhoto(concept, decoded.photo, photoPort);
+  return concept;
+}
+
 export async function importPdfDraft(
   bytes: Uint8Array,
   options: PdfImportOptions = {},
 ): Promise<ConceptFile> {
-  const clock = options.clock ?? systemClock;
-  const decoded = await decodeCvPdf(bytes, clock);
-  const concept = copyValue(decoded.concept);
-  await persistImportedPhoto(concept, decoded.photo, options.photoPort);
-  return concept;
+  return await persistDecodedPdfImport(
+    await decodePdfImport(bytes, options),
+    options.photoPort,
+  );
 }
