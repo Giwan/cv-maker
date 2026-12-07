@@ -12,6 +12,10 @@ export interface CommandOutput {
 
 export type CommandRunner = (spec: CommandSpec) => Promise<CommandOutput>;
 
+export type SaveDialogSpecFactory = (
+  suggestedFileName: string,
+) => CommandSpec;
+
 export type PdfSaveTargetChooser = (
   suggestedFileName: string,
 ) => Promise<string | null>;

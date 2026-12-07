@@ -14,6 +14,7 @@ import type {
   CommandRunner,
   CommandSpec,
   PdfSaveTargetChooser,
+  SaveDialogSpecFactory,
 } from "../../types/save-dialog.ts";
 
 function macOsScript(): string {
@@ -118,8 +119,9 @@ function withPdfExtension(path: string): string {
 export async function chooseNativePdfSavePath(
   suggestedFileName: string,
   runner: CommandRunner = denoCommandRunner,
+  specFor: SaveDialogSpecFactory = saveDialogSpec,
 ): Promise<string | null> {
-  const output = await runner(saveDialogSpec(suggestedFileName));
+  const output = await runner(specFor(suggestedFileName));
   if (output.code !== 0) throw commandFailure(output);
   const chosen = finalOutputLine(output.stdout);
   if (Object.is(chosen, SAVE_DIALOG_CANCELLED)) return null;
@@ -131,7 +133,8 @@ export async function chooseNativePdfSavePath(
 
 export function nativePdfTargetChooser(
   runner: CommandRunner = denoCommandRunner,
+  specFor: SaveDialogSpecFactory = saveDialogSpec,
 ): PdfSaveTargetChooser {
   return (suggestedFileName) =>
-    chooseNativePdfSavePath(suggestedFileName, runner);
+    chooseNativePdfSavePath(suggestedFileName, runner, specFor);
 }

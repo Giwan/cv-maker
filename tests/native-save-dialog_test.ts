@@ -66,6 +66,7 @@ Deno.test("the native chooser returns the chosen path and adds the pdf extension
   const chosen = await chooseNativePdfSavePath(
     "CV - Ada Example.pdf",
     harness.run,
+    macOsSaveDialogSpec,
   );
 
   assertEquals(chosen, "/Users/example/Downloads/CV - Ada Example.pdf");
@@ -78,12 +79,19 @@ Deno.test("the native chooser maps cancellation to null without treating it as a
     stderr: "",
   });
 
-  assertEquals(await chooseNativePdfSavePath("CV.pdf", harness.run), null);
+  assertEquals(
+    await chooseNativePdfSavePath("CV.pdf", harness.run, macOsSaveDialogSpec),
+    null,
+  );
 });
 
 Deno.test("the native chooser reports a failing dialog honestly", async () => {
   const harness = runner({ code: 1, stdout: "", stderr: "dialoogfout" });
-  const failure = await chooseNativePdfSavePath("CV.pdf", harness.run).then(
+  const failure = await chooseNativePdfSavePath(
+    "CV.pdf",
+    harness.run,
+    macOsSaveDialogSpec,
+  ).then(
     () => null,
     (error: unknown) => error,
   );
@@ -98,7 +106,7 @@ Deno.test("the native target chooser passes the timestamped suggested name to th
     stdout: "/Users/example/Downloads/CV.pdf\n",
     stderr: "",
   });
-  const chooser = nativePdfTargetChooser(harness.run);
+  const chooser = nativePdfTargetChooser(harness.run, macOsSaveDialogSpec);
 
   assertEquals(
     await chooser("CV - Ada Example.pdf"),
