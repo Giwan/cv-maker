@@ -115,3 +115,7 @@ Are you changing behaviour or files? Update `README.md` (status, tasks,
 outstanding items), `docs/architecture.md` (as-built) and the relevant document
 in `docs/`. The UI remains Dutch until the later i18n phase; documentation
 follows the language rule above.
+
+Docs are quick overviews, not treatises: short sentences, bullets and small
+tables; no dense paragraphs. Keep only what a reader needs at a glance; move
+important detail into a linked document and list it under a References section.

@@ -331,6 +331,13 @@ magical as comparison strings. They belong in `src/constants/` (for example
 `PDF_KEY` in `src/constants/pdf.ts`), so that the specification knowledge is in
 one place instead of spread across calls.
 
+## 10. Documentation is a quick overview
+
+Docs are read for orientation, not studied cover to cover. Keep them short:
+short sentences, bullets and small tables instead of dense paragraphs. A
+document answers "what is the state and where do I go next"; anything deeper
+belongs in a linked document, listed under a References section at the bottom.
+
 ## How we keep doing this
 
 | Moment       | What you do                                               |

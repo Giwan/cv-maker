@@ -1,7 +1,7 @@
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
 
 const DIST_ROOT = new URL("../dist/web/", import.meta.url);
-const PROJECT_BASE = "/simplecv/";
+const PROJECT_BASE = "/cv-maker/";
 const ROOT_BASE = "/";
 const INDEX_FILE = "index.html";
 const WORKER_FILE = "sw.js";

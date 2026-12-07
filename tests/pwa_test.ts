@@ -168,6 +168,6 @@ Deno.test("pwa artifact check: the repeatable root/subpath task is wired", async
   const script = await text("scripts/check-static-pwa.ts");
 
   assert(config.tasks["pwa:check"]?.includes("check-static-pwa.ts"));
-  assert(script.includes('const PROJECT_BASE = "/simplecv/"'));
+  assert(script.includes('const PROJECT_BASE = "/cv-maker/"'));
   assert(script.includes("assertNoProductionApi"));
 });

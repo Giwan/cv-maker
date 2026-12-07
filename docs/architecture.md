@@ -357,7 +357,7 @@ settle, so an in-flight `SAVING`/`CLEARING` transaction is not interrupted, and
 only then sends `SKIP_WAITING`; `controllerchange` reloads. The nested package
 keeps npm's lockfile ownership separate from `deno.lock`. `deno task pwa:check`
 rebuilds the artifact, verifies that HTML/manifest/worker references are
-relative, serves the artifact locally under both `/` and `/simplecv/`, checks
+relative, serves the artifact locally under both `/` and `/cv-maker/`, checks
 the runtime assets there and scans the built JavaScript for `/api` references.
 The exact pins are in `web/package.json` and `web/package-lock.json`: Preact
 `10.29.8`, pdf-lib `1.17.1` and Vite `8.4.0`. Vite's built-in Oxc transform is
@@ -426,7 +426,7 @@ but deployment and release publication remain protected environment actions.
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
 exact file manifest. `deno task pages:check` verifies the exact artifact file
 set, checksums, internal links, absence of scripts and forms on information
-pages, and serves the artifact successfully from both `/` and `/simplecv/`. This
+pages, and serves the artifact successfully from both `/` and `/cv-maker/`. This
 is local artifact evidence only; real Pages headers, DNS, deployment and
 installation evidence remain external release checks.
 

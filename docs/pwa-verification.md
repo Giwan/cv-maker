@@ -20,9 +20,9 @@ Repository-scope evidence is green:
 
 - `deno task verify` — 554 tests passing, plus format, lint and type checks;
 - `deno task pwa:check` — 8-file static application artefact validated at `/`
-  and `/simplecv/`, including relative references and absence of `/api`;
+  and `/cv-maker/`, including relative references and absence of `/api`;
 - `deno task pages:check` — 23-file combined artefact validated at `/` and
-  `/simplecv/`, including exact file set, internal links and checksums;
+  `/cv-maker/`, including exact file set, internal links and checksums;
 - `deno task build` — macOS compile, bundle and ad-hoc codesign;
 - local macOS zip/dmg packaging and release-assembly fixture validation.
 

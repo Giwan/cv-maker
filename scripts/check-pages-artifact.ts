@@ -185,7 +185,7 @@ async function checkPagesArtifact(): Promise<void> {
   const appIndex = await readArtifactText("app/index.html");
   assert(isPresent(appIndex), "De app ontbreekt in het artefact.");
   console.log(
-    `Pages-artefact passed root and /simplecv/ checks (${files.length} files).`,
+    `Pages-artefact passed root and ${PROJECT_BASE} checks (${files.length} files).`,
   );
 }
 

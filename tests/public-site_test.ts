@@ -64,7 +64,7 @@ Deno.test("pages tasks build and validate the combined site and app artifact", a
   assertIncludes(tasks, '"pages:check"');
   assertIncludes(composer, "SHA256SUMS.txt");
   assertIncludes(composer, 'new URL("app/", OUTPUT_ROOT)');
-  assertIncludes(checker, 'const PROJECT_BASE = "/simplecv/"');
+  assertIncludes(checker, 'const PROJECT_BASE = "/cv-maker/"');
   assertIncludes(checker, "assertChecksums()");
   assertIncludes(checker, "assertSiteHtml(files)");
 });
