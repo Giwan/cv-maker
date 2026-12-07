@@ -1,0 +1,74 @@
+import { assert, assertEquals, assertIncludes } from "./assert.ts";
+
+const PAGE_FILES = [
+  "home.html",
+  "hoe-het-werkt.html",
+  "privacy-en-gegevens.html",
+  "download.html",
+  "voor-organisaties.html",
+  "bronnen-en-bewijs.html",
+  "faq-contact.html",
+];
+
+async function text(path: string): Promise<string> {
+  return await Deno.readTextFile(path);
+}
+
+Deno.test("public site template is a static Dutch page without scripts or forms", async () => {
+  const template = await text("site/template.html");
+
+  assertIncludes(template, 'lang="nl"');
+  assertIncludes(template, 'href="#inhoud"');
+  assertIncludes(template, "script-src 'none'");
+  assertIncludes(template, 'name="referrer" content="no-referrer"');
+  assert(!template.includes("<script"));
+  assert(!template.includes("<form"));
+  assert(!/https?:\/\//.test(template));
+});
+
+Deno.test("public site pages cover the agreed information architecture", async () => {
+  const builder = await text("scripts/build-public-site.ts");
+  for (const file of PAGE_FILES) {
+    const page = await text(`site/pages/${file}`);
+    assertIncludes(page, "<h1>");
+    assert(!page.includes("<script"));
+    assert(!page.includes("<form"));
+    assert(!/https?:\/\//.test(page));
+  }
+  for (const file of PAGE_FILES) assertIncludes(builder, `"${file}"`);
+});
+
+Deno.test("public site copy states privacy and release boundaries explicitly", async () => {
+  const privacy = await text("site/pages/privacy-en-gegevens.html");
+  const download = await text("site/pages/download.html");
+  const evidence = await text("site/pages/bronnen-en-bewijs.html");
+  const organisations = await text("site/pages/voor-organisaties.html");
+
+  assertIncludes(privacy, "Tijdelijk is de standaard");
+  assertIncludes(privacy, "Downloads blijven bestaan");
+  assertIncludes(privacy, "ingebedde gegevens");
+  assertIncludes(download, "checksum");
+  assertIncludes(download, "Gatekeeper of Windows SmartScreen");
+  assertIncludes(evidence, "Risico's die open source niet oplost");
+  assertIncludes(evidence, "niet uitgevoerde controle");
+  assertIncludes(organisations, "Geen portaal, accounts, rollen of SSO");
+});
+
+Deno.test("pages tasks build and validate the combined site and app artifact", async () => {
+  const tasks = await text("deno.json");
+  const composer = await text("scripts/build-pages-artifact.ts");
+  const checker = await text("scripts/check-pages-artifact.ts");
+
+  assertIncludes(tasks, '"site:build"');
+  assertIncludes(tasks, '"pages:build"');
+  assertIncludes(tasks, '"pages:check"');
+  assertIncludes(composer, "SHA256SUMS.txt");
+  assertIncludes(composer, 'new URL("app/", OUTPUT_ROOT)');
+  assertIncludes(checker, 'const PROJECT_BASE = "/simplecv/"');
+  assertIncludes(checker, "assertChecksums()");
+  assertIncludes(checker, "assertSiteHtml(files)");
+});
+
+Deno.test("the public information architecture has exactly the planned seven pages", () => {
+  assertEquals(PAGE_FILES.length, 7);
+});

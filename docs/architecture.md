@@ -401,6 +401,22 @@ then waits for the isolated `.concept.json` so the debounced autosave through
 `saveConcept` is proven end to end. Only its own child processes are stopped;
 the temporary directory is removed and the rename is reverted in `finally`.
 
+## 2.8 Public information site and Pages artifact
+
+The public information site is separate static content under `site/`: one HTML
+template, seven Dutch page fragments and one stylesheet. `deno task site:build`
+renders real HTML files into `dist/site` without JavaScript, forms, cookies,
+analytics, external fonts or third-party requests. The pages state privacy and
+release boundaries rather than repeating unverified marketing claims.
+
+`deno task pages:build` combines that site with the PWA build into `dist/pages`:
+information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
+exact file manifest. `deno task pages:check` verifies the exact artifact file
+set, checksums, internal links, absence of scripts and forms on information
+pages, and serves the artifact successfully from both `/` and `/simplecv/`. This
+is local artifact evidence only; real Pages headers, DNS, deployment and
+installation evidence remain external release checks.
+
 ## 3. The main flows
 
 **Start-up.** On the desktop the wizard boots through the start port

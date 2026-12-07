@@ -42,9 +42,12 @@ drafts read-only, while the losing tab becomes read-only/warned. The static
 browser bundle now carries a web-app manifest, install icons and a generated
 precaching service worker with a user-controlled update notice; offline use has
 been smoke-tested locally, and `deno task pwa:check` validates the static
-artifact under both root and project-subpath serving. Public deployment and
-real-device install evidence remain open. The design documents are the source of
-truth:
+artifact under both root and project-subpath serving. The public information
+site is also implemented as static, scriptless Dutch HTML under `site/`;
+`deno task pages:check` builds the combined `dist/pages` artifact with the app
+under `/app/`, verifies links, checksums and exact file contents, and serves it
+under both root and `/simplecv/`. Public deployment and real-device install
+evidence remain open. The design documents are the source of truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
@@ -143,23 +146,27 @@ deno task sample     # → sample.pdf in the project folder
 
 ## Tasks
 
-| Task                        | Does                                               |
-| --------------------------- | -------------------------------------------------- |
-| `deno task dev`             | Desktop app with HMR                               |
-| `deno task dev:web`         | Browser dev mode                                   |
-| `deno task desktop:doctor`  | Read-only diagnosis of desktop identity on macOS   |
-| `deno task desktop:check`   | Isolated macOS startup check with temporary window |
-| `deno task build`           | Desktop build for the current platform             |
-| `deno task build:all`       | Cross-compile to all targets                       |
-| `deno task build:web`       | Build the Preact wizard bundle with Vite           |
-| `deno task preview:web`     | Serve the built wizard bundle in a plain browser   |
-| `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build) |
-| `deno task test`            | `deno test` (mapper, validator, storage, qid)      |
-| `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests   |
-| `deno task lint`            | `deno lint`                                        |
-| `deno task fmt`             | `deno fmt`                                         |
-| `deno task verify`          | fmt-check + lint + check + test in one go          |
-| `deno task sample`          | Sample PDF with dummy text                         |
+| Task                        | Does                                                |
+| --------------------------- | --------------------------------------------------- |
+| `deno task dev`             | Desktop app with HMR                                |
+| `deno task dev:web`         | Browser dev mode                                    |
+| `deno task desktop:doctor`  | Read-only diagnosis of desktop identity on macOS    |
+| `deno task desktop:check`   | Isolated macOS startup check with temporary window  |
+| `deno task build`           | Desktop build for the current platform              |
+| `deno task build:all`       | Cross-compile to all targets                        |
+| `deno task build:web`       | Build the Preact wizard bundle with Vite            |
+| `deno task preview:web`     | Serve the built wizard bundle in a plain browser    |
+| `deno task pwa:check`       | Validate the static PWA artifact at root/subpath    |
+| `deno task site:build`      | Build the static public information site            |
+| `deno task pages:build`     | Combine site and app in `dist/pages` with checksums |
+| `deno task pages:check`     | Validate and serve-test the combined Pages artifact |
+| `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build)  |
+| `deno task test`            | `deno test` (mapper, validator, storage, qid)       |
+| `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests    |
+| `deno task lint`            | `deno lint`                                         |
+| `deno task fmt`             | `deno fmt`                                          |
+| `deno task verify`          | fmt-check + lint + check + test in one go           |
+| `deno task sample`          | Sample PDF with dummy text                          |
 
 ## Verification
 
@@ -285,22 +292,22 @@ plus instructions, or arrange notarisation.
 
 ## Documentation
 
-| Document                             | Content                          |
-| ------------------------------------ | -------------------------------- |
-| `docs/architecture.md`               | layers, transports, data flow    |
-| `docs/roadmap.md`                    | progress and follow-up roadmap   |
-| `docs/technical-architecture-poc.md` | design choices, scope, risks     |
-| `docs/data-model.md`                 | files, `qid`s, mapping           |
-| `docs/design.md`                     | design and styling               |
-| `docs/pwa-architecture.md`           | design: target architecture PWA  |
-| `docs/ui-migration.md`               | design: Preact/TSX migration     |
-| `docs/preact-probe.md`               | as-built probe evidence          |
-| `docs/privacy-and-storage.md`        | design: privacy and storage      |
-| `docs/pwa-contracts.md`              | design: session contracts        |
-| `docs/pwa-verification.md`           | design: evidence per claim       |
-| `docs/pwa-execution.md`              | design: phases and gates         |
-| `docs/public-site.md`                | design: public site              |
-| `docs/distribution.md`               | design: Pages and releases       |
-| `docs/conventions.md`                | code conventions and enforcement |
-| `CHANGELOG.md`                       | history of changes               |
-| `schema.json`                        | JSON Resume schema               |
+| Document                             | Content                           |
+| ------------------------------------ | --------------------------------- |
+| `docs/architecture.md`               | layers, transports, data flow     |
+| `docs/roadmap.md`                    | progress and follow-up roadmap    |
+| `docs/technical-architecture-poc.md` | design choices, scope, risks      |
+| `docs/data-model.md`                 | files, `qid`s, mapping            |
+| `docs/design.md`                     | design and styling                |
+| `docs/pwa-architecture.md`           | design: target architecture PWA   |
+| `docs/ui-migration.md`               | design: Preact/TSX migration      |
+| `docs/preact-probe.md`               | as-built probe evidence           |
+| `docs/privacy-and-storage.md`        | design: privacy and storage       |
+| `docs/pwa-contracts.md`              | design: session contracts         |
+| `docs/pwa-verification.md`           | design: evidence per claim        |
+| `docs/pwa-execution.md`              | design: phases and gates          |
+| `docs/public-site.md`                | public-site requirements/status   |
+| `docs/distribution.md`               | Pages/release requirements/status |
+| `docs/conventions.md`                | code conventions and enforcement  |
+| `CHANGELOG.md`                       | history of changes                |
+| `schema.json`                        | JSON Resume schema                |

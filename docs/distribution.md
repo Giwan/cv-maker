@@ -1,7 +1,9 @@
 # Distribution — GitHub Pages and Releases design
 
-> 🚧 **Status: design document — phase 0.** Nothing described here is built yet.
-> Product code may only be written after separate D0 approval.
+> ⏳ **Status: partially implemented locally.** The combined static Pages
+> artifact, scriptless information site, service-worker app and checksum file
+> are built and validated in the repository. GitHub Actions, real Pages/DNS,
+> public Releases and signing/publication remain owner-only or follow-up work.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -26,7 +28,7 @@ can be compared; it does not prove identical hosting or remove
 supply-chain/device risk.
 
 Existing desktop facts: build tasks compile current/all targets with `src/ui`
-and read/write/env permissions; name/identifier are
+and scoped read/write/env/run permissions; name/identifier are
 `CV-Maker`/`com.simplecv.cv-maker`; output is `./dist/CV-Maker`; icons are
 checked in. `.dmg` needs macOS `hdiutil`; unsigned downloads may trigger
 Gatekeeper; real-machine acceptance remains open. Future Preact/PWA asset
@@ -42,6 +44,7 @@ flowchart LR
   S --> P[dist/pages]
   W --> P
   P --> GP[GitHub Pages]
+  P --> C[SHA256SUMS.txt]
   A --> D[Desktop packages] --> GR[GitHub Releases]
 ```
 

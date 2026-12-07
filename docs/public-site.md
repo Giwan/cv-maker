@@ -1,7 +1,9 @@
 # Public information site — design
 
-> 🚧 **Status: design document — phase 0.** Nothing described here is built yet.
-> Product code may only be written after separate D0 approval.
+> ✅ **Status: implemented locally.** The static information site exists under
+> `site/` and builds into `dist/site`; the combined publication artifact is
+> `dist/pages`. Real repository/release URLs, DNS/Pages publication, reviewer
+> approval and the final public reporting channel remain owner-only.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -37,7 +39,7 @@ See [distribution.md](distribution.md).
 | institutional/privacy/procurement reviewer | architecture/test links, data matrix, hosting logs, limits, release identity |
 | developer/self-hoster                      | repo, licence, build, checksums, distribution design, known limits           |
 
-Minimum page scope (exact scope ❓ D0-42):
+Minimum page scope (implemented as the agreed seven-page scope):
 
 | Page              | Content                                                                         |
 | ----------------- | ------------------------------------------------------------------------------- |

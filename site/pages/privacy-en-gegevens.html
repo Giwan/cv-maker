@@ -1,0 +1,45 @@
+<section class="page-hero">
+  <p class="eyebrow">Privacy en gegevens</p>
+  <h1>Uw cv is geen invoer voor een centrale database.</h1>
+  <p
+    class="lede">CV-Maker verwerkt antwoorden, foto's en pdf-inhoud lokaal. Dat is een architectuurkeuze, maar geen magische totaalbescherming. De grenzen horen erbij.</p>
+</section>
+
+<section class="section">
+  <div class="grid two">
+    <article class="card emphasis">
+      <span class="status ready">Geïmplementeerd</span>
+      <h2>Tijdelijk is de standaard</h2>
+      <p>In de browser blijft een nieuwe of geïmporteerde cv tijdelijk in geheugen. De applicatie gebruikt geen cookies, localStorage of sessionStorage voor cv-gegevens.</p>
+    </article>
+    <article class="card emphasis">
+      <span class="status ready">Geïmplementeerd</span>
+      <h2>Onthouden is opt-in</h2>
+      <p>Alleen na <strong>Bewaar op dit apparaat</strong> worden concept en foto in IndexedDB gezet. De app vraagt daarna om duurzame opslag, maar presenteert die aanvraag nooit als garantie.</p>
+    </article>
+    <article class="card emphasis">
+      <span class="status ready">Geïmplementeerd</span>
+      <h2>Intrekken en wissen</h2>
+      <p>Bij intrekken wordt de opgeslagen kopie verwijderd terwijl de geopende tijdelijke versie behouden blijft. Afronden wist alleen na een aparte bevestiging.</p>
+    </article>
+    <article class="card warning">
+      <span class="status">Belangrijke grens</span>
+      <h2>Downloads blijven bestaan</h2>
+      <p>Een geëxporteerde of gedownloade pdf is een bestand van de gebruiker. De app kan afdrukken, downloads, back-ups en bestandsbeheer buiten zichzelf niet wissen.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section prose">
+  <h2>Wat zit er in de pdf?</h2>
+  <p>Een CV-Maker-pdf bevat de zichtbare cv-inhoud én ingebedde gegevens om later verder te werken: het concept als <code>cv-data.json</code> en eventueel de foto. Deel een pdf daarom alleen met partijen die die inhoud mogen zien.</p>
+
+  <h2>Meerdere tabbladen</h2>
+  <p>Er is één actieve schrijfsessie per herkomst. Een tweede tabblad kan het werk overnemen of alleen-lezen meekijken. Het verliezende tabblad wordt read-only zodat twee tabbladen niet stilletjes over elkaar schrijven.</p>
+
+  <h2>Gedeelde computers</h2>
+  <p>Een browserprofiel is niet privé voor andere gebruikers, profielen of extensies op hetzelfde apparaat. Gebruik op een gedeelde computer bij voorkeur tijdelijke opslag, wis de opgeslagen concepten en verwijder downloads zelf als dat nodig is.</p>
+
+  <h2>Hostingmetadata</h2>
+  <p>De applicatie stuurt zelf geen cv-inhoud naar een backend. De hostingpartij kan wel gewone beveiligings- en downloadmetadata zien, zoals IP-adres, tijdstip en user agent. Dat staat los van cv-verwerking, maar wordt niet ontkend.</p>
+</section>

@@ -1,0 +1,63 @@
+<section class="page-hero">
+  <p class="eyebrow">Bronnen en bewijs</p>
+  <h1>Vertrouwen door controleerbare grenzen.</h1>
+  <p
+    class="lede">Open source maakt inspectie mogelijk; het verwijdert geen risico's in hosting, apparatuur of de softwareketen. Daarom zijn status en bewijs expliciet.</p>
+</section>
+
+<section class="section">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Bewering</th>
+        <th>Status</th>
+        <th>Bewijs of grens</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Geen cv-backend</th>
+        <td>In productieartifact geen <code>/api</code></td>
+        <td>Buildscan en statische-artefactcontrole.</td>
+      </tr>
+      <tr>
+        <th>Tijdelijke browseropslag</th>
+        <td>Geïmplementeerd</td>
+        <td>IndexedDB-tests en scan op localStorage/sessionStorage/cookies.</td>
+      </tr>
+      <tr>
+        <th>Bewust onthouden</th>
+        <td>Geïmplementeerd</td>
+        <td>Coordinator-, store- en browsertests voor bewaren, hervatten en intrekken.</td>
+      </tr>
+      <tr>
+        <th>Eén schrijver per tabbladgroep</th>
+        <td>Geïmplementeerd</td>
+        <td>Web Lock, BroadcastChannel en twee-tabblad-Chromiumbewijs.</td>
+      </tr>
+      <tr>
+        <th>Offline kern</th>
+        <td>Lokaal bewezen</td>
+        <td>Service-worker-precache en offline smoke; echte Pages-installatie blijft eigenaarstest.</td>
+      </tr>
+      <tr>
+        <th>Desktopdownloads</th>
+        <td>Geïmplementeerd, deels handmatig</td>
+        <td>Native dialoog is getest in eenheidstests; echte macOS/Windows-dialogen blijven releasebewijs.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="section prose">
+  <h2>Licentie en bron</h2>
+  <p>Een niet uitgevoerde controle is nooit bewijs; openstaande controles blijven als openstaand gelabeld.</p>
+  <p>CV-Maker is MIT-gelicentieerd. De exacte publieke repository- en release-url's worden door de projecteigenaar bij publicatie geactiveerd; deze repository bevat wel alle bron, contracten, testinstructies en statische artefacten die daarvoor nodig zijn.</p>
+  <h2>Risico's die open source niet oplost</h2>
+  <ul>
+    <li>Een gecompromitteerd apparaat of kwaadaardige browserextensie kan inhoud alsnog zien.</li>
+    <li>Een checksum zonder onafhankelijke rebuild bewijst geen reproduceerbaarheid.</li>
+    <li>GitHub of een zelf-gekozen hoster ziet gewone bezoek- en downloadmetadata.</li>
+    <li>Een gedeelde computer vereist eigen hygiëne rond profielen, downloads en afmelden.</li>
+  </ul>
+</section>

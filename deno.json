@@ -24,7 +24,10 @@
     "sample": "deno run --allow-write scripts/render-sample.ts",
     "build:web": "npm --prefix web run build --silent",
     "preview:web": "npm --prefix web run preview --silent",
-    "pwa:check": "deno task build:web && deno run --allow-read --allow-net scripts/check-static-pwa.ts"
+    "pwa:check": "deno task build:web && deno run --allow-read --allow-net scripts/check-static-pwa.ts",
+    "site:build": "deno run --allow-read --allow-write scripts/build-public-site.ts",
+    "pages:build": "deno task build:web && deno task site:build && deno run --allow-read --allow-write scripts/build-pages-artifact.ts",
+    "pages:check": "deno task pages:build && deno run --allow-read --allow-net scripts/check-pages-artifact.ts"
   },
   "desktop": {
     "app": {

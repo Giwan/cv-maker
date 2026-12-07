@@ -76,7 +76,7 @@ evidence blockers rather than silently completed work.
 | Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow              | ⏳ in progress    | Local static bundle, manifest, icons, precaching worker, offline smoke, storage-aware user-controlled update and repeatable root/subpath artifact checks exist; public Pages/install/rollback evidence remains open                                   |
 | Remaining UI migration debt       | Naming cleanup and automatable native checks                                                  | ✅ passed — local | Editor migrated; legacy UI, probe naming and compiled-selftest limitation removed; real keyboard/menu/close evidence remains owner-only manual verification                                                                                           |
 | Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                             | ⏳ in progress    | Browser picker/fallback and desktop native save dialog implemented; real macOS/Windows dialog evidence remains open                                                                                                                                   |
-| Public information site           | Static site within repository scope, with claims limited to proven behaviour                  | 🔲 open           | Scope and open decisions in `public-site.md`                                                                                                                                                                                                          |
+| Public information site           | Static site within repository scope, with claims limited to proven behaviour                  | ✅ passed — local | Seven scriptless Dutch pages implemented under `site/`; combined `dist/pages` artifact has exact-file/link/checksum and root/subpath serving checks; real publication URLs/reporting channel remain owner-only                                        |
 | Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers    | ⏳ in progress    | `deno task verify` green with storage/tab tests; Chromium IndexedDB and two-tab takeover/stale-write evidence collected manually                                                                                                                      |
 
 ## Task briefing and definition of done
@@ -101,14 +101,14 @@ permission.
 
 ## 🧪 Verification commands
 
-| Status              | Command/task                                          | Use                                                 |
-| ------------------- | ----------------------------------------------------- | --------------------------------------------------- |
-| Existing, mandatory | `deno task verify`                                    | fmt, lint, typecheck, tests, conventions scan       |
-| Existing macOS      | `deno task desktop:check`, `deno task desktop:doctor` | desktop runtime/build/lifecycle changes             |
-| Existing, probe     | TSX typecheck in `deno task check`                    | probe TSX below `src/` typechecked                  |
-| Existing, probe     | `build:web`, `preview:web`                            | isolated static probe output                        |
-| Proposed 🚧         | `build:web`, `build:site`                             | static outputs from D6/D7                           |
-| Proposed 🚧         | `test:browser`, `test:pwa`                            | isolated profiles/servers; no added `verify` rights |
+| Status              | Command/task                                            | Use                                                 |
+| ------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| Existing, mandatory | `deno task verify`                                      | fmt, lint, typecheck, tests, conventions scan       |
+| Existing macOS      | `deno task desktop:check`, `deno task desktop:doctor`   | desktop runtime/build/lifecycle changes             |
+| Existing, probe     | TSX typecheck in `deno task check`                      | probe TSX below `src/` typechecked                  |
+| Existing, probe     | `build:web`, `preview:web`                              | isolated static probe output                        |
+| Working             | `build:web`, `site:build`, `pages:build`, `pages:check` | static outputs and combined artifact validation     |
+| Proposed 🚧         | `test:browser`, `test:pwa`                              | isolated profiles/servers; no added `verify` rights |
 
 Prove proposed tasks in their phase before documentation calls them working.
 

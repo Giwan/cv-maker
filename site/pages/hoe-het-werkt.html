@@ -1,0 +1,76 @@
+<section class="page-hero">
+  <p class="eyebrow">Hoe het werkt</p>
+  <h1>Van antwoorden naar een controleerbare pdf.</h1>
+  <p
+    class="lede">De wizard leidt door korte onderwerpen. De pdf is geen latere verrassing: het voorbeeld wordt met dezelfde code gemaakt als de export.</p>
+</section>
+
+<section class="section prose">
+  <ol class="step-list">
+    <li>
+      <div>
+        <h2>Start tijdelijk</h2>
+        <p>In de browser blijft een nieuwe cv standaard in het geheugen van de huidige sessie. Er wordt dan geen blijvende kopie in browseropslag gezet.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h2>Vul de wizard in</h2>
+        <p>Contact, profiel, werk, opleiding, vaardigheden, talen, certificaten en een foto worden in kleine stappen gevraagd. Verplichte velden worden eerlijk gemarkeerd zonder u tegen te houden.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h2>Kies bewust voor onthouden</h2>
+        <p>Wie op hetzelfde apparaat verder wil werken, kan de concept-cv expliciet in IndexedDB bewaren. Die keuze kan later worden ingetrokken.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h2>Controleer de echte pdf</h2>
+        <p>De laatste stap toont een pdf-voorbeeld met dezelfde inhoud en opmaak als de export. Foto en conceptgegevens worden in de pdf ingebed zodat een cv later kan worden heropend.</p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h2>Sla zelf op en ruim pas daarna op</h2>
+        <p>Desktop vraagt het systeemeigen opslaan-dialoogvenster met Downloads als startpunt. Chromium gebruikt waar mogelijk de browser-picker. Wissen gebeurt pas na een aparte bevestiging.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="callout">
+    <h2>Bestaande cv heropenen</h2>
+    <p>Een geëxporteerde CV-Maker-pdf bevat een ingebed `cv-data.json` en, indien aanwezig, de foto. Via <strong>Bestaande cv openen</strong> worden antwoorden en foto weer als concept geladen. De import is tijdelijk totdat bewaren opnieuw bewust wordt gekozen.</p>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Verschil per werkomgeving</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Onderdeel</th>
+        <th>Browser/PWA</th>
+        <th>Desktop</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>Opslag</th>
+        <td>Tijdelijk standaard; IndexedDB alleen na expliciete keuze.</td>
+        <td>Concept en foto in de lokale applicatiegegevens.</td>
+      </tr>
+      <tr>
+        <th>Exporteren</th>
+        <td>Save-picker in Chromium; anders een normale blob-download met eerlijke onzekerheid.</td>
+        <td>Native opslaan-dialoog met Downloads als startpunt.</td>
+      </tr>
+      <tr>
+        <th>Vragen beheren</th>
+        <td>Bewust niet beschikbaar in de browserrelease.</td>
+        <td>Beschikbaar via het desktopmenu.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
