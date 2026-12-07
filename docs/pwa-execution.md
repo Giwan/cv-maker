@@ -1,11 +1,13 @@
 # PWA execution — work packages, gates and collaboration
 
-> ⏳ **Status: active execution towards the full browser/PWA roadmap.** The
-> desktop Preact wizard and editor cutovers have landed; browser storage and the
-> static PWA foundation are implemented locally. Public-site work, real
-> deployment evidence and integrated-release evidence remain open or in
-> progress. This file is the execution tracker: update the gate table, decision
-> register and execution board in the same commit as the work they describe.
+> ✅ **Status: repository-scope implementation complete.** The desktop Preact
+> wizard/editor, conscious browser storage, multi-tab coordination, static PWA,
+> native desktop save dialog, public information site and combined Pages
+> artifact are implemented and locally verified. Real deployment, installation,
+> Windows hardware, signing, publication and named-review evidence remain
+> explicit owner-only blockers. This file is the execution tracker: update the
+> gate table, decision register and execution board in the same commit as the
+> work they describe.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -71,13 +73,29 @@ evidence blockers rather than silently completed work.
 
 | Workstream                        | Current target                                                                                | Status            | Evidence / next step                                                                                                                                                                                                                                  |
 | --------------------------------- | --------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tracking and scope                | Keep this file current as the single execution board                                          | ⏳ in progress    | Initial board created; detailed gap map follows                                                                                                                                                                                                       |
+| Tracking and scope                | Keep this file current as the single execution board                                          | ✅ passed — local | Board, decision register and verification snapshot are current through the local implementation checkpoint                                                                                                                                            |
 | Conscious browser storage         | Implement temporary-by-default storage, opt-in remembering, resume, revoke and wipe semantics | ✅ passed — local | IndexedDB store, coordinator, UI opt-in/resume/revoke, single-writer Web Lock ownership, takeover/read-only UI and stale-write protection built; automated tests plus two-tab Chromium evidence collected; broader matrix rows remain in verification |
-| Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow              | ⏳ in progress    | Local static bundle, manifest, icons, precaching worker, offline smoke, storage-aware user-controlled update and repeatable root/subpath artifact checks exist; public Pages/install/rollback evidence remains open                                   |
+| Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow              | ✅ passed — local | Static bundle, manifest, icons, precaching worker, offline smoke, storage-aware user-controlled update and repeatable root/subpath artifact checks pass; public Pages/install/rollback evidence remains owner-only                                    |
 | Remaining UI migration debt       | Naming cleanup and automatable native checks                                                  | ✅ passed — local | Editor migrated; legacy UI, probe naming and compiled-selftest limitation removed; real keyboard/menu/close evidence remains owner-only manual verification                                                                                           |
-| Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                             | ⏳ in progress    | Browser picker/fallback and desktop native save dialog implemented; real macOS/Windows dialog evidence remains open                                                                                                                                   |
+| Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                             | ✅ passed — local | Browser picker/fallback and desktop native save dialog implemented; real macOS/Windows dialog evidence remains manual/owner verification                                                                                                              |
 | Public information site           | Static site within repository scope, with claims limited to proven behaviour                  | ✅ passed — local | Seven scriptless Dutch pages implemented under `site/`; combined `dist/pages` artifact has exact-file/link/checksum and root/subpath serving checks; real publication URLs/reporting channel remain owner-only                                        |
-| Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers    | ⏳ in progress    | `deno task verify` green with storage/tab tests; Chromium IndexedDB and two-tab takeover/stale-write evidence collected manually                                                                                                                      |
+| Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers    | ✅ passed — local | 539 automated tests, static PWA check, combined Pages-artifact check and macOS desktop compile/codesign all pass locally; external matrix below remains owner-only                                                                                    |
+
+## Local verification snapshot — 7 December 2026
+
+| Evidence                | Result                                                                                           | Honest boundary                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `deno task verify`      | formatting, lint, typecheck and **539 tests** passed                                             | automated and structural evidence only                                                         |
+| `deno task pwa:check`   | static PWA passed root and `/simplecv/` checks, 8 files                                          | not real GitHub Pages headers, HTTPS or cache behaviour                                        |
+| `deno task pages:check` | combined artifact passed root and `/simplecv/` checks, 23 files, exact file set and checksums    | not a deployed public site or activated release URLs                                           |
+| `deno task build`       | macOS app compiled, bundled and ad-hoc codesigned successfully                                   | compile/codesign success is not proof of real dialog UX, installation or Gatekeeper acceptance |
+| Chromium evidence       | IndexedDB remember/resume/revoke, offline smoke and two-tab takeover/stale-write paths exercised | Chromium is not Safari/Firefox or a real installed-PWA matrix                                  |
+
+Owner-only or external evidence still open: real GitHub Pages deployment and
+custom origin, real install/update/rollback matrix, real macOS save-dialog UX,
+Windows/WebView2 hardware verification, signing/notarisation, public Releases,
+DNS/account changes, reviewer appointment and final public reporting channel.
+These are blockers to release claims, not hidden implementation tasks.
 
 ## Task briefing and definition of done
 

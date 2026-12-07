@@ -19,6 +19,17 @@ evidence._
 (Playwright-like, pinning is D0-V1) · _unit_ = framework-independent controller
 test · _log/report/dump/scan_ = the recorded evidence artifact of that kind.
 
+## Local implementation checkpoint — 7 December 2026
+
+Repository-scope evidence is green: `deno task verify` (539 tests),
+`deno task pwa:check` (8-file static artifact at root and `/simplecv/`),
+`deno task pages:check` (23-file combined artifact, exact files, links and
+checksums at root and `/simplecv/`) and `deno task build` (macOS compile, bundle
+and ad-hoc codesign). Rows depending on real deployment, installed-PWA
+behaviour, Windows/WebView2 hardware, native dialog UX, signing, reviewer
+approval or public release infrastructure remain open and must not be upgraded
+by this local evidence.
+
 ---
 
 ## 1. Principles 🎯
