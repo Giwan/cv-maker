@@ -160,3 +160,14 @@ Deno.test("pwa update: activation preparation waits for the storage queue to set
   await microtasks();
   assertEquals(finished, true);
 });
+
+Deno.test("pwa artifact check: the repeatable root/subpath task is wired", async () => {
+  const config = JSON.parse(await text("deno.json")) as {
+    tasks: Record<string, string>;
+  };
+  const script = await text("scripts/check-static-pwa.ts");
+
+  assert(config.tasks["pwa:check"]?.includes("check-static-pwa.ts"));
+  assert(script.includes('const PROJECT_BASE = "/simplecv/"'));
+  assert(script.includes("assertNoProductionApi"));
+});

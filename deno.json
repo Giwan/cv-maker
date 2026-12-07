@@ -24,7 +24,8 @@
     "sample": "deno run --allow-write scripts/render-sample.ts",
     "tabcheck": "deno run --allow-net --allow-run --allow-env scripts/tabcheck.ts",
     "build:web-probe": "npm --prefix web-probe run build:web-probe --silent",
-    "preview:web-probe": "npm --prefix web-probe run preview:web-probe --silent"
+    "preview:web-probe": "npm --prefix web-probe run preview:web-probe --silent",
+    "pwa:check": "deno task build:web-probe && deno run --allow-read --allow-net scripts/check-static-pwa.ts"
   },
   "desktop": {
     "app": {

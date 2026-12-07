@@ -256,14 +256,21 @@ presented as "automated":
 
 ### 9.1 Pages trial (phase 6) — environment everywhere: real GitHub Pages, no emulator
 
-| Claim                                                    | Test                                                                                                                            | Evidence                        | Status |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------ |
-| Static artifact works under project subpath **and** root | Deploy trial repo/branch; assert assets, manifest `id`/`start_url`/`scope`, icons, worker registration under both basepaths     | deploy log + smoke run          | Open   |
-| `/api` absent in production                              | `/api` request → 404; harness detects no api-fallback usage                                                                     | log                             | Open   |
-| Actual headers documented                                | Curl/devtools on real responses; only genuinely present headers named in distribution docs (`frame-ancestors` etc. not claimed) | header dump in distribution doc | Open   |
-| HTTPS enforced                                           | Pages setting checked and recorded — repo settings                                                                              | screenshot/audit note           | Open   |
-| Update/rollback genuinely tested                         | Two deploys, differing worker versions; old tab works, new load gets notice; rollback restores                                  | report                          | Open   |
-| No rewrite dependency                                    | Deep links/reloads exist as real files or are deliberately impossible                                                           | log                             | Open   |
+| Claim                                                    | Test                                                                                                                            | Evidence                        | Status                            |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | --------------------------------- |
+| Static artifact works under project subpath **and** root | Deploy trial repo/branch; assert assets, manifest `id`/`start_url`/`scope`, icons, worker registration under both basepaths     | deploy log + smoke run          | Local artifact passed; Pages open |
+| `/api` absent in production                              | `/api` request → 404; harness detects no api-fallback usage                                                                     | log                             | Bundle scan passed; Pages open    |
+| Actual headers documented                                | Curl/devtools on real responses; only genuinely present headers named in distribution docs (`frame-ancestors` etc. not claimed) | header dump in distribution doc | Open                              |
+| HTTPS enforced                                           | Pages setting checked and recorded — repo settings                                                                              | screenshot/audit note           | Open                              |
+| Update/rollback genuinely tested                         | Two deploys, differing worker versions; old tab works, new load gets notice; rollback restores                                  | report                          | Open                              |
+| No rewrite dependency                                    | Deep links/reloads exist as real files or are deliberately impossible                                                           | log                             | Open                              |
+
+Local artifact evidence — `deno task pwa:check`: the production build was served
+locally from both `/` and `/simplecv/`; the HTML, runtime assets, manifest,
+icons and service worker all returned HTTP 200 under both basepaths, all
+references were relative, and the built JavaScript contained no `/api`
+reference. This validates the artifact shape only; real GitHub Pages headers,
+HTTPS, deployment and rollback evidence remain open.
 
 ### 9.2 Release evidence (D8)
 

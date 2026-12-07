@@ -349,8 +349,11 @@ a user-controlled **Vernieuwen** action. That action first flushes the save
 coordinator and waits for the browser-storage queue to settle, so an in-flight
 `SAVING`/`CLEARING` transaction is not interrupted, and only then sends
 `SKIP_WAITING`; `controllerchange` reloads. The nested package keeps npm's
-lockfile ownership separate from `deno.lock`. Evidence, versions and honest
-limits are in [preact-probe.md](preact-probe.md).
+lockfile ownership separate from `deno.lock`. `deno task pwa:check` rebuilds the
+artifact, verifies that HTML/manifest/worker references are relative, serves the
+artifact locally under both `/` and `/simplecv/`, checks the runtime assets
+there and scans the built JavaScript for `/api` references. Evidence, versions
+and honest limits are in [preact-probe.md](preact-probe.md).
 
 ### 2.7 Packaged wizard assets
 
