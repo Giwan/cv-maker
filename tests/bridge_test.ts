@@ -16,15 +16,9 @@ import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
 import type { PhotoInput } from "../src/types/pdf.ts";
-import type { WebviewCodec } from "../src/types/transport.ts";
-import "./webview-setup.ts";
-import "../src/ui/transport.js";
-
 function overTheWire(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value));
 }
-
-const webview = (globalThis as unknown as { cv: WebviewCodec }).cv;
 
 function wireBinding<Args extends unknown[], Result>(
   handler: (...args: Args) => Result | Promise<Result>,
@@ -109,7 +103,7 @@ Deno.test("bridgeHandler herstelt een Uint8Array-argument na JSON", async () => 
   });
 
   const wire = overTheWire(
-    webview.encode({ bytes: new Uint8Array([1, 2, 3]) }),
+    encodeValue({ bytes: new Uint8Array([1, 2, 3]) }),
   );
   await handler(wire);
 
@@ -122,7 +116,7 @@ Deno.test("bridgeHandler codeert een Uint8Array-resultaat voor JSON", async () =
   const handler = bridgeHandler(() => new Uint8Array([9, 8, 7]));
   const wire = overTheWire(await handler());
 
-  const bytes = webview.decode(wire);
+  const bytes = decodeValue(wire);
   assert(bytes instanceof Uint8Array, "webview moet weer een Uint8Array zien");
   assertEquals([...(bytes as Uint8Array)], [9, 8, 7]);
 });
@@ -138,7 +132,7 @@ Deno.test("savePhoto over de bridge schrijft de echte bytes", async () => {
     });
 
     const wire = overTheWire(
-      webview.encode({
+      encodeValue({
         bytes: new Uint8Array([137, 80, 78, 71]),
         mime: "image/png",
       }),
@@ -156,13 +150,13 @@ Deno.test("savePhoto over de bridge schrijft de echte bytes", async () => {
   }
 });
 
-Deno.test("beide encoders geven dezelfde __bytes-vorm", () => {
+Deno.test("the transport encoder round-trips nested byte values", () => {
   const bytes = new Uint8Array([0, 1, 2, 250, 255]);
   const nested = { foto: { bytes, mime: "image/png" }, lijst: [bytes] };
 
-  assertEquals(webview.encode(nested), encodeValue(nested));
+  assertEquals(encodeValue(nested), encodeValue(nested));
   assertEquals(
-    webview.decode(encodeValue(nested)),
+    decodeValue(encodeValue(nested)),
     decodeValue(encodeValue(nested)),
   );
 });

@@ -9,10 +9,10 @@
 > composition the production wizard on `/`, removed the legacy wizard renderer
 > (`src/ui/app/`, `src/ui/fields/`, `src/ui/index.html`) and retired the probe
 > scaffolding (`CV_UI_PROBE`, the `/probe/` route, the menu item, the
-> diagnostics panel). The desktop question editor still runs legacy in its own
-> isolated entrypoint `/beheer` per §12. Remaining open work: browser storage
-> composition, the manual native verification pass and the editor migration; the
-> honest list lives in §17. Probe evidence and the component test harness:
+> diagnostics panel). The desktop question editor has since migrated into the
+> same Preact bundle on `/beheer` (§18). Remaining open work is browser release
+> evidence and the manual native verification pass; the honest list lives in
+> §17. Probe evidence and the component test harness:
 > [preact-probe.md](preact-probe.md). As-built present:
 > [architecture.md](architecture.md); target architecture:
 > [pwa-architecture.md](pwa-architecture.md).
@@ -725,19 +725,17 @@ default need for it.
    `fields/core.js` unchanged without reason when tests or accessibility depend
    on them.
 
-## 12. Temporary legacy editor
+## 12. Editor isolation during the wizard cutover — superseded ✅
 
-The desktop question editor (`editor.js`, `beheer.js`) stays legacy in an
-isolated entrypoint for the first migration; full co-migration would make the
-critical path too large (D0-23). Conditions:
+During the wizard cutover the desktop question editor temporarily stayed legacy
+in an isolated entrypoint. That isolation had clear conditions: navigation had
+to keep working, question-file compatibility and `qid` behaviour had to stay
+tested, editor-only helpers were explicitly classified, and the temporary state
+was not allowed to become invisible permanence.
 
-- session retention across wizard/editor navigation stays functional;
-- question-file compatibility and qid behaviour stay tested;
-- editor-only legacy helpers are explicitly classified (D0-22);
-- a named later editor refactor exists — "temporary" is not invisibly permanent;
-- no browser-release claim for the editor before it is explicitly designed.
-  Product decision fixed: browser editor outside release 1; open is only how the
-  browser interface honestly shows this (D0-26).
+Those conditions have now been discharged by the editor migration in §18. This
+section remains as the historical design constraint that made the safe staged
+migration possible; it no longer describes current production code.
 
 ## 13. Removal and rollback
 
@@ -849,7 +847,7 @@ honest remaining gaps.
    `src/ui/transport.js`, `src/ui/predicates.js`, `src/ui/question-type.js`,
    `src/ui/editor.js`, `src/ui/beheer.js`, `src/ui/beheer.html` and the
    generated `/constants.js` from `src/ui-constants.ts`. These are now
-   editor-only; they phase out with the editor migration, not before.
+   editor-only at that point; they were removed by the editor migration in §18.
 7. **Verification.** `deno task verify` is green. `deno task probe:packaged`
    became `deno task wizard:packaged`: the same packaged proof now targets the
    production route — it clones the built app, hides the repo `dist/web-probe`
@@ -880,18 +878,18 @@ the named replacement tests:
 | the `finishWithConfirmation` half of `tests/dialog_test.ts`             | `tests/ui-preact-export-finish_test.ts` (confirmation dialog semantics)                       |
 | the wizard half of `scripts/tabcheck.ts`                                | tabindex facts in `tests/ui-preact-*` (structural, per component)                             |
 
-The `confirmDialog` half of `tests/dialog_test.ts` and `tests/tabindex_test.ts`
-stay: `dom.js` lives on for the editor. Two diagnostics assertions inside
-`tests/ui-preact-wizard_test.ts` (the probe `<dl>`) were replaced by direct
-controller/card assertions in the same tests. `tests/char-ui-fixtures.ts` lost
-the legacy field/app loaders; the editor characterisation test keeps using the
-remaining shared harness. One conventions test changed shape: _elk vraagtype
-heeft een veldbouwer_ (legacy builders) became _elk vraagtype heeft een
-Preact-veldcomponent_, pinning that every `QUESTION_TYPE` is covered by the
-`AnswerField` dispatch; per-type behaviour is pinned in the batch parity tests.
-The legacy screen-registration test (_de geserveerde app registreert alle
-schermen_) retired with `/app.js`; screen behaviour is pinned in the `ui-preact`
-screen tests.
+At the wizard cutover, the `confirmDialog` half of `tests/dialog_test.ts` and
+`tests/tabindex_test.ts` temporarily stayed because `dom.js` still served the
+editor. Those implementation-bound tests were retired with the editor migration;
+dialog semantics and tabindex facts are pinned in the Preact component tests.
+Two diagnostics assertions inside `tests/ui-preact-wizard_test.ts` (the probe
+`<dl>`) were replaced by direct controller/card assertions in the same tests.
+One conventions test changed shape: _elk vraagtype heeft een veldbouwer_ (legacy
+builders) became _elk vraagtype heeft een Preact-veldcomponent_, pinning that
+every `QUESTION_TYPE` is covered by the `AnswerField` dispatch; per-type
+behaviour is pinned in the batch parity tests. The legacy screen-registration
+test (_de geserveerde app registreert alle schermen_) retired with `/app.js`;
+screen behaviour is pinned in the `ui-preact` screen tests.
 
 ### 17.3 Remaining gaps after the cutover
 
@@ -908,8 +906,9 @@ screen tests.
    structure, Escape and restoration are pinned in `ui-preact-confirm-dialog`.
    Real keyboard movement in WKWebView remains part of manual native evidence.
 4. **Windows/WebView2** — all packaged evidence is macOS-only.
-5. **The editor migration itself** — the editor is the last legacy UI; §12
-   conditions apply until it migrates or is explicitly phased.
+5. ~~The editor migration itself~~ — **resolved in §18**: `/beheer` is a Preact
+   editor in the production bundle and the legacy editor scripts/tests/routes
+   are removed.
 6. **Build pipeline naming** — the npm/Vite toolchain keeps the `web-probe/`,
    `dist/web-probe/` and `build:web-probe` working names; final folder naming is
    open decision D0-14 and changes together with the browser composition.
@@ -925,3 +924,41 @@ screen tests.
 Explicitly not gaps: print styles (nonexistent in both), pdf-lib bundle weight
 (split, §17.1 of the S5 batch), a second preview engine (never existed),
 bit-identical visuals (structural parity is the designed standard).
+
+## 18. Editor migration — landed ✅
+
+The editor migration completed the removal of the last legacy UI. `/beheer` now
+serves the same Vite application shell as `/`; `wizard-main.tsx` chooses
+`EditorApp` by pathname, while the desktop menu still performs full-page
+navigation between wizard and editor. The editor is a Preact composition of
+small typed components over `src/application/question-editor-controller.ts`:
+
+- editing replaces the immutable question-set snapshot and increments the
+  controller revision;
+- typing never writes the questions file by itself;
+- **Opslaan** validates the shape through the existing desktop `saveQuestions`
+  handler, increments `version` and stamps `updatedAt` in the application layer;
+- recursive group editing uses the same `EditorQuestion` component at every
+  depth;
+- export/import use the existing question-management handlers and report honest
+  success or failure;
+- adding and removing steps/questions preserve focus through keyed component
+  identity rather than selector hunting.
+
+The desktop runtime boundary is `createBindingsQuestionEditorPort()` in
+`src/runtime/desktop/bindings-question-editor-port.ts`. It adapts the native
+`loadState`, `saveQuestions`, `exportQuestions` and `importQuestions` bindings
+to the editor port. Plain browsers have no question-file access by design, so
+`/beheer` renders an explicit Dutch unavailable state with a link back to the
+wizard. It does not use or recreate the retired development `POST /api`
+transport.
+
+The retired legacy surface is `src/ui/beheer.html`, `src/ui/editor.js`,
+`src/ui/beheer.js`, `src/ui/dom.js`, `src/ui/helpers.js`,
+`src/ui/predicates.js`, `src/ui/question-type.js`, `src/ui/transport.js`,
+`src/ui.ts`, `src/ui-constants.ts`, the generated `/constants.js` route, the
+development `POST /api` route and `scripts/tabcheck.ts`. Their behaviour is now
+pinned by `tests/ui-preact-editor_test.ts`,
+`tests/bindings-question-editor-port_test.ts`, the typed primitive tabindex
+tests and the existing question-management/session tests. `src/ui/` now only
+contains shared static inputs to the Vite build: `styles.css` and `favicon.svg`.

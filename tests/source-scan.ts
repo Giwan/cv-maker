@@ -15,7 +15,6 @@ const ALLOWED_LITERALS: Record<string, string[]> = {
 
 const ALLOWED_EMPTY_CHECKS: Record<string, string[]> = {
   "src/guards.ts": ["hasContent"],
-  "src/ui/helpers.js": ["hasContent"],
 };
 
 const APPLICATION_IMPORT_ALLOWLIST: string[] = [];
@@ -24,7 +23,6 @@ const APPLICATION_FORBIDDEN_PROJECT_FILES = [
   "src/paths.ts",
   "src/platform.ts",
   "src/storage.ts",
-  "src/ui-constants.ts",
   "src/ui.ts",
 ];
 const APPLICATION_FORBIDDEN_PROJECT_PREFIXES = [
@@ -32,7 +30,7 @@ const APPLICATION_FORBIDDEN_PROJECT_PREFIXES = [
   "src/store/",
   "src/ui/",
 ];
-const PDF_FORBIDDEN_PROJECT_FILES = ["src/ui-constants.ts", "src/ui.ts"];
+const PDF_FORBIDDEN_PROJECT_FILES = ["src/ui.ts"];
 const PDF_FORBIDDEN_PROJECT_PREFIXES = ["src/ui/"];
 const FILESYSTEM_MODULES = [
   "jsr:@std/fs",

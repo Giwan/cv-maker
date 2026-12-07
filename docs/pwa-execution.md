@@ -1,11 +1,11 @@
 # PWA execution — work packages, gates and collaboration
 
 > ⏳ **Status: active execution towards the full browser/PWA roadmap.** The
-> desktop Preact wizard cutover has landed; browser storage, PWA packaging, the
-> editor migration, public-site work and integrated-release evidence remain open
-> or in progress. This file is the execution tracker: update the gate table,
-> decision register and execution board in the same commit as the work they
-> describe.
+> desktop Preact wizard and editor cutovers have landed; browser storage and the
+> static PWA foundation are implemented locally. Public-site work, real
+> deployment evidence and integrated-release evidence remain open or in
+> progress. This file is the execution tracker: update the gate table, decision
+> register and execution board in the same commit as the work they describe.
 
 Legend: 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit · 🚧
 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩 architecture
@@ -74,7 +74,7 @@ evidence blockers rather than silently completed work.
 | Tracking and scope                | Keep this file current as the single execution board                                          | ⏳ in progress    | Initial board created; detailed gap map follows                                                                                                                                                                                                       |
 | Conscious browser storage         | Implement temporary-by-default storage, opt-in remembering, resume, revoke and wipe semantics | ✅ passed — local | IndexedDB store, coordinator, UI opt-in/resume/revoke, single-writer Web Lock ownership, takeover/read-only UI and stale-write protection built; automated tests plus two-tab Chromium evidence collected; broader matrix rows remain in verification |
 | Static PWA                        | Produce the static app, manifest, icons, service worker, offline and update flow              | ⏳ in progress    | Local static bundle, manifest, icons, precaching worker, offline smoke, storage-aware user-controlled update and repeatable root/subpath artifact checks exist; public Pages/install/rollback evidence remains open                                   |
-| Remaining UI migration debt       | Editor migration, naming cleanup and automatable selftest/native checks                       | 🔲 open           | Editor still legacy on `/beheer`                                                                                                                                                                                                                      |
+| Remaining UI migration debt       | Naming cleanup and automatable selftest/native checks                                         | 🔲 open           | Editor migrated; legacy UI removed                                                                                                                                                                                                                    |
 | Export and distribution behaviour | Downloads-default export destinations and honest outcome evidence                             | ⏳ in progress    | Browser picker/fallback exists; desktop native save dialog remains open                                                                                                                                                                               |
 | Public information site           | Static site within repository scope, with claims limited to proven behaviour                  | 🔲 open           | Scope and open decisions in `public-site.md`                                                                                                                                                                                                          |
 | Verification and release evidence | Automated tests plus packaged macOS evidence; explicitly separate external/manual blockers    | ⏳ in progress    | `deno task verify` green with storage/tab tests; Chromium IndexedDB and two-tab takeover/stale-write evidence collected manually                                                                                                                      |
@@ -155,7 +155,7 @@ means explicitly deferred.
 | D0-12 | Evidence artefacts | Synthetic; CI artefacts private                                    | verification | ❓         |
 | D0-13 | Browser matrix     | Fix at D8 on current versions                                      | verification | ❓         |
 | D0-14 | Folder names       | One integrator confirms proposal                                   | architecture | ❓         |
-| D0-15 | Dev `/api`         | Remove once composition proven                                     | architecture | ❓         |
+| D0-15 | Dev `/api`         | Removed with the legacy editor; production browser never uses it   | architecture | ✅ decided |
 | D0-16 | Vite toolchain     | Probe pins/facts recorded; decision ready for review               | architecture | ❓         |
 | D0-17 | Contract names     | `InitialRuntimeState`/`ExportResult`                               | architecture | ✅ settled |
 | D0-18 | First slice        | Probe proves Profile summary only                                  | ui           | ❓         |
@@ -196,6 +196,6 @@ production truth on `/` and the legacy wizard renderer is removed (ui-migration
 §17). The browser runtime now covers session-only photos, local preview/export
 without `/api`, conscious IndexedDB storage, single-writer tab coordination and
 the static service-worker foundation. Public deployment/install evidence,
-update-rollback evidence and the editor migration remain open. No approval here
-authorises pushing, publishing or account changes. D3: ✅ passed locally; D9: 🔲
-separate exploration.
+update-rollback evidence remain open. No approval here authorises pushing,
+publishing or account changes. D3: ✅ passed locally; D9: 🔲 separate
+exploration.

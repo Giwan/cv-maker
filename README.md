@@ -3,10 +3,10 @@
 Desktop application in which a client composes a CV in a short wizard and
 exports it as a PDF. Built with
 [`deno desktop`](https://docs.deno.com/runtime/desktop/) (Deno ≥ 2.9); the
-wizard is Preact/TypeScript bundled with Vite, the question editor is still
-plain JavaScript. The Deno side imports `pdf-lib` for PDF rendering and Preact
-for typechecking the TSX sources; the wizard bundle itself is built with its own
-pinned npm dependencies in `web-probe/`. The app runs on Windows and macOS.
+wizard and question editor are Preact/TypeScript bundled with Vite. The Deno
+side imports `pdf-lib` for PDF rendering and Preact for typechecking the TSX
+sources; the application bundle itself is built with its own pinned npm
+dependencies in `web-probe/`. The app runs on Windows and macOS.
 
 The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 (`schema.json`), so the export is also usable outside this app.
@@ -31,20 +31,20 @@ There is a design for a static browser/PWA release on GitHub Pages alongside the
 existing desktop app, plus a separate public information site, with
 privacy-first storage (temporary by default, remembering as opt-in) and an MIT
 licence. **Status: the cutover has landed — the Preact wizard is the production
-truth on desktop; the legacy wizard renderer is removed and the question editor
-still runs legacy in its own entrypoint.** The browser runtime now keeps photos
-in memory, renders the preview locally and exports through a blob download
-without calling `/api`. Browser drafts are temporary by default; the client can
-explicitly store them in IndexedDB on the device, resume them and withdraw that
-choice again. One active writing session per origin is coordinated through a Web
-Lock plus BroadcastChannel takeover messages: a second tab can take over or
-browse stored drafts read-only, while the losing tab becomes read-only/warned.
-The static browser bundle now carries a web-app manifest, install icons and a
-generated precaching service worker with a user-controlled update notice;
-offline use has been smoke-tested locally, and `deno task pwa:check` validates
-the static artifact under both root and project-subpath serving. Public
-deployment, real-device install evidence and the editor migration remain open.
-The design documents are the source of truth:
+truth on desktop, and `/beheer` is a Preact question editor in the same
+bundle.** The browser runtime now keeps photos in memory, renders the preview
+locally and exports through a blob download without calling `/api`. Browser
+drafts are temporary by default; the client can explicitly store them in
+IndexedDB on the device, resume them and withdraw that choice again. One active
+writing session per origin is coordinated through a Web Lock plus
+BroadcastChannel takeover messages: a second tab can take over or browse stored
+drafts read-only, while the losing tab becomes read-only/warned. The static
+browser bundle now carries a web-app manifest, install icons and a generated
+precaching service worker with a user-controlled update notice; offline use has
+been smoke-tested locally, and `deno task pwa:check` validates the static
+artifact under both root and project-subpath serving. Public deployment and
+real-device install evidence remain open. The design documents are the source of
+truth:
 
 - [docs/pwa-architecture.md](docs/pwa-architecture.md) — target architecture
 - [docs/ui-migration.md](docs/ui-migration.md) — migration to Preact/TSX/Vite
@@ -157,8 +157,6 @@ deno task sample     # → sample.pdf in the project folder
 | `deno task fmt`               | `deno fmt`                                         |
 | `deno task verify`            | fmt-check + lint + check + test in one go          |
 | `deno task sample`            | Sample PDF with dummy text                         |
-| `deno task tabcheck`          | Tab order check: starts its own server,            |
-|                               | verifies tabindex in the question management       |
 
 ## Verification
 

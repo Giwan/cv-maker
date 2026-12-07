@@ -1,6 +1,9 @@
 import { render } from "preact";
 import { APP_ROOT_ID } from "../constants/ui.ts";
 import { assert, isPresent } from "../guards.ts";
+import { PAGE } from "../constants/menu.ts";
+import { createBindingsQuestionEditorPort } from "../runtime/desktop/bindings-question-editor-port.ts";
+import { EditorApp } from "./editor-app.tsx";
 import { WizardApp } from "./wizard-app.tsx";
 
 function wizardRoot(): HTMLElement {
@@ -9,7 +12,18 @@ function wizardRoot(): HTMLElement {
   return root;
 }
 
+function isEditorPage(): boolean {
+  return Object.is(globalThis.location?.pathname, PAGE.beheer);
+}
+
 function bootWizard(): void {
+  if (isEditorPage()) {
+    render(
+      <EditorApp port={createBindingsQuestionEditorPort()} />,
+      wizardRoot(),
+    );
+    return;
+  }
   render(<WizardApp />, wizardRoot());
 }
 

@@ -12,7 +12,3 @@ export const ENV_VAR = {
 } as const;
 
 export const SELFTEST_ENABLED = "1";
-
-export const API_PATH = "/api";
-
-export const HTTP_METHOD = { get: "GET", post: "POST" } as const;

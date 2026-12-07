@@ -89,7 +89,7 @@ The division:
 | `src/constants/media.ts`       | `image/jpeg`, `image/png`, 5 MB, extensions       |
 | `src/constants/screens.ts`     | `loading`, `wizard`, `resume`, `done`, `shutdown` |
 | `src/constants/bindings.ts`    | names of the bindings (e.g. `closeApp`)           |
-| `src/constants/environment.ts` | environment variables, `/api`, `POST`             |
+| `src/constants/environment.ts` | environment variables and selftest facts          |
 | `src/constants/menu.ts`        | page paths and menu ids                           |
 | `src/constants/pdf.ts`         | `full` and `slim` (the band variants)             |
 | `src/constants/qids.ts`        | qids used by the code itself                      |
@@ -97,11 +97,9 @@ The division:
 | `src/constants/transport.ts`   | `BYTES_KEY` (`__bytes`)                           |
 | `src/constants/ui.ts`          | `PREVIEW_TITLE`, `TOAST_KIND`                     |
 
-A few values also apply to the webview. These do **not** live in a second file:
-`src/ui-constants.ts` builds the contents of `/constants.js` from
-`src/constants/`, and the server serves that on request. The webview therefore
-gets the same source as the Deno code. `tests/conventions_test.ts` executes the
-served script and compares the result with `src/constants/`.
+Browser and desktop TypeScript both import these values directly. There is no
+generated globals script and no second browser copy, so the projection cannot
+drift.
 
 ### Type checks become predicates
 
@@ -121,17 +119,14 @@ The same applies to every other classification: `isPresent(endDate)`,
 `isYes(driversLicense)`, `isFullHeader(style)`, `isDoneScreen(state.screen)`,
 `isPng(mime)`. One name that asks the question, even if it occurs only once.
 
-The question-type predicates are in `src/question-type.ts`. The webview has the
-same names in `src/ui/question-type.js`, fed by `globalThis.cvConstants`.
-`tests/conventions_test.ts` checks that both sides have the same `isX` functions
-and produce the same result. Adding a question type? Put the predicate in both
-files.
+The question-type predicates are in `src/question-type.ts` and are shared by the
+Deno code and the Preact UI through ordinary imports. Adding a question type?
+Put the predicate there once and use it everywhere.
 
 ### Empty checks become predicates
 
 Never ask "is this empty" with `.length` or truthiness — use `isEmpty`,
-`hasContent` or `isPresent` from `src/guards.ts`. The webview exposes the same
-names on `globalThis.cvHelpers`.
+`hasContent` or `isPresent` from `src/guards.ts`.
 
 ```ts
 // Wrong
@@ -153,12 +148,8 @@ with `ALLOWED_LITERALS`.
 ### Adding a new constant
 
 1. Put the value in the appropriate file under `src/constants/`.
-2. Use it in the Deno code through a normal import.
-3. Does the webview use it too? Add it to `browserConstants()` in
-   `src/ui-constants.ts`. Nothing more is needed: the server generates the
-   script.
-4. Run `deno task test`; the check immediately tells you whether the served
-   script is still correct.
+2. Import it where you use it.
+3. Run `deno task verify`.
 
 ### Exceptions are reusable functions
 
@@ -199,25 +190,24 @@ language that the language itself already knows, and the scanner skips them.
 Before writing something inline, first check whether a helper already exists.
 The fixed locations:
 
-| Helper              | What for                                         |
-| ------------------- | ------------------------------------------------ |
-| `src/guards.ts`     | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
-| `src/platform.ts`   | `isWindows`, `isMacOs`, `pathSeparator`          |
-| `src/media.ts`      | `extensionForMime`, `mimeForFile`                |
-| `src/ui/helpers.js` | `isEmpty`, `slug`, `toDateInputValue`            |
-| `src/ui/dom.js`     | `h`, `svg`, `toast`                              |
+| Helper            | What for                                         |
+| ----------------- | ------------------------------------------------ |
+| `src/guards.ts`   | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
+| `src/platform.ts` | `isWindows`, `isMacOs`, `pathSeparator`          |
+| `src/media.ts`    | `extensionForMime`, `mimeForFile`                |
+| `src/guards.ts`   | `isEmpty`, `hasContent`, `isPresent`             |
 
 If the same logic appears twice in the file, it becomes a named function. If it
 appears in two files, it moves to a shared location.
 
-## 6. The UI remains in four layers
+## 6. The UI remains layered
 
-`helpers.js` (pure, no DOM), `fields/` (input fields, one file per field kind),
-`app/` (wizard, one file per screen) and `editor.js` + `beheer.js` (question
-management). The wizard talks to Deno through `bindings` and uses `POST /api`
-only in browser development. The server combines `fields/` into `/fields.js` and
-`app/` into `/app.js`; that way, each screen keeps its own file without extra
-`<script>` tags.
+The production interface lives in `src/ui-preact/` as small typed Preact
+components. Application state and use cases stay in `src/application/`, runtime
+integration in `src/runtime/`, and visual primitives in
+`src/ui-preact/primitives/`. Desktop code talks to Deno through typed native
+bindings; browser code composes the same application use cases locally. The
+retired global-script layering and development `POST /api` transport are gone.
 
 ## 7. No comments in the code
 
@@ -359,6 +349,6 @@ nobody notices that the guard is broken.
 The scanner covers `src/`, `scripts/`, `main.ts` and
 `web-probe/vite-probe.config.js`, including the `.tsx` wizard files. `tests/` is
 deliberately exempted: a literal may appear in tests to pin down behaviour. The
-UI files in `src/ui/` are scanned. `tests/boundary-scan_test.ts` separately
+static inputs in `src/ui/` are scanned. `tests/boundary-scan_test.ts` separately
 guards the application/PDF import boundaries described in
 [architecture.md](architecture.md).

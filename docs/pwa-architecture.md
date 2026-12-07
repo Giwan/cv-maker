@@ -63,9 +63,8 @@ flowchart TD
 
 Names were D0 design proposals (D0-14); `src/application/` and `src/ui-preact/`
 have since landed on desktop, the runtime compositions have not. The question
-editor in `src/ui/` stays legacy for now; the wizard itself has migrated to
-`src/ui-preact/` and the legacy wizard renderer is removed, so no second full
-wizard is maintained in parallel.
+the wizard and question editor have migrated to `src/ui-preact/` and the legacy
+wizard renderer is removed, so no second full wizard is maintained in parallel.
 
 ## 4. Proposed folder responsibilities
 

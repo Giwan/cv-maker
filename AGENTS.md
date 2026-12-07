@@ -12,18 +12,17 @@ Read this file before adding or changing code. The full rules are in
    inline in another `.ts` file. Derive unions that follow from constants there:
    `export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];`
 4. **Strings you compare against belong in `src/constants/`.** Use
-   `QUESTION_TYPE.group`, not `"group"`. If the webview and Deno share the
-   value, add it to `browserConstants()` in `src/ui-constants.ts`.
+   `QUESTION_TYPE.group`, not `"group"`.
 5. **Classifications and emptiness checks through predicates.** Write
    `isGroup(question.type)`, never `question.type === QUESTION_TYPE.group`; this
    also applies when there is only one use. The same applies to `isPresent`,
    `isYes`, `isFullHeader`, `isDoneScreen` and `isPng`. Question types are in
-   `src/question-type.ts` and `src/ui/question-type.js`. Emptiness checks belong
-   in `isEmpty`, `hasContent` and `isPresent` (`src/guards.ts`; in the webview
-   `cvHelpers`): write `isEmpty(items)`, never `items.length === 0` or
-   `.filter(Boolean)`. The scanner fails bare emptiness checks.
+   `src/question-type.ts`. Emptiness checks belong in `isEmpty`, `hasContent`
+   and `isPresent` (`src/guards.ts`): write `isEmpty(items)`, never
+   `items.length === 0` or `.filter(Boolean)`. The scanner fails bare emptiness
+   checks.
 6. **Reuse comes before new code.** Look first in `src/guards.ts`,
-   `src/platform.ts`, `src/media.ts`, `src/ui/helpers.js` and `src/ui/dom.js`.
+   `src/platform.ts` and `src/media.ts`.
 7. **No comments in the code.** If you feel the urge to explain something,
    create a small function with a clear name. File comments may be removed; the
    filename says what it contains. The scanner fails the test when it finds
@@ -62,26 +61,16 @@ That runs `deno fmt --check`, `deno lint`, `deno task check` and
 4: types outside `src/types/` and loose string comparisons fail the test with
 the file and line number.
 
-## Adding a new constant
-
-1. Put the value in the appropriate file under `src/constants/`.
-2. Import it where you use it.
-3. Does the webview use it too? Add it to `browserConstants()` in
-   `src/ui-constants.ts`.
-4. `deno task test` immediately tells you whether the served script is correct.
-
 ## Structure at a glance
 
-- `main.ts` — window, menu, router, `POST /api` for browser development.
+- `main.ts` — window, menu, router and static bundle serving.
 - `src/bindings.ts` — the contract between the webview and Deno.
 - `src/session.ts` — facade; `src/store/` stores, `src/types/` describes.
 - `src/pdf/` — one file per drawing component; `src/pdf.ts` is the entry point.
-- `src/ui-preact/` — the production wizard (Preact/TSX), built with Vite into
-  `dist/web-probe/`; the server serves it on `/`.
-- `src/ui/` — the legacy question editor on `/beheer`: `editor.js` + `beheer.js`
-  plus the editor-only shared scripts `helpers.js`, `dom.js`, `predicates.js`,
-  `question-type.js` and `transport.js`. The server generates `/constants.js`
-  from `src/ui-constants.ts`.
+- `src/ui-preact/` — the production wizard and question editor (Preact/TSX),
+  built with Vite into `dist/web-probe/`; the server serves the same bundle on
+  `/` and `/beheer`.
+- `src/ui/` — the shared stylesheet and favicon source used by the Vite build.
 - `tests/` — `deno test`; `scripts/` — standalone tools.
 
 ## Platform fact: the webview is WKWebView

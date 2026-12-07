@@ -15,9 +15,8 @@ development), no framework.
 
 ```mermaid
 flowchart TD
-    W["webview — WKWebView on macOS, WebView2 on Windows<br>index.html / beheer.html"] --> C["globalThis.cv.call(name, ...args)"]
+    W["webview — WKWebView on macOS, WebView2 on Windows<br>the Preact/Vite bundle on / and /beheer"] --> C["typed desktop bindings"]
     C -- "desktop: win.bind()" --> H
-    C -- "browser-dev: POST /api" --> H
     H["src/bindings.ts<br>one handler set"] --> B["src/transport/bridge.ts<br>decode / encode"]
     B --> F["src/session.ts<br>façade"]
     F --> S["src/store/<br>app data directory"]
@@ -36,13 +35,13 @@ contract in `src/bindings.ts`.
 | ----------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | Entry point       | `main.ts`                                                                                                    | Window, menu, router, server, shutdown policy             |
 | Contract          | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | The list of handlers, defined once                        |
-| Transport         | `src/transport/`, `src/ui/transport.js`                                                                      | Calls and binary data across the boundary                 |
+| Transport         | `src/transport/`                                                                                             | Calls and binary data across the boundary                 |
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
 | Application       | `src/application/`                                                                                           | Pure draft, validation, session and PDF use cases         |
 | PDF               | `src/pdf.ts`, `src/pdf/`                                                                                     | Rendering the template with `pdf-lib`                     |
 | Wizard UI         | `src/ui-preact/`, `web-probe/`                                                                               | The production wizard: Preact/TSX, built with Vite        |
-| Editor UI         | `src/ui/`                                                                                                    | Legacy question editor, styling and shared editor scripts |
-| Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`, `src/ui-constants.ts`               | A single source of truth for values, types and predicates |
+| Editor UI         | `src/ui-preact/editor-*`                                                                                     | The production question editor in the same Preact bundle  |
+| Cross-cutting     | `src/constants/`, `src/types/`, `src/guards.ts`, `src/question-type.ts`                                      | A single source of truth for values, types and predicates |
 
 ### 2.1 Entry point — `main.ts`
 
@@ -52,20 +51,19 @@ handlers are registered, the menu and close confirmation are installed, and
 `CV_SELFTEST=1` attempts to start the smoke test (see §7). If not, the app runs
 in browser development mode.
 
-`Deno.serve(handle)` serves the UI files in both cases. The router tries, in
-turn: `/api` (only in development mode), the generated `/constants.js` for the
-editor, the wizard on `/`, the immutable wizard assets below `/assets/`, the
-editor page `/beheer`, the individual assets, and finally 404. The wizard html
-is the built `index.html` of the Vite bundle in `dist/web-probe/`, read through
-`src/wizard-assets.ts` resolved against `import.meta.url`, so the same code path
-serves the real files in development and the embedded files in the packaged app.
-Without a built bundle `/` answers 503 with the instruction to run
+`Deno.serve(handle)` serves the built UI in both cases. The router tries the
+Preact pages `/` and `/beheer`, then the immutable bundle assets below
+`/assets/`, and finally 404. Both pages receive the same built `index.html` from
+the Vite bundle in `dist/web-probe/`, read through `src/wizard-assets.ts`
+resolved against `import.meta.url`, so the same code path serves the real files
+in development and the embedded files in the packaged app. Without a built
+bundle those pages answer 503 with the instruction to run
 `deno task build:web-probe`; `dev` and `dev:web` run that build first. The probe
-route and the `CV_UI_PROBE` variable are retired with the cutover and
-answer 404. The server therefore contains no business logic: every action goes
-through a handler. `Deno.serve` reads `DENO_SERVE_ADDRESS` in the format
-`tcp:host:port` (`tcp:127.0.0.1:8765`); `host:port`, `http://` and `tcp://` are
-rejected. `scripts/tabcheck.ts` uses this to choose its own port.
+route, the legacy editor routes and the development `POST /api` transport are
+retired and answer 404. The server therefore contains no business logic: every
+desktop action goes through a native binding. `Deno.serve` reads
+`DENO_SERVE_ADDRESS` in the format `tcp:host:port` (`tcp:127.0.0.1:8765`);
+`host:port`, `http://` and `tcp://` are rejected.
 
 Two special cases live in `main.ts` rather than in the handler set:
 
@@ -111,27 +109,22 @@ same names as the bindings:
 
 `registerBindings()` applies `bridgeHandler` from `src/transport/bridge.ts` to
 each of those handlers. That function decodes the arguments and encodes the
-result. In browser development mode, `handleApi()` in `main.ts` does exactly the
-same for the JSON body of `POST /api`, and then calls the same handler. As a
-result, the choice between bindings and HTTP is only a transport choice.
-
-The webview uses `globalThis.cv.call()` from `src/ui/transport.js`. That
-function chooses on the basis of `globalThis.bindings`: present → bindings,
-absent → `fetch("/api")`. Both sides use the same encoding.
+result. The production browser composition does not use these desktop handlers:
+it runs the same application use cases locally. The former development-only
+`POST /api` transport is removed together with the legacy editor.
 
 #### Binary data
 
 The bridge transports JSON and cannot pass a `Uint8Array`. Both transports wrap
 bytes as `{ __bytes: "<base64>" }`:
 
-- webview: `encode()` before the call, `decode()` on the result
-  (`src/ui/transport.js`);
+- webview adapter: `encodeValue()` before the call and `decodeValue()` on the
+  result through the typed binding ports;
 - Deno: `decodeValue()` on the arguments, `encodeValue()` on the result
   (`src/transport/encoding.ts`).
 
-The key `__bytes` is in `src/constants/transport.ts` and is also supplied to the
-webview via `/constants.js`. Photo bytes for the preview and PDF bytes for the
-export therefore travel identically across both transports.
+The key `__bytes` is in `src/constants/transport.ts`. Photo bytes for the
+preview and PDF bytes for the export therefore survive the JSON bridge.
 
 ### 2.3 Façade and domain
 
@@ -227,35 +220,35 @@ the name array itself with `PDFDict`, `PDFArray` and `decodePDFRawStream`. Only
 the flat array that pdf-lib writes itself is supported; deviating or missing
 structures produce a Dutch error.
 
-### 2.5 The editor UI — the remaining legacy shell
+### 2.5 The question editor — Preact management UI
 
-The question editor on `/beheer` is the only legacy UI left after the cutover.
-It is plain JavaScript: each layer is an IIFE that puts its API on `globalThis`,
-so that the next layer can use it. `beheer.html` loads the scripts in this
-order:
+The question editor on `/beheer` is part of the same Preact/Vite bundle as the
+wizard. `wizard-main.tsx` chooses `EditorApp` by pathname. `EditorApp` uses a
+small runtime-neutral controller
+(`src/application/question-editor-controller.ts`) and a desktop-only port
+(`src/runtime/desktop/bindings-question-editor-port.ts`) for loading, saving,
+exporting and importing the questions file. Editing updates immutable
+question-set snapshots; saving increments `version` and stamps `updatedAt` in
+the application layer rather than in a DOM event handler.
 
-```
-/constants.js → /question-type.js → /predicates.js → /dom.js
-→ /transport.js → /helpers.js → /editor.js → /beheer.js
-```
+The editor components are small and recursive: `editor-step.tsx` renders a step,
+`editor-question.tsx` renders one question and its type-specific metadata, and
+`editor-fields.tsx` contains the compact labelled inputs. Group questions render
+their child questions through the same component, so nested groups use one code
+path. UI strings live in `src/constants/editor.ts`; editor contracts live in
+`src/types/editor.ts` and `src/types/ui/editor.ts`.
 
-`/constants.js` does not exist on disk; it is generated by `src/ui-constants.ts`
-from `src/constants/`. `helpers.js` holds the pure helpers (emptiness, slug,
-date), `dom.js` the shared DOM helpers including `h()`, `predicates.js` the DOM
-predicates and `question-type.js` the same question-type predicates as the Deno
-side. These scripts are editor-only since the cutover; they phase out with the
-editor migration (the named D0-22 list is in [ui-migration.md](ui-migration.md)
-§17.1). The wizard's own legacy renderer (`src/ui/app/`, `src/ui/fields/`, the
-generated `/app.js` and `/fields.js`) is removed.
+In a plain browser there are deliberately no question-file bindings. `/beheer`
+then shows the honest Dutch unavailable state and links back to the wizard; it
+never falls back to a server API. In the desktop app the application menu still
+navigates the same window between `/` and `/beheer`, so wizard and editor never
+share a mounted application state.
 
 **WKWebView peculiarity.** Without the system setting "Toetsenbordnavigatie",
-WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing.
-Therefore, `h()` in `src/ui/dom.js` sets `tabindex="0"` on those elements by
-default; an explicitly supplied `tabindex` wins. Tab order is tested
-structurally (`tests/tabindex_test.ts`, `deno task tabcheck` for the editor),
-not with simulated key presses — those do not move the real focus. The Preact
-wizard carries the same platform fact in typed primitives
-(`src/ui-preact/primitives/`), pinned in the component tests.
+WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing. The
+typed Preact primitives in `src/ui-preact/primitives/` therefore carry the same
+platform tabindex facts as the retired legacy `h()` helper; the facts are pinned
+structurally in the component tests rather than with simulated key presses.
 
 ### 2.6 The wizard — Preact production UI
 
@@ -472,7 +465,7 @@ webview or in case of an error, the app falls back to `confirm()`.
 ## 5. File map
 
 ```
-main.ts                  entry point: window, menu, router, POST /api
+main.ts                  entry point: window, menu, router and static bundle serving
 deno.json                tasks, app metadata, permissions, imports
 schema.json              JSON Resume schema
 assets/icons/            generated app icons for macOS and Windows
@@ -492,8 +485,6 @@ src/
 ├── photo-reference.ts   portable photo reference for the pure mapping
 ├── session.ts           façade: loadState + re-exports
 ├── storage.ts           atomic reads/writes and unique paths
-├── ui.ts                read UI files for the editor shell
-├── ui-constants.ts      generate /constants.js from src/constants/
 ├── validate.ts          validation of questions and draft
 ├── selftest.ts          smoke test through the webview
 ├── constants/           values you compare (single source)
@@ -503,20 +494,13 @@ src/
 ├── transport/           bridge and encoding for both transports
 ├── pdf.ts               PDF entry point
 ├── pdf/                 one file per drawing element
-├── ui-preact/           the production wizard (Preact/TSX, Vite bundle)
+├── ui-preact/           the production wizard and question editor (Preact/TSX)
 └── ui/
-    ├── beheer.html, styles.css
-    ├── favicon.svg      vector source of the logo and favicon
-    ├── helpers.js       pure helpers (editor-only since the cutover)
-    ├── dom.js           DOM helpers, including h() (editor-only)
-    ├── predicates.js    DOM predicates (editor-only)
-    ├── question-type.js predicates for the webview editor
-    ├── transport.js     bindings or REST, depending on environment
-    ├── editor.js        question editor components
-    └── beheer.js        management screen
+    ├── styles.css       shared application stylesheet, embedded by Vite
+    └── favicon.svg      vector source of the logo and favicon
 scripts/                 dev-desktop, desktop-launch, desktop-doctor/check,
                          desktop-diagnostics.ts + desktop-inspect.swift,
-                         example PDFs and tab-order check
+                         example PDFs and desktop diagnostics
 tests/                   deno test, scanner and webview helpers
 web-probe/               isolated npm/Vite toolchain and lockfile (working name)
 docs/                    planning, architecture, data model, design, conventions
@@ -536,11 +520,10 @@ scanner in `tests/source-scan.ts`:
 
 The same source rules apply to the `.tsx` probe files; `tests/scan-tsx_test.ts`
 proves that scanner path with fixtures. In addition, the scanner checks bare
-empty checks (`.length === 0`, `.filter(Boolean)`), maintains a short list of
-permitted language-fact literals (`isWindows`, `isMacOs` in `src/platform.ts`),
-and compares the served `/constants.js` and the question-type predicates on both
-sides. Violations fail with file, line number and rule. The full rules are in
-[conventions.md](conventions.md) and briefly in `AGENTS.md`.
+empty checks (`.length === 0`, `.filter(Boolean)`), and maintains a short list
+of permitted language-fact literals (`isWindows`, `isMacOs` in
+`src/platform.ts`). Violations fail with file, line number and rule. The full
+rules are in [conventions.md](conventions.md) and briefly in `AGENTS.md`.
 
 `tests/boundary-scan_test.ts` also scans static imports transitively. Under
 `src/application/`, imports from `src/ui*`, `deno-dom` or a DOM/framework
