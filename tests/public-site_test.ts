@@ -72,3 +72,13 @@ Deno.test("pages tasks build and validate the combined site and app artifact", a
 Deno.test("the public information architecture has exactly the planned seven pages", () => {
   assertEquals(PAGE_FILES.length, 7);
 });
+
+Deno.test("pages artifact builder cleans the combined artifact before copying", async () => {
+  const source = await Deno.readTextFile("scripts/build-pages-artifact.ts");
+
+  assertIncludes(source, "Deno.remove(OUTPUT_ROOT, { recursive: true })");
+  assert(
+    source.indexOf("Deno.remove(OUTPUT_ROOT") <
+      source.indexOf("copyTree(APP_ROOT"),
+  );
+});

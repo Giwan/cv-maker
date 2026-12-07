@@ -71,6 +71,7 @@ async function writeFileList(files: string[]): Promise<void> {
 async function buildPagesArtifact(): Promise<void> {
   await ensureReadable(SITE_ROOT);
   await ensureReadable(APP_ROOT);
+  await Deno.remove(OUTPUT_ROOT, { recursive: true }).catch(() => undefined);
   await Deno.mkdir(OUTPUT_ROOT, { recursive: true });
   const appFiles = await copyTree(APP_ROOT, new URL("app/", OUTPUT_ROOT));
   const files = [

@@ -1,11 +1,13 @@
-# PWA verification — test strategy (phase 0 design)
+# PWA verification — test strategy and evidence
 
-🚧 _**Status: design, nothing built yet (phase 0).** The tests, harnesses and
-tasks described here (`test:browser`, `test:pwa`, `build:web` etc.) **do not
-exist yet** — they are proposed parts to be built per phase, only after separate
-D0 approval. Where something already exists (`deno task verify`, the tests under
-`tests/`), that is stated explicitly. Execution programme:
-`docs/pwa-execution.md`._
+_**Status: local implementation checkpoint.** The Preact wizard, browser storage
+coordinator, static PWA artifact, public-site artifact and desktop packaging
+path exist and are covered by `deno task verify`. A unified Playwright-like
+browser harness still does not exist; browser evidence is a mix of Deno DOM
+integration tests, static-artifact scans and manually recorded
+Chromium/WKWebView checks. Rows that require real deployment, real browser
+matrices, native dialog UX, Windows hardware, signing or reviewer approval
+remain open. Execution programme: `docs/pwa-execution.md`._
 
 **Legend:** 🎯 goal · ✅ decided · ❓ open decision · ⚠️ caveat/honest limit ·
 🚧 not built yet · 🔒 privacy · 📦 distribution · 🧪 verification · 🧩
@@ -15,20 +17,22 @@ _The privacy claims tested here live in `docs/privacy-and-storage.md`: that
 document is the source of truth for the claims, this document for their
 evidence._
 
-**Table shorthand used throughout:** _harness_ = automated browser harness 🚧
-(Playwright-like, pinning is D0-V1) · _unit_ = framework-independent controller
-test · _log/report/dump/scan_ = the recorded evidence artifact of that kind.
+**Table shorthand used throughout:** _harness_ = browser-level evidence, either
+the manually controlled Chromium/WKWebView checks already recorded or the future
+automated harness · _unit_ = framework-independent controller test ·
+_log/report/dump/scan_ = the recorded evidence artifact of that kind.
 
 ## Local implementation checkpoint — 7 December 2026
 
-Repository-scope evidence is green: `deno task verify` (539 tests),
+Repository-scope evidence is green: `deno task verify` (554 tests),
 `deno task pwa:check` (8-file static artifact at root and `/simplecv/`),
 `deno task pages:check` (23-file combined artifact, exact files, links and
 checksums at root and `/simplecv/`) and `deno task build` (macOS compile, bundle
-and ad-hoc codesign). Rows depending on real deployment, installed-PWA
-behaviour, Windows/WebView2 hardware, native dialog UX, signing, reviewer
-approval or public release infrastructure remain open and must not be upgraded
-by this local evidence.
+and ad-hoc codesign), local macOS zip/dmg packaging and release-assembly fixture
+validation. Rows depending on real deployment, installed-PWA behaviour,
+Windows/WebView2 hardware, native dialog UX, signing, reviewer approval or
+public release infrastructure remain open and must not be upgraded by this local
+evidence.
 
 ---
 
@@ -59,11 +63,11 @@ new browser harness 🚧; evidence: fixture file + test-run log.
 
 | Claim / invariant                                                    | Test                                                                                     | Status                                    |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| All field kinds render, yield answers per qid                        | Fixture: all 11 question types incl. repeatable groups; fill via DOM, read answers model | Open — harness to be built                |
-| Dates, year masks, period-"present" validate as now                  | Boundary matrix (year min/max, invalid date, `tot: "heden"`)                             | Open                                      |
-| Wizard navigation, `ui.lastStepId` restore                           | Walk steps, restart, verify restored step                                                | Open                                      |
-| Autosave order: 400 ms debounce, save on step change, `beforeunload` | Assert spied binding calls in order                                                      | Open                                      |
-| Focus/dialogue behaviour (`confirmDialog`, `focusTitle`)             | Structural DOM + tabindex (existing `tests/tabindex_test.ts`)                            | Partly existing                           |
+| All field kinds render, yield answers per qid                        | Fixture: all 11 question types incl. repeatable groups; fill via DOM, read answers model | Unit/integration passed                   |
+| Dates, year masks, period-"present" validate as now                  | Boundary matrix (year min/max, invalid date, `tot: "heden"`)                             | Unit passed                               |
+| Wizard navigation, `ui.lastStepId` restore                           | Walk steps, restart, verify restored step                                                | Unit/integration passed                   |
+| Autosave order: 400 ms debounce, save on step change, `beforeunload` | Assert spied binding calls in order                                                      | Unit/integration passed                   |
+| Focus/dialogue behaviour (`confirmDialog`, `focusTitle`)             | Structural DOM + tabindex/focus tests                                                    | Structural passed; real keyboard open     |
 | Desktop editor return preserves session                              | Open/close editor mid-session, draft intact — macOS, partly manual                       | Open                                      |
 | PDF preview/export/import roundtrip                                  | See §3 — Deno + browser                                                                  | Partly existing (`tests/cv-data_test.ts`) |
 
@@ -97,13 +101,13 @@ site). ⚠️
 
 ### 4.1 Canary fixtures plus network allowlist
 
-| Claim                                 | Rule                                                                  | Test                                                                                          | Environment                                             | Evidence                            | Status |
-| ------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- | ------ |
-| No requests outside own-origin assets | No backend calls in production build; `/api` absent in Pages artifact | Canary flow¹; assert allowlist-only, no canary fragment in any URL/body                       | harness vs local static server **and** real Pages trial | request log + report (CI artifacts) | Open   |
-| No external origins in bundle         | Dependencies/fonts all bundled locally                                | Scan built bundle for external URL literals outside allowlist                                 | CI                                                      | scan                                | Open   |
-| No CV data in URL/query/history       | Wizard state internal/hash, never in `location`                       | Assert `location.href`, `document.referrer`, history entries canary-free                      | harness                                                 | log                                 | Open   |
-| Offline full flow                     | Worker caches app files only                                          | Network off after first load: wizard → photo → preview → export download works; refresh works | harness + network emulation                             | log + short screen recording        | Open   |
-| No analytics/telemetry                | No third-party scripts in runtime dep tree                            | Dependency review + allowlist above + manual review of runtime paths                          | review                                                  | note per release                    | Open   |
+| Claim                                 | Rule                                                                  | Test                                                                                          | Environment                                             | Evidence                            | Status                                          |
+| ------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- |
+| No requests outside own-origin assets | No backend calls in production build; `/api` absent in Pages artifact | Canary flow¹; assert allowlist-only, no canary fragment in any URL/body                       | harness vs local static server **and** real Pages trial | request log + report (CI artifacts) | Static scan passed; real Pages open             |
+| No external origins in bundle         | Dependencies/fonts all bundled locally                                | Scan built bundle for external URL literals outside allowlist                                 | CI                                                      | scan                                | Static scan passed                              |
+| No CV data in URL/query/history       | Wizard state internal/hash, never in `location`                       | Assert `location.href`, `document.referrer`, history entries canary-free                      | harness                                                 | log                                 | Open                                            |
+| Offline full flow                     | Worker caches app files only                                          | Network off after first load: wizard → photo → preview → export download works; refresh works | harness + network emulation                             | log + short screen recording        | Chromium offline smoke passed; full matrix open |
+| No analytics/telemetry                | No third-party scripts in runtime dep tree                            | Dependency review + allowlist above + manual review of runtime paths                          | review                                                  | note per release                    | Open                                            |
 
 ¹ **Canary flow detail:** fill unique synthetic strings (e.g.
 `CANARY-NAAM-7f3a`, photo bytes with embedded binary marker), walk the full
@@ -115,28 +119,28 @@ image/script/css/ subframe/worker — on URL, headers **and** body.
 Environment all rows: harness 🚧 with isolated profile per run. Evidence:
 storage dump + report.
 
-| Claim                                                   | Rule                                                       | Test                                                                                                                                                                  | Status                            |
-| ------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Temporary writes no personal data to persistent storage | Consent gate before every store write (phase 5)            | Full temporary flow with canary; inspect IndexedDB, local/sessionStorage, cookies, Cache Storage: zero canary fragments; repeat after hard reload and browser restart | Open                              |
-| Remembered writes only after explicit opt-in            | as above                                                   | Inspect just before opt-in: nothing; after opt-in: draft record present                                                                                               | Open                              |
-| Clearing cleans up                                      | Central clear action (design §4)                           | After clear: IndexedDB gone, no remnants anywhere; blob URLs revoked (`revokeObjectURL` demonstrable via reuse error)                                                 | Open                              |
-| Service-worker cache holds no user data                 | Worker caches allowlist assets only                        | Cache dump after full flow incl. export: app files only, no PDF/photo bytes, no blob URLs                                                                             | Open                              |
-| Cache cleanup touches no foreign projects               | Namespaced worker scope/cache names                        | Foreign cache-name fixture in same origin survives worker update                                                                                                      | Implementation follows; real open |
-| PDF import never auto-remembered                        | Import always yields `TEMPORARY` (privacy §4.2)            | Import canary PDF into empty-storage profile; assert no write without explicit opt-in                                                                                 | Open                              |
-| Consent metadata minimal, vanishes on withdrawal        | `consentedAt`/`appVersion` in `StoredDraft` (contracts §5) | Record holds only agreed fields, no tracking; after withdrawal: draft+photo+consent all gone, no residual trace                                                       | Open                              |
-| First write atomic                                      | One transaction draft+photo+consent (contracts §5.1)       | Fail transaction halfway (mock store); assert no consentless draft, no half photo, status stays `TEMPORARY` + error — unit + integration                              | Open                              |
+| Claim                                                   | Rule                                                       | Test                                                                                                                                                                  | Status                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Temporary writes no personal data to persistent storage | Consent gate before every store write (phase 5)            | Full temporary flow with canary; inspect IndexedDB, local/sessionStorage, cookies, Cache Storage: zero canary fragments; repeat after hard reload and browser restart | Unit passed; browser restart matrix open        |
+| Remembered writes only after explicit opt-in            | as above                                                   | Inspect just before opt-in: nothing; after opt-in: draft record present                                                                                               | Unit/Chromium passed                            |
+| Clearing cleans up                                      | Central clear action (design §4)                           | After clear: IndexedDB gone, no remnants anywhere; blob URLs revoked (`revokeObjectURL` demonstrable via reuse error)                                                 | Unit passed; browser inspection open            |
+| Service-worker cache holds no user data                 | Worker caches allowlist assets only                        | Cache dump after full flow incl. export: app files only, no PDF/photo bytes, no blob URLs                                                                             | Static allowlist passed; cache-dump matrix open |
+| Cache cleanup touches no foreign projects               | Namespaced worker scope/cache names                        | Foreign cache-name fixture in same origin survives worker update                                                                                                      | Implementation follows; real open               |
+| PDF import never auto-remembered                        | Import always yields `TEMPORARY` (privacy §4.2)            | Import canary PDF into empty-storage profile; assert no write without explicit opt-in                                                                                 | Unit/integration passed                         |
+| Consent metadata minimal, vanishes on withdrawal        | `consentedAt`/`appVersion` in `StoredDraft` (contracts §5) | Record holds only agreed fields, no tracking; after withdrawal: draft+photo+consent all gone, no residual trace                                                       | Unit passed                                     |
+| First write atomic                                      | One transaction draft+photo+consent (contracts §5.1)       | Fail transaction halfway (mock store); assert no consentless draft, no half photo, status stays `TEMPORARY` + error — unit + integration                              | Unit passed                                     |
 
 ### 4.3 Explanation and UI copy claims
 
 Environment all rows: harness. Evidence: test-run log.
 
-| Claim                                                          | Rule                                             | Test                                                                                                         | Status |
-| -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------ |
-| PDF attachment explanation shown before export                 | Export flow shows attachment info first          | Assert explanation (embedded draft data + photo) visible before export button activates                      | Open   |
-| Shared-device warning at first storage choice and start screen | Privacy §2                                       | Assert warning at first `chooseRemembered` **and** start screen; wording mentions browser profile/OS account | Open   |
-| Start screen shows drafts conservatively                       | `StoredDraftSummary` has no name/contact details | Fixture with recognisable name; assert list shows only timestamp/progress, not the name                      | Open   |
-| `storage.persist()` explanation honest                         | Privacy §3.6                                     | Assert wording says request-not-guarantee and recommends PDF backup                                          | Open   |
-| Finish flow requires explicit confirmation                     | Privacy §4.3; `finishSession` gated              | Finish without confirming → no clear; confirm → clear follows                                                | Open   |
+| Claim                                                          | Rule                                             | Test                                                                                                         | Status                  |
+| -------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ----------------------- |
+| PDF attachment explanation shown before export                 | Export flow shows attachment info first          | Assert explanation (embedded draft data + photo) visible before export button activates                      | Open                    |
+| Shared-device warning at first storage choice and start screen | Privacy §2                                       | Assert warning at first `chooseRemembered` **and** start screen; wording mentions browser profile/OS account | Open                    |
+| Start screen shows drafts conservatively                       | `StoredDraftSummary` has no name/contact details | Fixture with recognisable name; assert list shows only timestamp/progress, not the name                      | Unit passed             |
+| `storage.persist()` explanation honest                         | Privacy §3.6                                     | Assert wording says request-not-guarantee and recommends PDF backup                                          | Static/unit passed      |
+| Finish flow requires explicit confirmation                     | Privacy §4.3; `finishSession` gated              | Finish without confirming → no clear; confirm → clear follows                                                | Unit/integration passed |
 
 ---
 
@@ -146,27 +150,27 @@ Every row of the state-machine table (`docs/privacy-and-storage.md` §4) gets at
 least one test. Environment unit+integration unless noted; evidence: test-run
 log. The key ones:
 
-| Claim                                                   | Test                                                                                                                                             | Status                  |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| Remembered marked only after successful write           | Failing mock store; assert `TEMPORARY` + error, no success message, work intact                                                                  | Open — impl. follows    |
-| Withdrawal deletes first, switches only then            | Failing delete; assert `REMEMBERED` + error, no false safety                                                                                     | Open                    |
-| Late saves from abandoned tab restore nothing           | Tab A clears; stale tab B fires delayed save; assert rejected on revision/session identity — two real tabs                                       | Partly existing         |
-| Second tab gets takeover choice                         | Open second tab mid-session; assert conflict choice, no double writer — two real tabs                                                            | Chromium passed         |
-| bfcache restore refreshes storage status                | Navigate away/back; clear in second tab meanwhile; assert correct status at `pageshow` — Chromium; MDN lifecycle as source                       | Unit passed; real open  |
-| Writes during interaction, no `beforeunload` dependence | Background/kill emulation: last debounce write already done before close — harness + manual mobile (§8)                                          | Open                    |
-| Quota full keeps work available                         | Mock throws `QuotaExceededError`; assert honest error, RAM work intact, no success claim                                                         | Open                    |
-| Corrupt/outdated schema in IndexedDB                    | Corrupt + deviating-schemaVersion fixtures; assert honest message, no silent wipe                                                                | Open                    |
-| Worker update interrupts no active session              | Update mid-entry; assert notice, no forced reload; after manual reload draft intact — simulated worker versions                                  | Open                    |
-| Private window/ephemeral storage                        | Private-profile flow: temporary mode fully works, remembered choice honest about limits — Chromium/Firefox private, manual iOS; evidence: report | Open                    |
-| Restart: remembered survives, memory does not           | Opt-in save, full restart; assert start in `EMPTY`, index visible, resume loads with `REMEMBERED` — + desktop manual                             | Open                    |
-| Takeover by tab B stops writes in tab A                 | B takes over; assert A read-only/warned, fires no saves, its writes rejected — two real tabs                                                     | Chromium passed         |
-| Update during `SAVING`/`CLEARING` does not interrupt    | Update mid-write/delete; assert transaction completes, notice waits, no forced reload — simulated versions                                       | Unit passed; real open  |
-| Reload after update notice keeps remembered drafts      | Manual reload post-notice; assert new version, IndexedDB intact                                                                                  | Open                    |
-| Central clear cleans everything                         | After `finishSession`: records gone, blob URLs revoked, DOM empty, file inputs reset, saves/timers stopped; late writes restore nothing          | Partly existing         |
-| `IMPORT_CONFLICT` continue keeps qid answers            | Import unknown-set fixture, continue; assert qid answers incl. out-of-set qids; status `TEMPORARY`                                               | Unit/integration passed |
-| `IMPORT_CONFLICT` abort discards everything             | Same fixture, abort; assert no answers in session, no write, previous state restored                                                             | Unit/integration passed |
-| Version difference same set is no conflict              | Known id + deviating version; assert no conflict choice, notice visible, qid answers kept                                                        | Unit/integration passed |
-| Debounce write in `REMEMBERED` on content change        | Change answer; assert write with correct identity/revision; on failure `REMEMBERED` + error, work in RAM, no success message                     | Partly existing         |
+| Claim                                                   | Test                                                                                                                                             | Status                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| Remembered marked only after successful write           | Failing mock store; assert `TEMPORARY` + error, no success message, work intact                                                                  | Unit passed                   |
+| Withdrawal deletes first, switches only then            | Failing delete; assert `REMEMBERED` + error, no false safety                                                                                     | Unit passed                   |
+| Late saves from abandoned tab restore nothing           | Tab A clears; stale tab B fires delayed save; assert rejected on revision/session identity — two real tabs                                       | Partly existing               |
+| Second tab gets takeover choice                         | Open second tab mid-session; assert conflict choice, no double writer — two real tabs                                                            | Chromium passed               |
+| bfcache restore refreshes storage status                | Navigate away/back; clear in second tab meanwhile; assert correct status at `pageshow` — Chromium; MDN lifecycle as source                       | Unit passed; real open        |
+| Writes during interaction, no `beforeunload` dependence | Background/kill emulation: last debounce write already done before close — harness + manual mobile (§8)                                          | Unit passed; mobile open      |
+| Quota full keeps work available                         | Mock throws `QuotaExceededError`; assert honest error, RAM work intact, no success claim                                                         | Open                          |
+| Corrupt/outdated schema in IndexedDB                    | Corrupt + deviating-schemaVersion fixtures; assert honest message, no silent wipe                                                                | Open                          |
+| Worker update interrupts no active session              | Update mid-entry; assert notice, no forced reload; after manual reload draft intact — simulated worker versions                                  | Unit passed; real update open |
+| Private window/ephemeral storage                        | Private-profile flow: temporary mode fully works, remembered choice honest about limits — Chromium/Firefox private, manual iOS; evidence: report | Open                          |
+| Restart: remembered survives, memory does not           | Opt-in save, full restart; assert start in `EMPTY`, index visible, resume loads with `REMEMBERED` — + desktop manual                             | Open                          |
+| Takeover by tab B stops writes in tab A                 | B takes over; assert A read-only/warned, fires no saves, its writes rejected — two real tabs                                                     | Chromium passed               |
+| Update during `SAVING`/`CLEARING` does not interrupt    | Update mid-write/delete; assert transaction completes, notice waits, no forced reload — simulated versions                                       | Unit passed; real open        |
+| Reload after update notice keeps remembered drafts      | Manual reload post-notice; assert new version, IndexedDB intact                                                                                  | Open                          |
+| Central clear cleans everything                         | After `finishSession`: records gone, blob URLs revoked, DOM empty, file inputs reset, saves/timers stopped; late writes restore nothing          | Partly existing               |
+| `IMPORT_CONFLICT` continue keeps qid answers            | Import unknown-set fixture, continue; assert qid answers incl. out-of-set qids; status `TEMPORARY`                                               | Unit/integration passed       |
+| `IMPORT_CONFLICT` abort discards everything             | Same fixture, abort; assert no answers in session, no write, previous state restored                                                             | Unit/integration passed       |
+| Version difference same set is no conflict              | Known id + deviating version; assert no conflict choice, notice visible, qid answers kept                                                        | Unit/integration passed       |
+| Debounce write in `REMEMBERED` on content change        | Change answer; assert write with correct identity/revision; on failure `REMEMBERED` + error, work in RAM, no success message                     | Partly existing               |
 
 ### 5.0 Local multi-tab evidence — 6 December 2026
 
@@ -207,25 +211,26 @@ Evidence: test-run log unless noted.
 | Browser picker path: `showSaveFilePicker`, `startIn: "downloads"`   | Assert picker offered in Chromium; `written` after save, `cancelled` neutral (no error, no clearing), `write-failed` honest                                                        | harness (Chromium)                     | Unit passed; real Chromium matrix open         |
 | Blob fallback where picker absent (Safari/Firefox)                  | Force picker absence; assert plain download, outcomes limited to `started`/`start-failed`, no completion claim in any UI copy                                                      | harness                                | Unit passed; real browser matrix open          |
 | Capabilities `savePicker`/`downloadOutcomeKnown` honest per browser | Assert detection matches real feature presence, Chromium vs Firefox/Safari                                                                                                         | harness, matrix                        | Open                                           |
-| Finish confirmation still required after `written`                  | Complete picker/native save; assert `finishSession` still needs explicit confirmation                                                                                              | harness + desktop                      | Open                                           |
+| Finish confirmation still required after `written`                  | Complete picker/native save; assert `finishSession` still needs explicit confirmation                                                                                              | harness + desktop                      | Unit/integration passed; native manual open    |
 
 ---
 
 ## 6. Desktop-native acceptance
 
-| Claim                                               | Test                                                                                                                                                        | Environment                     | Evidence             | Status                      |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------- | --------------------------- |
-| Desktop wizard = same components as browser         | Preact slice in WKWebView **and** browser (D3 gate)                                                                                                         | macOS app + harness             | log + recording      | Open                        |
-| Existing desktop editor stays functional            | Edit question set; wizard uses new version; session survives page switch                                                                                    | macOS, partly manual            | report               | Open                        |
-| Native focus/tab order correct                      | Structural DOM+tabindex (existing `tests/tabindex_test.ts`); real keystrokes manual only — synthetic `KeyboardEvent`s never move real focus in WKWebView ⚠️ | macOS manual + structural in CI | manual report, dated | structural partly existing¹ |
-| Cleanly downloaded package works offline            | Release artifact on repo-less machine, first start offline; storage choice, export, import, editor                                                          | macOS **and** Windows manual    | acceptance report    | Open                        |
-| Desktop identity correct (Cmd+Tab/Dock/bundle path) | `deno task desktop:check` + manual per `docs/roadmap.md`; process metadata ≠ visible-name proof ⚠️                                                          | macOS manual                    | as above             | existing process            |
-| Windows runtime works                               | Full flow on real Windows (WebView2)                                                                                                                        | Windows manual                  | as above             | Open                        |
+| Claim                                               | Test                                                                                                                                                        | Environment                     | Evidence             | Status                        |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------- | ----------------------------- |
+| Desktop wizard = same components as browser         | Preact slice in WKWebView **and** browser (D3 gate)                                                                                                         | macOS app + harness             | log + recording      | Passed locally                |
+| Existing desktop editor stays functional            | Edit question set; wizard uses new version; session survives page switch                                                                                    | macOS, partly manual            | report               | Automated passed; manual open |
+| Native focus/tab order correct                      | Structural DOM+tabindex (existing `tests/tabindex_test.ts`); real keystrokes manual only — synthetic `KeyboardEvent`s never move real focus in WKWebView ⚠️ | macOS manual + structural in CI | manual report, dated | structural partly existing¹   |
+| Cleanly downloaded package works offline            | Release artifact on repo-less machine, first start offline; storage choice, export, import, editor                                                          | macOS **and** Windows manual    | acceptance report    | Open                          |
+| Desktop identity correct (Cmd+Tab/Dock/bundle path) | `deno task desktop:check` + manual per `docs/roadmap.md`; process metadata ≠ visible-name proof ⚠️                                                          | macOS manual                    | as above             | existing process              |
+| Windows runtime works                               | Full flow on real Windows (WebView2)                                                                                                                        | Windows manual                  | as above             | Open                          |
 
 ¹ The structural part exists today in `deno task verify`/`tests/`, runnable
-locally without graphics rights. **No** GitHub Actions workflow exists yet 🚧 —
-planned CI is part of `docs/distribution.md` §7, later phases. Until then "CI"
-here means the local `deno task verify` run plus manually recorded reports.
+locally without graphics rights. Repository workflows now exist for Pages
+validation and desktop release assembly, but they have not yet run in GitHub
+Actions. Until then "CI" here means the local `deno task verify` run plus
+manually recorded reports.
 
 ---
 
