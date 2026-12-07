@@ -1,0 +1,114 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without a leading v
+        required: true
+        type: string
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            label: macOS arm64
+            artifact: desktop-macos-arm64
+          - os: windows-2022
+            label: Windows x64
+            artifact: desktop-windows-x64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.8
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        run: npm ci --prefix web
+      - name: Verify repository
+        run: deno task verify
+      - name: Build desktop application
+        run: deno task build
+      - name: Package desktop release
+        run: deno task release:package -- --version "${{ github.event.inputs.version || github.ref_name }}"
+      - name: Upload platform artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/release/
+          if-no-files-found: error
+
+  assemble:
+    name: Assemble release candidate
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Set up Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.9.8
+      - name: Download platform artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: desktop-*
+          path: dist/release-input
+      - name: Assemble release files
+        run: deno task release:assemble --input dist/release-input --output dist/release-combined
+      - name: Validate release files
+        run: |
+          test -f dist/release-combined/SHA256SUMS.txt
+          test -f dist/release-combined/release-metadata.json
+          (cd dist/release-combined && shasum -a 256 --check SHA256SUMS.txt)
+      - name: Upload release candidate
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: release-candidate
+          path: dist/release-combined/
+          if-no-files-found: error
+
+  publish:
+    name: Publish approved release
+    needs: assemble
+    permissions:
+      contents: write
+    environment:
+      name: release-publication
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download release candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release-candidate
+          path: dist/release-combined
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("dist/release-combined/release-metadata.json"))["version"])')
+          tag="v${version}"
+          notes="Automatisch gebouwde releaseartefacten voor CV-Maker ${version}. Handtekening, notarisatie en platformverificatie staan in de release-documentatie."
+          gh release create "${tag}" dist/release-combined/* --title "CV-Maker ${version}" --notes "${notes}"

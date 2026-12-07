@@ -132,15 +132,16 @@ on disk. Finish/wipe always needs explicit user confirmation. Verify real dialog
 behaviour manually where automation cannot observe it, plus picker/fallback
 behaviour per browser.
 
-## GitHub Actions design 🚧
+## GitHub Actions design ✅
 
-Exact workflows do not exist. Actions/dependencies are pinned, preferably by
-commit SHA, with minimum permissions.
+Repository workflows now exist for validation and release assembly. They do not
+prove deployment or Windows behaviour because they have not yet run in GitHub
+Actions. Actions are pinned by commit SHA, with minimum job permissions.
 
-| Workflow      | Proposed shape                                                                                                                         | Indicative permissions                              |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `pages.yml`   | protected trigger → fixed checkout → pinned toolchain → verify/build → scan for server/`/api` → upload → approved protected deploy     | `contents: read`; `pages: write`; `id-token: write` |
-| `release.yml` | explicit tag/manual trigger → platform matrix → macOS packaging → checksums/metadata → inspect artefacts → separately approved Release | `contents: write`                                   |
+| Workflow      | Proposed shape                                                                                                                                                      | Indicative permissions                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `pages.yml`   | main/manual/PR validation → pinned toolchain → verify/build → exact Pages-artifact scan → upload → `github-pages` environment deploy                                | validation `contents: read`; deploy `pages: write` + `id-token: write` |
+| `release.yml` | explicit tag/manual trigger → macOS/Windows matrix → package → checksums/metadata → release candidate → `release-publication` environment approval → GitHub Release | build/assemble `contents: read`; publish `contents: write`             |
 
 Expected Pages actions: `actions/checkout`, `actions/configure-pages`,
 `actions/upload-pages-artifact`, `actions/deploy-pages`. Public PR code never
@@ -153,7 +154,11 @@ Use unambiguous names, for example `CV-Maker-v1.2.3-macOS-arm64.zip`, optional
 `.dmg`, `CV-Maker-v1.2.3-Windows-x64.zip`, `SHA256SUMS.txt` and
 `release-metadata.json`. Publish only formats genuinely built and tested.
 Current targets include `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`;
-Linux is not silently added.
+Linux is not silently added. `deno task release:package` packages the app for
+the host platform after `deno task build`; `deno task release:assemble` combines
+downloaded platform artefacts, writes aggregate metadata and recalculates
+SHA-256 checksums. The macOS path is locally exercised; the Windows path awaits
+real runner/hardware evidence.
 
 | Platform | Minimum acceptance                                                                                                                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

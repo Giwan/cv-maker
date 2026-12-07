@@ -413,7 +413,9 @@ The public information site is separate static content under `site/`: one HTML
 template, seven Dutch page fragments and one stylesheet. `deno task site:build`
 renders real HTML files into `dist/site` without JavaScript, forms, cookies,
 analytics, external fonts or third-party requests. The pages state privacy and
-release boundaries rather than repeating unverified marketing claims.
+release boundaries rather than repeating unverified marketing claims. Repository
+workflows validate the Pages artefact and assemble desktop release candidates,
+but deployment and release publication remain protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an

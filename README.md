@@ -264,9 +264,9 @@ deno task build:all        # all targets
 # or per target, with the same permissions as the tasks — run
 # `deno task build:web` first so dist/web is fresh:
 deno desktop --target aarch64-apple-darwin \
-  --allow-read --allow-write --allow-env --include src/ui --include dist/web main.ts
+  --allow-read --allow-write --allow-env --include dist/web main.ts
 deno desktop --target x86_64-pc-windows-msvc \
-  --allow-read --allow-write --allow-env --include src/ui --include dist/web main.ts
+  --allow-read --allow-write --allow-env --include dist/web main.ts
 ```
 
 The output path is in `deno.json` (`desktop.output`). The app icons are there
@@ -275,6 +275,12 @@ The vector source is `src/ui/favicon.svg`; the rendered icons are checked in, so
 a build needs no extra image-editing tool. A `.dmg` must be built on macOS
 (`hdiutil`); an unsigned downloaded macOS app is blocked by Gatekeeper — zip
 plus instructions, or arrange notarisation.
+
+After a host-platform build, `deno task release:package` creates versioned zip
+and (on macOS) dmg artefacts plus platform metadata and checksums in
+`dist/release`. The GitHub release workflow assembles the platform artefacts and
+holds publication behind the `release-publication` environment; it has not yet
+run in GitHub Actions.
 
 ## Open points
 
