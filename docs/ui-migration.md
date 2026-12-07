@@ -628,12 +628,11 @@ well. The render pipeline itself still renders without the photo — changing th
 stays out of scope — but the user is no longer silently misinformed. Tests pin
 both directions in `tests/ui-preact-export-finish_test.ts`.
 
-_Honest limitations._ The confirmation dialog reproduces the legacy structure
-and Escape-to-cancel, but does not yet implement the legacy focus trap
-(`keepFocusIn`); focus containment is manual-verification debt recorded for the
-cutover increment. The done screen no longer shows a saved path — finishing
-exports nothing, so there is no path to show; the copy honestly points at
-earlier exports instead.
+_Honest limitations._ The confirmation dialog now implements focus containment,
+background inertness and focus restoration in `ConfirmDialog`; only real
+keyboard movement in native webviews remains manual evidence. The done screen no
+longer shows a saved path — finishing exports nothing, so there is no path to
+show; the copy honestly points at earlier exports instead.
 
 **Batch S5 notes — lifecycle flush.**
 
@@ -904,9 +903,10 @@ screen tests.
    (Cmd+W/close button → shutdown screen → keep/wipe), real Tab order and the
    application menu in the running desktop app. The structural tests pin
    everything automation can pin; the platform facts require one manual pass.
-3. **Focus containment in dialogs** — the finish confirmation dialog reproduces
-   structure and Escape but not the legacy `keepFocusIn` trap (recorded in the
-   S4 notes); `confirmDialog` in `dom.js` still implements it for the editor.
+3. ~~Focus containment in dialogs~~ — **resolved**: `ConfirmDialog` now traps
+   Tab/Shift+Tab, makes the background inert and restores the opening element;
+   structure, Escape and restoration are pinned in `ui-preact-confirm-dialog`.
+   Real keyboard movement in WKWebView remains part of manual native evidence.
 4. **Windows/WebView2** — all packaged evidence is macOS-only.
 5. **The editor migration itself** — the editor is the last legacy UI; §12
    conditions apply until it migrates or is explicitly phased.
