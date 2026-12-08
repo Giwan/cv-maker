@@ -8,6 +8,7 @@ import {
   firstField,
   flushEffects,
   focusedInHarness,
+  focusIn,
   inputValue,
   renderInto,
   typeIn,
@@ -842,6 +843,7 @@ Deno.test("preact wizard shell: on wide screens the rail is visible by default, 
       "sluitknop",
     );
     assertEquals(close.getAttribute("aria-label"), "Sluiten");
+    focusIn(close);
     await clickIn(close);
     assertEquals(rail.classList.contains("preview-rail--open"), false);
     const toggle = must(root.querySelector(".preview-toggle"), "voorbeeldknop");
@@ -869,6 +871,7 @@ Deno.test("preact wizard shell: below 1280 px the rail stays hidden until the to
     rail.querySelector(".preview-rail__close"),
     "sluitknop",
   );
+  focusIn(close);
   await clickIn(close);
   assertEquals(rail.classList.contains("preview-rail--open"), false);
   assert(focusedInHarness() === toggle);
@@ -884,6 +887,7 @@ Deno.test("preact wizard shell: the step drawer opens with the toggle, closes wi
   assertEquals(toggle.getAttribute("aria-expanded"), "false");
   assertEquals(toggle.getAttribute("aria-controls"), "step-drawer");
   assertEquals(toggle.getAttribute("aria-label"), WIZARD_COPY.drawerLabel);
+  focusIn(toggle);
   await clickIn(toggle);
   assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), true);
   assertEquals(toggle.getAttribute("aria-expanded"), "true");

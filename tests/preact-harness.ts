@@ -66,6 +66,11 @@ export function focusedInHarness(): Element | null {
   return lastFocused;
 }
 
+export function focusIn(element: Element | null): void {
+  if (!element) throw new Error("focuselement ontbreekt in de testfixture");
+  (element as unknown as { focus: () => void }).focus();
+}
+
 function patchCreateElement(doc: Document): void {
   const original = doc.createElement.bind(doc);
   (doc as unknown as Record<string, unknown>).createElement = (
@@ -100,6 +105,11 @@ export function createPreactDocument(): Document {
   if (isPresent(activeHarnessRoot)) {
     render(null, activeHarnessRoot as unknown as HTMLElement);
   }
+  lastFocused = null;
+  Object.defineProperty(doc, "activeElement", {
+    get: () => lastFocused,
+    configurable: true,
+  });
   activeHarnessRoot = rootOf(doc);
   (globalThis as Record<string, unknown>).document = doc;
   return doc;

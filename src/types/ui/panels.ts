@@ -2,8 +2,9 @@ import type { RefObject } from "preact";
 
 export interface FocusFollowOptions {
   open: boolean;
-  onOpen?: RefObject<HTMLButtonElement>;
-  onClose?: RefObject<HTMLButtonElement>;
+  triggerRef: RefObject<HTMLElement>;
+  panelRef: RefObject<HTMLElement>;
+  openTargetRef: RefObject<HTMLElement>;
 }
 
 export interface OpenTransition {
@@ -37,6 +38,8 @@ export interface PreviewPanel {
   toggle: () => void;
   close: () => void;
   toggleRef: RefObject<HTMLButtonElement>;
+  panelRef: RefObject<HTMLElement>;
+  closeRef: RefObject<HTMLButtonElement>;
 }
 
 export interface StepDrawerOptions {
@@ -51,4 +54,5 @@ export interface StepDrawer {
   goToStepAndClose: (stepIndex: number) => void;
   toggleRef: RefObject<HTMLButtonElement>;
   closeRef: RefObject<HTMLButtonElement>;
+  panelRef: RefObject<HTMLElement>;
 }

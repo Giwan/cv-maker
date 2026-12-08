@@ -156,7 +156,11 @@ function ShellSidebar(
   return (
     <>
       {drawer.open ? <DrawerScrim onClose={drawer.close} /> : null}
-      <aside class={sidebarClass(drawer.open)} id={STEP_DRAWER_ID}>
+      <aside
+        class={sidebarClass(drawer.open)}
+        id={STEP_DRAWER_ID}
+        ref={drawer.panelRef}
+      >
         <DrawerHead closeRef={drawer.closeRef} onClose={drawer.close} />
         <StepRail
           steps={steps}
@@ -183,7 +187,15 @@ function ShellMainContent(props: WizardStepProps) {
 }
 
 function ShellPreviewRail(
-  { concept, preview, open, wide, onRequestClose }: ShellPreviewRailProps,
+  {
+    concept,
+    preview,
+    open,
+    wide,
+    panelRef,
+    closeRef,
+    onRequestClose,
+  }: ShellPreviewRailProps,
 ) {
   if (!isPresent(preview)) return null;
   return (
@@ -192,6 +204,8 @@ function ShellPreviewRail(
       preview={preview}
       open={open}
       wide={wide}
+      panelRef={panelRef}
+      closeRef={closeRef}
       onRequestClose={onRequestClose}
     />
   );
@@ -267,6 +281,8 @@ export function WizardShell(
           preview={railPreview}
           open={previewPanel.open}
           wide={wide}
+          panelRef={previewPanel.panelRef}
+          closeRef={previewPanel.closeRef}
           onRequestClose={previewPanel.close}
         />
       </div>

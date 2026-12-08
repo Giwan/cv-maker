@@ -127,6 +127,8 @@ export interface ShellPreviewRailProps {
   preview: PreviewServices | null;
   open: boolean;
   wide: boolean;
+  panelRef: RefObject<HTMLElement>;
+  closeRef: RefObject<HTMLButtonElement>;
   onRequestClose: () => void;
 }
 

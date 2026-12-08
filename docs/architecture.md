@@ -300,19 +300,21 @@ width the preview starts hidden behind the topbar "Voorbeeld" toggle that opens
 it as a fixed side panel closed by an × button or Escape. The × also closes the
 wide column: `wizard-shell` tracks the dismissal (`hiddenOnWide`) separately
 from the narrow overlay state, drops the `--open` class (the column collapses
-via `display: none`) and shows the toggle to reopen it; opening the narrow
-overlay moves focus to the rail's close button and closing returns focus to the
-toggle through a post-render effect. Losing preview availability resets the
-panel state, so the wide column reopens by default once the preview becomes
-available again — without moving focus, since that reopening is not a user
-action. The rail renders only while it is visible — closed means no PDF
-rendering at all. Below 900 px the sidebar leaves the flow and becomes a fixed
-fly-out drawer (`position: fixed`, translated off-canvas until `--drawer-open`):
-a menu button at the left of the topbar opens it over a scrim, and it closes on
-step selection, topbar previous/next navigation, scrim click, Escape or its ×
-button, with focus moving into the drawer on open and back to the toggle on
-close. The drawer carries the whole sidebar, so the storage footnote and Opnieuw
-stay reachable on narrow screens.
+via `display: none`) and shows the toggle to reopen it. Losing preview
+availability resets the panel state, so the wide column reopens by default once
+the preview becomes available again. Focus follows the standard disclosure
+pattern for both the preview rail and the step drawer (`use-focus-follow.ts`):
+opening moves focus into the panel only when the toggle itself has focus — i.e.
+the user just activated it — and closing returns focus to the toggle only when
+focus is inside the closing panel. Availability- or navigation-driven
+transitions therefore never steal focus from the form. The rail renders only
+while it is visible — closed means no PDF rendering at all. Below 900 px the
+sidebar leaves the flow and becomes a fixed fly-out drawer (`position: fixed`,
+translated off-canvas until `--drawer-open`): a menu button at the left of the
+topbar opens it over a scrim, and it closes on step selection, topbar
+previous/next navigation, scrim click, Escape or its × button. The drawer
+carries the whole sidebar, so the storage footnote and Opnieuw stay reachable on
+narrow screens.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`

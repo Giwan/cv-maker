@@ -1,4 +1,3 @@
-import { useRef } from "preact/hooks";
 import {
   PREVIEW_FRAME_TITLE,
   PREVIEW_LOADING_TEXT,
@@ -23,7 +22,6 @@ import {
 } from "./live-preview-status.ts";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useEscapeClose } from "./use-escape-close.ts";
-import { useFocusFollow } from "./use-focus-follow.ts";
 import { useLivePreviewStatus } from "./use-live-preview-status.ts";
 
 function stageHintText(status: LivePreviewStatus): string {
@@ -74,14 +72,17 @@ function isOverlayPreviewOpen({ open, wide }: PreviewOverlayInput): boolean {
 }
 
 export function LivePreviewRail(
-  { concept, preview, open, wide, onRequestClose }: LivePreviewRailProps,
+  {
+    concept,
+    preview,
+    open,
+    wide,
+    panelRef,
+    closeRef,
+    onRequestClose,
+  }: LivePreviewRailProps,
 ) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
   const status = useLivePreviewStatus({ active: open, concept, preview });
-  useFocusFollow({
-    open: isOverlayPreviewOpen({ open, wide }),
-    onOpen: closeRef,
-  });
   useEscapeClose({
     active: isOverlayPreviewOpen({ open, wide }),
     onClose: onRequestClose,
@@ -92,6 +93,7 @@ export function LivePreviewRail(
       id={PREVIEW_RAIL_ID}
       class={railClass(open)}
       aria-label={PREVIEW_RAIL_LABEL}
+      ref={panelRef}
     >
       <div class="preview-rail__head">
         <h2 class="preview-rail__title">{PREVIEW_RAIL_LABEL}</h2>

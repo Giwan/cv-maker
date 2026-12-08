@@ -16,6 +16,8 @@ export function usePreviewPanel(
     INITIAL_PREVIEW_PANEL_VISIBILITY,
   );
   const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     if (!available) setVisibility(INITIAL_PREVIEW_PANEL_VISIBILITY);
@@ -23,7 +25,12 @@ export function usePreviewPanel(
 
   const view = { wide, available, ...visibility };
   const open = isPreviewPanelOpen(view);
-  useFocusFollow({ open, onClose: toggleRef });
+  useFocusFollow({
+    open,
+    triggerRef: toggleRef,
+    panelRef,
+    openTargetRef: closeRef,
+  });
 
   const toggle = () => {
     setVisibility((current) => toggledPreviewPanelVisibility(current, wide));
@@ -38,5 +45,7 @@ export function usePreviewPanel(
     toggle,
     close,
     toggleRef,
+    panelRef,
+    closeRef,
   };
 }

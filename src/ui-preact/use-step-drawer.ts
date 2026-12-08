@@ -9,12 +9,18 @@ export function useStepDrawer(
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!narrow) setOpen(false);
   }, [narrow]);
 
-  useFocusFollow({ open, onOpen: closeRef, onClose: toggleRef });
+  useFocusFollow({
+    open,
+    triggerRef: toggleRef,
+    panelRef,
+    openTargetRef: closeRef,
+  });
   useEscapeClose({ active: open, onClose: () => setOpen(false) });
 
   const close = () => setOpen(false);
@@ -24,5 +30,13 @@ export function useStepDrawer(
     onGoToStep(stepIndex);
   };
 
-  return { open, toggle, close, goToStepAndClose, toggleRef, closeRef };
+  return {
+    open,
+    toggle,
+    close,
+    goToStepAndClose,
+    toggleRef,
+    closeRef,
+    panelRef,
+  };
 }

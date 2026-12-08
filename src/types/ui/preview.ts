@@ -29,6 +29,8 @@ export interface LivePreviewRailProps {
   preview: PreviewServices;
   open: boolean;
   wide: boolean;
+  panelRef: RefObject<HTMLElement>;
+  closeRef: RefObject<HTMLButtonElement>;
   onRequestClose: () => void;
 }
 
