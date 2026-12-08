@@ -1,29 +1,28 @@
-# PWA verification — test strategy and evidence
+# PWA verification - test strategy and evidence
 
-_**Status: repository implementation verified locally; external release evidence
-open.** The Preact wizard/editor, browser storage coordinator, tab coordination,
-static PWA artefact, public-site artefact and desktop packaging path exist and
-are covered by local automated checks. There is no unified Playwright-like
-browser harness: browser evidence is a mix of Deno DOM integration tests,
-static-artefact scans, unit/integration tests and limited manually recorded
-Chromium/WKWebView checks. Rows that require real deployment, a real browser or
-device matrix, native dialog UX, Windows hardware, signing or reviewer approval
-remain open._
+> **Status: repository implementation verified locally; external release
+> evidence open.** The Preact wizard/editor, browser storage coordinator, tab
+> coordination, static PWA artefact, public-site artefact and desktop packaging
+> path exist and are covered by local automated checks. There is no unified
+> Playwright-like browser harness: browser evidence is a mix of Deno DOM
+> integration tests, static-artefact scans, unit/integration tests and limited
+> manually recorded Chromium/WKWebView checks. Rows that require real
+> deployment, a real browser or device matrix, native dialog UX, Windows
+> hardware, signing or reviewer approval remain open.
 
-_The privacy claims tested here live in `docs/privacy-and-storage.md`: that
-document is the source of truth for the claims, this document for their
-evidence. Contracts are in `docs/pwa-contracts.md`._
+Claims tested here live in [privacy-and-storage.md](privacy-and-storage.md)
+(source of truth for claims); contracts in [pwa-contracts.md](pwa-contracts.md).
 
-## Local implementation checkpoint — 7 December 2026
+## Local implementation checkpoint - 7 December 2026
 
 Repository-scope evidence is green:
 
-- `deno task verify` — 554 tests passing, plus format, lint and type checks;
-- `deno task pwa:check` — 8-file static application artefact validated at `/`
+- `deno task verify` - 554 tests passing, plus format, lint and type checks;
+- `deno task pwa:check` - 8-file static application artefact validated at `/`
   and `/cv-maker/`, including relative references and absence of `/api`;
-- `deno task pages:check` — 23-file combined artefact validated at `/` and
+- `deno task pages:check` - 23-file combined artefact validated at `/` and
   `/cv-maker/`, including exact file set, internal links and checksums;
-- `deno task build` — macOS compile, bundle and ad-hoc codesign;
+- `deno task build` - macOS compile, bundle and ad-hoc codesign;
 - local macOS zip/dmg packaging and release-assembly fixture validation.
 
 This checkpoint does **not** upgrade rows that depend on real hosting, installed
@@ -34,16 +33,15 @@ approval or public release infrastructure.
 
 1. **Every public claim has an implementation rule, a test and evidence.** A
    claim without evidence does not go on the public site or in the UI.
-2. **Synthetic fixtures always** — fictitious data only. Never use real CVs in
+2. **Synthetic fixtures always** - fictitious data only, never real CVs in
    fixtures, issues, logs or screenshots. 🔒
-3. **No bit-identical PDF assertions** because timestamps and producer metadata
-   can legitimately differ. PDF tests are semantic: text, attachments, page
-   count and photo bytes.
+3. **No bit-identical PDF assertions** - timestamps and producer metadata can
+   legitimately differ. PDF tests are semantic: text, attachments, page count,
+   photo bytes.
 4. **Automation is not proof of everything.** What cannot be automated is
    recorded manually with date, version, platform and result.
-5. **Browser behaviour is a moving target.** MDN and browser documentation
-   inform test design; controlled experiments on real target versions remain
-   leading.
+5. **Browser behaviour is a moving target.** MDN informs test design; real
+   target versions remain leading.
 6. Unexecuted tests stay visibly open; a release claim may never be stronger
    than the evidence.
 
@@ -64,7 +62,7 @@ approval or public release infrastructure.
 
 ## 3. Network and privacy evidence 🔒
 
-Core claim: **CV content does not leave the device.** The repository evidence is
+Core claim: **CV content does not leave the device.** Repository evidence is
 strong but intentionally bounded:
 
 | Claim                                            | Current evidence                                                                       | Open evidence                                                    |
@@ -79,11 +77,10 @@ strong but intentionally bounded:
 | PDF import never auto-remembers                  | Import/coordinator tests pass                                                          | Real-device import smoke                                         |
 | No analytics or telemetry                        | No analytics dependency/code path; information site is scriptless                      | Per-release dependency review remains required                   |
 
-A full canary/network-interception harness is still not part of
-`deno task
-verify`. If one is added later it must use synthetic canary strings
-and bytes, intercept all network layers rather than only `fetch`, and keep
-artefacts out of the public repository.
+A full canary/network-interception harness is not part of `deno task verify`. If
+added later it must use synthetic canary strings and bytes, intercept all
+network layers rather than only `fetch`, and keep artefacts out of the public
+repository.
 
 ## 4. PDF compatibility evidence 🧩
 
@@ -111,7 +108,7 @@ The PDF is the bridge between desktop and browser and the portable backup.
 ## 6. Desktop-native evidence 🖥️
 
 Local macOS evidence exists for compile, bundle, ad-hoc signature, packaged
-asset serving, real WKWebView input and autosave. The following remain manual or
+asset serving, real WKWebView input and autosave. Still manual or
 hardware-bound:
 
 - Cmd+Tab, Dock, application menu and Quit identity in development and
@@ -137,11 +134,11 @@ still required for:
   notice;
 - 200% text scaling / zoom in browser and desktop;
 - touch target size and mobile browser layout;
-- reduced-motion or motion-sensitive behaviour if animation is added later.
+- reduced-motion behaviour if animation is added later.
 
 ## 8. What cannot be automated here ⚠️
 
-The following cannot honestly be closed by repository tests:
+Repository tests cannot honestly close:
 
 - browser eviction of IndexedDB under real storage pressure;
 - OS/browser crash timing and power loss;
@@ -149,41 +146,41 @@ The following cannot honestly be closed by repository tests:
 - public GitHub Pages response headers, DNS, TLS and custom-domain behaviour;
 - installation prompts, home-screen behaviour and update timing on physical
   Android/iOS devices;
-- Gatekeeper/SmartScreen user experience and signing/notarisation acceptance;
+- Gatekeeper/SmartScreen UX and signing/notarisation acceptance;
 - independent-user comprehension of privacy copy and export/finish separation.
 
 Manual evidence must name date, version/commit, OS/browser/device, fixture and
 result. Screenshots or recordings may contain synthetic fixtures only.
 
-## 9. External release evidence matrix — open 📦
+## 9. External release evidence matrix - open 📦
 
 | Claim cluster                         | Required owner/external evidence                                                                  | Status                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Real GitHub Pages deployment          | DNS/custom domain, HTTPS setting, real response headers, deployment/update/rollback observations  | Open — owner                                |
-| Public-site links and download claims | Published URLs, release assets, checksum verification from a clean network/machine                | Open — owner                                |
-| Browser/PWA install matrix            | Chrome/Edge/Firefox/Safari, Android Chrome and iOS Safari install/offline/restart/update evidence | Open — external devices                     |
-| Storage persistence matrix            | Browser restart, profile restart, private-mode differences, quota/eviction inspection             | Open — external devices                     |
+| Real GitHub Pages deployment          | DNS/custom domain, HTTPS setting, real response headers, deployment/update/rollback observations  | Open - owner                                |
+| Public-site links and download claims | Published URLs, release assets, checksum verification from a clean network/machine                | Open - owner                                |
+| Browser/PWA install matrix            | Chrome/Edge/Firefox/Safari, Android Chrome and iOS Safari install/offline/restart/update evidence | Open - external devices                     |
+| Storage persistence matrix            | Browser restart, profile restart, private-mode differences, quota/eviction inspection             | Open - external devices                     |
 | Multi-tab matrix                      | Real two-tab takeover/release/conflict evidence per target browser                                | Limited Chromium evidence only; matrix open |
-| Windows desktop release               | Real Windows hardware, WebView2 runtime, save dialog, paths, scaling, identity and acceptance     | Open — hardware                             |
-| macOS native UX                       | Cmd+Tab/Dock/menu/Quit, clean download/run, Gatekeeper behaviour                                  | Open — manual owner pass                    |
-| Signing/notarisation                  | Certificates/identities, CI secrets, signed artefacts, Gatekeeper/SmartScreen evidence            | Open — owner/security decision              |
-| GitHub Releases                       | Workflow runs, protected environment approval, published assets, checksum verification            | Open — owner                                |
-| Reviewer/reporting channel            | Named content/security reviewer and working public reporting channel                              | Open — owner                                |
+| Windows desktop release               | Real Windows hardware, WebView2 runtime, save dialog, paths, scaling, identity and acceptance     | Open - hardware                             |
+| macOS native UX                       | Cmd+Tab/Dock/menu/Quit, clean download/run, Gatekeeper behaviour                                  | Open - manual owner pass                    |
+| Signing/notarisation                  | Certificates/identities, CI secrets, signed artefacts, Gatekeeper/SmartScreen evidence            | Open - owner/security decision              |
+| GitHub Releases                       | Workflow runs, protected environment approval, published assets, checksum verification            | Open - owner                                |
+| Reviewer/reporting channel            | Named content/security reviewer and working public reporting channel                              | Open - owner                                |
 
 A release claim may be published only when its row has real evidence. Local
 implementation success is necessary but not sufficient for these rows.
 
-## 10. Sources
+## References
 
-- MDN — Storage quotas and eviction criteria:
+- MDN - Storage quotas and eviction:
   `https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria`
-- MDN — `pagehide` lifecycle and bfcache:
+- MDN - `pagehide` lifecycle and bfcache:
   `https://developer.mozilla.org/en-US/docs/Web/API/Window/pagehide_event`
-- MDN — Web Locks API and Broadcast Channel API:
-  `https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API`
+- MDN - Web Locks and Broadcast Channel APIs:
+  `https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API` ·
   `https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API`
-- MDN — File System Access API / `showSaveFilePicker` availability: verify the
-  then-current support matrix before each release.
+- MDN - File System Access API / `showSaveFilePicker` support matrix: verify the
+  then-current matrix before each release.
 
 Sources inform test design only; real browser versions and devices remain
 leading because implementations differ and change.

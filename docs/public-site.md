@@ -1,35 +1,31 @@
 # Public information site
 
-> ✅ **Status: implemented locally.** The static information site exists under
-> `site/` and builds into `dist/site`; the combined publication artifact is
-> `dist/pages`. Real repository/release URLs, DNS/Pages publication, reviewer
-> approval and the final public reporting channel remain owner-only.
+> ✅ Implemented locally under `site/`, built to `dist/site`; the combined
+> artefact is `dist/pages`. Real repository/release URLs, DNS/Pages publication,
+> reviewer approval and the reporting channel remain owner-only.
 
 Legend: 🎯 goal · ✅ implemented/decided · ⚠️ caveat/honest limit · 🔒 privacy ·
 📦 distribution · 🧪 verification · 🧩 architecture
 
 ## 🎯 Goal and core message
 
-A separate static site explains plainly what CV Maker does, where data remains,
-and what is built/tested. It earns trust through evidence, not sales.
+A static site explains plainly what CV Maker does, where data remains and what
+is built/tested. It earns trust through evidence, not sales.
 
-> Intended message: answers, photos and PDF content are processed locally;
-> nothing goes to a maker-operated server without conscious action. Source,
-> releases and test evidence are checkable; unproven items stay open.
+> Answers, photos and PDF content are processed locally; nothing goes to a
+> maker-operated server without conscious action. Source, releases and test
+> evidence are checkable; unproven items stay open.
 
-⚠️ Claims may only repeat evidence recorded in
-[privacy-and-storage.md](privacy-and-storage.md) and
-[pwa-verification.md](pwa-verification.md). Repository implementation is green;
-claims that depend on real deployment, devices, signing or reviewers remain
-explicitly open. Site copy is Dutch; project documentation/code/commits use
-English (UK); UI text stays Dutch until i18n.
-
-Surfaces: the public site covers explanation, evidence and downloads without
-user data; the CV app is the browser/PWA or desktop wizard and works
-independently; the future organisation portal is undesigned and not implied. App
-and site have separate entry points/outputs. They may share one static artefact
-(site `/`, app `/app/`), but a path is no storage boundary on a shared origin.
-See [distribution.md](distribution.md).
+- ⚠️ Claims may only repeat evidence in
+  [privacy-and-storage.md](privacy-and-storage.md) and
+  [pwa-verification.md](pwa-verification.md).
+- Site copy is Dutch; docs/code/commits are English (UK); UI stays Dutch until
+  i18n.
+- Three surfaces: the public site (explanation, evidence, downloads), the CV app
+  (browser/PWA or desktop wizard, independent), and a future undesigned
+  organisation portal. App and site may share one artefact (site `/`, app
+  `/app/`), but a path is no storage boundary on a shared origin - see
+  [distribution.md](distribution.md).
 
 ## Audiences and pages
 
@@ -40,7 +36,7 @@ See [distribution.md](distribution.md).
 | institutional/privacy/procurement reviewer | architecture/test links, data matrix, hosting logs, limits, release identity |
 | developer/self-hoster                      | repo, licence, build, checksums, distribution design, known limits           |
 
-Minimum page scope (implemented as the agreed seven-page scope):
+Seven implemented pages:
 
 | Page              | Content                                                                                   |
 | ----------------- | ----------------------------------------------------------------------------------------- |
@@ -79,7 +75,7 @@ requirements work; the local editor is not a central service. Organisations may
 inspect/self-host but retain responsibility for policy, devices, workstation
 management and legal review. Paid support/hosting is undecided and does not
 change the MIT licence. Unsigned/unnotarised builds may trigger platform
-warnings — a distribution limitation, not proof of unsafe content. A named
+warnings - a distribution limitation, not proof of unsafe content. A named
 reviewer approves institutional copy before publication.
 
 ## Open-source credibility and downloads
@@ -90,35 +86,32 @@ independent clean-rebuild evidence or documented deviation.
 
 Each download link needs version, date, source tag/commit,
 platform/architecture, SHA-256 checksum with verification instructions,
-installation warning/test status, release notes and exact-source link. Fictional
-pattern:
+installation warning/test status, release notes and exact-source link:
 
 ```text
 https://github.com/example-organisation/simplecv/releases/download/v1.2.3/SHA256SUMS.txt
 ```
 
-Repository owner/name and Pages setup are deferred owner tasks, not open design
-questions. Only tested platforms receive links; others say “not yet tested”.
+Repository owner/name and Pages setup are deferred owner tasks. Only tested
+platforms receive links; others say “not yet tested”.
 
-## Static build choice ✅
+## Static build ✅
 
-The implemented choice is simple static HTML fragments plus one shared template,
-rendered by `scripts/build-public-site.ts`. There is no Astro or other site
-framework. The output is fully static: no server rendering/islands, analytics,
-cookies, CDNs, remote fonts or widgets. Base paths are relative, the output is
-separate from the wizard bundle and information pages contain no application
-JavaScript.
+Simple static HTML fragments plus one shared template, rendered by
+`scripts/build-public-site.ts`. No site framework. Fully static output: no
+server rendering/islands, analytics, cookies, CDNs, remote fonts or widgets.
+Base paths are relative; the output is separate from the wizard bundle and
+information pages contain no application JavaScript.
 
 ## Content requirements and out of scope
 
-- plain Dutch accessible HTML: logical headings, contrast, keyboard operation,
-  useful alt text;
-- neutral status labels only; recognisable app colours optional, but no wizard
-  copy or component framework required;
-- every screenshot/CV example visibly fictional (for example “Fictional example
-  — Samira de Vries”); never real CVs, client stories, logs or identifiable data
-  (synthetic fixtures only);
-- reporting copy warns visitors not to post real CVs or personal data.
+- Plain Dutch accessible HTML: logical headings, contrast, keyboard operation,
+  useful alt text.
+- Neutral status labels only; recognisable app colours optional, but no wizard
+  copy or component framework required.
+- Every screenshot/CV example visibly fictional (e.g. “Fictional example —
+  Samira de Vries”); never real CVs, client stories, logs or identifiable data.
+- Reporting copy warns visitors not to post real CVs or personal data.
 
 Out of scope: accounts, sync, cloud storage, payments; central records/portal;
 CV collection through forms/e-mail/backend; analytics, advertising, trackers,
@@ -128,12 +121,12 @@ CV assessment; deployment itself.
 
 ## First-version acceptance
 
-1. core pages work statically under the base path; links point to the release;
-2. every claim has status/evidence; enterprise capabilities and limits are
-   honest;
-3. examples are unmistakably fictional; content and technical reviewers approve;
-4. the distribution owner confirms links, worker scope and storage boundaries.
+1. Core pages work statically under the base path; links point to the release.
+2. Every claim has status/evidence; enterprise capabilities and limits are
+   honest.
+3. Examples are unmistakably fictional; content and technical reviewers approve.
+4. The distribution owner confirms links, worker scope and storage boundaries.
 
-Publication evidence and reviewer/reporting-channel blockers are tracked in
+Publication evidence and blockers are tracked in
 [pwa-verification.md](pwa-verification.md) and
 [distribution.md](distribution.md).

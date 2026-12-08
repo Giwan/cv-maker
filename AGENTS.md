@@ -36,8 +36,8 @@ Read this file before adding or changing code. The full rules are in
 10. **Do not repeat ceremony and knowledge.** Validations are predicates plus
     `assert` from `src/guards.ts`, not repeated `throw new Error`. Test
     membership with `includes` over a derived array, never with
-    `x === a || x === b`. Derive whatever follows from an existing source — a
-    list, a type, an accept string — instead of writing it out again. Lookup
+    `x === a || x === b`. Derive whatever follows from an existing source - a
+    list, a type, an accept string - instead of writing it out again. Lookup
     keys for external libraries are constants too.
 
 ## Exceptions are reusable functions
@@ -61,21 +61,6 @@ That runs `deno fmt --check`, `deno lint`, `deno task check` and
 4: types outside `src/types/` and loose string comparisons fail the test with
 the file and line number.
 
-## Structure at a glance
-
-- `main.ts` — window, menu, router and static bundle serving.
-- `src/bindings.ts` — the contract between the webview and Deno.
-- `src/session.ts` — facade; `src/store/` stores, `src/types/` describes.
-- `src/pdf/` — one file per drawing component; `src/pdf.ts` is the entry point.
-- `src/ui-preact/` — the production wizard and question editor (Preact/TSX),
-  built with Vite into `dist/web/`; the desktop server serves the same bundle on
-  `/` and `/beheer` (the editor is unavailable without desktop bindings).
-- `src/ui/` — the shared stylesheet and favicon source used by the Vite build.
-- `src/runtime/browser/` — IndexedDB, tab, render, photo and download adapters.
-- `src/runtime/desktop/` — desktop file, photo, dialog and binding adapters.
-- `web/` — the isolated pinned npm/Vite toolchain that builds `dist/web/`.
-- `tests/` — `deno test`; `scripts/` — standalone tools.
-
 ## Platform fact: the webview is WKWebView
 
 The desktop app runs in `laufey_webview`, which embeds WKWebView on macOS. The
@@ -83,31 +68,21 @@ pitfalls are in `docs/architecture.md` (§2.5, §7); the two that affect testing
 are:
 
 - Verify tab order structurally (DOM + tabindex attributes), not with simulated
-  `KeyboardEvent`s — those never move the real focus. Real keystrokes can only
+  `KeyboardEvent`s - those never move the real focus. Real keystrokes can only
   be tested manually in the running app.
 - `CV_SELFTEST=1` is statically included in the compiled desktop runtime;
   broader interaction remains manual native verification.
 
 ## Checking desktop identity
 
-For changes to desktop branding, the launcher, backend preparation or Deno:
+For changes to desktop branding, the launcher, backend preparation or Deno, run
+`deno task verify`, `deno task desktop:check` and `deno task desktop:doctor`.
+Task semantics, the Deno upgrade note and the naming checks live in
+`docs/architecture.md` §7 and `docs/roadmap.md`; do not restate them here.
 
-- `deno task verify` guards configuration and pure regressions without a GUI.
-- `deno task desktop:check` opens its own temporary test app on macOS, checks
-  bundle registration and the window, and cleans up only its own processes.
-- `deno task desktop:doctor` examines existing bundles and running project
-  instances without changing them. Without an active app, the diagnosis is
-  incomplete and exit code 1 follows.
-- Deno upgrade: repeat the native check; `LAUFEY_DEV_DIR` is internal. The
-  reference version is in `src/constants/app.ts`; deviations trigger warnings.
-- Correct process metadata is **not proof of the visible Cmd+Tab name**. Check
-  the registered and physical bundle path and the file display name. Assess
-  Cmd+Tab, the Dock and the application menu manually for both development and
-  production according to `docs/roadmap.md`.
-
-Native tasks require macOS/Swift; do not broaden the permissions of `verify` to
-run them as well. Never use Dock/LaunchServices resets as an automatic repair,
-and do not terminate user instances during a test.
+- Native tasks require macOS/Swift; do not broaden the permissions of `verify`
+  to run them as well. Never use Dock/LaunchServices resets as an automatic
+  repair, and do not terminate user instances during a test.
 
 ## Updating documentation
 
@@ -119,3 +94,6 @@ follows the language rule above.
 Docs are quick overviews, not treatises: short sentences, bullets and small
 tables; no dense paragraphs. Keep only what a reader needs at a glance; move
 important detail into a linked document and list it under a References section.
+This applies doubly to `AGENTS.md` and `README.md`: both stay lean and point to
+`docs/` instead of duplicating it. Write and review all technical prose with the
+`technical-writing` skill (`~/.config/devin/skills/technical-writing/`).

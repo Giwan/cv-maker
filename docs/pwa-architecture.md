@@ -1,19 +1,19 @@
 # PWA architecture
 
-> ✅ **Status: implemented in repository scope.** `src/ui-preact/` is the
-> production wizard plus the desktop question editor. Browser storage adapters,
-> tab coordination, local PDF rendering/import/export, service worker, manifest,
-> static Pages assembly and desktop packaging exist and are locally verified.
-> Remaining uncertainty is external evidence: real hosting, real devices,
-> Windows hardware, signing/notarisation and publication. The broader as-built
+> ✅ Implemented in repository scope. `src/ui-preact/` is the production wizard
+> plus the desktop question editor. Browser storage adapters, tab coordination,
+> local PDF rendering/import/export, service worker, manifest, static Pages
+> assembly and desktop packaging exist and are locally verified. Remaining
+> uncertainty is external evidence: real hosting, real devices, Windows
+> hardware, signing/notarisation and publication. The broader as-built
 > desktop/browser description is in [architecture.md](architecture.md).
 
 Legend: 🎯 goal · ✅ implemented/decided · ⚠️ caveat/honest limit · 🔒 privacy ·
 📦 distribution · 🧪 verification · 🧩 architecture
 
 Privacy promises, the storage state machine, DTOs, actions and error semantics
-are specified in [docs/privacy-and-storage.md](privacy-and-storage.md) and
-[docs/pwa-contracts.md](pwa-contracts.md) — those are the source of truth; this
+are specified in [privacy-and-storage.md](privacy-and-storage.md) and
+[pwa-contracts.md](pwa-contracts.md) - those are the source of truth; this
 document only places and enforces them architecturally.
 
 ## 1. Goal and scope 🎯
@@ -23,16 +23,16 @@ dedicated custom domain, and the existing desktop app on macOS and Windows. The
 PDF remains the portable bridge. No session synchronisation, no account, no
 backend processing CV answers, photos or PDF content.
 
-Out of scope: organisation portal with authentication, DOCX export, extra
-templates, cloud storage, telemetry, PDF-renderer replacement, wizard redesign.
+Out of scope: organisation portal, DOCX export, extra templates, cloud storage,
+telemetry, PDF-renderer replacement, wizard redesign.
 
 ## 2. Three surfaces 🧩
 
 ```mermaid
 flowchart TD
     site["Public information site<br/>static, no session requirements"]
-    portal["Future organisation portal<br/>requirements later — deferred"]
-    app["Shared CV app — browser/PWA + desktop"]
+    portal["Future organisation portal<br/>requirements later - deferred"]
+    app["Shared CV app - browser/PWA + desktop"]
     browser["Browser composition:<br/>local modules, download, browser storage"]
     desktop["Desktop composition:<br/>bindings, local files, native lifecycle"]
     site -->|links to the app only| app
@@ -41,13 +41,13 @@ flowchart TD
     app --> desktop
 ```
 
-| Surface                    | Responsibility                                                                                                                                                                      | Boundary                                                                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shared CV app              | Wizard, preview, PDF generation and import, deliberate choice of temporary or remembered draft storage. Same wizard components and controller in browser and in WKWebView/WebView2. | No separate browser/desktop wizards. Production browser uses local functions and bytes; no `/api` transport exists.                                                         |
-| Public information site    | Explains the tool, privacy boundaries, download verification, enterprise status. Static, own build boundary and output.                                                             | May share small metadata and visual tokens; never session state, photo storage or wizard bundle. Linking to the app shares no data: no shared login, no CV content in URLs. |
-| Future organisation portal | Requirements and boundaries only; deferred.                                                                                                                                         | App and site must not depend on it; release 1 must not block on it.                                                                                                         |
+| Surface                    | Responsibility                                                                                                                                                                      | Boundary                                                                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared CV app              | Wizard, preview, PDF generation and import, deliberate choice of temporary or remembered draft storage. Same wizard components and controller in browser and in WKWebView/WebView2. | No separate browser/desktop wizards. Production browser uses local functions and bytes; no `/api` transport exists.                                              |
+| Public information site    | Explains the tool, privacy boundaries, download verification, enterprise status. Static, own build boundary and output.                                                             | May share small metadata and visual tokens; never session state, photo storage or wizard bundle. Linking shares no data: no shared login, no CV content in URLs. |
+| Future organisation portal | Requirements and boundaries only; deferred.                                                                                                                                         | App and site must not depend on it; release 1 must not block on it.                                                                                              |
 
-## 3. Implemented composition of the CV app 🧩
+## 3. Implemented composition
 
 ```mermaid
 flowchart TD
@@ -62,14 +62,14 @@ flowchart TD
     domain -->|runtime ports| rtd
 ```
 
-These are the implemented names. `src/application/` and `src/ui-preact/` are
-shared by both runtimes; `src/runtime/browser/` and `src/runtime/desktop/` own
-runtime-specific adapters. The wizard and question editor both live in
-`src/ui-preact/`, so no second full wizard is maintained in parallel. The editor
-UI is shared source but its file port is desktop-only; without desktop bindings
-it renders an honest unavailable state rather than a browser storage fallback.
+`src/application/` and `src/ui-preact/` are shared by both runtimes;
+`src/runtime/browser/` and `src/runtime/desktop/` own runtime-specific adapters.
+The wizard and question editor both live in `src/ui-preact/` - no second wizard.
+The editor UI is shared source but its file port is desktop-only; without
+desktop bindings it renders an honest unavailable state rather than a browser
+storage fallback.
 
-## 4. Implemented folder responsibilities
+## 4. Folder responsibilities
 
 | Implemented path                           | Responsibility                                                                                                 | Explicit boundary                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -85,31 +85,30 @@ it renders an honest unavailable state rather than a browser storage fallback.
 ## 5. Testable dependency rules 🧪
 
 Every rule is checkable by import scan, typecheck, fixture test or scripted
-build. The repository now implements the static part of these rules; rows whose
-test depends on real browsers/devices remain external evidence rather than
-implementation gaps.
+build. Rows whose test depends on real browsers/devices remain external
+evidence, not implementation gaps.
 
-| Rule                                                                                                    | Test                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Domain, PDF, mapping and validation code imports no DOM, Preact, `Deno` filesystem or network storage.  | Transitive import scan over `src/pdf/`, `src/resume.ts`, `src/validate.ts` and new application modules fails on a platform import. |
-| `src/application/` has no components, DOM references, blob URLs or framework hooks.                     | Typecheck plus source scan for DOM/Preact imports.                                                                                 |
-| UI components receive small props and named actions; no new broad everything-object like today's `ctx`. | Contract types in `src/types/`; compile-time props, no `typeof ctx` pass-through.                                                  |
-| The controller is the single source of session truth; component state holds only local UI details.      | Behaviour tests for late saves, unmounts, double submits; no second persistent store.                                              |
-| Production browser uses local functions, no `/api` fallback.                                            | Build scan plus offline network test: fill in, render and download a dummy draft without any POST.                                 |
-| Desktop bindings are a separate transport behind a runtime port.                                        | Same use cases run in browser and desktop fixtures; only the adapter differs.                                                      |
-| `main.ts` is not a browser entrypoint.                                                                  | Browser build contains neither `main.ts` nor `Deno` APIs.                                                                          |
-| PDF engine stays shared, uncoupled from UI state.                                                       | Same synthetic PDF fixture renders in both runtimes; UI/framework import scan in `src/pdf/` fails.                                 |
-| Site and app have separate entrypoints and outputs.                                                     | Build test: site artefacts require no wizard chunk; app artefacts mutate no site pages.                                            |
-| Types in `src/types/`, comparable strings in `src/constants/`.                                          | Existing conventions scan extended to `.tsx` and build files without weakening current checks.                                     |
-| No broad global context object as coupling in the wizard.                                               | Component props and services are explicit; the only deliberate global is the narrow `cvShutdown` native-close hook.                |
+| Rule                                                                                                   | Test                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Domain, PDF, mapping and validation code imports no DOM, Preact, `Deno` filesystem or network storage. | Transitive import scan over `src/pdf/`, `src/resume.ts`, `src/validate.ts` and application modules fails on a platform import. |
+| `src/application/` has no components, DOM references, blob URLs or framework hooks.                    | Typecheck plus source scan for DOM/Preact imports.                                                                             |
+| UI components receive small props and named actions; no broad everything-object like the old `ctx`.    | Contract types in `src/types/`; compile-time props, no `typeof ctx` pass-through.                                              |
+| The controller is the single source of session truth; component state holds only local UI details.     | Behaviour tests for late saves, unmounts, double submits; no second persistent store.                                          |
+| Production browser uses local functions, no `/api` fallback.                                           | Build scan plus offline network test: fill in, render and download a dummy draft without any POST.                             |
+| Desktop bindings are a separate transport behind a runtime port.                                       | Same use cases run in browser and desktop fixtures; only the adapter differs.                                                  |
+| `main.ts` is not a browser entrypoint.                                                                 | Browser build contains neither `main.ts` nor `Deno` APIs.                                                                      |
+| PDF engine stays shared, uncoupled from UI state.                                                      | Same synthetic PDF fixture renders in both runtimes; UI/framework import scan in `src/pdf/` fails.                             |
+| Site and app have separate entrypoints and outputs.                                                    | Build test: site artefacts require no wizard chunk; app artefacts mutate no site pages.                                        |
+| Types in `src/types/`, comparable strings in `src/constants/`.                                         | Existing conventions scan extended to `.tsx` and build files without weakening current checks.                                 |
+| No broad global context object as coupling in the wizard.                                              | Component props and services are explicit; the only deliberate global is the narrow `cvShutdown` native-close hook.            |
 
-The implemented guards include `tests/boundary-scan_test.ts` (transitive
-application/PDF import boundaries), `tests/seam-photo-reference_test.ts` (the
-`src/resume.ts` closure contains no path/platform/env modules),
-`tests/scan-tsx_test.ts` (`.tsx` convention rules), PWA source/build scans and
-browser-storage coordinator tests. `deno task pwa:check` proves the static app
-artefact at root and subpath locations and scans it for `/api`; the real offline
-browser/device matrix remains external evidence.
+Implemented guards: `tests/boundary-scan_test.ts` (transitive application/PDF
+import boundaries), `tests/seam-photo-reference_test.ts` (`src/resume.ts`
+closure contains no path/platform/env modules), `tests/scan-tsx_test.ts` (`.tsx`
+convention rules), PWA source/build scans and browser-storage coordinator tests.
+`deno task pwa:check` proves the static app artefact at root and `/cv-maker/`
+and scans it for `/api`; the real offline browser/device matrix remains external
+evidence.
 
 ## 6. Runtime composition
 
@@ -118,41 +117,40 @@ browser/device matrix remains external evidence.
 Same controller and wizard components as desktop, plus:
 
 - local validation, mapping and PDF calculation; preview via blob URL;
-- PDF export through a **save picker defaulting to the OS Downloads folder**:
+- PDF export through a **save picker defaulting to OS Downloads**:
   `showSaveFilePicker` with `startIn: "downloads"` as progressive enhancement in
   Chromium only (Chrome/Edge desktop 86+, Android Chrome 132+). ⚠️ Safari and
   Firefox oppose the API; there a normal blob download is the baseline and the
   browser's own settings govern the folder. The app never claims a file path in
   the browser.
 - IndexedDB only per the consent rules in
-  [docs/privacy-and-storage.md](privacy-and-storage.md). ✅ One active writing
+  [privacy-and-storage.md](privacy-and-storage.md). ✅ One active writing
   session per origin (single-writer); multiple stored drafts may exist and are
   resumable. Photo bytes live in a separate IndexedDB record per draft.
 - lifecycle cleanup for timers, listeners, object URLs and pending actions.
 
-🔒 The service worker caches only version-bound application files — never user
+🔒 The service worker caches only version-bound application files - never user
 documents, PDFs, blob URLs, photos or IndexedDB drafts. Update technique and
-cache allowlist: [docs/distribution.md](distribution.md) and
-[docs/pwa-verification.md](pwa-verification.md).
+cache allowlist: [distribution.md](distribution.md) and
+[pwa-verification.md](pwa-verification.md).
 
 ### 6.2 Desktop
 
 Same controller and wizard, with adapters for: bindings towards Deno; local file
 storage for drafts and photos; export to a real path via the **native save
-dialog**, defaulting to the OS Downloads folder; application menu, quit
-confirmation, editor navigation; WKWebView/WebView2 accessibility requirements.
-Windows/WebView2 verification remains real-hardware evidence.
+dialog**, defaulting to OS Downloads; application menu, quit confirmation,
+editor navigation; WKWebView/WebView2 accessibility. Windows verification
+remains real-hardware evidence.
 
 ⚠️ `main.ts` keeps desktop shell responsibilities only: window/menu lifecycle,
-routing and serving the embedded static bundle. The Vite output is deliberately
-embedded through `--include dist/web`; there is no legacy editor route or `/api`
-fallback.
+routing and serving the embedded static bundle. The Vite output is embedded via
+`--include dist/web`; there is no legacy editor route or `/api` fallback.
 
 ### 6.3 Retired browser-dev transport
 
-`POST /api` has been removed. Browser development serves the same static Vite
-artefact as production (`deno task dev:web` / `preview:web`); the desktop shell
-serves the embedded copy. This removes the risk that a production browser build
+`POST /api` is removed. Browser development serves the same static Vite artefact
+as production (`deno task dev:web` / `preview:web`); the desktop shell serves
+the embedded copy. This removes the risk that a production browser build
 silently depends on a development endpoint.
 
 ## 7. Role of Deno, Vite, Pages, Fresh, Astro
@@ -163,12 +161,12 @@ silently depends on a development endpoint.
 | Vite               | Static build of the shared Preact/TSX UI, separate browser/desktop environments ✅              | Server runtime; reason for redesign; automatic privacy or accessibility guarantee                                  |
 | GitHub Pages       | Static hosting of HTML/JS/CSS/icons/manifest/service worker over HTTPS                          | Dynamic endpoints, rewrites, arbitrary headers, backend storage, storage isolation between same-origin projects    |
 | Fresh              | Possible later server/portal choice once real requirements exist                                | Not for the wizard, not for the Pages release ✅                                                                   |
-| Simple static HTML | Implemented choice for the separate public site (`site/`, `scripts/build-public-site.ts`)       | No framework or server-rendering dependency; see [docs/public-site.md](public-site.md)                             |
+| Simple static HTML | Implemented choice for the separate public site (`site/`, `scripts/build-public-site.ts`)       | No framework or server-rendering dependency; see [public-site.md](public-site.md)                                  |
 
 ⚠️ Vite requires a Node build runtime; Node is build tooling, not a server
-requirement. The exact application-toolchain pins live in `web/package.json` and
-`web/package-lock.json` (Preact `10.29.8`, pdf-lib `1.17.1`, Vite `8.4.0`).
-`deno.lock` owns Deno resolution and records Preact for TSX typechecking.
+requirement. Exact pins live in `web/package.json` and `web/package-lock.json`
+(Preact `10.29.8`, pdf-lib `1.17.1`, Vite `8.4.0`). `deno.lock` owns Deno
+resolution and records Preact for TSX typechecking.
 
 ## 8. PDF preservation invariants 🧩
 
@@ -181,8 +179,8 @@ webview and stays the only renderer for preview and export:
    compatibility changes get their own regression test, never ride in a UI
    batch.
 4. The PDF carries more than the visible page: draft data and possibly the
-   original photo travel as attachments — rules in
-   [docs/privacy-and-storage.md](privacy-and-storage.md).
+   original photo travel as attachments - rules in
+   [privacy-and-storage.md](privacy-and-storage.md).
 5. Generation works locally from bytes in both runtimes: no fictitious file path
    in the browser; desktop may return a real export path.
 6. Runtime I/O sits behind browser/desktop ports; pure decode/render logic stays
@@ -190,7 +188,7 @@ webview and stays the only renderer for preview and export:
 7. Browser exports have no guaranteed final path, so `PdfExportResult.path` is
    optional. Desktop native saves return a real path; browser picker writes know
    success but not a portable path, and blob downloads know neither path nor
-   completion. See [docs/pwa-contracts.md](pwa-contracts.md).
+   completion. See [pwa-contracts.md](pwa-contracts.md).
 
 ## 9. Static distribution and origin limits 📦
 
@@ -202,8 +200,7 @@ webview and stays the only renderer for preview and export:
 - ⚠️ namespaces do not isolate browser storage: same-origin projects share
   potential script and storage access. ✅ A dedicated custom domain is the
   decided target origin before stable public storage. Owner, repository and
-  deployment details are arranged later by the project owner — deferred, not
-  open design questions.
+  deployment details are deferred owner tasks, not open design questions.
 
 ⚠️ Signing and notarisation are release evidence for the owner; they are not
 architecture blockers.

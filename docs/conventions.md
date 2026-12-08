@@ -1,8 +1,8 @@
 # Code conventions
 
-These rules apply to all code in this project. They are not optional: three of
-them are checked automatically by `tests/conventions_test.ts`; the rest are in
-the review checklist at the bottom.
+These rules apply to all code in this project. Three are checked automatically
+by `tests/conventions_test.ts`; the rest are in the review checklist at the
+bottom.
 
 ## 1. Small functions with clear names
 
@@ -24,9 +24,9 @@ function drawPage(ctx: Ctx): void {
 }
 ```
 
-Rules of thumb: at most ~20 lines, at most 3 parameters, preferably a guard
-(`if (!x) return`) rather than a deep `if` ladder. Booleans are named as a
-question (`isFilled`, `hasContent`).
+Rules of thumb: at most ~20 lines, at most 3 parameters, prefer a guard
+(`if (!x) return`) over a deep `if` ladder. Booleans are named as a question
+(`isFilled`, `hasContent`).
 
 ## 2. One responsibility per file
 
@@ -37,7 +37,9 @@ not fit the filename, it belongs in another file.
 ## 3. All standalone types in `src/types/`
 
 `type` and `interface` definitions never appear inline in a `.ts` file. They
-live per domain in `src/types/`, and everything else imports them.
+live per domain in `src/types/`; everything else imports them. One source of
+truth: a union that follows from constants is **derived** in `src/types/` rather
+than copied out.
 
 ```ts
 // Wrong, in src/pdf/header.ts:
@@ -52,9 +54,6 @@ export interface BandOptions {
   color: RGB;
 }
 ```
-
-One source of truth: a union that follows from constants is **derived** in
-`src/types/` rather than copied out.
 
 ```ts
 // src/types/questions.ts
@@ -103,7 +102,7 @@ drift.
 
 ### Type checks become predicates
 
-Never compare a question type directly — not even with a constant. Use a named
+Never compare a question type directly - not even with a constant. Use a named
 predicate, even if it occurs only once: `isPicklist(question.type)` reads as a
 question, `question.type === QUESTION_TYPE.picklist` as an implementation.
 
@@ -125,7 +124,7 @@ Put the predicate there once and use it everywhere.
 
 ### Empty checks become predicates
 
-Never ask "is this empty" with `.length` or truthiness — use `isEmpty`,
+Never ask "is this empty" with `.length` or truthiness - use `isEmpty`,
 `hasContent` or `isPresent` from `src/guards.ts`.
 
 ```ts
@@ -139,7 +138,7 @@ question.options = lines.filter(hasContent);
 ```
 
 `isEmpty` and `hasContent` look at content (strings are trimmed); `isPresent`
-looks only at presence (`undefined`/`null`) — the latter is also a type guard.
+looks only at presence (`undefined`/`null`) - the latter is also a type guard.
 The scanner (`tests/source-scan.ts`) fails bare emptiness checks; only
 `hasContent` itself may contain the primitive (`ALLOWED_EMPTY_CHECKS`). Does
 none of the three fit? Then create a new named helper and put it on the list, as
@@ -159,7 +158,7 @@ remain, but only in a **named helper function** that the rest of the code
 reuses. The function is the exception, not a standalone line of code.
 
 ```ts
-// src/platform.ts — the only place with OS strings.
+// src/platform.ts - the only place with OS strings.
 export function isWindows(): boolean {
   return Deno.build.os === "windows";
 }
@@ -204,10 +203,10 @@ appears in two files, it moves to a shared location.
 
 The production interface lives in `src/ui-preact/` as small typed Preact
 components. Application state and use cases stay in `src/application/`, runtime
-integration in `src/runtime/`, and visual primitives in
-`src/ui-preact/primitives/`. Desktop code talks to Deno through typed native
-bindings; browser code composes the same application use cases locally. The
-retired global-script layering and development `POST /api` transport are gone.
+integration in `src/runtime/`, visual primitives in `src/ui-preact/primitives/`.
+Desktop code talks to Deno through typed native bindings; browser code composes
+the same application use cases locally. The retired global-script layering and
+the development `POST /api` transport are gone.
 
 ## 7. No comments in the code
 
@@ -273,8 +272,8 @@ casts.
 
 Repeated `throw new Error(...)` is ceremony, not intention. The machinery lives
 once in `assert` (`src/guards.ts`); what remains is a series of requirements,
-each expressed in a single line. Thanks to `asserts condition`, the type
-narrowing of predicates simply keeps working after the call.
+one line each. Thanks to `asserts condition`, predicate type narrowing keeps
+working after the call.
 
 ```ts
 // Wrong: the ceremony is longer than the intention.
@@ -295,14 +294,14 @@ assert(
 ```
 
 Exception: a `catch` that translates an error from an external library into a
-Dutch message is real control flow, not ceremony — the explicit `throw` remains
+Dutch message is real control flow, not ceremony - the explicit `throw` remains
 there.
 
 ### Test membership with `includes`
 
 `x === a || x === b` rewrites knowledge as logic: every new candidate means
-changing the expression. Membership is not logic but data. Put the candidates in
-an array and derive that array from the source that already knows the answer.
+changing the expression. Membership is data, not logic. Put the candidates in an
+array derived from the source that already knows the answer.
 
 ```ts
 // Wrong: two branches duplicating what PHOTO_MIME_TYPES already knows.
@@ -317,19 +316,19 @@ return PHOTO_ATTACHMENT_NAMES.includes(name);
 ### Derive, do not duplicate
 
 Knowledge written out in two forms diverges. One form is the source; every other
-form is derived from it. That applies to lists and types alike: a union that
-copies the keys of a constants object is a manual copy.
+is derived from it - for lists and types alike: a union copying the keys of a
+constants object is a manual copy.
 
 The test: if the source gains a value, every consumer follows without being
-edited. If something anywhere has to be updated by hand, it was a copy.
+edited. If anything has to be updated by hand, it was a copy.
 
 ### Lookup keys are constants
 
-Strings that you do not compare yourself but pass to a library —
-`PDFName.of("Names")`, object names from the PDF specification — are just as
+Strings passed to a library without being compared yourself
+(`PDFName.of("Names")`, object names from the PDF specification) are just as
 magical as comparison strings. They belong in `src/constants/` (for example
-`PDF_KEY` in `src/constants/pdf.ts`), so that the specification knowledge is in
-one place instead of spread across calls.
+`PDF_KEY` in `src/constants/pdf.ts`), so specification knowledge sits in one
+place instead of spread across calls.
 
 ## 10. Documentation is a quick overview
 
@@ -337,12 +336,14 @@ Docs are read for orientation, not studied cover to cover. Keep them short:
 short sentences, bullets and small tables instead of dense paragraphs. A
 document answers "what is the state and where do I go next"; anything deeper
 belongs in a linked document, listed under a References section at the bottom.
+`AGENTS.md` and `README.md` stay leanest of all: they point to `docs/` rather
+than repeat it.
 
 ## How we keep doing this
 
 | Moment       | What you do                                               |
 | ------------ | --------------------------------------------------------- |
-| New code     | Go through rules 1–9 before your commit.                  |
+| New code     | Go through rules 1-9 before your commit.                  |
 | New constant | Follow the steps in §4.                                   |
 | Review       | `deno task verify` must be green.                         |
 | In doubt     | `deno task verify` says which rule and which line number. |

@@ -1,35 +1,29 @@
-# Data model — CV-maker
+# Data model - CV-maker
 
 _This document describes the data contracts as the code uses them: the questions
-file, the draft and the mapping to JSON Resume. Where the files live and how the
-layers work together is in [architecture.md](architecture.md). The design
-decisions are in §9. Browser storage and runtime contracts are in
-[pwa-contracts.md](pwa-contracts.md) and the accompanying storage promises in
+file, the draft and the mapping to JSON Resume. Where files live and how the
+layers work together: [architecture.md](architecture.md). Design decisions: §9.
+Browser storage and runtime contracts: [pwa-contracts.md](pwa-contracts.md) and
 [privacy-and-storage.md](privacy-and-storage.md)._
-
----
 
 ## 1. Purpose and starting points
 
 Three kinds of data, three contracts:
 
-1. **Question definitions** — what is asked (management side).
-2. **Session state** — what the client has entered (autosave).
-3. **The CV** — the end product, according to
+1. **Question definitions** - what is asked (management side).
+2. **Session state** - what the client has entered (autosave).
+3. **The CV** - the end product, according to
    [JSON Resume](https://jsonresume.org) (`schema.json`).
 
 Starting points:
 
-- **Answers are stored by `qid`**, not as JSON Resume. As a result input
-  survives a new questions file: same `qid` = same question.
-- **One source of truth per datum.** The question definition determines the
-  label, the type and the place in the CV; the session state contains only
-  answers.
+- **Answers are stored by `qid`**, not as JSON Resume. Same `qid` = same
+  question, so input survives a new questions file.
+- **One source of truth per datum.** The question definition determines label,
+  type and CV place; session state contains only answers.
 - **No server database.** Desktop uses JSON files; opted-in browser drafts use
   IndexedDB records on the same device.
 - **Everything local.** No application network API, no external assets.
-
----
 
 ## 2. Files and their roles
 
@@ -42,17 +36,15 @@ Starting points:
 
 - **App data folder** (per user): `~/Library/Application Support/CV-maker/`
   (macOS), `%APPDATA%\CV-maker\` (Windows).
-- **CV export destination:** chosen consciously in the native save dialog on
-  desktop, defaulting to the OS Downloads folder; in the browser the save picker
-  or the browser download location applies.
-- **Question-file export folder**: `~/Documents/CV-exports/` (macOS and
+- **CV export destination:** consciously chosen in the native save dialog on
+  desktop, defaulting to OS Downloads; in the browser the save picker or browser
+  download location applies.
+- **Question-file export folder:** `~/Documents/CV-exports/` (macOS and
   Windows).
 - `CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override the app-data and
   question-export paths.
 
----
-
-## 3. `cv-vragen.json` — question definitions
+## 3. `cv-vragen.json` - question definitions
 
 The format is the `QuestionSet` from `src/types/questions.ts`; the default set
 in `src/questions.ts` is the example of a valid set.
@@ -107,7 +99,7 @@ Shared fields:
 
 A `year` question is a text field in the UI with a digit mask (four digits,
 range check on `min`/`max`). A `period` question shows two date pickers plus a
-checkbox "Nog bezig (heden)".
+checkbox “Nog bezig (heden)”.
 
 ### 3.4 `qid` rules
 
@@ -116,20 +108,18 @@ checkbox "Nog bezig (heden)".
 - **Child of a group:** only the last segment (e.g. `position`), unique within
   the group. The group provides the context.
 - **Moving** a question between steps: `qid` stays the same.
-- **Removing** a question: the `qid` lapses; the answer remains preserved in the
+- **Removing** a question: the `qid` lapses; the answer stays preserved in the
   draft (no silent erasing).
 - **Renaming** a label: `qid` stays the same.
 
 ### 3.5 Version control
 
-- `schemaVersion` only changes on a format change that older builds cannot read.
+- `schemaVersion` only changes on a format change older builds cannot read.
 - `version` is incremented by the editor on every save.
 - The draft preserves `{ id, version }` of the questions used (§4). On a
   deviating version the app reuses answers by `qid` (§7).
 
----
-
-## 4. `.concept.json` — session state
+## 4. `.concept.json` - session state
 
 ### 4.1 Form
 
@@ -162,7 +152,7 @@ checkbox "Nog bezig (heden)".
 | `schemaVersion` | Version of the draft format. Currently `1`. |
 | `questions`     | Reference to the question set used.         |
 | `answers`       | Answers by `qid`; see §4.2.                 |
-| `ui.lastStepId` | Last opened step, for "hervatten".          |
+| `ui.lastStepId` | Last opened step, for “hervatten”.          |
 | `meta`          | Timestamps and app version.                 |
 
 ### 4.2 Answer forms
@@ -177,10 +167,10 @@ checkbox "Nog bezig (heden)".
 | `group`                                               | `Array<Record<childQid, AnswerValue>>`                               |
 
 - Not filled in = `null` or omitted. An empty string counts as empty.
-- `tot: "heden"` means "still ongoing"; when building the CV `endDate` is
-  omitted (JSON Resume: current position).
-- For a desktop photo the file itself is in the app data folder; the draft only
-  preserves the file name and the MIME type. In the browser the bytes stay in
+- `tot: "heden"` means “still ongoing”; building the CV omits `endDate` (JSON
+  Resume: current position).
+- For a desktop photo the file itself is in the app data folder; the draft
+  preserves only file name and MIME type. In the browser the bytes stay in
   memory or in the opted-in IndexedDB photo record.
 
 ### 4.3 Autosave and recovery
@@ -195,17 +185,15 @@ checkbox "Nog bezig (heden)".
 - **Recovery:** on desktop an existing draft with answers produces the resume
   card; in the browser only explicitly remembered drafts appear as metadata on
   the start screen.
-- **Finishing:** "Afronden en gegevens wissen" removes the active stored draft
+- **Finishing:** “Afronden en gegevens wissen” removes the active stored draft
   and the photo after explicit confirmation.
-
----
 
 ## 5. Mapping to JSON Resume
 
 `src/resume.ts` reads `answers` + `cv-vragen.json` and produces one JSON Resume
-document. The PDF generator then renders that document. The mapping is generic:
-`map` is a path in the resume (`basics.name` or, in a group, `position`); every
-filled-in answer lands on its path.
+document; the PDF generator renders it. The mapping is generic: `map` is a path
+in the resume (`basics.name` or, in a group, `position`); every filled-in answer
+lands on its path.
 
 ### 5.1 Fixed fields in the default set
 
@@ -236,21 +224,17 @@ becomes a `{ name }` in `skills[]`.
 ### 5.3 Rules
 
 - **Omit empty sections:** an array without entries lapses; an empty string
-  lapses. Only filled-in information ends up in the CV (and therefore in the
-  PDF).
-- **Period:** `van` → `startDate`, `tot` → `endDate`; with `"heden"` `endDate`
-  lapses.
+  lapses. Only filled-in information ends up in the CV (and PDF).
+- **Period:** `van` → `startDate`, `tot` → `endDate`; `"heden"` omits `endDate`.
 - **Rating:** `fluency` gets the option label (`Goed`); `custom.level` gets the
-  position number (1–5) that the PDF draws as dots.
-- **Transform:** `lines` splits a textarea into a string array, `skills` into a
+  position number (1-5) that the PDF draws as dots.
+- **Transform:** `lines` splits a textarea into a string array, `skills` into
   `{name}` array. Without transform the value lands unchanged on `map`.
-- **Photo:** desktop uses a `file://` URI to the stored file; the shared
-  portable answer reference is `cv-photo:<file>`. In both runtimes the PDF
-  embeds the bytes rather than depending on the path.
+- **Photo:** desktop uses a `file://` URI to the stored file; the portable
+  answer reference is `cv-photo:<file>`. In both runtimes the PDF embeds the
+  bytes rather than depending on the path.
 - **`additionalProperties`:** the JSON Resume schema allows extra fields; own
   additions live under `custom` and are ignored by the PDF.
-
----
 
 ## 6. Default set
 
@@ -262,18 +246,16 @@ Seven steps (`src/questions.ts`):
 | 2. Profiel               | `basics.summary` (textarea)                                                                                                                                               |
 | 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
 | 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
-| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1–5)                                                                           |
+| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1-5)                                                                           |
 | 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
 | 7. Afronden              | no questions; review + export                                                                                                                                             |
 
-The language levels are `Basis`, `Redelijk`, `Goed`, `Zeer goed`, `Moedertaal`;
-the PDF shows five dots of which `custom.level` are filled.
+Language levels are `Basis`, `Redelijk`, `Goed`, `Zeer goed`, `Moedertaal`; the
+PDF shows five dots of which `custom.level` are filled.
 
 Deliberately **not** in the default set: `profiles`, `projects`, `awards`,
-`publications`, `volunteer`, `interests`, `references`. Those can later be added
+`publications`, `volunteer`, `interests`, `references`. They can be added later
 as questions; the data model already supports them.
-
----
 
 ## 7. Import and export of questions
 
@@ -294,8 +276,9 @@ as questions; the data model already supports them.
 }
 ```
 
-- **Export:** write to the export folder as `cv-vragen - <yyyy-mm-dd HHmm>.json`
-  via `uniquePath`; never overwrites.
+- **Export:** write to the export folder as
+  `cv-vragen - <yyyy-mm-dd
+  HHmm>.json` via `uniquePath`; never overwrites.
 - **Import:** file picker in the desktop question editor
   (`<input type="file">`), content via a binding to the backend. A bare
   `QuestionSet` without envelope is also accepted. The browser release
@@ -308,12 +291,10 @@ as questions; the data model already supports them.
    for children).
 3. After confirmation: write `cv-vragen.json` and increment `version`.
 4. **Answers:** match on `qid`. Existing `qid` → answer stays. New `qid` →
-   empty. Disappeared `qid` → answer stays preserved in the draft, but does not
+   empty. Disappeared `qid` → answer stays preserved in the draft but does not
    appear in the wizard or the CV.
 5. **Groups:** match on the group `qid`; within it on child `qid`. A changed
    child `qid` counts as a new question.
-
----
 
 ## 8. Validation
 
@@ -332,15 +313,13 @@ reading the questions file and draft.
   `steps[2].questions[1].options`) and nothing is written away. An invalid saved
   questions file falls back to the default set on loading.
 
----
-
 ## 9. Decisions
 
 _The design decisions of the pilot. The Roadmap points here._
 
 | #   | Decision                                                                                                                       |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Q1  | Interaction model: hybrid — one step per screen, multiple cards per step, scrolling within the step.                           |
+| Q1  | Interaction model: hybrid - one step per screen, multiple cards per step, scrolling within the step.                           |
 | Q2  | Desktop draft in the app data folder; PDF in a consciously chosen save location.                                               |
 | Q3  | PDF template according to `docs/voorbeeld-sjabloon-cv.jpg`; only languages get level dots; certificates instead of references. |
 | Q4  | Icons as inline SVG; system font stack (no font file).                                                                         |

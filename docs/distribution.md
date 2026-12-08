@@ -1,4 +1,4 @@
-# Distribution — GitHub Pages and Releases
+# Distribution - GitHub Pages and Releases
 
 > ✅ Repository implementation complete. Real GitHub Actions runs, Pages/DNS,
 > public Releases, real-device evidence and signing remain owner-only steps.
@@ -94,7 +94,7 @@ together on the real browser matrix. Meta CSP is weaker than response headers:
 risk reduction, not complete protection.
 
 🔒 HTTPS must be enabled in Pages settings. GitHub may log visitor IPs for
-security — separate from the intended absence of CV submission, but state it
+security - separate from the intended absence of CV submission, but state it
 honestly. Release downloads also create ordinary GitHub metadata (IP, time, user
 agent, counts); the app's core flow needs no GitHub API or account.
 
@@ -132,6 +132,11 @@ to untrusted fork/PR workflows.
   `release-metadata.json`. Publish only formats genuinely built and tested.
 - Targets: `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`; Linux is not
   silently added.
+- Manual per-target build, after `deno task build:web`:
+  `deno desktop --target aarch64-apple-darwin --allow-read --allow-write --allow-env --allow-run=osascript,powershell.exe --include dist/web main.ts`
+  (same shape for `x86_64-pc-windows-msvc`). The scoped `--allow-run` is
+  required for the native save dialog; the tasks in `deno.json` carry all
+  permissions already.
 - `deno task release:package` packages the host platform after
   `deno task build`; `deno task release:assemble` combines platform artefacts,
   writes metadata and recalculates SHA-256 checksums.
@@ -181,7 +186,7 @@ once users may depend on a version.
 
 ## References
 
-- [pwa-verification.md](pwa-verification.md) — open external evidence
-- [roadmap.md](roadmap.md) — release-phase summary
-- [pwa-architecture.md](pwa-architecture.md) — worker and caching design
-- [architecture.md](architecture.md) — desktop runtime and bindings
+- [pwa-verification.md](pwa-verification.md) - open external evidence
+- [roadmap.md](roadmap.md) - release-phase summary
+- [pwa-architecture.md](pwa-architecture.md) - worker and caching design
+- [architecture.md](architecture.md) - desktop runtime and bindings
