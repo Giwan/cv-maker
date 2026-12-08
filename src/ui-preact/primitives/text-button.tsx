@@ -1,7 +1,7 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
 import type { TextButtonProps } from "../../types/ui/fields.ts";
 
-function ButtonIcon({ path, size }: { path: string; size: number }) {
+export function ButtonIcon({ path, size }: { path: string; size: number }) {
   return (
     <svg
       viewBox="0 0 24 24"

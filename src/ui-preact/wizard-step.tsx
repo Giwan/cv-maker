@@ -5,7 +5,6 @@ import {
   isRequiredQuestion,
 } from "../application/step-validation.ts";
 import {
-  APP_EYEBROW,
   CHECK_ICON_PATH,
   UNMIGRATED_FIELD_NOTICE,
 } from "../constants/fields.ts";
@@ -24,7 +23,6 @@ import { FieldCard } from "./fields/field-card.tsx";
 import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
-import { WizardNavigation, WizardProgress } from "./wizard-chrome.tsx";
 import { StorageControl } from "./storage-control.tsx";
 
 function answerValue(
@@ -73,7 +71,7 @@ function QuestionCard(
   );
 }
 
-function StepHeader({ title, intro }: StepHeaderProps) {
+function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   useDocumentTitle(title);
   useEffect(() => {
@@ -81,11 +79,13 @@ function StepHeader({ title, intro }: StepHeaderProps) {
   }, [title]);
   return (
     <header class="app-header">
-      <div>
-        <p class="eyebrow">{APP_EYEBROW}</p>
+      <div class="app-header__row">
         <h1 ref={titleRef} class="screen-title" tabindex={-1}>{title}</h1>
-        {intro ? <p class="screen-subtitle">{intro}</p> : null}
+        <span class="screen-count">
+          {stepIndex + 1} / {totalSteps}
+        </span>
       </div>
+      {intro ? <p class="screen-subtitle">{intro}</p> : null}
     </header>
   );
 }
@@ -155,9 +155,13 @@ export function WizardStep(
   const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
     hasContent(missingRequired);
   return (
-    <div class="content">
-      <StepHeader title={step.title} intro={step.intro} />
-      <WizardProgress stepIndex={stepIndex} totalSteps={totalSteps} />
+    <>
+      <StepHeader
+        title={step.title}
+        intro={step.intro}
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+      />
       {isPresent(arrivalNotice) ? <ArrivalNotice text={arrivalNotice} /> : null}
       {validationVisible
         ? (
@@ -207,11 +211,6 @@ export function WizardStep(
           )
           : null}
       </div>
-      <WizardNavigation
-        stepIndex={stepIndex}
-        totalSteps={totalSteps}
-        onGoToStep={onGoToStep}
-      />
-    </div>
+    </>
   );
 }

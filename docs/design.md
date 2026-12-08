@@ -1,8 +1,9 @@
 # Design document - CV-maker PoC (wizard style)
 
-_Version 2.2 - 25 November 2026. Design system: **Material Design 3**
-(m3.material.io), with the Google Forms look as the starting point: purple as
-the primary colour, cards with an outline, filled text fields._
+_Version 2.3 — 7 December 2026. Design system: **custom tokens** from the
+reference mockup — a warm neutral palette (`surface-desk`, `surface-panel`,
+`surface-input`) with a single red primary (`#C83E2B`) and hairline borders
+instead of outlines. The existing font stack is kept._
 
 _As-built for the current wizard; the same components serve the desktop webview
 and the browser/PWA. Storage permission and export semantics:
@@ -22,60 +23,102 @@ sees a wall of all questions. The progress bar counts steps, not cards. **No
 cards within cards:** a **group** (e.g. work experience) is a section with a
 heading and a card grid underneath; the group itself has no frame.
 
-### Layout: desktop first
+### Layout: desktop first — an app shell
+
+The wizard uses a **fixed application shell**: the window never scrolls. A quiet
+**top bar** stays at the top, a **step rail** stays on the left, and only the
+**main column** scrolls — like familiar desktop apps. The top bar holds the
+brand, the step count ("Stap N van 7"), a 2 px progress strip along its bottom
+edge, the "Voorbeeld" toggle and the Vorige/"Volgende: ‹title›" buttons. The
+brand-only top bar appears on every screen (start, wizard, preview, done,
+editor), so the app always feels like one application. A thin wrapper keeps the
+flex height chain intact between the app root and the shell.
 
 Desktop-first application; the desktop window is 1120 × 900 px by default and
 the browser uses the same breakpoints.
 
-| Width    | Layout                                                                                                                                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 900 px | **Two columns:** left a **step rail** of 240 px with all steps one below the other (`position: sticky`), right the content. The rail never scrolls horizontally; all steps remain visible. The whole is at most 1120 px wide. |
-| < 900 px | **One column:** the rail becomes a horizontal row above the content, scrolling horizontally if needed.                                                                                                                        |
-| < 560 px | Cards become one column; navigation buttons stack.                                                                                                                                                                            |
+| Width          | Layout                                                                                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** of 380 px on the right. All fixed except the main column. |
+| 900–1279 px    | **Two zones:** step rail + main column. The preview is **not** shown beside the input; a "Voorbeeld" button in the top bar opens it as a side panel (see §9).                |
+| < 900 px       | The rail becomes a horizontal strip under the top bar (fixed, scrolls horizontally if needed); the main column scrolls below it. The preview stays behind the button.        |
+| < 560 px       | Cards become one column; the top bar compacts (no Vorige — the step pills cover backward navigation — smaller buttons, truncated "Volgende" title).                          |
 
-The step rail is a `nav` with `aria-label="Stappen"`; each step is a button with
-number and title, the active step has `aria-current="step"` and the filled
-`primary` style. The rail stays visible on the preview screen so the customer
-can jump to a section.
+Below 900 px the top bar hides the "Stap N van 7" text (the in-content "N / 7"
+counter keeps that information) and long "Volgende" titles truncate with an
+ellipsis, so the bar never overflows. The active step pill scrolls into view
+when the step changes.
 
-The style is M3 with the Forms palette: component behaviour (focus, hover,
-pressed, accessible contrasts) comes for free.
+The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
+button with a number and the title; the **active step carries a small red dot at
+the end of the item** (`aria-current="step"`, `surface-input` background) —
+placed last so it never shifts the text. The **"Opnieuw" button is pinned to the
+bottom-left of the rail**, separated by a hairline (hidden below 900 px, like
+the reference). The rail is also visible on the preview screen, so that the
+customer can jump directly to a section from there.
 
-## 2. Token structure (M3)
+Each wizard screen header shows the step title with a quiet **"N / 7" counter**
+on the right and a hairline rule below — matching the reference's in-content
+header. Progress itself lives only in the top bar (step count + strip), so it is
+never shown twice.
 
-Tokens follow **reference → system → component**. Only system tokens become CSS
-custom properties; components refer to tokens, never hex codes.
+The redesign replaces the earlier M3/Forms palette with the custom tokens in §2.
+The existing font stack is kept
+(`"Roboto", "Segoe UI", system-ui,
+-apple-system, sans-serif` — no external font
+request). Component behaviour — focus, hover and pressed states, accessible
+contrasts, state layers — is kept; only the colour values and layout zones
+change.
 
-### Colour roles (light theme)
+---
 
-| Role                                 | Value     | Use in the app                                                                                           |
-| ------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------- |
-| `sys.color.primary`                  | `#673AB7` | Selections, focus underline, primary button, progress bar                                                |
-| `sys.color.on-primary`               | `#FFFFFF` | Text/icons on primary                                                                                    |
-| `sys.color.surface`                  | `#F0EBF8` | Page background (Forms lavender)                                                                         |
-| `sys.color.surface-container-lowest` | `#FFFFFF` | Card background                                                                                          |
-| `sys.color.on-surface`               | `#1D1B20` | Question text, labels                                                                                    |
-| `sys.color.on-surface-variant`       | `#49454F` | Placeholders (“Jouw antwoord”), help text                                                                |
-| `sys.color.outline`                  | `#79747E` | Radio/checkbox border                                                                                    |
-| `sys.color.outline-variant`          | `#DADCE0` | Card border, input underline, dividing lines                                                             |
-| `sys.color.error`                    | `#B3261E` | Validation errors (used sparingly)                                                                       |
-| `custom.color.success`               | `#188038` | Green check _(custom role - M3 has no success role; recorded as a system token with the same contracts)_ |
+## 2. Token structure
 
-### Typography (M3 type scale, Roboto)
+Tokens follow a three-level arrangement: **reference → system → component**. In
+the code, only system tokens end up as CSS custom properties; components refer
+exclusively to tokens, never to hex codes.
 
-| Role                              | Use                       |
-| --------------------------------- | ------------------------- |
-| `headline-small` (24/32, regular) | App title                 |
-| `title-medium` (16/24, medium)    | Question text on the card |
-| `body-large` (16/24)              | Answer text, input field  |
-| `label-large` (14/20, medium)     | Buttons, checkbox labels  |
+### Colour tokens (light theme)
+
+Warm neutrals with a single red primary, from the reference mockup. Components
+refer to token names, never to hex codes.
+
+| Token                        | Value     | Use in the app                                                                                      |
+| ---------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `color.primary`              | `#C83E2B` | Primary button, focus ring, progress bar, active step marker, required `*`                          |
+| `color.primary-hover`        | `#A83222` | Hover/pressed state of the primary button                                                           |
+| `color.on-primary`           | `#FFFFFF` | Text/icons on primary                                                                               |
+| `color.surface-desk`         | `#EFECE6` | Page background, preview rail background                                                            |
+| `color.surface-panel`        | `#FFFFFF` | Cards, panels, top bar, step rail                                                                   |
+| `color.surface-input`        | `#F5F3EE` | Recessed inputs, neutral fills, progress track                                                      |
+| `color.surface-hover`        | `#EAE6DE` | Hover state on neutral controls                                                                     |
+| `color.on-surface`           | `#181715` | Question text, labels, headings                                                                     |
+| `color.on-surface-secondary` | `#5A5853` | Placeholders, help text, secondary labels                                                           |
+| `color.hairline`             | `#E2DFD7` | All borders and dividing lines (replaces M3 outline/outline-variant)                                |
+| `color.ink-rule`             | `#181715` | Strong rules, e.g. the header rule inside the A4 preview                                            |
+| `custom.color.success`       | `#188038` | Green check on completed cards _(custom role — recorded as a system token with the same contracts)_ |
+
+### Typography
+
+The existing font stack is kept:
+`"Roboto", "Segoe UI", system-ui,
+-apple-system, sans-serif`, loaded locally
+with system fallbacks — no external font request (see §7). The mockup's Inter /
+Newsreader pairing is **not** adopted. Font sizes stay close to the current
+scale; the mockup's tighter tracking and smaller body sizes are not ported.
 
 ### Shape and elevation
 
-- Cards: radius 8 px, elevation 0 (**outline-variant** border 1 px - Forms
-  style, no shadow), padding 16 px. No frame around a group.
-- Hover on card: state layer 8% `on-surface`; focus: 2 px `primary` outline.
-- Buttons: `shape-corner-full` (pill), per M3 filled/text buttons.
+- Inputs: recessed fill (`surface-input`), no border, `rounded-lg`, focus =
+  `surface-panel` background + 2 px `primary` ring.
+- Cards/panels: corner radius 8 px, **hairline** border 1 px `color.hairline`,
+  no shadow. No frame around a group.
+- Buttons: pill (`rounded-full`); primary = `primary`/`on-primary`, secondary =
+  text or `surface-input` fill.
+- Hover on neutral controls: `surface-hover`; state layers stay in `on-surface`
+  (8% hover, 12% focus/pressed).
+
+---
 
 ## 3. Anatomy of a card
 
@@ -84,7 +127,7 @@ custom properties; components refer to tokens, never hex codes.
 │                                   ✓          │ ◄ success check (only when validly completed)
 │  Wat is je volledige naam?                   │ ◄ title-medium
 │                                              │
-│  Jouw antwoord______________________         │ ◄ filled text field
+│  Jouw antwoord______________________         │ ◄ recessed input field
 └──────────────────────────────────────────────┘
 ```
 
@@ -95,74 +138,86 @@ custom properties; components refer to tokens, never hex codes.
 - **Spacing:** cards 12 px apart; question → answer 12 px; radio options 8 px.
   Same distances within a group.
 
-## 4. Components (M3 per question type)
+## 4. Components
 
-| Question type    | M3 component                                  | Details                                                                                                                                                                                  |
-| ---------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Short/long text  | **Filled text field**                         | Underline 1 px `outline-variant`, 2 px `primary` on focus; placeholder `on-surface-variant`                                                                                              |
-| Single choice    | **Radio button**                              | 20 px, border `outline`; selected: dot in `primary`; label clickable; click area ≥ 44×44 px                                                                                              |
-| Year             | **Text field with digit mask**                | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners. Placeholder `JJJJ`. Error message below for invalid year. Applies to graduation and certificate year. |
-| Free input       | **Textarea**                                  | Skills: one per line, no selection list. Placeholder gives at most an example.                                                                                                           |
-| Period “from–to” | Two date pickers + **Checkbox “tot nu”**      | Native `<input type="date">`; checked = second field disabled (`outline-variant`) and `tot = "heden"` recorded                                                                           |
-| Photo            | **Avatar** + **Filled tonal button**          | Round preview 64 px, “Foto kiezen”; removal via `close` symbol on the preview. Half-width card so the contact grid has no empty cell.                                                    |
-| Primary action   | **Filled button**                             | Container `primary`, label `on-primary`, pill                                                                                                                                            |
-| Secondary action | **Text button**                               | Label in `primary`                                                                                                                                                                       |
-| Progress         | **Linear progress indicator** + **step rail** | Track `surface-container-highest`, bar `primary`; percentage = completed cards. Step rail clickable for direct jumps.                                                                    |
+| Question type    | Component                                     | Details                                                                                                                                                                                                                                   |
+| ---------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Short/long text  | **Recessed text field**                       | Fill `surface-input`, no border, `rounded-lg`; focus = `surface-panel` + 2 px `primary` ring; placeholder in `on-surface-secondary`                                                                                                       |
+| Single choice    | **Radio button**                              | 20 px, border `hairline`; selected: dot in `primary`; the label is clickable; click area ≥ 44×44 px                                                                                                                                       |
+| Year             | **Text field with digit mask**                | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners or scrolling behaviour. Placeholder `JJJJ`. Error message below the field for an invalid year. Applies to the graduation year and the certificate year. |
+| Free input       | **Textarea**                                  | Skills: one per line, no selection list. The placeholder gives at most an example.                                                                                                                                                        |
+| Period "from–to" | Two date pickers + **Checkbox "tot nu"**      | Native `<input type="date">`; checked = second field disabled and `tot = "heden"` recorded                                                                                                                                                |
+| Photo            | **Avatar** + **Neutral pill button**          | Round preview 64 px, button "Foto kiezen" (`surface-input` fill, `surface-hover` on hover); removal via the `close` symbol on the preview. Half-width card, so that the contact grid has no empty cell.                                   |
+| Primary action   | **Filled pill button**                        | Container `primary`, label `on-primary`, hover `primary-hover`                                                                                                                                                                            |
+| Secondary action | **Text button**                               | Label in `on-surface-secondary`, hover `on-surface`                                                                                                                                                                                       |
+| Progress         | **Linear progress indicator** + **step rail** | Hairline track (`surface-input`), bar `primary`; percentage = proportion of completed cards. On the left (desktop) or above (narrow) is the clickable step rail, so that the customer can jump directly.                                  |
 
-State layers per M3: hover 8%, focus/pressed 12%, in `on-surface` (cards) or
-`primary` (selections, buttons).
+State layers everywhere: hover 8%, focus/pressed 12%, in `on-surface` (on cards)
+or `primary` (on selections and buttons).
+
+---
 
 ## 5. States
 
-| State                | Visual                                       |
-| -------------------- | -------------------------------------------- |
-| Empty                | Neutral card, no check                       |
-| Validly completed    | Green check top right                        |
-| Error (needed later) | Underline in `error` + error text in `error` |
+| State                | Visual                                               |
+| -------------------- | ---------------------------------------------------- |
+| Empty                | Neutral card, no check                               |
+| Validly completed    | Green check at the top right                         |
+| Error (needed later) | Input ring/border in `error` + error text in `error` |
 
 Resume and shutdown screens use the same card approach: one card, one question,
 buttons stacked.
 
 ## 6. Accessibility
 
-- Contrast: `on-surface` on white = 15+:1; `primary` (#673AB7) on white ≈ 6:1,
-  meeting WCAG AA.
-- The check is never the only carrier: `aria-label="Ingevuld"` plus the progress
-  bar report status to screen readers.
-- Full keyboard navigation; focus order card by card; visible `primary` focus
-  outline. Rail buttons have `aria-current="step"`.
+- Contrast: `on-surface` (`#181715`) on white ≈ 15:1; `primary` (`#C83E2B`) on
+  white ≈ 5:1 — WCAG AA achieved. `on-surface-secondary` (`#5A5853`) on white ≈
+  7:1, also AA.
+- The check is never the only information carrier: `aria-label="Ingevuld"` + the
+  progress bar report the status to screen readers.
+- Full keyboard navigation; focus order card by card; visible focus outline in
+  `primary`. The step rail consists of ordinary buttons with
+  `aria-current="step"` on the active step.
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes
 
-- **Offline mandatory:** no external calls - no Google CDN links, including
-  fonts. Loading Google fonts sends IP addresses to Google and has already led
-  to an EU complaint; this is also the GDPR-safe route.
-- **Icons:** inline SVG paths in the Preact components; no icon-font or network
-  font dependency.
-- **Logo:** white document with profile silhouette on purple; legible at
-  favicon/dock size. `src/ui/favicon.svg` is the vector source; `assets/icons/`
-  holds rendered app icons.
-- **Roboto:** stylesheet uses the local system stack
+- **Offline mandatory:** the app runs locally and must not make any external
+  calls — therefore no Google CDN links (not even
+  `<link href="fonts.googleapis…">`). This is also the GDPR-safe route: loading
+  Google fonts from their CDN sends IP addresses to Google and has already led
+  to a complaint in the EU.
+- **Icons:** the implemented check/add icons are inline SVG paths in the Preact
+  components, so no icon-font dependency or network font is needed.
+- **Logo:** a white document with a profile silhouette on a red background. The
+  shapes are large and flat, so that the brand mark remains legible at favicon
+  and dock size. `src/ui/favicon.svg` is the vector source; `assets/icons/`
+  contains the rendered app icons.
+- **Fonts:** unchanged — the local system stack
   (`"Roboto", "Segoe UI",
-  system-ui, -apple-system, sans-serif`); Roboto is
-  not downloaded or bundled, so the look is approximate where absent. No
-  external font request is acceptable.
-- `tokens.css` holds only system tokens (§2); components refer only to tokens.
+  system-ui, -apple-system, sans-serif`). No external
+  font request is acceptable; the fonts are never downloaded or bundled.
+- `tokens.css` contains only the system tokens (§2); component classes refer
+  only to tokens.
 - Cards are small typed Preact field components behind the `AnswerField`
-  dispatch; shared chrome (shell, rail, dialogs, buttons) is separate.
-- Layout: two-column card grid on wide screens, one column on narrow; wizard
-  shell ≤ 1120 px.
+  dispatch; shared chrome (shell, rail, dialogs, buttons) lives in separate
+  components.
+- Layout: two-column card grid on wide screens, one column on narrow screens;
+  the wizard uses the available width (three zones on ≥ 1280 px, see §1).
 - The browser storage choice is a card with `aria-live="polite"`: temporary is
-  default, **Bewaar op dit apparaat** is the opt-in, withdrawal asks
-  confirmation, failures appear inline with `role="alert"`.
-- Deviations from M3 (e.g. card border at elevation 0) are deliberate Forms
-  adaptations, noted per component - not bugs.
+  the default, **Bewaar op dit apparaat** is the opt-in action, withdrawal asks
+  confirmation and failures appear inline with `role="alert"`.
+- Deliberate deviations from the earlier M3/Forms design (hairline borders
+  instead of outlines, recessed inputs instead of underlines, red primary
+  instead of purple) are recorded here — not as bugs.
+
+---
 
 ## 8. PDF template (separate from the wizard)
 
-The PDF template is a separate design following
-`docs/voorbeeld-sjabloon-cv.jpg`, not the M3 tokens:
+The PDF template is a separate design and follows
+`docs/voorbeeld-sjabloon-cv.jpg`, not the tokens of the wizard — the palette
+update in §2 applies to the wizard UI only and must not change the PDF output:
 
 - Dark header band with name and job title; round photo top left.
 - **Grey sidebar** from the left page edge to the bottom of the band, full page
@@ -183,22 +238,40 @@ The PDF template is a separate design following
 
 ## 9. Preview before export
 
-The preview is a **real PDF preview**, not an HTML approximation: the shared
-renderer produces the same bytes as export and the UI shows them in an
-`<iframe>` with a blob URL (desktop via binding, browser locally). Read-only.
+**Placement:** on wide screens (≥ 1280 px) the preview lives in the right-hand
+**live preview rail** (380 px column in the fixed shell, A4 aspect) beside the
+main column. Its header shows the "Live voorbeeld" title with a quiet **A4
+badge** and the × close control. It shows the same real PDF render as the export
+— debounced on each change, with the previous render staying visible while the
+next one is generated. The rail **closes on wide screens too**: the × button
+collapses the column and the "Voorbeeld" toggle appears in the top bar to bring
+it back. When there is not enough screen real estate, the preview starts
+**hidden behind that "Voorbeeld" button**: it opens the same rail as a fixed
+side panel. The panel closes with the familiar **× icon button** (aria-label
+"Sluiten") or — as a panel — Escape; focus returns to the toggle. The rail only
+renders while it is actually visible — when the column or panel is closed, no
+PDF is generated.
 
-- **Overflow:** content exceeding one page shows a clear warning with the page
-  number. Multiple pages always allowed; one page is the ideal.
-- **Adjusting:** the customer adjusts **content** only - shorten text, remove
-  items, switch off a section. Formatting stays fixed.
-- **Back to wizard:** return to the relevant step; preview refreshes after every
-  change.
-- **Export:** “Opslaan als PDF” uses exactly the preview bytes and never clears
-  anything. A current successful export is required before finish enables;
-  editing afterwards makes it stale.
-- **Confirmation:** “Afronden en gegevens wissen” opens an M3 basic dialog
-  (shape 28 px, title 24 px, supporting text, actions bottom right) with
-  “Annuleren” and “Ja, afronden”. The warning says finishing itself saves no
-  PDF, data will be removed, and an earlier exported PDF can be reopened.
-  Cancelling or Escape aborts; focus stays in the dialog then returns to the
-  button.
+The preview is a **real PDF preview**, not an HTML approximation: the shared PDF
+renderer produces the same bytes as the export and the UI displays them in an
+`<iframe>` with a blob URL. Desktop renders through its binding; the browser
+renders locally. The preview is read-only.
+
+- **Overflow:** if the content does not fit on one page, the preview shows a
+  clear warning with the page number. Multiple pages are always allowed; one
+  page is the ideal.
+- **Adjusting:** the customer only adjusts **content** — shortening text,
+  removing items or switching off a section. The formatting (font, colour,
+  column width) remains fixed.
+- **Back to the wizard:** from the preview, the customer returns to the relevant
+  step; the preview refreshes after every change.
+- **Export:** the button "Opslaan als PDF" uses exactly the same PDF bytes as
+  the preview and never clears anything. A current successful export is required
+  before the finish button becomes enabled; editing afterwards makes that export
+  stale.
+- **Confirmation:** "Afronden en gegevens wissen" opens a basic dialog (title 24
+  px, supporting text, actions at the bottom right) with "Annuleren" and "Ja,
+  afronden". The warning says that finishing itself saves no PDF, that the data
+  will be removed from the computer and that an earlier exported PDF can be
+  reopened for further editing. Cancelling or Escape aborts completion; the
+  focus remains in the dialog and then returns to the button.

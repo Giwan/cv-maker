@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { createQuestionEditorController } from "../application/question-editor-controller.ts";
 import { EDITOR_COPY, EDITOR_DOCUMENT_TITLE } from "../constants/editor.ts";
-import { ADD_ICON_PATH, APP_EYEBROW } from "../constants/fields.ts";
+import { ADD_ICON_PATH } from "../constants/fields.ts";
 import { TOAST_KIND } from "../constants/ui.ts";
 import { hasContent, isError, isPresent } from "../guards.ts";
 import type { QuestionSet } from "../types/questions.ts";
@@ -126,7 +126,6 @@ export function EditorApp({ port }: EditorAppProps) {
     return (
       <div class="narrow">
         <header class="app-header">
-          <p class="eyebrow">{APP_EYEBROW}</p>
           <h1 class="screen-title">{EDITOR_COPY.unavailableTitle}</h1>
           <p class="screen-subtitle">{EDITOR_COPY.unavailableBody}</p>
         </header>
@@ -156,7 +155,6 @@ export function EditorApp({ port }: EditorAppProps) {
     <>
       <header class="app-header">
         <div>
-          <p class="eyebrow">{APP_EYEBROW}</p>
           <h1 ref={titleRef} class="screen-title" tabindex={-1}>
             {EDITOR_COPY.title}
           </h1>

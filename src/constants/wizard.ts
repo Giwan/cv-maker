@@ -29,6 +29,10 @@ export function stepCountText(stepIndex: number, totalSteps: number): string {
   return `Stap ${stepIndex + 1} van ${totalSteps}`;
 }
 
+export function nextStepText(nextTitle: string): string {
+  return `${WIZARD_COPY.nextLabel}: ${nextTitle}`;
+}
+
 export function backToStartMessage(withSave: boolean): string {
   if (!withSave) return WIZARD_COPY.backToStartConfirmMessage;
   return `${WIZARD_COPY.backToStartConfirmMessage} ${WIZARD_COPY.backToStartSaveHint}`;

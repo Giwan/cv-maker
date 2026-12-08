@@ -264,22 +264,44 @@ structurally in component tests, not with simulated key presses.
 mounts `WizardApp` into `<main id="app">` of the built `index.html` (titled
 **CV-Maker**, embedding the exact legacy `styles.css` through the Vite build).
 `WizardApp` composes the framework-independent session controller from
-`src/application/` with the desktop runtime ports and owns screen state: boot
-(loading, error with retry, start), the wizard, the done screen and the native
-shutdown screen. `wizard.tsx` renders one controller-selected step of
-`defaultQuestions()` at a time; `wizard-shell` owns the rail/content split,
-`wizard-chrome.tsx` the rail, progressbar and previous/next controls,
-`wizard-step.tsx` the step header, validation marking, cards and navigation.
-Field components live in `src/ui-preact/fields/` with `AnswerField` as the typed
+`src/application/` with the desktop runtime ports and owns the screen state:
+boot (loading, error with retry, start), the wizard, the done screen and the
+native shutdown screen. `wizard.tsx` renders one controller-selected step of
+`defaultQuestions()` at a time; `wizard-shell` owns the app frame (topbar plus
+sidebar/content/preview zones), `app-topbar.tsx` the brand, step count, progress
+strip and topbar actions, `wizard-chrome.tsx` the step rail and previous/next
+controls, `live-preview-rail.tsx` the debounced real-PDF preview (see below),
+and `wizard-step.tsx` the step header, validation marking and cards.
+`screen-shell.tsx` wraps the non-wizard screens (start, done, shutdown, editor)
+in the same brand-only topbar so the app always looks like one shell. Field
+components live below `src/ui-preact/fields/` with `AnswerField` as the typed
 dispatch; every `QUESTION_TYPE` is covered, pinned in the conventions test.
-Forward navigation stays allowed with an incomplete required answer; the step is
-marked as validated and shows missing required fields on return. Prop types live
-in `src/types/ui/`; wizard copy is centralised in `src/constants/`.
+Forward navigation remains allowed with an incomplete required answer; the step
+is marked as validated and shows the missing required fields when the user
+returns. Prop types live in `src/types/ui/`; wizard copy is centralised in
+`src/constants/`.
 
 The card grid has two columns. Textarea, period and group cards span both
-columns; simple inputs stay half-width. Below 900 px the shell becomes one
-`minmax(0, 1fr)` column, so the horizontal step rail scrolls inside its own
-track instead of widening the page.
+columns because composite or long-form content needs the full measure; simple
+inputs stay half-width. The layout is a fixed **app shell**: the window never
+scrolls — a topbar (brand, step count, 2 px progress strip, Vorige/"Volgende:
+‹title›", "Voorbeeld" toggle below 1280 px) and a 220 px sidebar rail (step list
+plus "Opnieuw" pinned to its bottom) stay fixed while only `.app-main` scrolls
+(`overflow-y: auto`; step changes scroll it back to the top). An `.app-host`
+flex wrapper between the app root and `.app-frame` preserves the bounded height
+chain, and `.app-main` is `position: relative` so off-screen hidden inputs stay
+clipped inside the scroll region instead of growing the document. At ≥ 1280 px a
+third 380 px column shows the **live preview rail** — the same real PDF render
+as the final preview step, debounced and revoked like it — while below that
+width the preview starts hidden behind the topbar "Voorbeeld" toggle that opens
+it as a fixed side panel closed by an × button or Escape. The × also closes the
+wide column: `wizard-shell` tracks the dismissal (`hiddenOnWide`) separately
+from the narrow overlay state, drops the `--open` class (the column collapses
+via `display: none`) and shows the toggle to reopen it; focus returns to the
+toggle through a post-render effect. The rail renders only while it is visible —
+closed means no PDF rendering at all. Below 900 px the sidebar becomes a fixed
+horizontal step strip under the topbar whose active pill scrolls into view on
+step changes.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`

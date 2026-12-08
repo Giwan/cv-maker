@@ -1,22 +1,37 @@
-import { stepCountText, WIZARD_COPY } from "../constants/wizard.ts";
+import { useEffect, useRef } from "preact/hooks";
+import { WEBKIT_TABINDEX } from "../constants/fields.ts";
+import {
+  PREVIEW_RAIL_ID,
+  PREVIEW_RAIL_TOGGLE_LABEL,
+} from "../constants/preview.ts";
+import { NEXT_STEP_ICON_PATH } from "../constants/ui.ts";
+import { nextStepText, WIZARD_COPY } from "../constants/wizard.ts";
+import { isPresent } from "../guards.ts";
 import type {
+  PreviewToggleProps,
   StepRailProps,
   WizardNavigationProps,
-  WizardProgressProps,
 } from "../types/ui/wizard.ts";
-import { TextButton } from "./primitives/text-button.tsx";
+import { ButtonIcon, TextButton } from "./primitives/text-button.tsx";
 
 function railClass(current: boolean): string {
   return current ? "rail-step rail-step--current" : "rail-step";
 }
 
-function progressPercent(stepIndex: number, totalSteps: number): number {
-  return Math.round(((stepIndex + 1) / totalSteps) * 100);
+function scrollCurrentIntoView(nav: HTMLElement | null): void {
+  const current = nav?.querySelector(".rail-step--current");
+  const scroll = (current as { scrollIntoView?: (options: unknown) => void })
+    ?.scrollIntoView;
+  scroll?.call(current, { block: "nearest", inline: "nearest" });
 }
 
 export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
+  const navRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    scrollCurrentIntoView(navRef.current);
+  }, [stepIndex]);
   return (
-    <nav aria-label={WIZARD_COPY.stepsLabel}>
+    <nav aria-label={WIZARD_COPY.stepsLabel} ref={navRef}>
       <ol class="step-rail">
         {steps.map((step, index) => {
           const current = index === stepIndex;
@@ -32,6 +47,9 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
                   {String(index + 1)}
                 </span>
                 <span class="rail-step__title">{step.title}</span>
+                {current
+                  ? <span class="rail-step__dot" aria-hidden="true" />
+                  : null}
               </TextButton>
             </li>
           );
@@ -41,26 +59,21 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
   );
 }
 
-export function WizardProgress(
-  { stepIndex, totalSteps }: WizardProgressProps,
+export function PreviewToggle(
+  { open, onToggle, buttonRef }: PreviewToggleProps,
 ) {
-  const percent = progressPercent(stepIndex, totalSteps);
-  const stepText = stepCountText(stepIndex, totalSteps);
   return (
-    <div class="progress-wrap">
-      <div
-        class="progress"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={stepText}
-        aria-label={WIZARD_COPY.progressLabel}
-      >
-        <div class="progress-bar" style={{ width: `${percent}%` }} />
-      </div>
-      <p class="step-count">{stepText}</p>
-    </div>
+    <button
+      type="button"
+      tabindex={WEBKIT_TABINDEX}
+      class="text-button preview-toggle"
+      aria-expanded={open}
+      aria-controls={PREVIEW_RAIL_ID}
+      ref={buttonRef}
+      onClick={() => onToggle()}
+    >
+      {PREVIEW_RAIL_TOGGLE_LABEL}
+    </button>
   );
 }
 
@@ -72,18 +85,22 @@ function beforeFinalStep(stepIndex: number, totalSteps: number): boolean {
   return stepIndex === totalSteps - 2;
 }
 
-function nextLabel(stepIndex: number, totalSteps: number): string {
-  return beforeFinalStep(stepIndex, totalSteps)
-    ? WIZARD_COPY.previewLabel
-    : WIZARD_COPY.nextLabel;
+function nextLabel(
+  stepIndex: number,
+  totalSteps: number,
+  nextTitle: string | undefined,
+): string {
+  if (beforeFinalStep(stepIndex, totalSteps)) return WIZARD_COPY.previewLabel;
+  return isPresent(nextTitle) ? nextStepText(nextTitle) : WIZARD_COPY.nextLabel;
 }
 
 export function WizardNavigation(
-  { stepIndex, totalSteps, onGoToStep }: WizardNavigationProps,
+  { stepIndex, totalSteps, nextTitle, onGoToStep }: WizardNavigationProps,
 ) {
   if (isFinalStep(stepIndex, totalSteps)) return null;
+  const nextText = nextLabel(stepIndex, totalSteps, nextTitle);
   return (
-    <div class="wizard-nav">
+    <div class="topbar-nav">
       <TextButton
         label={WIZARD_COPY.previousLabel}
         disabled={stepIndex === 0}
@@ -91,9 +108,12 @@ export function WizardNavigation(
       />
       <TextButton
         className="filled-button"
-        label={nextLabel(stepIndex, totalSteps)}
+        label={nextText}
         onClick={() => onGoToStep(stepIndex + 1)}
-      />
+      >
+        <span>{nextText}</span>
+        <ButtonIcon path={NEXT_STEP_ICON_PATH} size={16} />
+      </TextButton>
     </div>
   );
 }

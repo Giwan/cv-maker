@@ -186,7 +186,6 @@ Deno.test("shutdown screen: renders the legacy narrow page structure and copy", 
   const { root } = screenHarness(true);
   must(root.querySelector("div.narrow"), "narrow");
   must(root.querySelector("header.app-header"), "app-header");
-  must(root.querySelector("p.eyebrow"), "eyebrow");
   must(root.querySelector("h1.screen-title"), "screen-title");
   const subtitle = must(root.querySelector("p.screen-subtitle"), "subtitle");
   assertIncludes(subtitle.textContent, SHUTDOWN_COPY.subtitle);

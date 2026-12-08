@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { APP_EYEBROW } from "../constants/fields.ts";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import {
   START_COPY,
@@ -29,7 +28,6 @@ function ScreenHeader() {
   return (
     <header class="app-header">
       <div>
-        <p class="eyebrow">{APP_EYEBROW}</p>
         <h1 ref={titleRef} class="screen-title" tabindex={-1}>
           {START_COPY.title}
         </h1>

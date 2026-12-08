@@ -55,6 +55,7 @@ import { APP_VERSION } from "../version.ts";
 import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
 import { PwaUpdateNotice } from "./pwa-update-notice.tsx";
 import { registerServiceWorkerUpdate } from "./register-service-worker.ts";
+import { ScreenShell } from "./screen-shell.tsx";
 import { DoneScreen } from "./done-screen.tsx";
 import { PendingImportDialog } from "./pending-import-dialog.tsx";
 import { registerLifecycleFlush } from "./lifecycle-flush.ts";
@@ -457,53 +458,76 @@ export function WizardApp() {
     }
     : undefined;
 
-  if (screen === SCREEN.loading) return <BootLoading />;
+  if (screen === SCREEN.loading) {
+    return (
+      <ScreenShell>
+        <BootLoading />
+      </ScreenShell>
+    );
+  }
   if (screen === SCREEN.bootError) {
     return (
-      <BootErrorScreen
-        message={bootError ?? ""}
-        onRetry={() => void boot(session.startPort)}
-      />
+      <ScreenShell>
+        <BootErrorScreen
+          message={bootError ?? ""}
+          onRetry={() => void boot(session.startPort)}
+        />
+      </ScreenShell>
     );
   }
   if (screen === SCREEN.done) {
     return (
       <>
-        <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />
+        <ScreenShell>
+          <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />
+        </ScreenShell>
         {pendingImportDialog}
       </>
     );
   }
   if (screen === SCREEN.shutdown) {
     return (
-      <ShutdownScreen
-        hasAnswers={hasContent(session.controller.snapshot().concept?.answers)}
-        error={shutdownError}
-        onClose={(clear) => void closeWith(clear)}
-        onBack={backFromShutdown}
-      />
+      <>
+        <ScreenShell>
+          <ShutdownScreen
+            hasAnswers={hasContent(
+              session.controller.snapshot().concept?.answers,
+            )}
+            error={shutdownError}
+            onClose={(clear) => void closeWith(clear)}
+            onBack={backFromShutdown}
+          />
+        </ScreenShell>
+      </>
     );
   }
   if (screen === SCREEN.start) {
     if (isConflictBrowserTabStatus(browserTabState?.status)) {
       return (
-        <TabConflictScreen onTakeOver={takeOverTab} onBrowseOnly={browseOnly} />
+        <ScreenShell>
+          <TabConflictScreen
+            onTakeOver={takeOverTab}
+            onBrowseOnly={browseOnly}
+          />
+        </ScreenShell>
       );
     }
     return (
       <>
-        <StartScreen
-          storedConcept={storedConcept}
-          storedDrafts={storedDrafts}
-          readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
-          onNew={startFresh}
-          onResume={resumeStored}
-          onDiscardDraft={isPresent(session.browserStorage)
-            ? discardStoredDraft
-            : undefined}
-          onTakeOver={takeOverTab}
-          onOpenPdf={openPdf}
-        />
+        <ScreenShell>
+          <StartScreen
+            storedConcept={storedConcept}
+            storedDrafts={storedDrafts}
+            readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
+            onNew={startFresh}
+            onResume={resumeStored}
+            onDiscardDraft={isPresent(session.browserStorage)
+              ? discardStoredDraft
+              : undefined}
+            onTakeOver={takeOverTab}
+            onOpenPdf={openPdf}
+          />
+        </ScreenShell>
         {pendingImportDialog}
       </>
     );
@@ -530,7 +554,10 @@ export function WizardApp() {
           />
         )
         : null}
-      <div inert={isReadOnlyBrowserTabStatus(browserTabState?.status)}>
+      <div
+        class="app-host"
+        inert={isReadOnlyBrowserTabStatus(browserTabState?.status)}
+      >
         <Wizard
           controller={session.controller}
           saveNow={session.saveCoordinator?.saveNow}

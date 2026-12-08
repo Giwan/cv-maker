@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "preact/hooks";
-import { APP_EYEBROW } from "../constants/fields.ts";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import type { TabConflictScreenProps } from "../types/ui/tabs.ts";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -20,7 +19,6 @@ export function TabConflictScreen(
     <div class="narrow">
       <header class="app-header">
         <div>
-          <p class="eyebrow">{APP_EYEBROW}</p>
           <h1 ref={titleRef} class="screen-title" tabindex={-1}>
             {BROWSER_TAB_COPY.conflictTitle}
           </h1>

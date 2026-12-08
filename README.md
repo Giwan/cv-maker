@@ -31,8 +31,9 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
 - Seven-step Dutch wizard: contact, profile, work experience, education, skills
   and languages, certificates, finishing. Groups are repeatable; answers survive
   question-set updates by stable `qid`.
-- The preview is a real PDF from the same code as the export. Every PDF embeds
-  the draft and photo; reopening one on the start screen restores the answers.
+- The preview is a real PDF from the same code as the export, shown in a live
+  preview rail while filling in the steps. Every PDF embeds the draft and photo;
+  reopening one on the start screen restores the answers.
 - Browser drafts are temporary by default; remembering on the device is an
   explicit opt-in per draft. Finishing is deliberately separate from export:
   enabled only after a successful export, confirms explicitly, then erases the

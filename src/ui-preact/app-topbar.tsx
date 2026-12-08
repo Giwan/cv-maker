@@ -1,0 +1,67 @@
+import { APP_BRAND_LABEL } from "../constants/ui.ts";
+import { stepCountText, WIZARD_COPY } from "../constants/wizard.ts";
+import { isPresent } from "../guards.ts";
+import type {
+  AppTopbarProps,
+  WizardProgressProps,
+} from "../types/ui/wizard.ts";
+
+function progressPercent(stepIndex: number, totalSteps: number): number {
+  return Math.round(((stepIndex + 1) / totalSteps) * 100);
+}
+
+function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
+  const percent = progressPercent(stepIndex, totalSteps);
+  const stepText = stepCountText(stepIndex, totalSteps);
+  return (
+    <div
+      class="topbar-progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      aria-valuetext={stepText}
+      aria-label={WIZARD_COPY.progressLabel}
+    >
+      <div class="topbar-progress-bar" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+function wizardStepOf(
+  props: AppTopbarProps,
+): { stepIndex: number; totalSteps: number } | null {
+  if (!isPresent(props.stepIndex) || !isPresent(props.totalSteps)) return null;
+  return { stepIndex: props.stepIndex, totalSteps: props.totalSteps };
+}
+
+export function AppTopbar(props: AppTopbarProps) {
+  const step = wizardStepOf(props);
+  const stepText = isPresent(step)
+    ? stepCountText(step.stepIndex, step.totalSteps)
+    : null;
+  return (
+    <header class="app-topbar">
+      <div class="app-topbar__brand">
+        <span class="app-topbar__name">{APP_BRAND_LABEL}</span>
+        {isPresent(stepText)
+          ? (
+            <>
+              <span class="app-topbar__divider" aria-hidden="true" />
+              <span class="app-topbar__step">{stepText}</span>
+            </>
+          )
+          : null}
+      </div>
+      <div class="app-topbar__actions">{props.children}</div>
+      {isPresent(step)
+        ? (
+          <TopbarProgress
+            stepIndex={step.stepIndex}
+            totalSteps={step.totalSteps}
+          />
+        )
+        : null}
+    </header>
+  );
+}

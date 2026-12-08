@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { SessionController } from "../application.ts";
 import type { BrowserStorageState } from "../browser-storage.ts";
 import type { Question, Step } from "../questions.ts";
@@ -41,6 +42,18 @@ export interface QuestionCardProps {
 export interface StepHeaderProps {
   title: string;
   intro?: string;
+  stepIndex: number;
+  totalSteps: number;
+}
+
+export interface ScreenShellProps {
+  children: ComponentChildren;
+}
+
+export interface AppTopbarProps {
+  stepIndex?: number;
+  totalSteps?: number;
+  children?: ComponentChildren;
 }
 
 export interface WizardProgressProps {
@@ -57,7 +70,14 @@ export interface StepRailProps {
 export interface WizardNavigationProps {
   stepIndex: number;
   totalSteps: number;
+  nextTitle?: string;
   onGoToStep: (stepIndex: number) => void;
+}
+
+export interface PreviewToggleProps {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: { current: HTMLButtonElement | null };
 }
 
 export interface MissingRequiredGroup {

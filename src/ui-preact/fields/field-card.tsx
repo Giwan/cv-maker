@@ -39,7 +39,9 @@ export function cardDataQid(scope: string, qid: string): string {
 function RequiredIndication() {
   return (
     <>
-      <span aria-hidden="true">{` ${REQUIRED_MARKER}`}</span>
+      <span aria-hidden="true" class="required-marker">
+        {` ${REQUIRED_MARKER}`}
+      </span>
       <span class="visually-hidden">{` ${REQUIRED_MARKER_TEXT}`}</span>
     </>
   );

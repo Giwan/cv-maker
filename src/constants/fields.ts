@@ -51,8 +51,6 @@ export function yearRangeErrorText(min: number, max: number): string {
   return `Vul een jaartal tussen ${min} en ${max} in.`;
 }
 
-export const APP_EYEBROW = "CV-Maker";
-
 export const UNMIGRATED_FIELD_NOTICE =
   "Dit veldtype is nog niet gemigreerd naar de nieuwe opbouw.";
 

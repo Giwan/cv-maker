@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { APP_EYEBROW } from "../constants/fields.ts";
 import { DONE_COPY } from "../constants/finish.ts";
 import { wipeFailedText } from "../constants/start.ts";
 import { isError, isPresent } from "../guards.ts";
@@ -32,7 +31,6 @@ export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
     <div class="narrow">
       <header class="app-header">
         <div>
-          <p class="eyebrow">{APP_EYEBROW}</p>
           <h1 ref={titleRef} class="screen-title" tabindex={-1}>
             {DONE_COPY.title}
           </h1>

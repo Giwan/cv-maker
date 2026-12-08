@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
+import { APP_MAIN_ID } from "../constants/ui.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { Step } from "../types/questions.ts";
@@ -18,6 +19,12 @@ function answersOf(snapshot: SessionSnapshot): Record<string, unknown> {
 }
 
 function scrollToTop(): void {
+  const doc = (globalThis as { document?: Document }).document;
+  const main = doc?.getElementById?.(APP_MAIN_ID);
+  if (isPresent(main) && isPresent(main.scrollTo)) {
+    main.scrollTo({ top: 0 });
+    return;
+  }
   const scroll = (globalThis as {
     scrollTo?: (options: { top: number }) => void;
   }).scrollTo;

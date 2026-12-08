@@ -2,10 +2,27 @@ export const WARNING_ICON_PATH =
   "M12 2 1 21h22L12 2Zm-1 7h2v6h-2V9Zm0 8h2v2h-2v-2Z";
 
 export const PREVIEW_STATE = {
+  idle: "idle",
   rendering: "rendering",
   ready: "ready",
   failed: "failed",
 } as const;
+
+export const PREVIEW_RAIL_DEBOUNCE_MS = 500;
+
+export const PREVIEW_RAIL_WIDE_QUERY = "(min-width: 1280px)";
+
+export const PREVIEW_RAIL_ID = "live-preview";
+
+export const PREVIEW_RAIL_LABEL = "Live voorbeeld";
+
+export const PREVIEW_RAIL_SIZE_LABEL = "A4";
+
+export const PREVIEW_RAIL_TOGGLE_LABEL = "Voorbeeld";
+
+export const PREVIEW_RAIL_CLOSE_LABEL = "Sluiten";
+
+export const PREVIEW_RAIL_EMPTY_TEXT = "Vul je cv in om een voorbeeld te zien.";
 
 export const PREVIEW_LOADING_TEXT = "PDF wordt gemaakt…";
 

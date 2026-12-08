@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "preact/hooks";
-import { APP_EYEBROW } from "../constants/fields.ts";
 import { SHUTDOWN_COPY } from "../constants/shutdown.ts";
 import { isPresent } from "../guards.ts";
 import type { ShutdownScreenProps } from "../types/ui/shutdown.ts";
@@ -17,7 +16,6 @@ function ShutdownHeader() {
   return (
     <header class="app-header">
       <div>
-        <p class="eyebrow">{APP_EYEBROW}</p>
         <h1 ref={titleRef} class="screen-title" tabindex={-1}>
           {SHUTDOWN_COPY.title}
         </h1>

@@ -17,6 +17,23 @@ export interface PreviewScreenProps {
   onBack: () => void;
 }
 
+export interface LivePreviewRailProps {
+  concept: ConceptFile | null;
+  preview: PreviewServices;
+  open: boolean;
+  onRequestClose: () => void;
+}
+
+export interface LivePreviewStatus {
+  objectUrl: string | null;
+  pending: boolean;
+  error: string | null;
+}
+
+export interface LivePreviewUrlRef {
+  current: string | null;
+}
+
 export type PreviewRenderState =
   | { kind: typeof PREVIEW_STATE.rendering }
   | {

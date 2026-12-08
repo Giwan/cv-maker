@@ -138,7 +138,7 @@ Deno.test("wizard app desktop: the exit to start never asks confirmation because
     await enterWizard(root);
     await typeIn(must(firstField(root), "naamveld"), "Giwan");
     const next = must(
-      [...root.querySelectorAll(".wizard-nav button")][1] ?? null,
+      [...root.querySelectorAll(".topbar-nav button")][1] ?? null,
       "volgende-knop",
     );
     await clickIn(next);
@@ -155,7 +155,7 @@ Deno.test("wizard app desktop: the autosaved draft can be resumed after the exit
     await enterWizard(root);
     await typeIn(must(firstField(root), "naamveld"), "Giwan");
     const next = must(
-      [...root.querySelectorAll(".wizard-nav button")][1] ?? null,
+      [...root.querySelectorAll(".topbar-nav button")][1] ?? null,
       "volgende-knop",
     );
     await clickIn(next);

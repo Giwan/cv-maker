@@ -3,8 +3,8 @@
   <defs>
     <linearGradient id="achtergrond" x1="180" y1="120" x2="844" y2="904"
       gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7b52d2" />
-      <stop offset="1" stop-color="#512a9f" />
+      <stop offset="0" stop-color="#c83e2b" />
+      <stop offset="1" stop-color="#8f2a1c" />
     </linearGradient>
   </defs>
   <rect x="64" y="64" width="896" height="896" rx="208"
@@ -12,11 +12,11 @@
   <path
     d="M343 180h258l154 154v510c0 38-31 69-69 69H343c-38 0-69-31-69-69V249c0-38 31-69 69-69Z"
     fill="#ffffff" />
-  <path d="M601 180v119c0 19 16 35 35 35h119L601 180Z" fill="#ddd2f3" />
-  <circle cx="514" cy="420" r="92" fill="#673ab7" />
+  <path d="M601 180v119c0 19 16 35 35 35h119L601 180Z" fill="#f2ddd8" />
+  <circle cx="514" cy="420" r="92" fill="#c83e2b" />
   <path
     d="M382 643c18-92 67-139 132-139s114 47 132 139c4 22-13 42-35 42H417c-22 0-39-20-35-42Z"
-    fill="#673ab7" />
-  <rect x="382" y="729" width="264" height="30" rx="15" fill="#d8cdf0" />
-  <rect x="423" y="783" width="182" height="24" rx="12" fill="#e6def5" />
+    fill="#a83222" />
+  <rect x="382" y="729" width="264" height="30" rx="15" fill="#e9c8c1" />
+  <rect x="423" y="783" width="182" height="24" rx="12" fill="#f4e2dd" />
 </svg>

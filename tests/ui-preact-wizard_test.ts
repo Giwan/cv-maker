@@ -197,7 +197,10 @@ Deno.test("preact wizard slice: renders the real contact step with text inputs a
   const title = must(root.querySelector(".screen-title"), "schermtitel");
   assertEquals(title.textContent, "Contactgegevens");
   assertEquals(title.getAttribute("tabindex"), "-1");
-  assertEquals(root.querySelector(".eyebrow")?.textContent, "CV-Maker");
+  assertEquals(
+    root.querySelector(".app-topbar__name")?.textContent,
+    "CV-Maker",
+  );
   const nameInput = must(firstField(root), "naamveld");
   assertEquals(nameInput.tagName.toLowerCase(), "input");
   assertEquals(nameInput.getAttribute("id"), "veld-basics-name");
@@ -293,18 +296,19 @@ function railButtons(root: Element): Element[] {
 }
 
 function navButtons(root: Element): Element[] {
-  return [...root.querySelectorAll(".wizard-nav button")];
+  return [...root.querySelectorAll(".topbar-nav button")];
 }
 
 async function fillName(root: Element): Promise<void> {
   await typeIn(must(firstField(root), "naamveld"), "Giwan");
 }
 
-Deno.test("preact wizard layout: the narrow shell column can shrink instead of forcing horizontal page scroll", async () => {
+Deno.test("preact wizard layout: only the main column scrolls and it can shrink instead of forcing horizontal page scroll", async () => {
   const css = await Deno.readTextFile("src/ui/styles.css");
-  assert(
-    narrowShellCss(css).includes("grid-template-columns: minmax(0, 1fr);"),
-  );
+  assert(css.includes(".app-main"));
+  assert(css.includes("overflow-y: auto"));
+  assert(css.includes("min-width: 0"));
+  assert(narrowShellCss(css).includes("flex-direction: column"));
 });
 
 Deno.test("preact wizard shell: the rail lists every default step with aria-current on the active step", async () => {
@@ -330,8 +334,14 @@ Deno.test("preact wizard shell: the progressbar exposes the legacy progress cont
   assertEquals(bar.getAttribute("aria-valuemax"), "100");
   assertEquals(bar.getAttribute("aria-valuenow"), "14");
   assertEquals(bar.getAttribute("aria-valuetext"), "Stap 1 van 7");
-  assertEquals(root.querySelector(".step-count")?.textContent, "Stap 1 van 7");
-  const fill = must(bar.querySelector(".progress-bar"), "voortgangsbalk");
+  assertEquals(
+    root.querySelector(".app-topbar__step")?.textContent,
+    "Stap 1 van 7",
+  );
+  const fill = must(
+    bar.querySelector(".topbar-progress-bar"),
+    "voortgangsbalk",
+  );
   assertEquals(styleOf(fill).width, "14%");
 });
 
@@ -350,7 +360,7 @@ Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgend
   const [previous, next] = navButtons(root);
   assertEquals(disabledOf(previous), true);
   assertEquals(disabledOf(next), false);
-  assertEquals(next.textContent, "Volgende");
+  assertEquals(next.textContent, "Volgende: Profiel");
 });
 
 Deno.test("preact wizard validation: forward navigation stays allowed with an empty required field and marks the step", async () => {
@@ -482,7 +492,7 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
       "De preview is in deze omgeving nog niet beschikbaar.",
     ),
   );
-  assertEquals(root.querySelector(".wizard-nav"), null);
+  assertEquals(root.querySelector(".topbar-nav"), null);
 });
 
 Deno.test("preact wizard shell: the final step renders the real preview through the render port", async () => {
@@ -782,4 +792,69 @@ Deno.test("preact wizard arrival: without an arrival notice no success notice re
   const { root } = renderWizard();
   await flushEffects();
   assertEquals(root.querySelector(".notice--ok"), null);
+});
+
+function stubWideViewport(): () => void {
+  const key = "matchMedia";
+  const original = (globalThis as Record<string, unknown>)[key];
+  (globalThis as Record<string, unknown>)[key] = (query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  });
+  return () => {
+    if (original === undefined) {
+      delete (globalThis as Record<string, unknown>)[key];
+      return;
+    }
+    (globalThis as Record<string, unknown>)[key] = original;
+  };
+}
+
+Deno.test("preact wizard shell: on wide screens the rail is visible by default, closes with × and reopens with the toggle", async () => {
+  const restore = stubWideViewport();
+  try {
+    const { root } = renderWizard(undefined, {
+      preview: fakePreviewServices(),
+    });
+    await flushEffects();
+    const rail = must(root.querySelector(".preview-rail"), "voorbeeldrail");
+    assertEquals(rail.classList.contains("preview-rail--open"), true);
+    assertEquals(root.querySelector(".preview-toggle"), null);
+    const close = must(
+      rail.querySelector(".preview-rail__close"),
+      "sluitknop",
+    );
+    assertEquals(close.getAttribute("aria-label"), "Sluiten");
+    await clickIn(close);
+    assertEquals(rail.classList.contains("preview-rail--open"), false);
+    const toggle = must(root.querySelector(".preview-toggle"), "voorbeeldknop");
+    assertEquals(toggle.getAttribute("aria-expanded"), "false");
+    assert(focusedInHarness() === toggle);
+    await clickIn(toggle);
+    assertEquals(rail.classList.contains("preview-rail--open"), true);
+    assertEquals(root.querySelector(".preview-toggle"), null);
+  } finally {
+    restore();
+  }
+});
+
+Deno.test("preact wizard shell: below 1280 px the rail stays hidden until the toggle opens it", async () => {
+  const { root } = renderWizard(undefined, { preview: fakePreviewServices() });
+  await flushEffects();
+  const rail = must(root.querySelector(".preview-rail"), "voorbeeldrail");
+  assertEquals(rail.classList.contains("preview-rail--open"), false);
+  const toggle = must(root.querySelector(".preview-toggle"), "voorbeeldknop");
+  assertEquals(toggle.getAttribute("aria-expanded"), "false");
+  await clickIn(toggle);
+  assertEquals(rail.classList.contains("preview-rail--open"), true);
+  assertEquals(toggle.getAttribute("aria-expanded"), "true");
+  const close = must(
+    rail.querySelector(".preview-rail__close"),
+    "sluitknop",
+  );
+  await clickIn(close);
+  assertEquals(rail.classList.contains("preview-rail--open"), false);
+  assert(focusedInHarness() === toggle);
 });

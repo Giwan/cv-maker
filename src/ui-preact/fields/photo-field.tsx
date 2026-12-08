@@ -5,7 +5,6 @@ import {
 } from "../../application/photo-validation.ts";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "../../constants/media.ts";
 import {
-  CLOSE_ICON_PATH,
   PHOTO_CHOOSE_LABEL,
   PHOTO_CHOOSE_SUFFIX,
   PHOTO_ICON_PATH,
@@ -16,6 +15,7 @@ import {
   PHOTO_REMOVE_LABEL,
   photoSaveFailedText,
 } from "../../constants/photo.ts";
+import { CLOSE_ICON_PATH } from "../../constants/ui.ts";
 import { isError, isPresent, isRecord } from "../../guards.ts";
 import { mimeForFile, photoFileName } from "../../media.ts";
 import type { ChosenFile, PhotoFieldProps } from "../../types/ui/fields.ts";
@@ -168,7 +168,7 @@ export function PhotoField(
       <div class="photo-actions">
         <TextButton
           id={triggerId}
-          className="filled-button"
+          className="neutral-button"
           iconPath={PHOTO_ICON_PATH}
           iconSize={18}
           label={PHOTO_CHOOSE_LABEL}
