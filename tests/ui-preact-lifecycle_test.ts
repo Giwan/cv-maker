@@ -7,7 +7,7 @@ import { registerLifecycleFlush } from "../src/ui-preact/lifecycle-flush.ts";
 import { registerPageShowRefresh } from "../src/ui-preact/pageshow-refresh.ts";
 import type {
   ConceptSavePort,
-  SaveScheduler,
+  TimeoutScheduler,
 } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import type {
@@ -26,7 +26,7 @@ function fakeScheduler() {
   let now = 0;
   let nextId = 1;
   const timers = new Map<number, FakeTimer>();
-  const scheduler: SaveScheduler = {
+  const scheduler: TimeoutScheduler = {
     setTimeout: (callback, delayMs) => {
       const id = nextId;
       nextId += 1;

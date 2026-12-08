@@ -6,7 +6,8 @@ import {
   storedSummaryText,
   wipeFailedText,
 } from "../constants/start.ts";
-import { isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { isPresent } from "../guards.ts";
 import type { StoredDraftSummary } from "../types/browser-storage.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
@@ -14,10 +15,6 @@ import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
 
 function ScreenHeader() {
   const titleRef = useRef<HTMLHeadingElement | null>(null);

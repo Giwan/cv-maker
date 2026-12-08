@@ -36,7 +36,7 @@ export interface ConceptSavePort {
   save(concept: ConceptFile): Promise<void>;
 }
 
-export interface SaveScheduler {
+export interface TimeoutScheduler {
   setTimeout(callback: () => void, delayMs: number): unknown;
   clearTimeout(handle: unknown): void;
 }
@@ -45,7 +45,7 @@ export interface SaveCoordinatorOptions {
   controller: SessionController;
   savePort: ConceptSavePort;
   debounceMs?: number;
-  scheduler?: SaveScheduler;
+  scheduler?: TimeoutScheduler;
   onSaved?: () => void;
   onError?: (error: unknown) => void;
 }

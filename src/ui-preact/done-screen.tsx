@@ -1,15 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { DONE_COPY } from "../constants/finish.ts";
 import { wipeFailedText } from "../constants/start.ts";
-import { isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { isPresent } from "../guards.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
 
 export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);

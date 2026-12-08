@@ -1,10 +1,11 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import type { SessionController } from "../application.ts";
 import type { BrowserStorageState } from "../browser-storage.ts";
 import type { Question, Step } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
+import type { PreviewPanel, StepDrawer } from "./panels.ts";
 import type { PreviewServices } from "./preview.ts";
 
 export interface StorageControlProps {
@@ -26,7 +27,6 @@ export interface WizardStepProps {
   preview?: PreviewServices;
   exportServices?: ExportServices;
   finish?: FinishServices;
-  storage?: StorageControlProps;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -53,6 +53,7 @@ export interface ScreenShellProps {
 export interface AppTopbarProps {
   stepIndex?: number;
   totalSteps?: number;
+  leading?: ComponentChildren;
   children?: ComponentChildren;
 }
 
@@ -77,7 +78,56 @@ export interface WizardNavigationProps {
 export interface PreviewToggleProps {
   open: boolean;
   onToggle: () => void;
-  buttonRef: { current: HTMLButtonElement | null };
+  buttonRef: RefObject<HTMLButtonElement>;
+}
+
+export interface StepDrawerToggleProps {
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: RefObject<HTMLButtonElement>;
+}
+
+export interface DrawerScrimProps {
+  onClose: () => void;
+}
+
+export interface DrawerHeadProps {
+  closeRef: RefObject<HTMLButtonElement>;
+  onClose: () => void;
+}
+
+export interface SidebarFootProps {
+  storage?: StorageControlProps;
+  backToStart?: BackToStartProps;
+  concept: ConceptFile | null;
+  exportServices?: ExportServices;
+}
+
+export interface ShellTopbarProps {
+  stepIndex: number;
+  totalSteps: number;
+  nextTitle?: string;
+  drawer: StepDrawer;
+  previewPanel: PreviewPanel;
+  onGoToStep: (stepIndex: number) => void;
+}
+
+export interface ShellSidebarProps {
+  steps: Step[];
+  stepIndex: number;
+  drawer: StepDrawer;
+  storage?: StorageControlProps;
+  backToStart?: BackToStartProps;
+  concept: ConceptFile | null;
+  exportServices?: ExportServices;
+}
+
+export interface ShellPreviewRailProps {
+  concept: ConceptFile | null;
+  preview: PreviewServices | null;
+  open: boolean;
+  wide: boolean;
+  onRequestClose: () => void;
 }
 
 export interface MissingRequiredGroup {

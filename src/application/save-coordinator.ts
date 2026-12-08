@@ -1,19 +1,12 @@
 import { hasContent, isPresent } from "../guards.ts";
+import { systemScheduler } from "../scheduler.ts";
 import type {
   SaveCoordinator,
   SaveCoordinatorOptions,
-  SaveScheduler,
 } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
 
 const DEFAULT_SAVE_DEBOUNCE_MS = 400;
-
-function systemScheduler(): SaveScheduler {
-  return {
-    setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
-    clearTimeout: (handle) => clearTimeout(handle as number),
-  };
-}
 
 function activeConcept(options: SaveCoordinatorOptions): ConceptFile | null {
   return options.controller.snapshot().concept;

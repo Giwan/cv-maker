@@ -4,11 +4,16 @@ import {
   PREVIEW_RAIL_ID,
   PREVIEW_RAIL_TOGGLE_LABEL,
 } from "../constants/preview.ts";
-import { NEXT_STEP_ICON_PATH } from "../constants/ui.ts";
-import { nextStepText, WIZARD_COPY } from "../constants/wizard.ts";
+import { MENU_ICON_PATH, NEXT_STEP_ICON_PATH } from "../constants/ui.ts";
+import {
+  nextStepText,
+  STEP_DRAWER_ID,
+  WIZARD_COPY,
+} from "../constants/wizard.ts";
 import { isPresent } from "../guards.ts";
 import type {
   PreviewToggleProps,
+  StepDrawerToggleProps,
   StepRailProps,
   WizardNavigationProps,
 } from "../types/ui/wizard.ts";
@@ -70,9 +75,28 @@ export function PreviewToggle(
       aria-expanded={open}
       aria-controls={PREVIEW_RAIL_ID}
       ref={buttonRef}
-      onClick={() => onToggle()}
+      onClick={onToggle}
     >
       {PREVIEW_RAIL_TOGGLE_LABEL}
+    </button>
+  );
+}
+
+export function StepDrawerToggle(
+  { open, onToggle, buttonRef }: StepDrawerToggleProps,
+) {
+  return (
+    <button
+      type="button"
+      tabindex={WEBKIT_TABINDEX}
+      class="text-button drawer-toggle"
+      aria-expanded={open}
+      aria-controls={STEP_DRAWER_ID}
+      aria-label={WIZARD_COPY.drawerLabel}
+      ref={buttonRef}
+      onClick={onToggle}
+    >
+      <ButtonIcon path={MENU_ICON_PATH} size={18} />
     </button>
   );
 }

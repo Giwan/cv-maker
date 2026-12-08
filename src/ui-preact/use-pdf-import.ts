@@ -6,17 +6,14 @@ import {
   questionCompatibility,
 } from "../application/question-compatibility.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
-import { isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { isPresent } from "../guards.ts";
 import type { DecodedCvPdf } from "../types/session.ts";
 import type {
   PdfImportFlow,
   PdfImportFlowOptions,
 } from "../types/ui/import.ts";
 import type { PendingPdfImport } from "../types/ui/start.ts";
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
 
 export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
   const [pendingImport, setPendingImport] = useState<PendingPdfImport | null>(

@@ -13,6 +13,7 @@ import {
 } from "../constants/preview.ts";
 import { FINISH_COPY, finishFailedText } from "../constants/finish.ts";
 import { QID } from "../constants/qids.ts";
+import { errorMessage } from "../error-message.ts";
 import { isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
 import type { PhotoPort } from "../types/application.ts";
@@ -26,7 +27,6 @@ import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import {
-  errorMessage,
   hasCurrentExportForDraft,
   hasExportForDraft,
   usePdfExport,

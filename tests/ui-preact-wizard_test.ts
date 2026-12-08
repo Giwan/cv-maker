@@ -71,7 +71,11 @@ function blockBetween(text: string, start: string, end: string): string {
 }
 
 function narrowShellCss(css: string): string {
-  return blockBetween(css, "@media (max-width: 900px)", ".step-rail");
+  return blockBetween(
+    css,
+    "@media (max-width: 900px)",
+    "@media (max-width: 560px)",
+  );
 }
 
 function must(element: Element | null, what: string): Element {
@@ -308,7 +312,18 @@ Deno.test("preact wizard layout: only the main column scrolls and it can shrink 
   assert(css.includes(".app-main"));
   assert(css.includes("overflow-y: auto"));
   assert(css.includes("min-width: 0"));
-  assert(narrowShellCss(css).includes("flex-direction: column"));
+});
+
+Deno.test("preact wizard layout: below 900 px the sidebar becomes a fly-out drawer with a topbar toggle", async () => {
+  const css = await Deno.readTextFile("src/ui/styles.css");
+  const narrow = narrowShellCss(css);
+  assert(narrow.includes(".drawer-toggle"));
+  assert(narrow.includes("display: inline-flex"));
+  assert(narrow.includes("position: fixed"));
+  assert(narrow.includes("translateX(-102%)"));
+  assert(narrow.includes(".app-sidebar--drawer-open"));
+  assert(css.includes(".drawer-scrim"));
+  assert(!narrow.includes("flex-direction: row"));
 });
 
 Deno.test("preact wizard shell: the rail lists every default step with aria-current on the active step", async () => {
@@ -857,4 +872,44 @@ Deno.test("preact wizard shell: below 1280 px the rail stays hidden until the to
   await clickIn(close);
   assertEquals(rail.classList.contains("preview-rail--open"), false);
   assert(focusedInHarness() === toggle);
+});
+
+Deno.test("preact wizard shell: the step drawer opens with the toggle, closes with × and returns focus", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const sidebar = must(root.querySelector(".app-sidebar"), "zijbalk");
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), false);
+  assertEquals(root.querySelector(".drawer-scrim"), null);
+  const toggle = must(root.querySelector(".drawer-toggle"), "menuknop");
+  assertEquals(toggle.getAttribute("aria-expanded"), "false");
+  assertEquals(toggle.getAttribute("aria-controls"), "step-drawer");
+  assertEquals(toggle.getAttribute("aria-label"), WIZARD_COPY.drawerLabel);
+  await clickIn(toggle);
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), true);
+  assertEquals(toggle.getAttribute("aria-expanded"), "true");
+  const close = must(
+    sidebar.querySelector(".app-sidebar__close"),
+    "sluitknop",
+  );
+  assert(focusedInHarness() === close);
+  assert(root.querySelector(".drawer-scrim") !== null);
+  await clickIn(close);
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), false);
+  assertEquals(root.querySelector(".drawer-scrim"), null);
+  assert(focusedInHarness() === toggle);
+});
+
+Deno.test("preact wizard shell: the drawer closes on scrim click and on step selection", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const sidebar = must(root.querySelector(".app-sidebar"), "zijbalk");
+  const toggle = must(root.querySelector(".drawer-toggle"), "menuknop");
+  await clickIn(toggle);
+  const scrim = must(root.querySelector(".drawer-scrim"), "scrim");
+  await clickIn(scrim);
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), false);
+  await clickIn(toggle);
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), true);
+  await clickIn(railButtons(root)[2]);
+  assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), false);
 });

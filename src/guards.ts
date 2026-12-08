@@ -26,6 +26,10 @@ export function hasContent(value: unknown): boolean {
   return true;
 }
 
+export function hasMessage(value: string | null | undefined): value is string {
+  return isPresent(value) && hasContent(value);
+}
+
 export function isEmpty(value: unknown): boolean {
   return !hasContent(value);
 }

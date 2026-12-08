@@ -3,7 +3,8 @@ import { createQuestionEditorController } from "../application/question-editor-c
 import { EDITOR_COPY, EDITOR_DOCUMENT_TITLE } from "../constants/editor.ts";
 import { ADD_ICON_PATH } from "../constants/fields.ts";
 import { TOAST_KIND } from "../constants/ui.ts";
-import { hasContent, isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { hasContent, isPresent } from "../guards.ts";
 import type { QuestionSet } from "../types/questions.ts";
 import type {
   EditorAppProps,
@@ -13,10 +14,6 @@ import type {
 import { EditorStep } from "./editor-step.tsx";
 import { EditorToolbar } from "./editor-toolbar.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
 
 function importSummaryText(summary: {
   added: string[];

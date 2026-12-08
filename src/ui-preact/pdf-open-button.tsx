@@ -2,13 +2,10 @@ import { useRef, useState } from "preact/hooks";
 import { MIME_PDF } from "../constants/media.ts";
 import { MAX_PDF_BYTES } from "../constants/pdf.ts";
 import { importFailedText, START_COPY } from "../constants/start.ts";
-import { isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { isPresent } from "../guards.ts";
 import type { PdfOpenButtonProps } from "../types/ui/start.ts";
 import { TextButton } from "./primitives/text-button.tsx";
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
 
 export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);

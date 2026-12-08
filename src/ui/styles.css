@@ -140,10 +140,67 @@ body {
   border-right: 1px solid var(--hairline);
 }
 
+.drawer-toggle {
+  display: none;
+}
+
+.app-sidebar__drawer-head {
+  display: none;
+}
+
+.app-sidebar__close {
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+.drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 27;
+  background: rgba(24, 23, 21, 0.32);
+}
+
 .app-sidebar__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--hairline);
+}
+
+.app-sidebar__foot .text-button,
+.app-sidebar__foot .outlined-button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.app-sidebar__foot .text-button {
+  margin-left: -12px;
+}
+
+.storage-footnote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.storage-footnote__state {
+  margin: 0;
+  font-size: 12px;
+  color: var(--on-surface-secondary);
+}
+
+.storage-footnote .field-error {
+  margin: 0;
+  font-size: 12px;
 }
 
 .app-main {
@@ -544,10 +601,6 @@ body {
   align-self: flex-start;
 }
 
-.storage-control {
-  margin-bottom: 12px;
-}
-
 button,
 .button,
 .filled-button {
@@ -816,6 +869,8 @@ textarea:focus-visible {
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .preview-rail__title {
@@ -825,13 +880,17 @@ textarea:focus-visible {
 }
 
 .preview-rail__size {
-  margin-left: auto;
-  font-size: 12px;
+  padding: 1px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--on-surface-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .preview-rail__close {
+  margin-left: auto;
   min-height: 36px;
   padding: 4px 10px;
   font-size: 13px;
@@ -896,10 +955,6 @@ textarea:focus-visible {
 }
 
 @media (max-width: 900px) {
-  .app-body {
-    flex-direction: column;
-  }
-
   .app-topbar__divider,
   .app-topbar__step {
     display: none;
@@ -912,46 +967,31 @@ textarea:focus-visible {
     white-space: nowrap;
   }
 
+  .drawer-toggle {
+    display: inline-flex;
+  }
+
   .app-sidebar {
-    flex: none;
-    display: block;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 8px 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--hairline);
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 28;
+    width: min(300px, 85vw);
+    padding: 8px 16px 16px;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 180ms ease, visibility 180ms ease;
   }
 
-  .app-sidebar__foot {
-    display: none;
+  .app-sidebar--drawer-open {
+    transform: translateX(0);
+    visibility: visible;
   }
 
-  .step-rail {
-    flex-direction: row;
-    gap: 8px;
-    padding-bottom: 4px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-  }
-
-  .rail-step {
-    flex: 0 0 auto;
-    width: auto;
-    min-height: 36px;
-    padding: 6px 14px;
-    border: 1px solid var(--hairline);
-    border-radius: 999px;
-    font-size: 13px;
-    white-space: nowrap;
-  }
-
-  .rail-step--current {
-    border-color: var(--primary);
-  }
-
-  .rail-step__number {
-    display: none;
+  .app-sidebar__drawer-head {
+    display: flex;
+    justify-content: flex-end;
   }
 
   .app-main {

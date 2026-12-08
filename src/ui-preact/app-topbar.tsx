@@ -30,7 +30,7 @@ function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
 
 function wizardStepOf(
   props: AppTopbarProps,
-): { stepIndex: number; totalSteps: number } | null {
+): WizardProgressProps | null {
   if (!isPresent(props.stepIndex) || !isPresent(props.totalSteps)) return null;
   return { stepIndex: props.stepIndex, totalSteps: props.totalSteps };
 }
@@ -42,6 +42,7 @@ export function AppTopbar(props: AppTopbarProps) {
     : null;
   return (
     <header class="app-topbar">
+      {isPresent(props.leading) ? props.leading : null}
       <div class="app-topbar__brand">
         <span class="app-topbar__name">{APP_BRAND_LABEL}</span>
         {isPresent(stepText)

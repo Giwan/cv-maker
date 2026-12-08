@@ -1,15 +1,201 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import { APP_MAIN_ID } from "../constants/ui.ts";
+import {
+  APP_MAIN_ID,
+  CLOSE_ICON_PATH,
+  SHELL_NARROW_QUERY,
+} from "../constants/ui.ts";
+import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
+import { STEP_DRAWER_ID, WIZARD_COPY } from "../constants/wizard.ts";
 import { hasContent, isPresent } from "../guards.ts";
-import type { WizardShellProps } from "../types/ui/wizard.ts";
+import type { Step } from "../types/questions.ts";
+import type { PreviewServices } from "../types/ui/preview.ts";
+import type {
+  DrawerHeadProps,
+  DrawerScrimProps,
+  ShellPreviewRailProps,
+  ShellSidebarProps,
+  ShellTopbarProps,
+  SidebarFootProps,
+  WizardShellProps,
+  WizardStepProps,
+} from "../types/ui/wizard.ts";
 import { AppTopbar } from "./app-topbar.tsx";
 import { BackToStart } from "./back-to-start.tsx";
 import { LivePreviewRail } from "./live-preview-rail.tsx";
 import { missingRequiredByStep } from "./missing-required.ts";
-import { PreviewToggle, StepRail, WizardNavigation } from "./wizard-chrome.tsx";
+import {
+  PreviewToggle,
+  StepDrawerToggle,
+  StepRail,
+  WizardNavigation,
+} from "./wizard-chrome.tsx";
+import { ButtonIcon } from "./primitives/text-button.tsx";
+import { StorageControl } from "./storage-control.tsx";
 import { useMediaQuery } from "./use-media-query.ts";
+import { usePreviewPanel } from "./use-preview-panel.ts";
+import { useStepDrawer } from "./use-step-drawer.ts";
 import { WizardStep } from "./wizard-step.tsx";
+
+function sidebarClass(drawerOpen: boolean): string {
+  return drawerOpen ? "app-sidebar app-sidebar--drawer-open" : "app-sidebar";
+}
+
+function stepHasQuestions(step: Step): boolean {
+  return hasContent(step.questions);
+}
+
+function availableRailPreview(
+  step: Step,
+  preview: PreviewServices | undefined,
+): PreviewServices | null {
+  if (!stepHasQuestions(step)) return null;
+  return isPresent(preview) ? preview : null;
+}
+
+function DrawerScrim({ onClose }: DrawerScrimProps) {
+  return <div class="drawer-scrim" aria-hidden="true" onClick={onClose} />;
+}
+
+function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
+  return (
+    <div class="app-sidebar__drawer-head">
+      <button
+        type="button"
+        tabindex={WEBKIT_TABINDEX}
+        class="text-button app-sidebar__close"
+        aria-label={WIZARD_COPY.drawerCloseLabel}
+        ref={closeRef}
+        onClick={onClose}
+      >
+        <ButtonIcon path={CLOSE_ICON_PATH} size={18} />
+      </button>
+    </div>
+  );
+}
+
+function hasSidebarFooterContent(props: SidebarFootProps): boolean {
+  return isPresent(props.storage) || isPresent(props.backToStart);
+}
+
+function SidebarFoot(props: SidebarFootProps) {
+  if (!hasSidebarFooterContent(props)) return null;
+  const { storage, backToStart, concept, exportServices } = props;
+  return (
+    <div class="app-sidebar__foot">
+      {isPresent(storage) ? <StorageControl {...storage} /> : null}
+      {isPresent(backToStart)
+        ? (
+          <BackToStart
+            needsConfirmation={backToStart.needsConfirmation}
+            onExit={backToStart.onExit}
+            concept={concept}
+            exportServices={exportServices}
+          />
+        )
+        : null}
+    </div>
+  );
+}
+
+function ShellTopbar(
+  {
+    stepIndex,
+    totalSteps,
+    nextTitle,
+    drawer,
+    previewPanel,
+    onGoToStep,
+  }: ShellTopbarProps,
+) {
+  const goToStepAndCloseDrawer = (targetStep: number) => {
+    drawer.close();
+    onGoToStep(targetStep);
+  };
+  return (
+    <AppTopbar
+      stepIndex={stepIndex}
+      totalSteps={totalSteps}
+      leading={
+        <StepDrawerToggle
+          open={drawer.open}
+          onToggle={drawer.toggle}
+          buttonRef={drawer.toggleRef}
+        />
+      }
+    >
+      {previewPanel.showToggle
+        ? (
+          <PreviewToggle
+            open={previewPanel.open}
+            onToggle={previewPanel.toggle}
+            buttonRef={previewPanel.toggleRef}
+          />
+        )
+        : null}
+      <WizardNavigation
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        nextTitle={nextTitle}
+        onGoToStep={goToStepAndCloseDrawer}
+      />
+    </AppTopbar>
+  );
+}
+
+function ShellSidebar(
+  {
+    steps,
+    stepIndex,
+    drawer,
+    storage,
+    backToStart,
+    concept,
+    exportServices,
+  }: ShellSidebarProps,
+) {
+  return (
+    <>
+      {drawer.open ? <DrawerScrim onClose={drawer.close} /> : null}
+      <aside class={sidebarClass(drawer.open)} id={STEP_DRAWER_ID}>
+        <DrawerHead closeRef={drawer.closeRef} onClose={drawer.close} />
+        <StepRail
+          steps={steps}
+          stepIndex={stepIndex}
+          onGoToStep={drawer.goToStepAndClose}
+        />
+        <SidebarFoot
+          storage={storage}
+          backToStart={backToStart}
+          concept={concept}
+          exportServices={exportServices}
+        />
+      </aside>
+    </>
+  );
+}
+
+function ShellMainContent(props: WizardStepProps) {
+  return (
+    <main class="app-main" id={APP_MAIN_ID}>
+      <WizardStep {...props} />
+    </main>
+  );
+}
+
+function ShellPreviewRail(
+  { concept, preview, open, wide, onRequestClose }: ShellPreviewRailProps,
+) {
+  if (!isPresent(preview)) return null;
+  return (
+    <LivePreviewRail
+      concept={concept}
+      preview={preview}
+      open={open}
+      wide={wide}
+      onRequestClose={onRequestClose}
+    />
+  );
+}
 
 export function WizardShell(
   {
@@ -32,104 +218,57 @@ export function WizardShell(
 ) {
   const missingRequired = missingRequiredByStep(steps, answers);
   const wide = useMediaQuery(PREVIEW_RAIL_WIDE_QUERY);
-  const [overlayOpen, setOverlayOpen] = useState(false);
-  const [hiddenOnWide, setHiddenOnWide] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement | null>(null);
-  const railPreview = hasContent(step.questions) && isPresent(preview)
-    ? preview
-    : null;
-  const railVisible = isPresent(railPreview) &&
-    (wide ? !hiddenOnWide : overlayOpen);
-  const toggleVisible = isPresent(railPreview) && (!wide || hiddenOnWide);
-
-  useEffect(() => {
-    if (!isPresent(railPreview)) setOverlayOpen(false);
-  }, [railPreview]);
-
-  const wasVisibleRef = useRef(railVisible);
-  useEffect(() => {
-    const wasVisible = wasVisibleRef.current;
-    wasVisibleRef.current = railVisible;
-    if (wasVisible && !railVisible) toggleRef.current?.focus();
-  }, [railVisible]);
-
-  const togglePreview = () => {
-    if (wide) setHiddenOnWide((hidden) => !hidden);
-    else setOverlayOpen((open) => !open);
-  };
-  const closePreview = () => {
-    if (wide) setHiddenOnWide(true);
-    else setOverlayOpen(false);
-  };
+  const narrow = useMediaQuery(SHELL_NARROW_QUERY);
+  const railPreview = availableRailPreview(step, preview);
+  const previewPanel = usePreviewPanel({
+    wide,
+    available: isPresent(railPreview),
+  });
+  const drawer = useStepDrawer({ narrow, onGoToStep });
 
   return (
     <div class="app-frame">
-      <AppTopbar stepIndex={stepIndex} totalSteps={steps.length}>
-        {toggleVisible
-          ? (
-            <PreviewToggle
-              open={railVisible}
-              onToggle={togglePreview}
-              buttonRef={toggleRef}
-            />
-          )
-          : null}
-        <WizardNavigation
+      <ShellTopbar
+        stepIndex={stepIndex}
+        totalSteps={steps.length}
+        nextTitle={steps[stepIndex + 1]?.title}
+        drawer={drawer}
+        previewPanel={previewPanel}
+        onGoToStep={onGoToStep}
+      />
+      <div class="app-body">
+        <ShellSidebar
+          steps={steps}
+          stepIndex={stepIndex}
+          drawer={drawer}
+          storage={storage}
+          backToStart={backToStart}
+          concept={concept}
+          exportServices={exportServices}
+        />
+        <ShellMainContent
+          step={step}
           stepIndex={stepIndex}
           totalSteps={steps.length}
-          nextTitle={steps[stepIndex + 1]?.title}
+          answers={answers}
+          concept={concept}
+          showRequiredErrors={showRequiredErrors}
+          missingRequired={missingRequired}
+          arrivalNotice={arrivalNotice}
+          photo={photo}
+          preview={preview}
+          exportServices={exportServices}
+          finish={finish}
+          onAnswer={onAnswer}
           onGoToStep={onGoToStep}
         />
-      </AppTopbar>
-      <div class="app-body">
-        <aside class="app-sidebar">
-          <StepRail
-            steps={steps}
-            stepIndex={stepIndex}
-            onGoToStep={onGoToStep}
-          />
-          {isPresent(backToStart)
-            ? (
-              <div class="app-sidebar__foot">
-                <BackToStart
-                  needsConfirmation={backToStart.needsConfirmation}
-                  onExit={backToStart.onExit}
-                  concept={concept}
-                  exportServices={exportServices}
-                />
-              </div>
-            )
-            : null}
-        </aside>
-        <main class="app-main" id={APP_MAIN_ID}>
-          <WizardStep
-            step={step}
-            stepIndex={stepIndex}
-            totalSteps={steps.length}
-            answers={answers}
-            concept={concept}
-            showRequiredErrors={showRequiredErrors}
-            missingRequired={missingRequired}
-            arrivalNotice={arrivalNotice}
-            photo={photo}
-            preview={preview}
-            exportServices={exportServices}
-            finish={finish}
-            storage={storage}
-            onAnswer={onAnswer}
-            onGoToStep={onGoToStep}
-          />
-        </main>
-        {isPresent(railPreview)
-          ? (
-            <LivePreviewRail
-              concept={concept}
-              preview={railPreview}
-              open={railVisible}
-              onRequestClose={closePreview}
-            />
-          )
-          : null}
+        <ShellPreviewRail
+          concept={concept}
+          preview={railPreview}
+          open={previewPanel.open}
+          wide={wide}
+          onRequestClose={previewPanel.close}
+        />
       </div>
     </div>
   );

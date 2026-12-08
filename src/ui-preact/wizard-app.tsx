@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import {
   isBrowseOnlyBrowserTabStatus,
   isConflictBrowserTabStatus,
@@ -10,7 +11,6 @@ import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
 import { flushBeforePwaUpdate } from "../application/pwa-update-preparation.ts";
-import { STORAGE_MODE } from "../constants/browser-storage.ts";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import { SCREEN } from "../constants/screens.ts";
 import {
@@ -18,7 +18,8 @@ import {
   shutdownFailedText,
 } from "../constants/shutdown.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
-import { hasContent, isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { hasContent, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
 import {
   createIndexedDbDraftStore,
@@ -70,10 +71,6 @@ import { registerUnloadGuard } from "./unload-guard.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
 
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
-}
-
 function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
 }
@@ -87,7 +84,15 @@ function usesMemoryOnly(
   storageState: BrowserStorageState | null,
 ): boolean {
   return !persistentByDefault &&
-    storageState?.storageMode !== STORAGE_MODE.remembered;
+    !isRememberedStorageMode(storageState?.storageMode);
+}
+
+function hasUnrememberedAnswers(
+  controller: SessionController,
+  browserStorage: BrowserStorageCoordinator | null,
+): boolean {
+  return conceptHasAnswers(controller) &&
+    !isRememberedStorageMode(browserStorage?.snapshot().storageMode);
 }
 
 function reloadPage(): void {
@@ -308,9 +313,7 @@ export function WizardApp() {
         registerUnloadGuard(
           globalThis,
           () =>
-            conceptHasAnswers(session.controller) &&
-            session.browserStorage?.snapshot().storageMode !==
-              STORAGE_MODE.remembered,
+            hasUnrememberedAnswers(session.controller, session.browserStorage),
         ),
       );
     }

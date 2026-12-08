@@ -5,7 +5,8 @@ import {
   exportFailedText,
   exportSuccessText,
 } from "../constants/preview.ts";
-import { isError, isPresent } from "../guards.ts";
+import { errorMessage } from "../error-message.ts";
+import { isPresent } from "../guards.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type {
   DraftExportSnapshot,
@@ -34,10 +35,6 @@ export function hasExportForDraft(concept: ConceptFile): boolean {
 export function hasCurrentExportForDraft(concept: ConceptFile): boolean {
   return hasExportForDraft(concept) &&
     lastExportSnapshot?.answersJson === answersJson(concept);
-}
-
-export function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
 }
 
 function exportResultText(result: PdfExportResult): string {

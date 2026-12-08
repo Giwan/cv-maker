@@ -1,65 +1,46 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import { MIME_PDF } from "../constants/media.ts";
+import { useRef } from "preact/hooks";
 import {
   PREVIEW_FRAME_TITLE,
   PREVIEW_LOADING_TEXT,
   PREVIEW_RAIL_CLOSE_LABEL,
-  PREVIEW_RAIL_DEBOUNCE_MS,
   PREVIEW_RAIL_EMPTY_TEXT,
   PREVIEW_RAIL_ID,
   PREVIEW_RAIL_LABEL,
   PREVIEW_RAIL_SIZE_LABEL,
-  PREVIEW_RAIL_WIDE_QUERY,
   previewErrorText,
 } from "../constants/preview.ts";
-import { CLOSE_ICON_PATH, DIALOG_KEY } from "../constants/ui.ts";
-import { isEmpty, isPresent } from "../guards.ts";
-import type { PreviewServices } from "../types/ui/preview.ts";
+import { CLOSE_ICON_PATH } from "../constants/ui.ts";
+import { hasMessage, isPresent } from "../guards.ts";
 import type {
   LivePreviewRailProps,
   LivePreviewStatus,
-  LivePreviewUrlRef,
+  LivePreviewStatusProps,
+  PreviewOverlayInput,
 } from "../types/ui/preview.ts";
-import { errorMessage } from "./use-pdf-export.ts";
+import {
+  hasPreviewWithError,
+  hasVisibleLivePreviewError,
+} from "./live-preview-status.ts";
 import { TextButton } from "./primitives/text-button.tsx";
-import { useMediaQuery } from "./use-media-query.ts";
-
-const EMPTY_STATUS: LivePreviewStatus = {
-  objectUrl: null,
-  pending: false,
-  error: null,
-};
-
-function releaseUrl(preview: PreviewServices, holder: LivePreviewUrlRef): void {
-  const url = holder.current;
-  holder.current = null;
-  if (isPresent(url)) preview.urls.revoke(url);
-}
-
-function adoptUrl(
-  preview: PreviewServices,
-  holder: LivePreviewUrlRef,
-  next: string,
-): void {
-  releaseUrl(preview, holder);
-  holder.current = next;
-}
+import { useEscapeClose } from "./use-escape-close.ts";
+import { useFocusFollow } from "./use-focus-follow.ts";
+import { useLivePreviewStatus } from "./use-live-preview-status.ts";
 
 function stageHintText(status: LivePreviewStatus): string {
   if (status.pending) return PREVIEW_LOADING_TEXT;
-  if (isPresent(status.error)) return previewErrorText(status.error);
+  if (hasMessage(status.error)) return previewErrorText(status.error);
   return PREVIEW_RAIL_EMPTY_TEXT;
 }
 
 function stageHintRole(status: LivePreviewStatus): "alert" | "status" {
-  return isPresent(status.error) && !status.pending ? "alert" : "status";
+  return hasVisibleLivePreviewError(status) ? "alert" : "status";
 }
 
 function railClass(open: boolean): string {
   return open ? "preview-rail preview-rail--open" : "preview-rail";
 }
 
-function PreviewStage({ status }: { status: LivePreviewStatus }) {
+function PreviewStage({ status }: LivePreviewStatusProps) {
   return (
     <div class="preview-rail__stage">
       {isPresent(status.objectUrl)
@@ -79,8 +60,8 @@ function PreviewStage({ status }: { status: LivePreviewStatus }) {
   );
 }
 
-function PreviewRailError({ status }: { status: LivePreviewStatus }) {
-  if (!isPresent(status.objectUrl) || !isPresent(status.error)) return null;
+function PreviewRailError({ status }: LivePreviewStatusProps) {
+  if (!hasPreviewWithError(status)) return null;
   return (
     <p class="preview-rail__error" role="alert">
       {previewErrorText(status.error)}
@@ -88,55 +69,23 @@ function PreviewRailError({ status }: { status: LivePreviewStatus }) {
   );
 }
 
+function isOverlayPreviewOpen({ open, wide }: PreviewOverlayInput): boolean {
+  return open && !wide;
+}
+
 export function LivePreviewRail(
-  { concept, preview, open, onRequestClose }: LivePreviewRailProps,
+  { concept, preview, open, wide, onRequestClose }: LivePreviewRailProps,
 ) {
-  const wide = useMediaQuery(PREVIEW_RAIL_WIDE_QUERY);
-  const [status, setStatus] = useState<LivePreviewStatus>(EMPTY_STATUS);
-  const urlRef = useRef<string | null>(null);
-  const active = open;
-
-  useEffect(() => {
-    if (!active || !isPresent(concept) || isEmpty(concept.answers)) {
-      releaseUrl(preview, urlRef);
-      setStatus(EMPTY_STATUS);
-      return;
-    }
-    let cancelled = false;
-    setStatus((current) => ({ ...current, pending: true, error: null }));
-    const timer = setTimeout(() => {
-      preview.port.render(concept).then((result) => {
-        if (cancelled) return;
-        const objectUrl = preview.urls.create(result.bytes, MIME_PDF);
-        adoptUrl(preview, urlRef, objectUrl);
-        setStatus({ objectUrl, pending: false, error: null });
-      }).catch((cause) => {
-        if (cancelled) return;
-        setStatus((current) => ({
-          ...current,
-          pending: false,
-          error: errorMessage(cause),
-        }));
-      });
-    }, PREVIEW_RAIL_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [concept, preview, active]);
-
-  useEffect(() => {
-    return () => releaseUrl(preview, urlRef);
-  }, [preview]);
-
-  useEffect(() => {
-    if (!open || wide) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === DIALOG_KEY.escape) onRequestClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, wide, onRequestClose]);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const status = useLivePreviewStatus({ active: open, concept, preview });
+  useFocusFollow({
+    open: isOverlayPreviewOpen({ open, wide }),
+    onOpen: closeRef,
+  });
+  useEscapeClose({
+    active: isOverlayPreviewOpen({ open, wide }),
+    onClose: onRequestClose,
+  });
 
   return (
     <aside
@@ -153,6 +102,7 @@ export function LivePreviewRail(
           iconSize={18}
           label=""
           ariaLabel={PREVIEW_RAIL_CLOSE_LABEL}
+          buttonRef={closeRef}
           onClick={onRequestClose}
         />
       </div>

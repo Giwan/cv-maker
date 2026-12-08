@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, RefObject } from "preact";
 import type {
   CONDITIONAL_VISIBILITY_RULES,
   GROUP_FOCUS,
@@ -50,6 +50,11 @@ export interface ChoiceInputProps {
   onClickToggle?: () => void;
 }
 
+export interface ButtonIconProps {
+  path: string;
+  size: number;
+}
+
 export interface TextButtonProps {
   type?: "button" | "submit";
   id?: string;
@@ -61,6 +66,7 @@ export interface TextButtonProps {
   disabled?: boolean;
   current?: boolean;
   children?: ComponentChildren;
+  buttonRef?: RefObject<HTMLButtonElement>;
   onClick?: () => void;
 }
 

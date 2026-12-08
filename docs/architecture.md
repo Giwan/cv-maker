@@ -270,8 +270,11 @@ native shutdown screen. `wizard.tsx` renders one controller-selected step of
 `defaultQuestions()` at a time; `wizard-shell` owns the app frame (topbar plus
 sidebar/content/preview zones), `app-topbar.tsx` the brand, step count, progress
 strip and topbar actions, `wizard-chrome.tsx` the step rail and previous/next
-controls, `live-preview-rail.tsx` the debounced real-PDF preview (see below),
-and `wizard-step.tsx` the step header, validation marking and cards.
+controls, `live-preview-rail.tsx` the presentational preview rail,
+`use-live-preview-status.ts` its Preact wiring, `live-preview-render.ts` the
+debounced render/object-URL cycle and `live-preview-status.ts` the pure status
+transitions, `storage-control.tsx` the quiet storage footnote in the sidebar
+footer, and `wizard-step.tsx` the step header, validation marking and cards.
 `screen-shell.tsx` wraps the non-wizard screens (start, done, shutdown, editor)
 in the same brand-only topbar so the app always looks like one shell. Field
 components live below `src/ui-preact/fields/` with `AnswerField` as the typed
@@ -297,11 +300,19 @@ width the preview starts hidden behind the topbar "Voorbeeld" toggle that opens
 it as a fixed side panel closed by an × button or Escape. The × also closes the
 wide column: `wizard-shell` tracks the dismissal (`hiddenOnWide`) separately
 from the narrow overlay state, drops the `--open` class (the column collapses
-via `display: none`) and shows the toggle to reopen it; focus returns to the
-toggle through a post-render effect. The rail renders only while it is visible —
-closed means no PDF rendering at all. Below 900 px the sidebar becomes a fixed
-horizontal step strip under the topbar whose active pill scrolls into view on
-step changes.
+via `display: none`) and shows the toggle to reopen it; opening the narrow
+overlay moves focus to the rail's close button and closing returns focus to the
+toggle through a post-render effect. Losing preview availability resets the
+panel state, so the wide column reopens by default once the preview becomes
+available again — without moving focus, since that reopening is not a user
+action. The rail renders only while it is visible — closed means no PDF
+rendering at all. Below 900 px the sidebar leaves the flow and becomes a fixed
+fly-out drawer (`position: fixed`, translated off-canvas until `--drawer-open`):
+a menu button at the left of the topbar opens it over a scrim, and it closes on
+step selection, topbar previous/next navigation, scrim click, Escape or its ×
+button, with focus moving into the drawer on open and back to the toggle on
+close. The drawer carries the whole sidebar, so the storage footnote and Opnieuw
+stay reachable on narrow screens.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`

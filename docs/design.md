@@ -37,25 +37,27 @@ flex height chain intact between the app root and the shell.
 Desktop-first application; the desktop window is 1120 × 900 px by default and
 the browser uses the same breakpoints.
 
-| Width          | Layout                                                                                                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** of 380 px on the right. All fixed except the main column. |
-| 900–1279 px    | **Two zones:** step rail + main column. The preview is **not** shown beside the input; a "Voorbeeld" button in the top bar opens it as a side panel (see §9).                |
-| < 900 px       | The rail becomes a horizontal strip under the top bar (fixed, scrolls horizontally if needed); the main column scrolls below it. The preview stays behind the button.        |
-| < 560 px       | Cards become one column; the top bar compacts (no Vorige — the step pills cover backward navigation — smaller buttons, truncated "Volgende" title).                          |
+| Width          | Layout                                                                                                                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** of 380 px on the right. All fixed except the main column.                                                                                                              |
+| 900–1279 px    | **Two zones:** step rail + main column. The preview is **not** shown beside the input; a "Voorbeeld" button in the top bar opens it as a side panel (see §9).                                                                                                                             |
+| < 900 px       | The rail leaves the layout and becomes a **fly-out drawer** from the left: a menu button at the left of the top bar opens the full sidebar (steps, storage control, Opnieuw) over a dimming scrim; it closes on step choice, scrim tap, Escape or ×. The preview stays behind the button. |
+| < 560 px       | Cards become one column; the top bar compacts (no Vorige - the drawer covers backward navigation - smaller buttons, truncated "Volgende" title).                                                                                                                                          |
 
 Below 900 px the top bar hides the "Stap N van 7" text (the in-content "N / 7"
 counter keeps that information) and long "Volgende" titles truncate with an
-ellipsis, so the bar never overflows. The active step pill scrolls into view
-when the step changes.
+ellipsis, so the bar never overflows. The drawer mirrors the preview panel
+exactly: the same slide-over interaction from the other side, so narrow screens
+have one coherent fly-out idiom instead of a second navigation pattern.
 
 The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
 button with a number and the title; the **active step carries a small red dot at
 the end of the item** (`aria-current="step"`, `surface-input` background) —
-placed last so it never shifts the text. The **"Opnieuw" button is pinned to the
-bottom-left of the rail**, separated by a hairline (hidden below 900 px, like
-the reference). The rail is also visible on the preview screen, so that the
-customer can jump directly to a section from there.
+placed last so it never shifts the text. The rail footer at the bottom-left
+holds the quiet **storage control** (§4) above the **"Opnieuw" button**,
+separated by a hairline. Because the drawer carries the whole sidebar, the
+footer stays reachable at every width. The rail is also visible on the preview
+screen, so that the customer can jump directly to a section from there.
 
 Each wizard screen header shows the step title with a quiet **"N / 7" counter**
 on the right and a hairline rule below — matching the reference's in-content
@@ -204,9 +206,13 @@ buttons stacked.
   components.
 - Layout: two-column card grid on wide screens, one column on narrow screens;
   the wizard uses the available width (three zones on ≥ 1280 px, see §1).
-- The browser storage choice is a card with `aria-live="polite"`: temporary is
-  the default, **Bewaar op dit apparaat** is the opt-in action, withdrawal asks
-  confirmation and failures appear inline with `role="alert"`.
+- The browser storage control is deliberately quiet: a small footnote in the
+  rail footer with `aria-live="polite"`, not a card in the step content. PDF
+  export is the primary way to keep a CV; on-device saving is a secondary opt-in
+  convenience and may never look pushed. A one-line state text is always
+  visible, **Bewaar op dit apparaat** is a small outlined opt-in button,
+  withdrawal is an even quieter text button that asks confirmation, and failures
+  appear inline with `role="alert"`.
 - Deliberate deviations from the earlier M3/Forms design (hairline borders
   instead of outlines, recessed inputs instead of underlines, red primary
   instead of purple) are recorded here — not as bugs.

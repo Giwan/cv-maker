@@ -1,7 +1,10 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
-import type { TextButtonProps } from "../../types/ui/fields.ts";
+import type {
+  ButtonIconProps,
+  TextButtonProps,
+} from "../../types/ui/fields.ts";
 
-export function ButtonIcon({ path, size }: { path: string; size: number }) {
+export function ButtonIcon({ path, size }: ButtonIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -27,6 +30,7 @@ export function TextButton(
     disabled = false,
     current = false,
     children,
+    buttonRef,
     onClick,
   }: TextButtonProps,
 ) {
@@ -39,6 +43,7 @@ export function TextButton(
       aria-label={ariaLabel}
       aria-current={current ? "step" : undefined}
       disabled={disabled}
+      ref={buttonRef}
       onClick={() => onClick?.()}
     >
       {iconPath ? <ButtonIcon path={iconPath} size={iconSize} /> : null}

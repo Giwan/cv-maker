@@ -1,5 +1,9 @@
+export const STEP_DRAWER_ID = "step-drawer";
+
 export const WIZARD_COPY = {
   stepsLabel: "Stappen",
+  drawerLabel: "Stappenmenu",
+  drawerCloseLabel: "Stappenmenu sluiten",
   progressLabel: "Voortgang",
   previousLabel: "Vorige",
   nextLabel: "Volgende",

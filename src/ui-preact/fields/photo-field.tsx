@@ -16,7 +16,8 @@ import {
   photoSaveFailedText,
 } from "../../constants/photo.ts";
 import { CLOSE_ICON_PATH } from "../../constants/ui.ts";
-import { isError, isPresent, isRecord } from "../../guards.ts";
+import { errorMessage } from "../../error-message.ts";
+import { isPresent, isRecord } from "../../guards.ts";
 import { mimeForFile, photoFileName } from "../../media.ts";
 import type { ChosenFile, PhotoFieldProps } from "../../types/ui/fields.ts";
 import { TextButton } from "../primitives/text-button.tsx";
@@ -29,10 +30,6 @@ import {
 function photoMime(value: unknown, file: string): string {
   const mime = isRecord(value) ? value.mime : null;
   return typeof mime === "string" ? mime : mimeForFile(file);
-}
-
-function errorMessage(cause: unknown): string {
-  return isError(cause) ? cause.message : String(cause);
 }
 
 function focusById(id: string): void {

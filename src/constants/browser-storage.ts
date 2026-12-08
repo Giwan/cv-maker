@@ -27,6 +27,11 @@ export const PERSISTENCE_KIND = {
   clearFailed: "clearFailed",
 } as const;
 
+export const PERSISTENCE_FAILURE_KINDS = [
+  PERSISTENCE_KIND.saveFailed,
+  PERSISTENCE_KIND.clearFailed,
+] as const;
+
 export const INDEXEDDB_UNAVAILABLE =
   "IndexedDB is niet beschikbaar in deze browser.";
 export const STORAGE_WRITE_FAILED = "Opslaan op dit apparaat is niet gelukt.";

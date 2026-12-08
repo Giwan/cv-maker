@@ -5,8 +5,8 @@ import { QID } from "../src/constants/qids.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import type {
   ConceptSavePort,
-  SaveScheduler,
   SessionController,
+  TimeoutScheduler,
 } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 
@@ -22,7 +22,7 @@ function fakeScheduler() {
   let now = 0;
   let nextId = 1;
   const timers = new Map<number, FakeTimer>();
-  const scheduler: SaveScheduler = {
+  const scheduler: TimeoutScheduler = {
     setTimeout: (callback, delayMs) => {
       const id = nextId;
       nextId += 1;

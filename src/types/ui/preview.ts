@@ -1,5 +1,12 @@
+import type { RefObject } from "preact";
+import type { Dispatch, StateUpdater } from "preact/hooks";
 import type { PREVIEW_STATE } from "../../constants/preview.ts";
-import type { ObjectUrls, PdfRenderPort, PhotoPort } from "../application.ts";
+import type {
+  ObjectUrls,
+  PdfRenderPort,
+  PhotoPort,
+  TimeoutScheduler,
+} from "../application.ts";
 import type { ConceptFile } from "../session.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
 
@@ -21,7 +28,13 @@ export interface LivePreviewRailProps {
   concept: ConceptFile | null;
   preview: PreviewServices;
   open: boolean;
+  wide: boolean;
   onRequestClose: () => void;
+}
+
+export interface PreviewOverlayInput {
+  open: boolean;
+  wide: boolean;
 }
 
 export interface LivePreviewStatus {
@@ -30,8 +43,32 @@ export interface LivePreviewStatus {
   error: string | null;
 }
 
-export interface LivePreviewUrlRef {
-  current: string | null;
+export type LivePreviewWithError = LivePreviewStatus & {
+  objectUrl: string;
+  error: string;
+};
+
+export interface LivePreviewStatusProps {
+  status: LivePreviewStatus;
+}
+
+export type LivePreviewStatusSetter = Dispatch<
+  StateUpdater<LivePreviewStatus>
+>;
+
+export interface LivePreviewStatusOptions {
+  active: boolean;
+  concept: ConceptFile | null;
+  preview: PreviewServices;
+  scheduler?: TimeoutScheduler;
+}
+
+export interface LivePreviewRenderContext {
+  concept: ConceptFile;
+  preview: PreviewServices;
+  objectUrlRef: RefObject<string>;
+  setStatus: LivePreviewStatusSetter;
+  scheduler?: TimeoutScheduler;
 }
 
 export type PreviewRenderState =

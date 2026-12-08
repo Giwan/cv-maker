@@ -75,6 +75,11 @@ export type PersistenceStatus =
   | { kind: typeof PERSISTENCE_KIND.clearing }
   | { kind: typeof PERSISTENCE_KIND.clearFailed; message: string };
 
+export type FailedPersistenceStatus = Extract<
+  PersistenceStatus,
+  { message: string }
+>;
+
 export interface BrowserStorageState {
   storageIntent: StorageIntent;
   storageMode: StorageMode;

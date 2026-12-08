@@ -10,6 +10,10 @@ export const CLOSE_ICON_PATH =
 export const NEXT_STEP_ICON_PATH =
   "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8-8-8z";
 
+export const MENU_ICON_PATH = "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z";
+
+export const SHELL_NARROW_QUERY = "(max-width: 900px)";
+
 export const PREVIEW_TITLE = "Controleer en exporteer";
 
 export const PREVIEW_SUBTITLE = "Dit is precies het bestand dat je opslaat.";
