@@ -11,6 +11,7 @@ import { isPresent } from "../guards.ts";
 import type { StoredDraftSummary } from "../types/browser-storage.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { CvText } from "./cv-text.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -28,7 +29,9 @@ function ScreenHeader() {
         <h1 ref={titleRef} class="screen-title" tabindex={-1}>
           {START_COPY.title}
         </h1>
-        <p class="screen-subtitle">{START_COPY.subtitle}</p>
+        <p class="screen-subtitle">
+          <CvText text={START_COPY.subtitle} />
+        </p>
       </div>
     </header>
   );
@@ -147,7 +150,9 @@ export function StartScreen(
         <div class="card-head">
           <div>
             <h2 class="card-title">{START_COPY.openCardTitle}</h2>
-            <p class="card-help">{START_COPY.openCardIntro}</p>
+            <p class="card-help">
+              <CvText text={START_COPY.openCardIntro} />
+            </p>
           </div>
         </div>
         {readOnly
@@ -187,7 +192,11 @@ export function StartScreen(
         />
       ))}
       {isPresent(error)
-        ? <p class="field-error" role="alert">{error}</p>
+        ? (
+          <p class="field-error" role="alert">
+            <CvText text={error} />
+          </p>
+        )
         : null}
       {confirmingWipe
         ? (

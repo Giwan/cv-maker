@@ -22,7 +22,7 @@ export const PREVIEW_RAIL_TOGGLE_LABEL = "Voorbeeld";
 
 export const PREVIEW_RAIL_CLOSE_LABEL = "Sluiten";
 
-export const PREVIEW_RAIL_EMPTY_TEXT = "Vul je cv in om een voorbeeld te zien.";
+export const PREVIEW_RAIL_EMPTY_TEXT = "Vul je CV in om een voorbeeld te zien.";
 
 export const PREVIEW_LOADING_TEXT = "PDF wordt gemaakt…";
 
@@ -32,9 +32,9 @@ export const PREVIEW_ERROR_BACK_LABEL = "Terug";
 
 export const PREVIEW_BACK_LABEL = "Inhoud aanpassen";
 
-export const PREVIEW_FRAME_TITLE = "Voorbeeld van je cv";
+export const PREVIEW_FRAME_TITLE = "Voorbeeld van je curriculum vitae";
 
-export const PREVIEW_SINGLE_PAGE_TEXT = "Je cv past op één pagina.";
+export const PREVIEW_SINGLE_PAGE_TEXT = "Je CV past op één pagina.";
 
 export const PREVIEW_UNAVAILABLE_NOTICE =
   "De preview is in deze omgeving nog niet beschikbaar.";
@@ -44,7 +44,7 @@ export function previewErrorText(message: string): string {
 }
 
 export function pageCountWarningText(pageCount: number): string {
-  return `Je cv is ${pageCount} pagina's lang. Dat mag, maar één pagina is ideaal.`;
+  return `Je CV is ${pageCount} pagina's lang. Dat mag, maar één pagina is ideaal.`;
 }
 
 export const PREVIEW_EXPORT_LABEL = "Opslaan als PDF";

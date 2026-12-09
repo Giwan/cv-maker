@@ -47,27 +47,29 @@ Depth: [docs/data-model.md](docs/data-model.md),
 
 ## Tasks
 
-| Task                        | Does                                                |
-| --------------------------- | --------------------------------------------------- |
-| `deno task dev`             | Desktop app with HMR                                |
-| `deno task dev:web`         | Browser dev mode                                    |
-| `deno task desktop:doctor`  | Read-only diagnosis of desktop identity on macOS    |
-| `deno task desktop:check`   | Isolated macOS startup check with temporary window  |
-| `deno task build`           | Desktop build for the current platform              |
-| `deno task build:all`       | Cross-compile to all targets                        |
-| `deno task build:web`       | Build the Preact wizard bundle with Vite            |
-| `deno task preview:web`     | Serve the built wizard bundle in a plain browser    |
-| `deno task pwa:check`       | Validate the static PWA artefact at root/subpath    |
-| `deno task site:build`      | Build the static public information site            |
-| `deno task pages:build`     | Combine site and app in `dist/pages` with checksums |
-| `deno task pages:check`     | Validate and serve-test the combined Pages artefact |
-| `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build)  |
-| `deno task test`            | `deno test` (domain, UI, storage, PWA, release)     |
-| `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests    |
-| `deno task lint`            | `deno lint`                                         |
-| `deno task fmt`             | `deno fmt`                                          |
-| `deno task verify`          | fmt-check + lint + check + test in one go           |
-| `deno task sample`          | Sample PDF with dummy text                          |
+| Task                        | Does                                                   |
+| --------------------------- | ------------------------------------------------------ |
+| `deno task dev`             | Desktop app with HMR                                   |
+| `deno task dev:web`         | Browser dev mode                                       |
+| `deno task desktop:doctor`  | Read-only diagnosis of desktop identity on macOS       |
+| `deno task desktop:check`   | Isolated macOS startup check with temporary window     |
+| `deno task build`           | Desktop build for the current platform                 |
+| `deno task build:all`       | Cross-compile to all targets                           |
+| `deno task build:web`       | Build the Preact wizard bundle with Vite               |
+| `deno task preview:web`     | Serve the built wizard bundle in a plain browser       |
+| `deno task pwa:check`       | Validate the static PWA artefact at root/subpath       |
+| `deno task site:build`      | Build the static public information site               |
+| `deno task site:serve`      | Build and serve the site at `localhost:8001`           |
+| `deno task pages:build`     | Combine site and app in `dist/pages` with checksums    |
+| `deno task pages:serve`     | Build and serve the Pages artefact at `localhost:8002` |
+| `deno task pages:check`     | Validate and serve-test the combined Pages artefact    |
+| `deno task wizard:packaged` | Packaged-app wizard proof on macOS (needs a build)     |
+| `deno task test`            | `deno test` (domain, UI, storage, PWA, release)        |
+| `deno task check`           | `deno check` on `main.ts`, `src`, scripts, tests       |
+| `deno task lint`            | `deno lint`                                            |
+| `deno task fmt`             | `deno fmt`                                             |
+| `deno task verify`          | fmt-check + lint + check + test in one go              |
+| `deno task sample`          | Sample PDF with dummy text                             |
 
 ## Verification
 

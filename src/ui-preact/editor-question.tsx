@@ -13,6 +13,7 @@ import type {
   EditorQuestionProps,
   QuestionLocation,
 } from "../types/ui/editor.ts";
+import { CvText } from "./cv-text.tsx";
 import {
   EditorCheckbox,
   EditorSelect,
@@ -160,7 +161,9 @@ export function EditorQuestion(props: EditorQuestionProps) {
     <details class="editor-question">
       <summary>
         <div class="editor-question-head">
-          <strong>{question.label || "(geen label)"}</strong>
+          <strong>
+            <CvText text={question.label || "(geen label)"} />
+          </strong>
           <span class="editor-qid">{question.qid} · {question.type}</span>
           <TextButton
             label={EDITOR_COPY.removeQuestion}

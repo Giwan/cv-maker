@@ -1,3 +1,4 @@
+import { PDFDocument } from "pdf-lib";
 import { assert, assertEquals } from "./assert.ts";
 import { readContentStreams } from "./pdf-content.ts";
 import { parseTextPositions } from "./pdf-shapes.ts";
@@ -58,13 +59,25 @@ function assertSectionsMissing(
   }
 }
 
-Deno.test("a resume without a name uses CV as fallback and draws no optional sections", async () => {
+Deno.test("a resume without a name uses curriculum vitae as fallback and draws no optional sections", async () => {
   const rendered = await renderPdf({ basics: {} });
   const [positions] = await positionsByPage(rendered.bytes);
 
   assertEquals(rendered.pageCount, 1);
-  assertEquals([...positions.keys()], ["CV"]);
+  assertEquals([...positions.keys()], ["CURRICULUM VITAE"]);
   assertSectionsMissing(positions);
+});
+
+Deno.test("pdf metadata uses the expanded document type without duplication", async () => {
+  const named = await PDFDocument.load(
+    (await renderPdf({ basics: { name: "Ada Example" } })).bytes,
+  );
+  const unnamed = await PDFDocument.load(
+    (await renderPdf({ basics: {} })).bytes,
+  );
+
+  assertEquals(named.getTitle(), "Curriculum vitae - Ada Example");
+  assertEquals(unnamed.getTitle(), "Curriculum vitae");
 });
 
 Deno.test("empty strings and empty sections are omitted from the rendered PDF", async () => {

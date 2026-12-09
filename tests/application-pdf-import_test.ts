@@ -75,7 +75,7 @@ Deno.test("pdf-import: random bytes fail as an invalid pdf", async () => {
 Deno.test("pdf-import: a pdf without cv data fails with the missing-data message", async () => {
   const bytes = await pdfWithAttachments(null);
   const message = await errorMessage(() => importPdfDraft(bytes));
-  assertEquals(message, "Deze pdf bevat geen cv-gegevens van CV-Maker.");
+  assertEquals(message, "Deze pdf bevat geen CV-gegevens van CV-Maker.");
 });
 
 Deno.test("pdf-import: a foreign payload kind fails with the wrong-maker message", async () => {
@@ -105,7 +105,7 @@ Deno.test("pdf-import: a mismatched schema version fails with the version messag
   const message = await errorMessage(() => importPdfDraft(bytes));
   assertEquals(
     message,
-    "Deze cv-pdf is gemaakt met een andere versie van CV-Maker.",
+    "Deze CV-pdf is gemaakt met een andere versie van CV-Maker.",
   );
 });
 

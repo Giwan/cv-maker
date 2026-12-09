@@ -15,13 +15,13 @@ export const WIZARD_COPY = {
   backToStartConfirmTitle: "Opnieuw beginnen?",
   backToStartConfirmMessage: "Je gegevens worden niet bewaard.",
   backToStartSaveHint:
-    "Sla je cv op als pdf — die kun je later weer openen en verder bewerken.",
+    "Sla je CV op als pdf — die kun je later weer openen en verder bewerken.",
   backToStartSaveLabel: "Opslaan",
   backToStartDiscardLabel: "Niet opslaan",
   backToStartConfirmLabel: "Ja, opnieuw beginnen",
   backToStartCancelLabel: "Annuleren",
   missingSummaryIntro: "Deze verplichte velden zijn nog niet ingevuld:",
-  pdfOpenedNotice: "Cv geopend — je antwoorden zijn ingevuld.",
+  pdfOpenedNotice: "CV geopend — je antwoorden zijn ingevuld.",
   questionSetUpdatedNotice:
     "De vragenlijst is bijgewerkt. Antwoorden met dezelfde vraagcode blijven behouden.",
   importConflictTitle: "Andere vragenlijst gevonden",

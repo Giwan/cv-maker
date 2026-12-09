@@ -1,7 +1,7 @@
 export const EDITOR_COPY = {
   title: "Vragen beheren",
   subtitle:
-    "Deze vragen bepalen wat de klant invult en waar het antwoord in het cv terechtkomt.",
+    "Deze vragen bepalen wat de klant invult en waar het antwoord in het CV terechtkomt.",
   loading: "Bezig met laden…",
   save: "Opslaan",
   export: "Exporteren",

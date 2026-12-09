@@ -1,5 +1,6 @@
 import { RADIO_ID_PREFIX } from "../../constants/fields.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { CvText } from "../cv-text.tsx";
 import { RadioInput } from "../primitives/radio-input.tsx";
 import { cardTitleId, prefixedFieldId, slug } from "./field-identity.ts";
 
@@ -36,7 +37,9 @@ export function RadioField(
               onSelect={() => choose(option)}
               onClickToggle={() => toggle(option)}
             />
-            <span>{option}</span>
+            <span>
+              <CvText text={option} />
+            </span>
           </label>
         );
       })}

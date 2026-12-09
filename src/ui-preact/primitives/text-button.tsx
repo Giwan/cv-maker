@@ -3,6 +3,7 @@ import type {
   ButtonIconProps,
   TextButtonProps,
 } from "../../types/ui/fields.ts";
+import { CvText } from "../cv-text.tsx";
 
 export function ButtonIcon({ path, size }: ButtonIconProps) {
   return (
@@ -47,7 +48,7 @@ export function TextButton(
       onClick={() => onClick?.()}
     >
       {iconPath ? <ButtonIcon path={iconPath} size={iconSize} /> : null}
-      {children ?? label}
+      {children ?? <CvText text={label} />}
     </button>
   );
 }

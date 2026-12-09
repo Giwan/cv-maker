@@ -98,7 +98,7 @@ Deno.test("een pdf zonder bijlage geeft een Nederlandse fout", async () => {
   } catch (error) {
     message = (error as Error).message;
   }
-  assertEquals(message, "Deze pdf bevat geen cv-gegevens van CV-Maker.");
+  assertEquals(message, "Deze pdf bevat geen CV-gegevens van CV-Maker.");
 });
 
 Deno.test("beschadigde cv-gegevens geven een Nederlandse fout", async () => {
@@ -115,7 +115,7 @@ Deno.test("beschadigde cv-gegevens geven een Nederlandse fout", async () => {
   } catch (error) {
     message = (error as Error).message;
   }
-  assertEquals(message, "De cv-gegevens in deze pdf zijn beschadigd.");
+  assertEquals(message, "De CV-gegevens in deze pdf zijn beschadigd.");
 });
 
 Deno.test("een pdf van een andere maker geeft een Nederlandse fout", async () => {
@@ -130,7 +130,7 @@ Deno.test("een pdf met een andere schemaversie geeft een Nederlandse fout", asyn
   const bytes = await pdfWithAttachment(envelopeWith({ schemaVersion: 999 }));
   assertEquals(
     await loadError(bytes),
-    "Deze cv-pdf is gemaakt met een andere versie van CV-Maker.",
+    "Deze CV-pdf is gemaakt met een andere versie van CV-Maker.",
   );
 });
 

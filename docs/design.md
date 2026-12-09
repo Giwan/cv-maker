@@ -106,8 +106,10 @@ The existing font stack is kept:
 `"Roboto", "Segoe UI", system-ui,
 -apple-system, sans-serif`, loaded locally
 with system fallbacks — no external font request (see §7). The mockup's Inter /
-Newsreader pairing is **not** adopted. Font sizes stay close to the current
-scale; the mockup's tighter tracking and smaller body sizes are not ported.
+Newsreader pairing is **not** adopted for the app; it **is** adopted for the
+public information site with self-hosted woff2 files — see
+[public-site.md](public-site.md). Font sizes stay close to the current scale;
+the mockup's tighter tracking and smaller body sizes are not ported.
 
 ### Shape and elevation
 

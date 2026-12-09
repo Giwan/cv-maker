@@ -26,7 +26,9 @@
     "preview:web": "npm --prefix web run preview --silent",
     "pwa:check": "deno task build:web && deno run --allow-read --allow-net scripts/check-static-pwa.ts",
     "site:build": "deno run --allow-read --allow-write scripts/build-public-site.ts",
+    "site:serve": "deno task site:build && deno run --allow-read --allow-net scripts/serve-static.ts dist/site 8001",
     "pages:build": "deno task build:web && deno task site:build && deno run --allow-read --allow-write scripts/build-pages-artifact.ts",
+    "pages:serve": "deno task pages:build && deno run --allow-read --allow-net scripts/serve-static.ts dist/pages 8002",
     "pages:check": "deno task pages:build && deno run --allow-read --allow-net scripts/check-pages-artifact.ts",
     "release:package": "deno run --allow-read --allow-write --allow-run scripts/package-desktop-release.ts",
     "release:assemble": "deno run --allow-read --allow-write scripts/assemble-release-artifacts.ts"

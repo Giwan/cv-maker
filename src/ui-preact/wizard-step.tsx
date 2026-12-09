@@ -18,6 +18,7 @@ import type {
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
+import { CvText } from "./cv-text.tsx";
 import { PreviewScreen } from "./preview-screen.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
 import { MissingSummary } from "./missing-summary.tsx";
@@ -79,12 +80,20 @@ function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
   return (
     <header class="app-header">
       <div class="app-header__row">
-        <h1 ref={titleRef} class="screen-title" tabindex={-1}>{title}</h1>
+        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
+          <CvText text={title} />
+        </h1>
         <span class="screen-count">
           {stepIndex + 1} / {totalSteps}
         </span>
       </div>
-      {intro ? <p class="screen-subtitle">{intro}</p> : null}
+      {intro
+        ? (
+          <p class="screen-subtitle">
+            <CvText text={intro} />
+          </p>
+        )
+        : null}
     </header>
   );
 }
@@ -125,7 +134,9 @@ function isFinalStep(stepIndex: number, totalSteps: number): boolean {
 function ArrivalNotice({ text }: { text: string }) {
   return (
     <Notice iconPath={CHECK_ICON_PATH} ok>
-      <p>{text}</p>
+      <p>
+        <CvText text={text} />
+      </p>
     </Notice>
   );
 }

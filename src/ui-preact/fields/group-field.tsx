@@ -26,6 +26,7 @@ import type {
 } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
+import { CvText } from "../cv-text.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { useLocalMirror } from "../use-local-mirror.ts";
 import { AnswerField, isAnswerFieldType } from "./answer-field.tsx";
@@ -91,7 +92,7 @@ function GroupInstance(
     >
       <div class="group-instance-head">
         <h3 class="group-instance-title">
-          {groupInstanceTitle(itemLabel, position)}
+          <CvText text={groupInstanceTitle(itemLabel, position)} />
         </h3>
         <TextButton
           iconPath={TRASH_ICON_PATH}

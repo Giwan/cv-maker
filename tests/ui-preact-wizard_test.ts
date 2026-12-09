@@ -525,10 +525,13 @@ Deno.test("preact wizard shell: the final step renders the real preview through 
     root.querySelector("iframe.preview-frame"),
     "previewframe",
   );
-  assertEquals(frame.getAttribute("title"), "Voorbeeld van je cv");
+  assertEquals(
+    frame.getAttribute("title"),
+    "Voorbeeld van je curriculum vitae",
+  );
   assert(frame.getAttribute("src")?.startsWith("blob:fake-"));
   assert(
-    root.textContent.includes("Je cv past op één pagina."),
+    root.textContent.includes("Je CV past op één pagina."),
   );
 });
 
@@ -697,7 +700,11 @@ Deno.test("preact wizard exit: an export-capable runtime offers to save before l
   const { root } = renderWizardWithSave("success");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  assert(dialog.textContent.includes(WIZARD_COPY.backToStartSaveHint));
+  assert(
+    dialog.textContent.includes(
+      "Sla je CV op als pdf — die kun je later weer openen en verder bewerken.",
+    ),
+  );
   buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel);
   buttonWithText(dialog, WIZARD_COPY.backToStartDiscardLabel);
   assertEquals(
@@ -798,7 +805,11 @@ Deno.test("preact wizard arrival: the pdf-opened notice shows once and disappear
     root.querySelector(".notice--ok"),
     "geopend-melding",
   );
-  assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+  assert(
+    notice.textContent.includes(
+      "CV geopend — je antwoorden zijn ingevuld.",
+    ),
+  );
   assertEquals(notice.getAttribute("role"), "status");
   await clickIn(navButtons(root)[1]);
   assertEquals(root.querySelector(".notice--ok"), null);

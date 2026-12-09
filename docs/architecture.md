@@ -426,7 +426,7 @@ over HTTP including content types, cache policy and exact byte size - plus
 retired `/probe/` and `/app.js` routes answering 404. It then compiles
 `scripts/wizard-webview-harness.ts` into its own temporary bundle, navigates a
 real WKWebView window to the packaged server's `/`, registers the same desktop
-bindings against the temporary data directory, clicks _Nieuwe cv maken_ on the
+bindings against the temporary data directory, clicks _Nieuwe CV maken_ on the
 start screen, types a sentence character by character into `#veld-basics-name`
 through real `InputEvent` dispatches and asserts the value and focus. The
 harness keeps the window alive one second after the final keystroke so the 400
@@ -438,21 +438,26 @@ reverted in `finally`.
 ### 2.8 Public information site and Pages artifact
 
 The public information site is separate static content under `site/`: one HTML
-template, seven Dutch page fragments and one stylesheet. `deno task
-site:build`
-renders real HTML files into `dist/site` without JavaScript, forms, cookies,
-analytics, external fonts or third-party requests. The pages state privacy and
-release boundaries rather than repeating unverified marketing claims. Workflows
-validate the Pages artefact and assemble desktop release candidates; deployment
-and release publication remain protected environment actions.
+template, seven Dutch page fragments, one stylesheet and self-hosted
+Inter/Newsreader woff2 files under `site/fonts/` (OFL licence, copied into the
+artefact by the build). `deno task
+site:build` renders real HTML files into
+`dist/site` without JavaScript, forms, cookies, analytics, external fonts or
+third-party requests. The pages state privacy and release boundaries rather than
+repeating unverified marketing claims. Workflows validate the Pages artefact and
+assemble desktop release candidates; deployment and release publication remain
+protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
 exact file manifest. `deno task pages:check` verifies the exact file set,
 checksums, internal links, absence of scripts and forms on information pages,
-and serves the artifact from both `/` and `/cv-maker/`. This is local artifact
-evidence only; real Pages headers, DNS, deployment and installation evidence
-remain external release checks.
+and serves the artifact from both `/` and `/cv-maker/`. For manual design
+review, `deno task site:serve` builds and serves `dist/site` on port 8001 and
+`deno task pages:serve` builds and serves the combined artefact on port 8002;
+both use `scripts/serve-static.ts`. This is local artifact evidence only; real
+Pages headers, DNS, deployment and installation evidence remain external release
+checks.
 
 ## 3. The main flows
 

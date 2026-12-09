@@ -24,6 +24,7 @@ import type {
   PreviewScreenProps,
 } from "../types/ui/preview.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { CvText } from "./cv-text.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import {
@@ -54,7 +55,9 @@ function PreviewError(
   return (
     <>
       <div class="card card--error" role="alert">
-        <p>{previewErrorText(message)}</p>
+        <p>
+          <CvText text={previewErrorText(message)} />
+        </p>
       </div>
       <div class="actions">
         <TextButton label={PREVIEW_ERROR_BACK_LABEL} onClick={onBack} />
@@ -98,7 +101,9 @@ function ExportStatus(
 ) {
   return (
     <div class="preview-feedback" role="status">
-      <p>{status}</p>
+      <p>
+        <CvText text={status} />
+      </p>
       {succeeded
         ? <p class="card-help">{FINISH_COPY.checkBeforeFinishHint}</p>
         : null}
@@ -153,10 +158,18 @@ function FinishControl(
         onClick={() => setConfirming(true)}
       />
       {isPresent(hint)
-        ? <p class="preview-feedback card-help">{hint}</p>
+        ? (
+          <p class="preview-feedback card-help">
+            <CvText text={hint} />
+          </p>
+        )
         : null}
       {isPresent(error)
-        ? <p class="preview-feedback field-error" role="alert">{error}</p>
+        ? (
+          <p class="preview-feedback field-error" role="alert">
+            <CvText text={error} />
+          </p>
+        )
         : null}
       {confirming
         ? (
@@ -215,7 +228,7 @@ function PreviewActionBar(
       {isPresent(exportRun.error)
         ? (
           <p class="preview-feedback field-error" role="alert">
-            {exportRun.error}
+            <CvText text={exportRun.error} />
           </p>
         )
         : null}

@@ -58,7 +58,8 @@ export async function embedCvData(
   );
   await doc.attach(json, PDF_ATTACHMENT.data, {
     mimeType: MIME_JSON,
-    description: "CV-Maker gegevens om dit cv opnieuw te bewerken",
+    description:
+      "CV-Maker-gegevens om dit curriculum vitae opnieuw te bewerken",
   });
   if (isPresent(photo)) {
     await doc.attach(photo.bytes, photoAttachmentName(photo.mime), {
@@ -153,7 +154,7 @@ export function findAttachment(
   return embeddedAttachments(doc).get(name) ?? null;
 }
 
-const DAMAGED_DATA_MESSAGE = "De cv-gegevens in deze pdf zijn beschadigd.";
+const DAMAGED_DATA_MESSAGE = "De CV-gegevens in deze pdf zijn beschadigd.";
 
 function isCvExportKind(record: Record<string, unknown>): boolean {
   return record.kind === CV_EXPORT_KIND;
@@ -188,7 +189,7 @@ function parseEnvelope(bytes: Uint8Array): CvExport {
   assert(isCvExportKind(parsed), "Deze pdf is niet door CV-Maker gemaakt.");
   assert(
     isCurrentSchemaVersion(parsed),
-    "Deze cv-pdf is gemaakt met een andere versie van CV-Maker.",
+    "Deze CV-pdf is gemaakt met een andere versie van CV-Maker.",
   );
   assert(isCvExport(parsed), DAMAGED_DATA_MESSAGE);
   return parsed;
@@ -208,7 +209,7 @@ export async function loadCvPdf(
 ): Promise<{ doc: PDFDocument; envelope: CvExport }> {
   const doc = await parsePdf(bytes);
   const raw = findAttachment(doc, PDF_ATTACHMENT.data);
-  assert(isPresent(raw), "Deze pdf bevat geen cv-gegevens van CV-Maker.");
+  assert(isPresent(raw), "Deze pdf bevat geen CV-gegevens van CV-Maker.");
   return { doc, envelope: parseEnvelope(raw) };
 }
 

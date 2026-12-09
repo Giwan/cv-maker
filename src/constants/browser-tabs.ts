@@ -29,9 +29,9 @@ export const BROWSER_TAB_TAKEOVER_ATTEMPTS = 15;
 export const BROWSER_TAB_TAKEOVER_DELAY_MS = 100;
 
 export const BROWSER_TAB_COPY = {
-  conflictTitle: "Deze cv is al geopend",
+  conflictTitle: "Deze CV is al geopend",
   conflictBody:
-    "Een ander tabblad bewerkt nu een cv. Neem het over of bekijk alleen de opgeslagen concepten.",
+    "Een ander tabblad bewerkt nu een CV. Neem het over of bekijk alleen de opgeslagen concepten.",
   takeoverLabel: "Dit tabblad gebruiken",
   takeoverShortLabel: "Toch overnemen",
   browseLabel: "Alleen concepten bekijken",

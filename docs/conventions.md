@@ -278,7 +278,7 @@ working after the call.
 ```ts
 // Wrong: the ceremony is longer than the intention.
 if (!isRecord(parsed)) {
-  throw new Error("De cv-gegevens in deze pdf zijn beschadigd.");
+  throw new Error("De CV-gegevens in deze pdf zijn beschadigd.");
 }
 if (parsed.kind !== CV_EXPORT_KIND) {
   throw new Error("Deze pdf is niet door CV-Maker gemaakt.");
@@ -289,7 +289,7 @@ assert(isRecord(parsed), DAMAGED_DATA_MESSAGE);
 assert(isCvExportKind(parsed), "Deze pdf is niet door CV-Maker gemaakt.");
 assert(
   isCurrentSchemaVersion(parsed),
-  "Deze cv-pdf is gemaakt met een andere versie van CV-Maker.",
+  "Deze CV-pdf is gemaakt met een andere versie van CV-Maker.",
 );
 ```
 

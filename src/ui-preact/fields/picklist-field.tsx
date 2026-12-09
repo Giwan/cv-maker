@@ -10,6 +10,7 @@ import {
 import { hasContent } from "../../guards.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
+import { CvText } from "../cv-text.tsx";
 import { CheckboxInput } from "../primitives/checkbox-input.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
@@ -97,7 +98,9 @@ export function PicklistField(
                 checked={selected.includes(option)}
                 onToggle={(checked) => choose(option, checked)}
               />
-              <span>{option}</span>
+              <span>
+                <CvText text={option} />
+              </span>
             </label>
           );
         })}

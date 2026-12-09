@@ -3,12 +3,12 @@ import type { ConceptFile } from "../types/session.ts";
 
 export const START_COPY = {
   title: "CV-Maker",
-  subtitle: "Maak een nieuw cv of werk verder aan een bestaand cv.",
+  subtitle: "Maak een nieuw CV of werk verder aan een bestaand CV.",
   openCardTitle: "Aan de slag",
   openCardIntro:
-    "Begin opnieuw of open een cv die je eerder als pdf hebt opgeslagen.",
-  newLabel: "Nieuwe cv maken",
-  openLabel: "Bestaande cv openen",
+    "Begin opnieuw of open een CV die je eerder als pdf hebt opgeslagen.",
+  newLabel: "Nieuwe CV maken",
+  openLabel: "Bestaande CV openen",
   resumeTitle: "Concept hervatten?",
   resumeLabel: "Verder gaan",
   wipeLabel: "Wissen en opnieuw beginnen",
@@ -18,10 +18,10 @@ export const START_COPY = {
     "Het opgeslagen concept wordt van dit apparaat verwijderd. Dit kun je niet ongedaan maken.",
   wipeConfirmLabel: "Ja, wissen",
   wipeCancelLabel: "Annuleren",
-  newConfirmTitle: "Nieuwe cv maken?",
-  newConfirmLabel: "Ja, nieuwe cv maken",
+  newConfirmTitle: "Nieuwe CV maken?",
+  newConfirmLabel: "Ja, nieuwe CV maken",
   pdfTooLarge: "Dit pdf-bestand is te groot.",
-  importFailedPrefix: "Cv openen mislukt: ",
+  importFailedPrefix: "CV openen mislukt: ",
   wipeFailedPrefix: "Wissen mislukt: ",
   unknownDate: "onbekend",
 } as const;

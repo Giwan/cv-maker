@@ -5,6 +5,7 @@ import { importFailedText, START_COPY } from "../constants/start.ts";
 import { errorMessage } from "../error-message.ts";
 import { isPresent } from "../guards.ts";
 import type { PdfOpenButtonProps } from "../types/ui/start.ts";
+import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
 export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
@@ -46,7 +47,11 @@ export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
         onChange={(event) => void openBytes(event.currentTarget)}
       />
       {isPresent(error)
-        ? <p class="field-error" role="alert">{error}</p>
+        ? (
+          <p class="field-error" role="alert">
+            <CvText text={error} />
+          </p>
+        )
         : null}
     </>
   );

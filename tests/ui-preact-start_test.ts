@@ -91,6 +91,16 @@ Deno.test("start screen: the open card renders without a resume card when nothin
   assertEquals(root.textContent.includes(START_COPY.resumeTitle), false);
 });
 
+Deno.test("start screen: visible cv abbreviations carry their expansion", () => {
+  const { root } = startHarness();
+  const abbreviations = [...root.querySelectorAll("abbr")] as Element[];
+
+  assertEquals(abbreviations.length > 0, true);
+  for (const abbreviation of abbreviations) {
+    assertEquals(abbreviation.getAttribute("title"), "curriculum vitae");
+  }
+});
+
 Deno.test("start screen: a stored concept shows the resume card with only the save time, no name", () => {
   const { root } = startHarness({ storedConcept: conceptFixture() });
   must(buttonWithText(root, START_COPY.resumeLabel), "hervat-knop");
@@ -212,7 +222,7 @@ Deno.test("start screen: a rejected import shows the exact prefixed Dutch error"
   const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
   assertEquals(
     alert.textContent,
-    "Cv openen mislukt: Deze pdf is niet door CV-Maker gemaakt.",
+    "CV openen mislukt: Deze pdf is niet door CV-Maker gemaakt.",
   );
 });
 

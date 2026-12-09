@@ -25,7 +25,7 @@ import {
 } from "../src/pdf/data.ts";
 import { APP_NAME, APP_VERSION } from "../src/version.ts";
 
-const DAMAGED_DATA_MESSAGE = "De cv-gegevens in deze pdf zijn beschadigd.";
+const DAMAGED_DATA_MESSAGE = "De CV-gegevens in deze pdf zijn beschadigd.";
 
 function assertCurrentTimestamp(
   value: string,

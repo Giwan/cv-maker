@@ -8,9 +8,9 @@ const FAVICON_SOURCE = new URL("../src/ui/favicon.svg", import.meta.url);
 const PAGES: PublicSitePageDefinition[] = [
   {
     id: "home",
-    title: "Een cv maken zonder uw gegevens weg te geven",
+    title: "Een curriculum vitae maken zonder uw gegevens weg te geven",
     description:
-      "CV-Maker maakt lokaal een cv-pdf zonder account, centrale cv-database of verborgen upload.",
+      "CV-Maker maakt lokaal een pdf van een curriculum vitae, zonder account, centrale database of verborgen upload.",
     bodyFile: "home.html",
     href: "",
     label: "Home",
@@ -28,7 +28,7 @@ const PAGES: PublicSitePageDefinition[] = [
     id: "privacy-en-gegevens",
     title: "Privacy en gegevens",
     description:
-      "Waar cv-gegevens en foto's blijven, wat bewust opslaan betekent en welke grenzen eerlijk blijven bestaan.",
+      "Waar gegevens en foto's voor een curriculum vitae blijven, wat bewust opslaan betekent en welke grenzen eerlijk blijven bestaan.",
     bodyFile: "privacy-en-gegevens.html",
     href: "privacy-en-gegevens/",
     label: "Privacy",
@@ -138,6 +138,14 @@ async function copyStaticFiles(): Promise<void> {
     new URL("site.css", OUTPUT_ROOT),
   );
   await Deno.copyFile(FAVICON_SOURCE, new URL("favicon.svg", OUTPUT_ROOT));
+  for await (const entry of Deno.readDir(new URL("fonts/", SITE_ROOT))) {
+    if (!entry.isFile) continue;
+    await Deno.mkdir(new URL("fonts/", OUTPUT_ROOT), { recursive: true });
+    await Deno.copyFile(
+      new URL(`fonts/${entry.name}`, SITE_ROOT),
+      new URL(`fonts/${entry.name}`, OUTPUT_ROOT),
+    );
+  }
 }
 
 async function buildPublicSite(): Promise<void> {

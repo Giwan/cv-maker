@@ -101,12 +101,39 @@ Simple static HTML fragments plus one shared template, rendered by
 `scripts/build-public-site.ts`. No site framework. Fully static output: no
 server rendering/islands, analytics, cookies, CDNs, remote fonts or widgets.
 Base paths are relative; the output is separate from the wizard bundle and
-information pages contain no application JavaScript.
+information pages contain no application JavaScript. `deno task site:serve`
+builds and serves the site locally on port 8001; `deno task pages:serve` serves
+the combined site-plus-app artefact on port 8002.
+
+## Editorial design ✅
+
+The site applies the CV-Maker editorial design system (the app's system-font
+decision in [design.md](design.md) does not apply here):
+
+- **Type**: self-hosted **Newsreader** (serif display/headlines, weight 500) and
+  **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the
+  OFL licence; `font-display: swap`, latin subset, zero external requests.
+- **Palette**: warm archival stone — desk `#EFECE6`, panel `#FFFFFF`, ink
+  `#181715`, secondary `#5A5853`, hairline `#E2DFD7`; Swiss vermilion `#C83E2B`
+  only for the primary CTA and focus rings.
+- **Zero shadows, no gradients**: separation through tone and 1 px hairlines
+  only; major rules (table tops, proof-sheet title) use full ink.
+- **Magazine structure, no cards**: columns divided by top hairlines instead of
+  boxed cards; no `border-l` accent stripes; status as small uppercase tracked
+  labels, not pills.
+- **Home spread**: asymmetric hero `1fr / 400px` (collapses below 1024 px) with
+  a flat white proof sheet; other pages use a narrower `page-hero` plus
+  hairline-column sections.
+- **Shape/motion**: pill CTAs, sharp paper edges, quiet 120 ms transitions,
+  `prefers-reduced-motion` honoured; headings sentence case, eyebrows uppercase
+  tracked Inter.
 
 ## Content requirements and out of scope
 
 - Plain Dutch accessible HTML: logical headings, contrast, keyboard operation,
   useful alt text.
+- Public-site HTML marks `CV` with `<abbr title="curriculum vitae">CV</abbr>`;
+  metadata that cannot carry elements uses the full term.
 - Neutral status labels only; recognisable app colours optional, but no wizard
   copy or component framework required.
 - Every screenshot/CV example visibly fictional (e.g. “Fictional example —

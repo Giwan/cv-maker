@@ -1,6 +1,7 @@
 import { EDITOR_COPY } from "../constants/editor.ts";
 import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/fields.ts";
 import type { EditorStepProps } from "../types/ui/editor.ts";
+import { CvText } from "./cv-text.tsx";
 import { EditorTextInput } from "./editor-fields.tsx";
 import { EditorQuestion } from "./editor-question.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -16,7 +17,8 @@ export function EditorStep(props: EditorStepProps) {
     <details class="editor-step" open>
       <summary>
         <strong>
-          Stap {props.stepIndex + 1}: {step.title || "(geen titel)"}
+          Stap {props.stepIndex + 1}:{" "}
+          <CvText text={step.title || "(geen titel)"} />
         </strong>
         <span class="editor-qid">{step.questions.length} vragen</span>
       </summary>

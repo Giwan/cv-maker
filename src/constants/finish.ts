@@ -6,7 +6,7 @@ export const FINISH_COPY = {
   cancelLabel: "Annuleren",
   failedPrefix: "Afronden mislukt: ",
   exportRequiredHint:
-    "Sla eerst je cv op als pdf. Daarna kun je afronden en je gegevens wissen.",
+    "Sla eerst je CV op als pdf. Daarna kun je afronden en je gegevens wissen.",
   exportStaleHint:
     "Je hebt de inhoud na het opslaan aangepast. Sla de pdf opnieuw op voordat je afrondt.",
   checkBeforeFinishHint:
@@ -20,8 +20,8 @@ export const DONE_COPY = {
   cardTitle: "Bestand",
   fileNote:
     "Een pdf die je eerder hebt opgeslagen blijft staan. Die kun je opnieuw openen in de app om verder te bewerken.",
-  newLabel: "Nieuwe cv maken",
-  openLabel: "Bestaande cv openen",
+  newLabel: "Nieuwe CV maken",
+  openLabel: "Bestaande CV openen",
 } as const;
 
 export const BOOT_COPY = {

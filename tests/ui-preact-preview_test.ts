@@ -116,12 +116,15 @@ Deno.test("preact preview: a successful render shows the object url iframe and t
   await flushEffects();
   const frame = must(body.querySelector("iframe.preview-frame"), "frame");
   assertEquals(frame.getAttribute("src"), harness.urlHarness.created[0]);
-  assertEquals(frame.getAttribute("title"), "Voorbeeld van je cv");
+  assertEquals(
+    frame.getAttribute("title"),
+    "Voorbeeld van je curriculum vitae",
+  );
   assert(harness.urlHarness.created[0].includes("application/pdf"));
   const notice = must(body.querySelector(".notice"), "melding");
   assertEquals(notice.getAttribute("class"), "notice notice--ok");
   assertEquals(notice.getAttribute("role"), "status");
-  assert(notice.textContent.includes("Je cv past op één pagina."));
+  assert(notice.textContent.includes("Je CV past op één pagina."));
   assertEquals(body.querySelector(".loading"), null);
 });
 
@@ -133,7 +136,7 @@ Deno.test("preact preview: a multipage render warns honestly about the length", 
   assertEquals(notice.getAttribute("class"), "notice");
   assert(
     notice.textContent.includes(
-      "Je cv is 3 pagina's lang. Dat mag, maar één pagina is ideaal.",
+      "Je CV is 3 pagina's lang. Dat mag, maar één pagina is ideaal.",
     ),
   );
 });

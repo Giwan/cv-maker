@@ -3,6 +3,7 @@ import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { DIALOG_KEY } from "../constants/ui.ts";
 import { isEmpty, isPresent } from "../guards.ts";
 import type { ConfirmDialogProps } from "../types/ui/export.ts";
+import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
 const FOCUSABLE_SELECTOR =
@@ -112,10 +113,18 @@ export function ConfirmDialog(
         ref={panelRef}
         onKeyDown={onKeyDown}
       >
-        <h2 class="dialog__title" id="dialog-title">{title}</h2>
-        <p class="dialog__message" id="dialog-message">{message}</p>
+        <h2 class="dialog__title" id="dialog-title">
+          <CvText text={title} />
+        </h2>
+        <p class="dialog__message" id="dialog-message">
+          <CvText text={message} />
+        </p>
         {isPresent(error)
-          ? <p class="field-error" role="alert">{error}</p>
+          ? (
+            <p class="field-error" role="alert">
+              <CvText text={error} />
+            </p>
+          )
           : null}
         <div class="dialog__actions">
           <button
@@ -126,7 +135,7 @@ export function ConfirmDialog(
             disabled={busy}
             onClick={() => onCancel()}
           >
-            {cancelLabel}
+            <CvText text={cancelLabel} />
           </button>
           <TextButton
             className={offersSave ? "text-button" : "filled-button"}

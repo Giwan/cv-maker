@@ -26,6 +26,26 @@ Deno.test("public site template is a static Dutch page without scripts or forms"
   assert(!/https?:\/\//.test(template));
 });
 
+function unmarkedCvPresent(html: string): boolean {
+  const withoutMarkedAbbreviations = html.replace(
+    /<abbr title="curriculum vitae">CV<\/abbr>/g,
+    "",
+  );
+  const withoutCode = withoutMarkedAbbreviations.replace(
+    /<code>.*?<\/code>/gs,
+    "",
+  );
+  return /\bcv\b(?!-maker\b)(?!-data\.json)/i.test(withoutCode);
+}
+
+Deno.test("public site pages mark every visible cv abbreviation", async () => {
+  for (const file of PAGE_FILES) {
+    const page = await text(`site/pages/${file}`);
+    assertEquals(unmarkedCvPresent(page), false, `ongemarkeerde cv in ${file}`);
+  }
+  assertEquals(unmarkedCvPresent(await text("site/template.html")), false);
+});
+
 Deno.test("public site pages cover the agreed information architecture", async () => {
   const builder = await text("scripts/build-public-site.ts");
   for (const file of PAGE_FILES) {

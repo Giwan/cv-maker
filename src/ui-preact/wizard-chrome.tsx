@@ -17,6 +17,7 @@ import type {
   StepRailProps,
   WizardNavigationProps,
 } from "../types/ui/wizard.ts";
+import { CvText } from "./cv-text.tsx";
 import { ButtonIcon, TextButton } from "./primitives/text-button.tsx";
 
 function railClass(current: boolean): string {
@@ -51,7 +52,9 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
                 <span class="rail-step__number" aria-hidden="true">
                   {String(index + 1)}
                 </span>
-                <span class="rail-step__title">{step.title}</span>
+                <span class="rail-step__title">
+                  <CvText text={step.title} />
+                </span>
                 {current
                   ? <span class="rail-step__dot" aria-hidden="true" />
                   : null}
@@ -135,7 +138,9 @@ export function WizardNavigation(
         label={nextText}
         onClick={() => onGoToStep(stepIndex + 1)}
       >
-        <span>{nextText}</span>
+        <span>
+          <CvText text={nextText} />
+        </span>
         <ButtonIcon path={NEXT_STEP_ICON_PATH} size={16} />
       </TextButton>
     </div>

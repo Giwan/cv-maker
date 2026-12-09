@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import type { TabConflictScreenProps } from "../types/ui/tabs.ts";
+import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useTabTakeover } from "./use-tab-takeover.ts";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -20,9 +21,11 @@ export function TabConflictScreen(
       <header class="app-header">
         <div>
           <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-            {BROWSER_TAB_COPY.conflictTitle}
+            <CvText text={BROWSER_TAB_COPY.conflictTitle} />
           </h1>
-          <p class="screen-subtitle">{BROWSER_TAB_COPY.conflictBody}</p>
+          <p class="screen-subtitle">
+            <CvText text={BROWSER_TAB_COPY.conflictBody} />
+          </p>
         </div>
       </header>
       <div class="card">

@@ -20,6 +20,7 @@ import {
   hasPreviewWithError,
   hasVisibleLivePreviewError,
 } from "./live-preview-status.ts";
+import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useLivePreviewStatus } from "./use-live-preview-status.ts";
@@ -51,7 +52,7 @@ function PreviewStage({ status }: LivePreviewStatusProps) {
         )
         : (
           <p class="preview-rail__hint" role={stageHintRole(status)}>
-            {stageHintText(status)}
+            <CvText text={stageHintText(status)} />
           </p>
         )}
     </div>
@@ -62,7 +63,7 @@ function PreviewRailError({ status }: LivePreviewStatusProps) {
   if (!hasPreviewWithError(status)) return null;
   return (
     <p class="preview-rail__error" role="alert">
-      {previewErrorText(status.error)}
+      <CvText text={previewErrorText(status.error)} />
     </p>
   );
 }

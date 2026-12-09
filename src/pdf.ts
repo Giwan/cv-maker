@@ -1,6 +1,8 @@
 import { PDFDocument } from "pdf-lib";
 import { systemClock } from "./clock.ts";
+import { CV_EXPANSION_CAPITALIZED } from "./constants/cv.ts";
 import { HEADER_STYLE } from "./constants/pdf.ts";
+import { hasContent } from "./guards.ts";
 import type { Clock } from "./types/clock.ts";
 import type { Ctx, PdfResult, PhotoInput } from "./types/pdf.ts";
 import type { Resume } from "./types/resume.ts";
@@ -29,7 +31,7 @@ async function createContext(
     y: contentTop(),
     resume,
     photo: image,
-    name: text(resume.basics.name) || "CV",
+    name: text(resume.basics.name) || CV_EXPANSION_CAPITALIZED,
   };
 }
 
@@ -41,9 +43,16 @@ function drawColumns(ctx: Ctx, firstPage: Ctx["page"]): void {
   drawRightColumn(ctx);
 }
 
-function setDocumentInfo(doc: Ctx["doc"], name: string): void {
-  doc.setTitle(`CV - ${name}`);
-  doc.setAuthor(name);
+function documentTitle(name: string): string {
+  return hasContent(name)
+    ? `${CV_EXPANSION_CAPITALIZED} - ${name}`
+    : CV_EXPANSION_CAPITALIZED;
+}
+
+function setDocumentInfo(doc: Ctx["doc"], resume: Resume): void {
+  const name = text(resume.basics.name);
+  doc.setTitle(documentTitle(name));
+  if (hasContent(name)) doc.setAuthor(name);
   doc.setCreator("CV-Maker");
 }
 
@@ -55,7 +64,7 @@ export async function renderPdf(
 ): Promise<PdfResult> {
   const ctx = await createContext(resume, photo);
   drawColumns(ctx, ctx.page);
-  setDocumentInfo(ctx.doc, ctx.name);
+  setDocumentInfo(ctx.doc, ctx.resume);
   if (concept) await embedCvData(ctx.doc, concept, photo, clock);
   const bytes = await ctx.doc.save();
   return { bytes, pageCount: ctx.doc.getPageCount() };

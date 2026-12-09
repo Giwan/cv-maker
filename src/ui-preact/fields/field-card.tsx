@@ -7,6 +7,7 @@ import { WIZARD_COPY } from "../../constants/wizard.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
+import { CvText } from "../cv-text.tsx";
 import { cardTitleId } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
@@ -64,10 +65,16 @@ export function FieldCard(
       <div class="card-head">
         <div>
           <h2 id={titleId} class="card-title">
-            {question.label}
+            <CvText text={question.label} />
             {isRequiredQuestion(question) ? <RequiredIndication /> : null}
           </h2>
-          {question.help ? <p class="card-help">{question.help}</p> : null}
+          {question.help
+            ? (
+              <p class="card-help">
+                <CvText text={question.help} />
+              </p>
+            )
+            : null}
         </div>
         <span
           class="check"

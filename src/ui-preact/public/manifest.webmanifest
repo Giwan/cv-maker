@@ -1,7 +1,7 @@
 {
   "name": "CV-Maker",
   "short_name": "CV-Maker",
-  "description": "Maak een cv in een korte wizard en exporteer het als pdf.",
+  "description": "Maak een curriculum vitae in een korte wizard en exporteer het resultaat als pdf.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

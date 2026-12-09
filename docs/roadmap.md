@@ -117,7 +117,7 @@ To be designed:
 ### 3. Load a previously created CV - built ✅
 
 Every exported PDF carries the draft as embedded attachments (`cv-data.json`
-plus the photo when present). On the start screen, **Bestaande cv openen**
+plus the photo when present). On the start screen, **Bestaande CV openen**
 restores answers and photo as a draft. A matching question set opens silently; a
 different version of the same set opens with an informative notice; an unknown
 set requires an explicit choice before answers are adopted by `qid`. Browser

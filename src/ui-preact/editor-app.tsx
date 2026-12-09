@@ -11,6 +11,7 @@ import type {
   EditorToast,
   QuestionEditorController,
 } from "../types/ui/editor.ts";
+import { CvText } from "./cv-text.tsx";
 import { EditorStep } from "./editor-step.tsx";
 import { EditorToolbar } from "./editor-toolbar.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -155,7 +156,9 @@ export function EditorApp({ port }: EditorAppProps) {
           <h1 ref={titleRef} class="screen-title" tabindex={-1}>
             {EDITOR_COPY.title}
           </h1>
-          <p class="screen-subtitle">{EDITOR_COPY.subtitle}</p>
+          <p class="screen-subtitle">
+            <CvText text={EDITOR_COPY.subtitle} />
+          </p>
         </div>
       </header>
       <p class="editor-meta">
@@ -188,7 +191,7 @@ export function EditorApp({ port }: EditorAppProps) {
       {isPresent(toast)
         ? (
           <div class={toastClass(toast)} role="status" aria-live="polite">
-            {toast.message}
+            <CvText text={toast.message} />
           </div>
         )
         : null}

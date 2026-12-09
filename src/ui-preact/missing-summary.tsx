@@ -4,11 +4,12 @@ import type {
   MissingRequiredGroup,
   MissingSummaryProps,
 } from "../types/ui/wizard.ts";
+import { CvText } from "./cv-text.tsx";
 import { Notice } from "./notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
-function missingLabels(group: MissingRequiredGroup): string {
-  return group.missing.map((question) => question.label).join(", ");
+function missingLabelsText(group: MissingRequiredGroup): string {
+  return `: ${group.missing.map((question) => question.label).join(", ")}`;
 }
 
 function MissingGroupLine(
@@ -23,7 +24,7 @@ function MissingGroupLine(
         label={group.step.title}
         onClick={() => onGoToStep(group.stepIndex)}
       />
-      {`: ${missingLabels(group)}`}
+      <CvText text={missingLabelsText(group)} />
     </li>
   );
 }
