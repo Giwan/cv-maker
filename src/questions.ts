@@ -87,7 +87,7 @@ function driversLicenseDetailsQuestion(): Question {
     "Welk rijbewijs en uit welk land?",
     "basics.custom.driversLicenseDetails",
     {
-      placeholder: "Bijv. B — Nederland",
+      placeholder: "Bijv. B, Nederland",
       help:
         "Vermeld de categorie en het land. Laat leeg als je geen rijbewijs hebt.",
     },
@@ -220,7 +220,7 @@ function educationStep(): Step {
   return step(
     "opleiding",
     "Opleiding",
-    "Je hoogst afgeronde opleidingen.",
+    "Je opleiding en diploma's.",
     [educationGroup()],
   );
 }

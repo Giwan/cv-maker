@@ -1,49 +1,57 @@
 <section class="page-hero">
   <p class="eyebrow">Bronnen en bewijs</p>
-  <h1>Vertrouwen door controleerbare grenzen.</h1>
-  <p
-    class="lede">Open source maakt inspectie mogelijk; het verwijdert geen risico's in hosting, apparatuur of de softwareketen. Daarom zijn status en bewijs expliciet.</p>
+  <h1>Vertrouwen dat je kunt nakijken.</h1>
+  <p class="lede">
+    Open code kun je zelf nakijken. Maar de server en je eigen apparaat
+    blijven risico's. Daarom staat bij elk punt wat we testten en wat niet.
+  </p>
 </section>
 
 <section class="section">
   <table class="data-table">
     <thead>
       <tr>
-        <th>Bewering</th>
+        <th>Wat we claimen</th>
         <th>Status</th>
-        <th>Bewijs of grens</th>
+        <th>Wat we testten</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <th>Geen <abbr title="curriculum vitae">CV</abbr>-backend</th>
-        <td>In productieartifact geen <code>/api</code></td>
-        <td>Buildscan en statische-artefactcontrole.</td>
+        <th>Geen server voor <abbr title="curriculum vitae">CV</abbr>'s</th>
+        <td>Klaar</td>
+        <td>We zochten de code. Er is geen server.</td>
       </tr>
       <tr>
         <th>Tijdelijke browseropslag</th>
-        <td>Geïmplementeerd</td>
-        <td>IndexedDB-tests en scan op localStorage/sessionStorage/cookies.</td>
+        <td>Klaar</td>
+        <td>Getest in de browser.</td>
       </tr>
       <tr>
         <th>Bewust onthouden</th>
-        <td>Geïmplementeerd</td>
-        <td>Coordinator-, store- en browsertests voor bewaren, hervatten en intrekken.</td>
+        <td>Klaar</td>
+        <td>Getest: bewaren, hervatten en wissen.</td>
       </tr>
       <tr>
-        <th>Eén schrijver per tabbladgroep</th>
-        <td>Geïmplementeerd</td>
-        <td>Web Lock, BroadcastChannel en twee-tabblad-Chromiumbewijs.</td>
+        <th>Eén tabblad schrijft tegelijk</th>
+        <td>Klaar</td>
+        <td>Getest met twee tabbladen.</td>
       </tr>
       <tr>
-        <th>Offline kern</th>
-        <td>Lokaal bewezen</td>
-        <td>Service-worker-precache en offline smoke; echte Pages-installatie blijft eigenaarstest.</td>
+        <th>Werkt offline</th>
+        <td>Deels getest</td>
+        <td>
+          Getest op onze computer. Of het op de echte site werkt, test de
+          beheerder nog.
+        </td>
       </tr>
       <tr>
-        <th>Desktopdownloads</th>
-        <td>Geïmplementeerd, deels handmatig</td>
-        <td>Native dialoog is getest in eenheidstests; echte macOS/Windows-dialogen blijven releasebewijs.</td>
+        <th>Desktop-app opslaan</th>
+        <td>Deels getest</td>
+        <td>
+          De dialogen zijn getest. Echte Windows- en macOS-dialogen test de
+          volgende versie nog.
+        </td>
       </tr>
     </tbody>
   </table>
@@ -51,13 +59,23 @@
 
 <section class="section prose">
   <h2>Licentie en bron</h2>
-  <p>Een niet uitgevoerde controle is nooit bewijs; openstaande controles blijven als openstaand gelabeld.</p>
-  <p>CV-Maker is MIT-gelicentieerd. De exacte publieke repository- en release-url's worden door de projecteigenaar bij publicatie geactiveerd; deze repository bevat wel alle bron, contracten, testinstructies en statische artefacten die daarvoor nodig zijn.</p>
-  <h2>Risico's die open source niet oplost</h2>
+  <p>
+    We claimen alleen wat we echt testten. Wat we niet testten, staat als open.
+  </p>
+  <p>
+    CV-Maker is gratis te gebruiken (MIT-licentie). De code, de tests en de
+    uitleg staan klaar. De beheerder zet de links online bij publicatie.
+  </p>
+  <h2>Wat open code niet oplost</h2>
   <ul>
-    <li>Een gecompromitteerd apparaat of kwaadaardige browserextensie kan inhoud alsnog zien.</li>
-    <li>Een checksum zonder onafhankelijke rebuild bewijst geen reproduceerbaarheid.</li>
-    <li>GitHub of een zelf-gekozen hoster ziet gewone bezoek- en downloadmetadata.</li>
-    <li>Een gedeelde computer vereist eigen hygiëne rond profielen, downloads en afmelden.</li>
+    <li>
+      Een gehackte computer of een zeldzame browserextensie ziet je gegevens
+      alsnog.
+    </li>
+    <li>Of de app echt uit deze code komt, is niet bewezen.</li>
+    <li>
+      De server of GitHub ziet wie de site bezoekt en wat er wordt gedownload.
+    </li>
+    <li>Op een gedeelde computer let je zelf op: browserprofiel, downloads, afmelden.</li>
   </ul>
 </section>

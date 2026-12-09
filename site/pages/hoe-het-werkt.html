@@ -1,8 +1,9 @@
 <section class="page-hero">
   <p class="eyebrow">Hoe het werkt</p>
-  <h1>Van antwoorden naar een controleerbare pdf.</h1>
-  <p
-    class="lede">De wizard leidt door korte onderwerpen. De pdf is geen latere verrassing: het voorbeeld wordt met dezelfde code gemaakt als de export.</p>
+  <h1>Van je antwoorden naar een pdf.</h1>
+  <p class="lede">
+    Korte stappen. De pdf die je ziet is dezelfde als die je downloadt.
+  </p>
 </section>
 
 <section class="section prose">
@@ -10,38 +11,65 @@
     <li>
       <div>
         <h2>Start tijdelijk</h2>
-        <p>In de browser blijft een nieuwe <abbr title="curriculum vitae">CV</abbr> standaard in het geheugen van de huidige sessie. Er wordt dan geen blijvende kopie in browseropslag gezet.</p>
+        <p>
+          Je nieuwe <abbr title="curriculum vitae">CV</abbr> blijft in het
+          geheugen van je browser. Er wordt niets bewaard.
+        </p>
       </div>
     </li>
     <li>
       <div>
-        <h2>Vul de wizard in</h2>
-        <p>Contact, profiel, werk, opleiding, vaardigheden, talen, certificaten en een foto worden in kleine stappen gevraagd. Verplichte velden worden eerlijk gemarkeerd zonder u tegen te houden.</p>
+        <h2>Vul het formulier in</h2>
+        <p>
+          Kleine stappen voor je gegevens. Verplichte velden markeren we. Zo
+          weet je wat je nog moet invullen.
+        </p>
       </div>
     </li>
     <li>
       <div>
-        <h2>Kies bewust voor onthouden</h2>
-        <p>Wie op hetzelfde apparaat verder wil werken, kan de concept-<abbr title="curriculum vitae">CV</abbr> expliciet in IndexedDB bewaren. Die keuze kan later worden ingetrokken.</p>
+        <h2>Kies zelf om te bewaren</h2>
+        <p>
+          Wil je verder werken op deze computer? Kies zelf om te bewaren. Op een
+          publieke computer verwijder je het later weer.
+          <a href="%%PREFIX%%privacy-en-gegevens/#verwijderen"
+            >Zo verwijder je gegevens</a
+          >.
+        </p>
+        <details class="detail">
+          <summary>Technisch</summary>
+          <p>Het staat in de browseropslag (IndexedDB) van deze computer.</p>
+        </details>
       </div>
     </li>
     <li>
       <div>
         <h2>Controleer de echte pdf</h2>
-        <p>De laatste stap toont een pdf-voorbeeld met dezelfde inhoud en opmaak als de export. Foto en conceptgegevens worden in de pdf ingebed zodat een <abbr title="curriculum vitae">CV</abbr> later kan worden heropend.</p>
+        <p>
+          De pdf die je ziet is de pdf die je downloadt. Je foto en je
+          antwoorden zitten erin. Daarom kun je de pdf later weer openen.
+        </p>
       </div>
     </li>
     <li>
       <div>
-        <h2>Sla zelf op en ruim pas daarna op</h2>
-        <p>Desktop vraagt het systeemeigen opslaan-dialoogvenster met Downloads als startpunt. Chromium gebruikt waar mogelijk de browser-picker. Wissen gebeurt pas na een aparte bevestiging.</p>
+        <h2>Sla op, ruim daarna op</h2>
+        <p>
+          De app vraagt waar je het bestand wil opslaan. Wissen doe je apart, na
+          een vraag.
+        </p>
       </div>
     </li>
   </ol>
 
   <div class="callout">
     <h2>Bestaande <abbr title="curriculum vitae">CV</abbr> heropenen</h2>
-    <p>Een geëxporteerde CV-Maker-pdf bevat een ingebed <code>cv-data.json</code> en, indien aanwezig, de foto. Via <strong>Bestaande <abbr title="curriculum vitae">CV</abbr> openen</strong> worden antwoorden en foto weer als concept geladen. De import is tijdelijk totdat bewaren opnieuw bewust wordt gekozen.</p>
+    <p>
+      Een pdf die je eerder downloadde bevat je antwoorden en je foto. Open hem
+      via
+      <strong>Bestaande <abbr title="curriculum vitae">CV</abbr> openen</strong>
+      en alles staat er weer. Dat is tijdelijk tot je opnieuw bewaart.
+    </p>
   </div>
 </section>
 
@@ -51,25 +79,28 @@
     <thead>
       <tr>
         <th>Onderdeel</th>
-        <th>Browser/PWA</th>
-        <th>Desktop</th>
+        <th>In de browser</th>
+        <th>Desktop-app</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <th>Opslag</th>
-        <td>Tijdelijk standaard; IndexedDB alleen na expliciete keuze.</td>
-        <td>Concept en foto in de lokale applicatiegegevens.</td>
+        <td>Tijdelijk. Bewaren is een keuze.</td>
+        <td>Concept en foto op je computer.</td>
       </tr>
       <tr>
-        <th>Exporteren</th>
-        <td>Save-picker in Chromium; anders een normale blob-download met eerlijke onzekerheid.</td>
-        <td>Native opslaan-dialoog met Downloads als startpunt.</td>
+        <th>Opslaan</th>
+        <td>
+          De browser vraagt waar je wil opslaan. Werkt dat niet, dan downloadt
+          hij gewoon.
+        </td>
+        <td>De app vraagt waar je wil opslaan. Startpunt: Downloads.</td>
       </tr>
       <tr>
         <th>Vragen beheren</th>
-        <td>Bewust niet beschikbaar in de browserrelease.</td>
-        <td>Beschikbaar via het desktopmenu.</td>
+        <td>Niet in de browser.</td>
+        <td>Via het menu van de desktop-app.</td>
       </tr>
     </tbody>
   </table>

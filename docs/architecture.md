@@ -366,8 +366,8 @@ storage ports. PDF import, preview rendering and export load through dynamic
 
 The npm toolchain is isolated in `web/`: `package.json`, `package-lock.json` and
 `vite.config.js`. `deno task build:web` builds static files into ignored
-`dist/web/`; `deno task preview:web` serves them for a plain browser. The same
-build copies the web-app manifest and icons and generates `sw.js` after the
+`dist/web/`; `deno task dev:web` builds and serves them for a plain browser. The
+same build copies the web-app manifest and icons and generates `sw.js` after the
 hashed assets are known. The service worker precaches the application shell,
 code-split PDF chunks, manifest and icons in one content-hashed cache.
 Navigations use the network first and fall back to the cached shell both on
@@ -453,11 +453,12 @@ information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
 exact file manifest. `deno task pages:check` verifies the exact file set,
 checksums, internal links, absence of scripts and forms on information pages,
 and serves the artifact from both `/` and `/cv-maker/`. For manual design
-review, `deno task site:serve` builds and serves `dist/site` on port 8001 and
-`deno task pages:serve` builds and serves the combined artefact on port 8002;
-both use `scripts/serve-static.ts`. This is local artifact evidence only; real
-Pages headers, DNS, deployment and installation evidence remain external release
-checks.
+review, `deno task site:serve` builds, serves and rebuilds `dist/site` on port
+8001 while watching `site/`, and `deno task pages:serve` builds and serves the
+combined artefact on port 8002; they use `scripts/site-dev.ts` and
+`scripts/serve-static.ts` respectively. This is local artifact evidence only;
+real Pages headers, DNS, deployment and installation evidence remain external
+release checks.
 
 ## 3. The main flows
 

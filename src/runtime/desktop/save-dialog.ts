@@ -78,7 +78,7 @@ function saveDialogSpec(suggestedFileName: string): CommandSpec {
   if (isMacOs()) return macOsSaveDialogSpec(suggestedFileName);
   if (isWindows()) return windowsSaveDialogSpec(suggestedFileName);
   throw new Error(
-    "Het native opslaan-dialoogvenster wordt op dit platform niet ondersteund.",
+    "Opslaan via een dialoogvenster werkt hier niet.",
   );
 }
 
@@ -126,7 +126,7 @@ export async function chooseNativePdfSavePath(
   const chosen = finalOutputLine(output.stdout);
   if (Object.is(chosen, SAVE_DIALOG_CANCELLED)) return null;
   if (!hasContent(chosen)) {
-    throw new Error("Het native opslaan-dialoogvenster gaf geen pad terug.");
+    throw new Error("Het opslaan-dialoogvenster gaf geen locatie terug.");
   }
   return withPdfExtension(chosen);
 }

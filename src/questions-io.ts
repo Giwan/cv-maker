@@ -71,7 +71,7 @@ function parseImportPayload(json: string): unknown {
   try {
     return JSON.parse(json);
   } catch {
-    throw new Error("Het bestand is geen geldige JSON.");
+    throw new Error("Dit bestand is geen geldige vragenlijst.");
   }
 }
 
@@ -83,7 +83,7 @@ function unwrapQuestionSet(parsed: unknown): unknown {
 function asValidQuestionSet(candidate: unknown): QuestionSet {
   const errors = validateQuestionSet(candidate);
   if (hasContent(errors)) {
-    throw new Error(`Ongeldig vragenbestand: ${errors[0].message}`);
+    throw new Error(`Deze vragenlijst klopt niet: ${errors[0].message}`);
   }
   return candidate as QuestionSet;
 }

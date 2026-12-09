@@ -7,7 +7,7 @@ export const WIZARD_COPY = {
   progressLabel: "Voortgang",
   previousLabel: "Vorige",
   nextLabel: "Volgende",
-  previewLabel: "Naar de preview",
+  previewLabel: "Naar het voorbeeld",
   requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
   requiredFieldNotice: "Dit veld is verplicht.",
   saveFailedNotice: "Opslaan mislukt.",
@@ -15,16 +15,18 @@ export const WIZARD_COPY = {
   backToStartConfirmTitle: "Opnieuw beginnen?",
   backToStartConfirmMessage: "Je gegevens worden niet bewaard.",
   backToStartSaveHint:
-    "Sla je CV op als pdf — die kun je later weer openen en verder bewerken.",
+    "Sla je CV op als pdf. Die kun je later weer openen en verder bewerken.",
   backToStartSaveLabel: "Opslaan",
   backToStartDiscardLabel: "Niet opslaan",
   backToStartConfirmLabel: "Ja, opnieuw beginnen",
   backToStartCancelLabel: "Annuleren",
   missingSummaryIntro: "Deze verplichte velden zijn nog niet ingevuld:",
-  pdfOpenedNotice: "CV geopend — je antwoorden zijn ingevuld.",
+  pdfOpenedNotice: "CV geopend. Je antwoorden zijn ingevuld.",
   questionSetUpdatedNotice:
-    "De vragenlijst is bijgewerkt. Antwoorden met dezelfde vraagcode blijven behouden.",
-  importConflictTitle: "Andere vragenlijst gevonden",
+    "De vragen zijn bijgewerkt. Antwoorden die nog passen, blijven bewaard.",
+  importConflictTitle: "Deze pdf heeft andere vragen",
+  importConflictMessage:
+    "Deze pdf is gemaakt met een andere set vragen. Antwoorden die nog passen, worden ingevuld. De rest blijft bewaard, maar je ziet ze niet.",
   importConflictContinueLabel: "Toch openen",
   importConflictCancelLabel: "Annuleren",
 } as const;
@@ -40,11 +42,4 @@ export function nextStepText(nextTitle: string): string {
 export function backToStartMessage(withSave: boolean): string {
   if (!withSave) return WIZARD_COPY.backToStartConfirmMessage;
   return `${WIZARD_COPY.backToStartConfirmMessage} ${WIZARD_COPY.backToStartSaveHint}`;
-}
-
-export function importConflictMessage(
-  usedId: string,
-  currentId: string,
-): string {
-  return `Deze pdf is gemaakt met vragenlijst "${usedId}". Deze versie van CV-Maker gebruikt "${currentId}". Antwoorden met dezelfde vraagcode worden ingevuld. Antwoorden zonder passende vraag blijven in het concept behouden, maar zijn niet zichtbaar.`;
 }

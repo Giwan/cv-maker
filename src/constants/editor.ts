@@ -1,12 +1,12 @@
 export const EDITOR_COPY = {
   title: "Vragen beheren",
   subtitle:
-    "Deze vragen bepalen wat de klant invult en waar het antwoord in het CV terechtkomt.",
+    "Deze vragen bepalen wat je invult en waar je antwoord in het CV komt.",
   loading: "Bezig met laden…",
   save: "Opslaan",
   export: "Exporteren",
   import: "Importeren",
-  wizard: "Naar de wizard",
+  wizard: "Naar de app",
   addQuestion: "Vraag toevoegen",
   addChildQuestion: "Vraag in groep toevoegen",
   addStep: "Stap toevoegen",
@@ -20,7 +20,7 @@ export const EDITOR_COPY = {
   loadFailedPrefix: "Laden mislukt: ",
   unavailableTitle: "Vragen beheren is hier niet beschikbaar",
   unavailableBody:
-    "De vraageditor hoort bij de desktopapp. Gebruik de wizard in de browser of open de desktopapp om vragen te beheren.",
+    "De vraageditor hoort bij de desktop-app. In de browser beantwoord je de vragen. Open de desktop-app om ze te beheren.",
 } as const;
 
 export const EDITOR_SAVE_ICON_PATH =

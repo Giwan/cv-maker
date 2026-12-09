@@ -33,11 +33,10 @@ export const PERSISTENCE_FAILURE_KINDS = [
 ] as const;
 
 export const INDEXEDDB_UNAVAILABLE =
-  "IndexedDB is niet beschikbaar in deze browser.";
+  "Deze browser kan je gegevens niet bewaren.";
 export const STORAGE_WRITE_FAILED = "Opslaan op dit apparaat is niet gelukt.";
 export const STORAGE_CLEAR_FAILED =
-  "Verwijderen van de opgeslagen kopie is niet gelukt.";
-export const WRITE_OWNERSHIP_LOST =
-  "Dit tabblad is geen actieve schrijver meer.";
+  "Het wissen van je bewaarde gegevens is niet gelukt.";
+export const WRITE_OWNERSHIP_LOST = "Dit tabblad mag nu alleen meekijken.";
 export const ACTIVE_DRAFT_DISCARD_ERROR =
-  "Het actieve concept kan niet via de startlijst worden verwijderd.";
+  "Het open concept kun je hier niet verwijderen.";

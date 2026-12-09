@@ -59,18 +59,21 @@ Deno.test("public site pages cover the agreed information architecture", async (
 });
 
 Deno.test("public site copy states privacy and release boundaries explicitly", async () => {
-  const privacy = await text("site/pages/privacy-en-gegevens.html");
-  const download = await text("site/pages/download.html");
-  const evidence = await text("site/pages/bronnen-en-bewijs.html");
-  const organisations = await text("site/pages/voor-organisaties.html");
+  const flat = (html: string) => html.replace(/\s+/g, " ");
+  const privacy = flat(await text("site/pages/privacy-en-gegevens.html"));
+  const download = flat(await text("site/pages/download.html"));
+  const evidence = flat(await text("site/pages/bronnen-en-bewijs.html"));
+  const organisations = flat(
+    await text("site/pages/voor-organisaties.html"),
+  );
 
   assertIncludes(privacy, "Tijdelijk is de standaard");
   assertIncludes(privacy, "Downloads blijven bestaan");
-  assertIncludes(privacy, "ingebedde gegevens");
+  assertIncludes(privacy, "extra gegevens");
   assertIncludes(download, "checksum");
   assertIncludes(download, "Gatekeeper of Windows SmartScreen");
-  assertIncludes(evidence, "Risico's die open source niet oplost");
-  assertIncludes(evidence, "niet uitgevoerde controle");
+  assertIncludes(evidence, "Wat open code niet oplost");
+  assertIncludes(evidence, "We claimen alleen wat we echt testten");
   assertIncludes(organisations, "Geen portaal, accounts, rollen of SSO");
 });
 

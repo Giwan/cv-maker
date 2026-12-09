@@ -7,7 +7,7 @@ export const STORAGE_BUSY_LABELS: Partial<Record<PersistenceKind, string>> = {
 };
 
 export const STORAGE_CONTROL_COPY = {
-  stateTemporary: "Tijdelijk — alleen in dit venster",
+  stateTemporary: "Alleen in dit venster",
   stateRemembered: "Bewaard op dit apparaat",
   rememberLabel: "Bewaar op dit apparaat",
   temporaryLabel: "Niet meer bewaren",

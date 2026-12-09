@@ -52,7 +52,7 @@ export function yearRangeErrorText(min: number, max: number): string {
 }
 
 export const UNMIGRATED_FIELD_NOTICE =
-  "Dit veldtype is nog niet gemigreerd naar de nieuwe opbouw.";
+  "Dit soort veld werkt nog niet met de nieuwe weergave.";
 
 export const TRASH_ICON_PATH =
   "M9 3h6l1 2h4v2H4V5h4l1-2ZM5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 8Z";

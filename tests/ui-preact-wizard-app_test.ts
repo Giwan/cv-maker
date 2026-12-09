@@ -275,8 +275,7 @@ Deno.test("wizard app: an unknown question set requires an explicit choice befor
       "importconflict",
     );
     assert(dialog.textContent.includes(WIZARD_COPY.importConflictTitle));
-    assert(dialog.textContent.includes("fixture-set"));
-    assert(dialog.textContent.includes("nl-standaard"));
+    assert(dialog.textContent.includes(WIZARD_COPY.importConflictMessage));
 
     await clickIn(buttonWithText(root, WIZARD_COPY.importConflictCancelLabel));
     assertEquals(root.querySelector('[role="dialog"]'), null);

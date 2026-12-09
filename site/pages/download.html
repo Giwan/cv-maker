@@ -1,34 +1,51 @@
 <section class="page-hero">
   <p class="eyebrow">Download</p>
   <h1>Alleen publiceren wat ook is getest.</h1>
-  <p
-    class="lede">De webapp is statisch te plaatsen. Desktopbestanden verschijnen pas als releaseartefacten met versie, checksum en eerlijke platformstatus.</p>
+  <p class="lede">
+    De webapp is er nu. De desktop-app komt pas als hij echt getest is. Dan met
+    checksum en eerlijke status.
+  </p>
 </section>
 
 <section class="section">
   <div class="columns two">
     <div class="column">
-      <span class="status ready">Beschikbaar in deze build</span>
+      <span class="status ready">Nu beschikbaar</span>
       <h3>Webapp en informatiesite</h3>
-      <p>De statische site staat in de hoofdmap van het publicatie-artefact; de app staat onder <code>/app/</code>. Na de eerste load kan de kern offline werken. De publicatie-eigenaar activeert de definitieve url.</p>
-      <p><a class="button primary" href="%%PREFIX%%app/">Open de webapp</a></p>
+      <p>
+        De site is een verzameling bestanden. De app staat in een eigen map. Na
+        de eerste keer laden werkt de app ook offline. De beheerder zet de
+        definitieve link online.
+      </p>
+      <p><a class="button primary" href="%%PREFIX%%app/">Open app</a></p>
     </div>
     <div class="column">
       <span class="status">Nog niet gepubliceerd</span>
-      <h3>Desktop voor macOS en Windows</h3>
-      <p>Desktopbuilds kunnen lokaal worden gemaakt, maar releasebestanden worden pas gekoppeld wanneer zij op echte machines zijn gecontroleerd en van checksums zijn voorzien.</p>
+      <h3>Desktop-app voor macOS en Windows</h3>
+      <p>
+        Je test de desktop-app zelf op je computer. We publiceren hem pas als hij
+        op echte computers werkt. Dan met checksum.
+      </p>
     </div>
   </div>
 </section>
 
 <section class="section prose">
-  <h2>Zo controleert u een release</h2>
+  <h2>Zo controleer je een download</h2>
   <ol>
-    <li>Download alleen het bestand voor een platform dat bij die release als getest is gemarkeerd.</li>
-    <li>Vergelijk de SHA-256 checksum met <code>SHA256SUMS.txt</code> uit dezelfde release.</li>
-    <li>Controleer versie, datum, commit en platformlabels voordat u het bestand installeert.</li>
-    <li>Lees de platformwaarschuwing: zolang ondertekening en notarisatie open staan, kunnen macOS Gatekeeper of Windows SmartScreen een waarschuwing tonen.</li>
+    <li>Download alleen de versie die als getest staat.</li>
+    <li>
+      Vergelijk de checksum in <code>SHA256SUMS.txt</code> met jouw download.
+    </li>
+    <li>Controleer of versie en datum kloppen.</li>
+    <li>
+      Je computer kan waarschuwen bij de installatie (Gatekeeper of Windows
+      SmartScreen). Dat komt omdat de app nog niet formeel is goedgekeurd. Het
+      betekent niet dat de app gevaarlijk is.
+    </li>
   </ol>
-  <div
-    class="callout"><strong>Eerlijkheid over checksums:</strong> een checksum bewust alleen dat uw download overeenkomt met het gepubliceerde checksumbestand. Hij bewijst op zichzelf geen onafhankelijk reproduceerbare build.</div>
+  <div class="callout">
+    <strong>Eerlijk over checksums:</strong> een checksum bewijst dat jouw
+    download niet is aangepast. Meer niet.
+  </div>
 </section>

@@ -14,7 +14,7 @@ export const PREVIEW_RAIL_WIDE_QUERY = "(min-width: 1280px)";
 
 export const PREVIEW_RAIL_ID = "live-preview";
 
-export const PREVIEW_RAIL_LABEL = "Live voorbeeld";
+export const PREVIEW_RAIL_LABEL = "Voorbeeld";
 
 export const PREVIEW_RAIL_SIZE_LABEL = "A4";
 
@@ -37,7 +37,7 @@ export const PREVIEW_FRAME_TITLE = "Voorbeeld van je curriculum vitae";
 export const PREVIEW_SINGLE_PAGE_TEXT = "Je CV past op één pagina.";
 
 export const PREVIEW_UNAVAILABLE_NOTICE =
-  "De preview is in deze omgeving nog niet beschikbaar.";
+  "Het voorbeeld is hier nog niet beschikbaar.";
 
 export function previewErrorText(message: string): string {
   return `${PREVIEW_ERROR_PREFIX}${message}`;

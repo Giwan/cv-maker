@@ -39,12 +39,12 @@ export const BROWSER_TAB_COPY = {
   takeoverFailed:
     "Overnemen is niet gelukt. Sluit het andere tabblad of probeer het opnieuw.",
   browseNotice:
-    "Dit tabblad is alleen-lezen zolang het andere tabblad actief is. Concepten kunnen hier niet worden geopend, gewijzigd of verwijderd.",
+    "Dit tabblad kan alleen meekijken. Zolang het andere tabblad open is, kun je hier niets wijzigen of verwijderen.",
   takenOverTitle: "Een ander tabblad is nu actief",
   takenOverBody:
-    "Dit tabblad is alleen-lezen geworden. Download eventueel de pdf van de zichtbare stand voordat je hiermee verder gaat.",
+    "Je kunt in dit tabblad nu alleen meekijken. Download eerst de pdf als je die nog nodig hebt.",
   downloadLabel: "Pdf downloaden",
   exitLabel: "Naar het beginscherm",
   unsupported:
-    "Deze browser mist de techniek die nodig is om meerdere tabbladen veilig te coordineren. Bewerken is daarom niet beschikbaar.",
+    "Deze browser kan niet veilig met meerdere tabbladen werken. Bewerken is daarom niet mogelijk.",
 } as const;

@@ -8,9 +8,9 @@ const FAVICON_SOURCE = new URL("../src/ui/favicon.svg", import.meta.url);
 const PAGES: PublicSitePageDefinition[] = [
   {
     id: "home",
-    title: "Een curriculum vitae maken zonder uw gegevens weg te geven",
+    title: "Makkelijk een curriculum vitae maken met PDF-opslag",
     description:
-      "CV-Maker maakt lokaal een pdf van een curriculum vitae, zonder account, centrale database of verborgen upload.",
+      "Een app voor je CV op je eigen apparaat. Geen account, geen database, geen upload.",
     bodyFile: "home.html",
     href: "",
     label: "Home",
@@ -18,8 +18,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "hoe-het-werkt",
     title: "Hoe het werkt",
-    description:
-      "Van tijdelijke wizard naar echte pdf: zo werken bewaren, importeren, controleren en exporteren in CV-Maker.",
+    description: "Van antwoorden naar pdf: in korte stappen.",
     bodyFile: "hoe-het-werkt.html",
     href: "hoe-het-werkt/",
     label: "Hoe het werkt",
@@ -27,8 +26,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "privacy-en-gegevens",
     title: "Privacy en gegevens",
-    description:
-      "Waar gegevens en foto's voor een curriculum vitae blijven, wat bewust opslaan betekent en welke grenzen eerlijk blijven bestaan.",
+    description: "Wat op je eigen apparaat blijft en waar de grenzen liggen.",
     bodyFile: "privacy-en-gegevens.html",
     href: "privacy-en-gegevens/",
     label: "Privacy",
@@ -37,7 +35,7 @@ const PAGES: PublicSitePageDefinition[] = [
     id: "download",
     title: "Download",
     description:
-      "Webapp, desktopbuilds, checksums en platformstatus met eerlijke informatie over wat wel en niet is getest.",
+      "Webapp nu. Desktop na echte tests. Met checksum en eerlijke status.",
     bodyFile: "download.html",
     href: "download/",
     label: "Download",
@@ -45,8 +43,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "voor-organisaties",
     title: "Voor organisaties",
-    description:
-      "Wat CV-Maker wel en niet is voor bibliotheken, gemeenten, begeleiders en organisaties die zelf hosten.",
+    description: "Voor bibliotheken en gemeenten: wat er is, wat niet.",
     bodyFile: "voor-organisaties.html",
     href: "voor-organisaties/",
     label: "Organisaties",
@@ -54,8 +51,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "bronnen-en-bewijs",
     title: "Bronnen en bewijs",
-    description:
-      "Controleerbare privacyclaims, openstaande risico's, verificatiestatus en eerlijke bewijsgrenzen.",
+    description: "Bewijs, status en open risico's. Kort en eerlijk.",
     bodyFile: "bronnen-en-bewijs.html",
     href: "bronnen-en-bewijs/",
     label: "Bewijs",
@@ -63,8 +59,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "faq-contact",
     title: "FAQ en contact",
-    description:
-      "Veelgestelde vragen over privacy, opslag, downloads, organisaties en het melden van problemen.",
+    description: "Privacy, opslag, downloads en hoe je een probleem meldt.",
     bodyFile: "faq-contact.html",
     href: "faq-contact/",
     label: "FAQ",
@@ -132,23 +127,34 @@ async function writePage(
   await Deno.writeTextFile(new URL("index.html", directory), html);
 }
 
+async function copyDirectory(source: URL, target: URL): Promise<void> {
+  await Deno.mkdir(target, { recursive: true });
+  for await (const entry of Deno.readDir(source)) {
+    if (!entry.isFile) continue;
+    await Deno.copyFile(
+      new URL(entry.name, source),
+      new URL(entry.name, target),
+    );
+  }
+}
+
 async function copyStaticFiles(): Promise<void> {
   await Deno.copyFile(
     new URL("site.css", SITE_ROOT),
     new URL("site.css", OUTPUT_ROOT),
   );
   await Deno.copyFile(FAVICON_SOURCE, new URL("favicon.svg", OUTPUT_ROOT));
-  for await (const entry of Deno.readDir(new URL("fonts/", SITE_ROOT))) {
-    if (!entry.isFile) continue;
-    await Deno.mkdir(new URL("fonts/", OUTPUT_ROOT), { recursive: true });
-    await Deno.copyFile(
-      new URL(`fonts/${entry.name}`, SITE_ROOT),
-      new URL(`fonts/${entry.name}`, OUTPUT_ROOT),
-    );
-  }
+  await copyDirectory(
+    new URL("fonts/", SITE_ROOT),
+    new URL("fonts/", OUTPUT_ROOT),
+  );
+  await copyDirectory(
+    new URL("assets/", SITE_ROOT),
+    new URL("assets/", OUTPUT_ROOT),
+  );
 }
 
-async function buildPublicSite(): Promise<void> {
+export async function buildPublicSite(): Promise<void> {
   await Deno.mkdir(OUTPUT_ROOT, { recursive: true });
   const template = await Deno.readTextFile(
     new URL("template.html", SITE_ROOT),
@@ -157,4 +163,4 @@ async function buildPublicSite(): Promise<void> {
   for (const page of PAGES) await writePage(template, page);
 }
 
-await buildPublicSite();
+if (import.meta.main) await buildPublicSite();

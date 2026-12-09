@@ -23,7 +23,10 @@ import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
-import { EXPORT_FAILED_PREFIX } from "../src/constants/preview.ts";
+import {
+  EXPORT_FAILED_PREFIX,
+  PREVIEW_UNAVAILABLE_NOTICE,
+} from "../src/constants/preview.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { WIZARD_COPY } from "../src/constants/wizard.ts";
@@ -503,11 +506,7 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
   await clickIn(railButtons(root)[6]);
   assertEquals(controller.snapshot().stepIndex, 6);
   assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
-  assert(
-    root.textContent.includes(
-      "De preview is in deze omgeving nog niet beschikbaar.",
-    ),
-  );
+  assert(root.textContent.includes(PREVIEW_UNAVAILABLE_NOTICE));
   assertEquals(root.querySelector(".topbar-nav"), null);
 });
 
@@ -700,11 +699,7 @@ Deno.test("preact wizard exit: an export-capable runtime offers to save before l
   const { root } = renderWizardWithSave("success");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  assert(
-    dialog.textContent.includes(
-      "Sla je CV op als pdf — die kun je later weer openen en verder bewerken.",
-    ),
-  );
+  assert(dialog.textContent.includes(WIZARD_COPY.backToStartSaveHint));
   buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel);
   buttonWithText(dialog, WIZARD_COPY.backToStartDiscardLabel);
   assertEquals(
@@ -805,11 +800,7 @@ Deno.test("preact wizard arrival: the pdf-opened notice shows once and disappear
     root.querySelector(".notice--ok"),
     "geopend-melding",
   );
-  assert(
-    notice.textContent.includes(
-      "CV geopend — je antwoorden zijn ingevuld.",
-    ),
-  );
+  assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
   assertEquals(notice.getAttribute("role"), "status");
   await clickIn(navButtons(root)[1]);
   assertEquals(root.querySelector(".notice--ok"), null);

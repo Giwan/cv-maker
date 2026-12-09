@@ -1,45 +1,83 @@
 <section class="page-hero">
   <p class="eyebrow">Privacy en gegevens</p>
-  <h1>Uw <abbr title="curriculum vitae">CV</abbr> is geen invoer voor een centrale database.</h1>
-  <p
-    class="lede">CV-Maker verwerkt antwoorden, foto's en pdf-inhoud lokaal. Dat is een architectuurkeuze, maar geen magische totaalbescherming. De grenzen horen erbij.</p>
+  <h1>Je <abbr title="curriculum vitae">CV</abbr> komt niet in een centrale database.</h1>
+  <p class="lede">
+    Je antwoorden, foto's en pdf blijven op je eigen apparaat. Zo is de app
+    gemaakt. Het is geen wondermiddel. Lees ook de grenzen hieronder.
+  </p>
 </section>
 
 <section class="section">
   <div class="columns two">
     <div class="column">
-      <span class="status ready">Geïmplementeerd</span>
+      <span class="status ready">Klaar</span>
       <h3>Tijdelijk is de standaard</h3>
-      <p>In de browser blijft een nieuwe of geïmporteerde <abbr title="curriculum vitae">CV</abbr> tijdelijk in geheugen. De applicatie gebruikt geen cookies, localStorage of sessionStorage voor <abbr title="curriculum vitae">CV</abbr>-gegevens.</p>
+      <p>
+        Een nieuwe of geopende <abbr title="curriculum vitae">CV</abbr> blijft
+        in het geheugen van je browser. Er worden geen cookies of andere
+        browseropslag gebruikt.
+      </p>
     </div>
     <div class="column">
-      <span class="status ready">Geïmplementeerd</span>
-      <h3>Onthouden is opt-in</h3>
-      <p>Alleen na <strong>Bewaar op dit apparaat</strong> worden concept en foto in IndexedDB gezet. De app vraagt daarna om duurzame opslag, maar presenteert die aanvraag nooit als garantie.</p>
+      <span class="status ready">Klaar</span>
+      <h3>Bewaren is een keuze</h3>
+      <p>
+        Alleen als je zelf kiest voor <strong>Bewaar op dit apparaat</strong>
+        wordt het concept bewaard. We beloven nooit dat het altijd blijft.
+      </p>
     </div>
     <div class="column">
-      <span class="status ready">Geïmplementeerd</span>
+      <span class="status ready">Klaar</span>
       <h3>Intrekken en wissen</h3>
-      <p>Bij intrekken wordt de opgeslagen kopie verwijderd terwijl de geopende tijdelijke versie behouden blijft. Afronden wist alleen na een aparte bevestiging.</p>
+      <p>
+        Je kunt het bewaarde concept in de app wissen. Je geopende versie
+        blijft. Alles definitief wissen doe je apart, na een vraag.
+      </p>
     </div>
     <div class="column">
-      <span class="status">Belangrijke grens</span>
+      <span class="status">Let op</span>
       <h3>Downloads blijven bestaan</h3>
-      <p>Een geëxporteerde of gedownloade pdf is een bestand van de gebruiker. De app kan afdrukken, downloads, back-ups en bestandsbeheer buiten zichzelf niet wissen.</p>
+      <p>
+        Een pdf is jouw bestand. Afdrukken en kopieën die je zelf maakte, kan
+        de app niet wissen.
+      </p>
     </div>
   </div>
 </section>
 
 <section class="section prose">
+  <h2 id="verwijderen">Gegevens verwijderen</h2>
+  <p>
+    Verwijderen doe je in de app. Je kunt je bewaarde concept wissen of alles
+    definitief wissen na een vraag. Tijdelijke browsergegevens verdwijnen als je
+    de browser sluit. Downloads en kopieën verwijder je zelf.
+  </p>
+
   <h2>Wat zit er in de pdf?</h2>
-  <p>Een CV-Maker-pdf bevat de zichtbare <abbr title="curriculum vitae">CV</abbr>-inhoud én ingebedde gegevens om later verder te werken: het concept als <code>cv-data.json</code> en eventueel de foto. Deel een pdf daarom alleen met partijen die die inhoud mogen zien.</p>
+  <p>
+    De pdf bevat je zichtbare <abbr title="curriculum vitae">CV</abbr> én extra
+    gegevens om later verder te werken: je antwoorden en eventueel je foto. Deel
+    de pdf alleen met wie die gegevens mag zien.
+  </p>
 
   <h2>Meerdere tabbladen</h2>
-  <p>Er is één actieve schrijfsessie per herkomst. Een tweede tabblad kan het werk overnemen of alleen-lezen meekijken. Het verliezende tabblad wordt read-only zodat twee tabbladen niet stilletjes over elkaar schrijven.</p>
+  <p>
+    Slechts één tabblad kan tegelijk schrijven. Een tweede tabblad kan
+    overnemen of alleen meekijken. Dan kun je in het eerste tabblad niet meer
+    schrijven.
+  </p>
 
   <h2>Gedeelde computers</h2>
-  <p>Een browserprofiel is niet privé voor andere gebruikers, profielen of extensies op hetzelfde apparaat. Gebruik op een gedeelde computer bij voorkeur tijdelijke opslag, wis de opgeslagen concepten en verwijder downloads zelf als dat nodig is.</p>
+  <p>
+    Een browserprofiel is niet privé voor anderen op dezelfde computer. Kies
+    voor tijdelijk bewaren en verwijder downloads zelf.
+  </p>
 
-  <h2>Hostingmetadata</h2>
-  <p>De applicatie stuurt zelf geen <abbr title="curriculum vitae">CV</abbr>-inhoud naar een backend. De hostingpartij kan wel gewone beveiligings- en downloadmetadata zien, zoals IP-adres, tijdstip en user agent. Dat staat los van <abbr title="curriculum vitae">CV</abbr>-verwerking, maar wordt niet ontkend.</p>
+  <h2>Wat de server ziet</h2>
+  <p>
+    De app stuurt je <abbr title="curriculum vitae">CV</abbr> niet naar een
+    server. De server van de site ziet wel gewone gegevens: je IP-adres, het
+    tijdstip en je browsertype. Dat heeft niets met je
+    <abbr title="curriculum vitae">CV</abbr> te maken, maar we zeggen het eerlijk.
+  </p>
 </section>

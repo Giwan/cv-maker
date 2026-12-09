@@ -149,9 +149,9 @@ routing and serving the embedded static bundle. The Vite output is embedded via
 ### 6.3 Retired browser-dev transport
 
 `POST /api` is removed. Browser development serves the same static Vite artefact
-as production (`deno task dev:web` / `preview:web`); the desktop shell serves
-the embedded copy. This removes the risk that a production browser build
-silently depends on a development endpoint.
+as production (`deno task dev:web`); the desktop shell serves the embedded copy.
+This removes the risk that a production browser build silently depends on a
+development endpoint.
 
 ## 7. Role of Deno, Vite, Pages, Fresh, Astro
 

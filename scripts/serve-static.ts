@@ -20,15 +20,6 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-const [directory, portText] = Deno.args;
-assert(
-  isPresent(directory),
-  "Usage: deno run --allow-read --allow-net scripts/serve-static.ts <directory> [port]",
-);
-
-const root = await Deno.realPath(directory);
-const port = isPresent(portText) ? Number(portText) : 8000;
-
 function extensionOf(path: string): string {
   const dot = path.lastIndexOf(".");
   return dot === -1 ? "" : path.slice(dot);
@@ -44,7 +35,10 @@ function requestFile(pathname: string): string {
   return relative.includes(".") ? relative : `${relative}/index.html`;
 }
 
-async function resolveRequestPath(pathname: string): Promise<string | null> {
+async function resolveRequestPath(
+  root: string,
+  pathname: string,
+): Promise<string | null> {
   const file = await Deno.realPath(`${root}/${requestFile(pathname)}`).catch(
     () => null,
   );
@@ -53,15 +47,40 @@ async function resolveRequestPath(pathname: string): Promise<string | null> {
   return stat?.isFile === true ? file : null;
 }
 
-const server = Deno.serve({ hostname: "127.0.0.1", port }, async (request) => {
-  const file = await resolveRequestPath(new URL(request.url).pathname);
-  if (file === null) return new Response("Not found", { status: 404 });
-  const bytes = await Deno.readFile(file);
-  return new Response(bytes, {
-    headers: { "content-type": contentTypeOf(file) },
-  });
-});
+export async function serveStatic(
+  directory: string | URL,
+  port: number,
+): Promise<Deno.HttpServer> {
+  const root = await Deno.realPath(directory);
+  const server = Deno.serve(
+    { hostname: "127.0.0.1", port },
+    async (request) => {
+      const file = await resolveRequestPath(
+        root,
+        new URL(request.url).pathname,
+      );
+      if (file === null) return new Response("Not found", { status: 404 });
+      const bytes = await Deno.readFile(file);
+      return new Response(bytes, {
+        headers: {
+          "cache-control": "no-store",
+          "content-type": contentTypeOf(file),
+        },
+      });
+    },
+  );
+  console.log(
+    `Serving ${directory} at http://127.0.0.1:${server.addr.port}/ - Ctrl+C to stop.`,
+  );
+  return server;
+}
 
-console.log(
-  `Serving ${directory} at http://127.0.0.1:${server.addr.port}/ - Ctrl+C to stop.`,
-);
+if (import.meta.main) {
+  const [directory, portText] = Deno.args;
+  assert(
+    isPresent(directory),
+    "Usage: deno run --allow-read --allow-net scripts/serve-static.ts <directory> [port]",
+  );
+  const port = isPresent(portText) ? Number(portText) : 8000;
+  await serveStatic(directory, port);
+}

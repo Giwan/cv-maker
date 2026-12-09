@@ -5,11 +5,11 @@ export const SHUTDOWN_COPY = {
   subtitle: "Wat wil je met je gegevens doen?",
   cardTitle: "Gegevens wissen?",
   wipeHelp:
-    "Je concept wordt van deze computer verwijderd. Een al opgeslagen PDF blijft staan.",
+    "Je concept wordt van deze computer verwijderd. Een pdf die je eerder opsloeg, blijft staan.",
   emptyHelp: "Er is nog niets ingevuld. Je kunt gewoon sluiten.",
   wipeLabel: "Gegevens wissen en sluiten",
   keepLabel: "Bewaren en sluiten",
-  backLabel: "Terug naar de wizard",
+  backLabel: "Terug naar de app",
   failedPrefix: "Afsluiten mislukt: ",
   confirmQuestion: "Gegevens wissen en afsluiten?",
 } as const;

@@ -1,7 +1,7 @@
 export const FINISH_COPY = {
   confirmTitle: "Gegevens wissen?",
   confirmMessage:
-    "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen pdf op. Een pdf die je eerder hebt opgeslagen blijft staan; die kun je later opnieuw openen in de app om verder te bewerken.",
+    "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen pdf op. Een pdf die je eerder hebt opgeslagen blijft staan. Die kun je later opnieuw openen om verder te bewerken.",
   confirmLabel: "Ja, afronden",
   cancelLabel: "Annuleren",
   failedPrefix: "Afronden mislukt: ",
@@ -11,7 +11,7 @@ export const FINISH_COPY = {
     "Je hebt de inhoud na het opslaan aangepast. Sla de pdf opnieuw op voordat je afrondt.",
   checkBeforeFinishHint:
     "Controleer het bestand. Klopt alles? Rond dan af en wis je gegevens.",
-  exportCancelledText: "Opslaan geannuleerd — er is geen bestand opgeslagen.",
+  exportCancelledText: "Opslaan geannuleerd. Er is geen bestand opgeslagen.",
 } as const;
 
 export const DONE_COPY = {

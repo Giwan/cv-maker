@@ -1,4 +1,4 @@
-import { importConflictMessage, WIZARD_COPY } from "../constants/wizard.ts";
+import { WIZARD_COPY } from "../constants/wizard.ts";
 import { isPresent } from "../guards.ts";
 import type { PendingImportDialogProps } from "../types/ui/import.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
@@ -11,10 +11,7 @@ export function PendingImportDialog(
   return (
     <ConfirmDialog
       title={WIZARD_COPY.importConflictTitle}
-      message={importConflictMessage(
-        pendingImport.compatibility.usedId,
-        pendingImport.compatibility.currentId,
-      )}
+      message={WIZARD_COPY.importConflictMessage}
       confirmLabel={WIZARD_COPY.importConflictContinueLabel}
       cancelLabel={WIZARD_COPY.importConflictCancelLabel}
       onConfirm={onContinue}

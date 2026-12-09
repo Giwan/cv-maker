@@ -37,7 +37,10 @@ function transformOptions() {
   return [
     { value: "", label: "Gewone tekst" },
     { value: TRANSFORM.lines, label: "Losse punten" },
-    { value: TRANSFORM.skills, label: "Vaardigheden (naam-objecten)" },
+    {
+      value: TRANSFORM.skills,
+      label: "Vaardigheden (elke regel wordt er een)",
+    },
   ];
 }
 
@@ -201,7 +204,7 @@ export function EditorQuestion(props: EditorQuestionProps) {
             )}
         />
         <EditorTextInput
-          label="Pad in JSON Resume (bijv. basics.name)"
+          label="Pad in de CV-gegevens (bijv. basics.name)"
           value={question.map ?? ""}
           onInput={(value) =>
             update(props, (current) => {

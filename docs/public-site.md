@@ -102,8 +102,15 @@ Simple static HTML fragments plus one shared template, rendered by
 server rendering/islands, analytics, cookies, CDNs, remote fonts or widgets.
 Base paths are relative; the output is separate from the wizard bundle and
 information pages contain no application JavaScript. `deno task site:serve`
-builds and serves the site locally on port 8001; `deno task pages:serve` serves
-the combined site-plus-app artefact on port 8002.
+builds, serves and rebuilds the site locally on port 8001, watching `site/` for
+changes; `deno task pages:serve` serves the combined site-plus-app artefact on
+port 8002.
+
+Page copy lives in the Dutch fragments; shared chrome and icon symbols live in
+`template.html`; page metadata lives in the `PAGES` registry; files under
+`site/assets/` are copied verbatim for illustrations. A future locale
+adds its own fragment set and metadata entries; the builder and template stay
+shared.
 
 ## Editorial design ✅
 
@@ -127,6 +134,8 @@ decision in [design.md](design.md) does not apply here):
 - **Shape/motion**: pill CTAs, sharp paper edges, quiet 120 ms transitions,
   `prefers-reduced-motion` honoured; headings sentence case, eyebrows uppercase
   tracked Inter.
+- **Icons**: SVG symbols are defined once in `template.html` and reused through
+  `<use>`; page fragments never inline drawings.
 
 ## Content requirements and out of scope
 
@@ -134,6 +143,8 @@ decision in [design.md](design.md) does not apply here):
   useful alt text.
 - Public-site HTML marks `CV` with `<abbr title="curriculum vitae">CV</abbr>`;
   metadata that cannot carry elements uses the full term.
+- Sentences stay short and scannable; detail lives on the linked pages, not the
+  first screen.
 - Neutral status labels only; recognisable app colours optional, but no wizard
   copy or component framework required.
 - Every screenshot/CV example visibly fictional (e.g. “Fictional example —
