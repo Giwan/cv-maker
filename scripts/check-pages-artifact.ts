@@ -1,4 +1,5 @@
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
+import { hasExternalResourceReference } from "./html-resources.ts";
 
 const OUTPUT_ROOT = new URL("../dist/pages/", import.meta.url);
 const CHECKSUM_FILE = "SHA256SUMS.txt";
@@ -93,7 +94,10 @@ async function assertSiteHtml(files: string[]): Promise<void> {
     const html = await readArtifactText(page);
     assert(!html.includes("<script"), `${page} bevat JavaScript.`);
     assert(!html.includes("<form"), `${page} bevat een formulier.`);
-    assert(!/https?:\/\//.test(html), `${page} verwijst extern.`);
+    assert(
+      !hasExternalResourceReference(html),
+      `${page} verwijst naar een externe bron.`,
+    );
     assert(html.includes('lang="nl"'), `${page} heeft geen Nederlandse taal.`);
     assert(html.includes('href="#inhoud"'), `${page} heeft geen skip-link.`);
     assert(

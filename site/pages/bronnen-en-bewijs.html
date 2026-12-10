@@ -2,8 +2,9 @@
   <p class="eyebrow">Bronnen en bewijs</p>
   <h1>Vertrouwen dat je kunt nakijken.</h1>
   <p class="lede">
-    Open code kun je zelf nakijken. Maar de server en je eigen apparaat
-    blijven risico's. Daarom staat bij elk punt wat we testten en wat niet.
+    Open source code kun je zelf nakijken. Maar de server en je eigen apparaat
+    blijven risico's. Daarom staat hier per claim welk bewijs er is, en wat
+    open blijft.
   </p>
 </section>
 
@@ -11,71 +12,218 @@
   <table class="data-table">
     <thead>
       <tr>
-        <th>Wat we claimen</th>
+        <th>Claim</th>
         <th>Status</th>
-        <th>Wat we testten</th>
+        <th>Bewijs</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <th>Geen server voor <abbr title="curriculum vitae">CV</abbr>'s</th>
-        <td>Klaar</td>
-        <td>We zochten de code. Er is geen server.</td>
+        <td>
+          <span class="report-status report-status--ready">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-check-circle" />
+            </svg>
+            Automatische tests
+          </span>
+        </td>
+        <td>
+          Scans en tests vinden geen <code>/api</code> of externe aanroep in de
+          code. Netwerklogs in een echte browser: open.
+        </td>
       </tr>
       <tr>
         <th>Tijdelijke browseropslag</th>
-        <td>Klaar</td>
-        <td>Getest in de browser.</td>
+        <td>
+          <span class="report-status report-status--ready">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-check-circle" />
+            </svg>
+            Automatische tests
+          </span>
+        </td>
+        <td>
+          Tijdelijk is de standaard. Tests en een broncode-scan dekken het:
+          geen cookies of localStorage. Inspectie van een echt browserprofiel
+          na herstart: open.
+        </td>
       </tr>
       <tr>
         <th>Bewust onthouden</th>
-        <td>Klaar</td>
-        <td>Getest: bewaren, hervatten en wissen.</td>
+        <td>
+          <span class="report-status report-status--ready">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-check-circle" />
+            </svg>
+            Automatische tests
+          </span>
+        </td>
+        <td>
+          Bewaren, hervatten, intrekken en wissen zijn gedekt door tests.
+          Herstart en opschoning in een echte browser: open.
+        </td>
       </tr>
       <tr>
         <th>Eén tabblad schrijft tegelijk</th>
-        <td>Klaar</td>
-        <td>Getest met twee tabbladen.</td>
+        <td>
+          <span class="report-status report-status--ready">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-check-circle" />
+            </svg>
+            Automatische tests
+          </span>
+        </td>
+        <td>
+          Vergrendeling, overname en alleen-kijken zijn getest. Echte
+          twee-tabbladen in browsers: open.
+        </td>
       </tr>
       <tr>
         <th>Werkt offline</th>
-        <td>Deels getest</td>
         <td>
-          Getest op onze computer. Of het op de echte site werkt, test de
-          beheerder nog.
+          <span class="report-status report-status--partial">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-warning" />
+            </svg>
+            Deels
+          </span>
+        </td>
+        <td>
+          Service worker en precache statisch getest. Offline gedrag van de
+          geïnstalleerde app: open.
         </td>
       </tr>
       <tr>
         <th>Desktop-app opslaan</th>
-        <td>Deels getest</td>
         <td>
-          De dialogen zijn getest. Echte Windows- en macOS-dialogen test de
-          volgende versie nog.
+          <span class="report-status report-status--partial">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-warning" />
+            </svg>
+            Deels
+          </span>
+        </td>
+        <td>
+          De opsla-adapter is getest. Echte opslaandialogen op macOS en
+          Windows: open.
         </td>
       </tr>
     </tbody>
   </table>
 </section>
 
+<section class="section">
+  <h2>Openstaande controles</h2>
+  <ul class="report-list">
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-radio-button-unchecked" />
+      </svg>
+      <span>Echte browsers en apparaten: installatie, offline gebruik en opslaan.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-radio-button-unchecked" />
+      </svg>
+      <span>De Windows-desktop: venster, dialoog en bestandspaden.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-radio-button-unchecked" />
+      </svg>
+      <span>Publicatie: domein, HTTPS en downloads met checksum.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-radio-button-unchecked" />
+      </svg>
+      <span>Beoordeling door een externe reviewer.</span>
+    </li>
+  </ul>
+</section>
+
 <section class="section prose">
-  <h2>Licentie en bron</h2>
+  <h2>Soorten bewijs</h2>
   <p>
-    We claimen alleen wat we echt testten. Wat we niet testten, staat als open.
+    Veruit het meeste is geautomatiseerd. De
+    <a
+      href="https://github.com/Giwan/cv-maker"
+      target="_blank"
+      rel="noopener"
+      >repository<svg class="icon icon--sm" aria-hidden="true">
+        <use href="#icon-open-in-new" /></svg
+    ></a>
+    bevat een testsuite die draait met <code>deno task verify</code>, plus
+    statische scans die verboden patronen weigeren, zoals
+    <code>/api</code>-routes, cookies en localStorage. Zulke tests dekken
+    logica en code, maar niet het gebruik in een echte browser of op een echt
+    apparaat.
   </p>
   <p>
-    CV-Maker is gratis te gebruiken (MIT-licentie). De code, de tests en de
-    uitleg staan klaar. De beheerder zet de links online bij publicatie.
+    Handmatige controles op echte systemen zijn schaars en per datum
+    vastgelegd. Wat alleen extern bewijs kan sluiten, staat open.
   </p>
-  <h2>Wat open code niet oplost</h2>
-  <ul>
+
+  <h2>Bronnen</h2>
+  <ul class="report-list">
     <li>
-      Een gehackte computer of een zeldzame browserextensie ziet je gegevens
-      alsnog.
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-open-in-new" />
+      </svg>
+      <span
+      ><a
+          href="https://github.com/Giwan/cv-maker"
+          target="_blank"
+          rel="noopener"
+          >Repository</a
+        >: code, tests en documentatie.</span>
     </li>
-    <li>Of de app echt uit deze code komt, is niet bewezen.</li>
     <li>
-      De server of GitHub ziet wie de site bezoekt en wat er wordt gedownload.
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-open-in-new" />
+      </svg>
+      <span
+      ><a
+          href="https://opensource.org/license/MIT"
+          target="_blank"
+          rel="noopener"
+          >MIT-licentie</a
+        >: wat de licentie toestaat.</span>
     </li>
-    <li>Op een gedeelde computer let je zelf op: browserprofiel, downloads, afmelden.</li>
+  </ul>
+
+  <h2>Wat open source code niet oplost</h2>
+  <ul class="report-list report-list--caution">
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-warning" />
+      </svg>
+      <span
+      >Een gehackte computer of een zeldzame browserextensie ziet je
+        gegevens alsnog.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-warning" />
+      </svg>
+      <span>Of de app echt uit deze code komt, is niet bewezen.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-warning" />
+      </svg>
+      <span
+      >De server of GitHub ziet wie de site bezoekt en wat er wordt
+        gedownload.</span>
+    </li>
+    <li>
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-warning" />
+      </svg>
+      <span
+      >Op een gedeelde computer let je zelf op: browserprofiel, downloads,
+        afmelden.</span>
+    </li>
   </ul>
 </section>

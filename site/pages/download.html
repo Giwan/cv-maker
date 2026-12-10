@@ -1,9 +1,8 @@
 <section class="page-hero">
   <p class="eyebrow">Download</p>
-  <h1>Alleen publiceren wat ook is getest.</h1>
+  <h1>Geen download nodig.</h1>
   <p class="lede">
-    De webapp is er nu. De desktop-app komt pas als hij echt getest is. Dan met
-    checksum en eerlijke status.
+    De app werkt direct in je browser. Je kunt de app ook installeren.
   </p>
 </section>
 
@@ -11,41 +10,44 @@
   <div class="columns two">
     <div class="column">
       <span class="status ready">Nu beschikbaar</span>
-      <h3>Webapp en informatiesite</h3>
+      <h3>Webapp</h3>
       <p>
-        De site is een verzameling bestanden. De app staat in een eigen map. Na
-        de eerste keer laden werkt de app ook offline. De beheerder zet de
-        definitieve link online.
+        Open de app in je browser en begin meteen. Je hoeft niets te
+        installeren en geen account aan te maken.
       </p>
       <p><a class="button primary" href="%%PREFIX%%app/">Open app</a></p>
+      <details class="detail">
+        <summary>Technisch: installeren als app</summary>
+        <p>
+          De webapp is een progressive web app (PWA). Je browser kan hem als
+          app installeren, bijvoorbeeld op het beginscherm van je telefoon.
+          De app is daarvoor gemaakt, maar die installatie is nog niet op
+          echte apparaten getest.
+        </p>
+      </details>
     </div>
     <div class="column">
-      <span class="status">Nog niet gepubliceerd</span>
+      <span class="status">Nog niet beschikbaar</span>
       <h3>Desktop-app voor macOS en Windows</h3>
       <p>
-        Je test de desktop-app zelf op je computer. We publiceren hem pas als hij
-        op echte computers werkt. Dan met checksum.
+        De desktop-app publiceren we pas als hij op echte computers getest is.
+        Tot dan is er geen download.
       </p>
     </div>
   </div>
 </section>
 
 <section class="section prose">
-  <h2>Zo controleer je een download</h2>
-  <ol>
-    <li>Download alleen de versie die als getest staat.</li>
-    <li>
-      Vergelijk de checksum in <code>SHA256SUMS.txt</code> met jouw download.
-    </li>
-    <li>Controleer of versie en datum kloppen.</li>
-    <li>
-      Je computer kan waarschuwen bij de installatie (Gatekeeper of Windows
-      SmartScreen). Dat komt omdat de app nog niet formeel is goedgekeurd. Het
-      betekent niet dat de app gevaarlijk is.
-    </li>
-  </ol>
-  <div class="callout">
-    <strong>Eerlijk over checksums:</strong> een checksum bewijst dat jouw
-    download niet is aangepast. Meer niet.
-  </div>
+  <h2>Als downloads er zijn</h2>
+  <p>
+    Elke download krijgt een versie en datum, plus een checksum in
+    <code>SHA256SUMS.txt</code>. Vergelijk die met jouw download. Klopt de
+    checksum, dan is jouw bestand identiek aan de gepubliceerde versie. Meer
+    bewijst een checksum niet.
+  </p>
+  <p>
+    Je computer kan waarschuwen bij het installeren (Gatekeeper of Windows
+    SmartScreen). Zulke waarschuwingen horen bij apps zonder formele
+    ondertekening en betekenen niet dat de app gevaarlijk is.
+  </p>
 </section>

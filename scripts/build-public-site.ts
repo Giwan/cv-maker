@@ -35,7 +35,7 @@ const PAGES: PublicSitePageDefinition[] = [
     id: "download",
     title: "Download",
     description:
-      "Webapp nu. Desktop na echte tests. Met checksum en eerlijke status.",
+      "De app werkt direct in je browser, zonder installatie. Desktop volgt na tests op echte computers.",
     bodyFile: "download.html",
     href: "download/",
     label: "Download",

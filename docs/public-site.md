@@ -104,7 +104,8 @@ Base paths are relative; the output is separate from the wizard bundle and
 information pages contain no application JavaScript. `deno task site:serve`
 builds, serves and rebuilds the site locally on port 8001, watching `site/` for
 changes; `deno task pages:serve` serves the combined site-plus-app artefact on
-port 8002.
+port 8002. Outbound evidence links are hyperlinks only: they use
+`rel="noopener"` and never load third-party assets.
 
 Page copy lives in the Dutch fragments; shared chrome and icon symbols live in
 `template.html`; page metadata lives in the `PAGES` registry; files under
@@ -113,35 +114,37 @@ own fragment set and metadata entries; the builder and template stay shared.
 
 ## Editorial design ✅
 
-The site applies the CV-Maker editorial design system (the app's system-font
-decision in [design.md](design.md) does not apply here):
+The site implements the **Macaw & Sand** editorial system defined in
+[design.md](design.md#editorial-system---macaw--sand). The app's system-font
+wizard specification does not apply here.
 
 - **Type**: self-hosted **Plus Jakarta Sans** (display/headlines, 600/700) and
   **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the
   OFL licence; `font-display: swap`, latin subset, zero external requests.
   Newsreader is reserved for the printed CV sheet, not the site.
-- **Palette**: warm archival sand — desk `#EFECE6`, panel `#FFFFFF`, ink
-  `#181715`, secondary `#5A5853`, hairline `#E2DFD7`; **Macaw Cobalt** `#144B94`
-  (hover `#0F3A75`) for primary actions, active navigation and structural top
-  rules; **Macaw Gold** `#FFD23F` for the hero status pill and one selective
-  audience column rule. Never cobalt or gold on body copy.
-- **Zero shadows, no gradients**: separation through tone and hairlines only;
-  the proof sheet carries a 4 px cobalt top rule, audience columns 2 px cobalt
-  (one gold) top rules; table tops keep full-ink rules.
-- **Magazine structure, no cards**: columns divided by top hairlines instead of
-  boxed cards; no `border-l` accent stripes; status as small uppercase tracked
-  labels, not pills.
-- **Home spread**: asymmetric hero `1fr / 400px` (collapses below 1024 px) with
-  a flat white proof sheet; the exploded isometric PDF illustration
-  (`site/assets/`) floats directly on the sand without a card wrapper or
-  explanatory heading; other pages use a narrower `page-hero` plus
-  hairline-column sections.
-- **Example preview**: the home hero places a small fictional Aletta Jacobs CV
-  thumbnail beside the three-step flow
-  (`site/assets/voorbeeld-aletta-jacobs-cv-nl.jpeg`). It opens in a
-  no-JavaScript `:target` lightbox with a close control and backdrop link; the
-  example is labelled fictional. The thumbnail sits beside the steps on wider
-  screens and stacks below them below 560 px.
+- **Palette**: warm archival sand — desk `#EFECE6`, ink `#181715`, secondary
+  `#5A5853`; **Macaw Cobalt** `#144B94` (hover `#0F3A75`) for primary actions,
+  active navigation and structural top rules; **Macaw Gold** `#FFD23F` for the
+  hero status pill and one selective audience column rule. Never cobalt or gold
+  on body copy.
+- **Trace paper, zero shadows**: navigation, the home step panel, footer and
+  quiet secondary controls use translucent white (`50-60%`) with soft ink
+  hairlines. The printed CV example remains crisp opaque white. No drop shadows
+  or gradient decoration.
+- **Magazine structure**: audience and content sections use columns divided by
+  top hairlines rather than boxed card grids; status and section labels are
+  small uppercase tracked labels.
+- **Home spread**: asymmetric hero `1fr / 360px` (collapses below 1024 px) with
+  the editorial copy and step panel on the left and the enlarged CV example on
+  the right; the exploded isometric PDF illustration (`site/assets/`) floats
+  directly on the sand without a card wrapper or explanatory heading; other
+  pages use a narrower `page-hero` plus hairline-column sections.
+- **Example preview**: the home hero places the fictional Aletta Jacobs CV
+  (`site/assets/voorbeeld-aletta-jacobs-cv-nl.jpeg`) in a crisp opaque paper
+  frame up to 340 px wide. It opens in a no-JavaScript `:target` lightbox with a
+  close control and backdrop link; the example is labelled fictional. The
+  example is right-aligned on desktop and centres below the editorial column
+  when the hero collapses.
 - **Shape/motion**: pill CTAs, sharp paper edges, quiet 120 ms transitions,
   `prefers-reduced-motion` honoured; headings sentence case, eyebrows uppercase
   tracked Inter.

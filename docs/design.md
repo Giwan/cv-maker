@@ -1,14 +1,112 @@
-# Design document - CV-maker PoC (wizard style)
+# Design document - CV-maker
 
-_Version 2.3 — 7 December 2026. Design system: **custom tokens** from the
-reference mockup — a warm neutral palette (`surface-desk`, `surface-panel`,
-`surface-input`) with a single red primary (`#C83E2B`) and hairline borders
-instead of outlines. The existing font stack is kept._
+_Version 3.0. The **Macaw & Sand** editorial system is the canonical direction
+for the public information site and shared editorial surfaces. The numbered
+sections below remain the as-built specification for the current wizard until
+its own visual pass._
 
-_As-built for the current wizard; the same components serve the desktop webview
-and the browser/PWA. Storage permission and export semantics:
+_As-built wizard behaviour serves the desktop webview and the browser/PWA.
+Storage permission and export semantics:
 [privacy-and-storage.md](privacy-and-storage.md) and
 [pwa-contracts.md](pwa-contracts.md)._
+
+## Editorial system - Macaw & Sand
+
+### Scope and principle
+
+The editorial system pairs quiet consumer-software ergonomics with classic
+editorial layout and warm archival paper tones. It applies to the public
+information site now and is the target direction for shared landing/workspace
+surfaces. It does not retroactively restyle the implemented wizard components
+specified below.
+
+The visual idea is warm sand paper under translucent trace-paper UI. The desk is
+`#EFECE6`; navigation, editorial panels and the footer use white at roughly
+`50-60%` opacity with soft 10% ink hairlines. Crisp opaque white is reserved for
+the printed CV artifact and its preview. Colour is restrained: **Macaw Cobalt**
+`#144B94` anchors primary actions, active navigation, structural top rules, step
+numbers and icons, while **Macaw Gold** `#FFD23F` marks the hero status pill and
+selective accents.
+
+### Colour
+
+| Role                     | Value                              | Use                                                                |
+| ------------------------ | ---------------------------------- | ------------------------------------------------------------------ |
+| Desk/background          | `#EFECE6`                          | warm archival sand page surface                                    |
+| Trace panel              | `#FFFFFF` at 50-60%                | navigation strip, editorial panels, footer                         |
+| Recessed surface         | `#F5F3EE`                          | quiet fills and hover-adjacent surfaces                            |
+| Ink                      | `#181715`                          | primary text and strong rules                                      |
+| Secondary ink            | `#5A5853`                          | secondary text, metadata, inactive navigation                      |
+| Hairline                 | `rgb(24 23 21 / 10%)` or `#E2DFD7` | structural dividers and panel borders                              |
+| Primary cobalt           | `#144B94`, hover `#0F3A75`         | primary actions, active navigation, step numbers, top rules, icons |
+| Accent gold              | `#FFD23F`, ink `#0F1A2B`           | hero status pill and selective editorial accents                   |
+| Illustrative cobalt/gold | `#0077C8`, `#0088E8`, `#FFD100`    | isometric PDF illustration only                                    |
+
+Never use cobalt or gold for body copy. The printed CV artifact remains opaque
+`#FFFFFF` so it reads as paper rather than interface. Dark roles exist in the
+source system, but no dark theme is implemented for the static public site; do
+not enable `prefers-color-scheme` output until contrast, imagery and focus
+states are verified.
+
+### Typography
+
+**Plus Jakarta Sans** carries display and section headlines. **Inter** carries
+navigation, UI labels, body copy and metadata. Newsreader remains reserved for
+the candidate name on the printed CV artifact.
+
+| Role                   | Specification                                          |
+| ---------------------- | ------------------------------------------------------ |
+| Display, desktop       | Plus Jakarta Sans 700, 52/54, tracking about -0.03 em  |
+| Display, mobile        | Plus Jakarta Sans 700, 34/36, tracking about -0.024 em |
+| Headline large         | Plus Jakarta Sans 700, 28/32                           |
+| Headline medium        | Inter 600, 18/24                                       |
+| Title medium           | Inter 600, 15/22                                       |
+| Body large             | Inter 400, 16/26                                       |
+| Body medium            | Inter 400, 14/22                                       |
+| Body small             | Inter 400, 12/18                                       |
+| Label large            | Inter 500, 13/18                                       |
+| Label medium uppercase | Inter 500-600, 12/16, tracking 1.1 px                  |
+
+### Layout and spacing
+
+- Landing pages use a centred `1152px` editorial spread.
+- The home hero uses an asymmetric `1fr / 360px` split with generous separation;
+  it collapses to one column below the desktop breakpoint.
+- Editorial sections use magazine columns divided by hairlines rather than boxed
+  card grids.
+- The home step list forms one translucent trace-paper panel. The enlarged CV
+  preview stands opposite it as crisp opaque paper, so the artifact carries the
+  visual proof.
+- The web workspace target remains a three-zone grid: `220px` step rail,
+  flexible form workspace and `380px` live preview on wide screens.
+- Spacing uses a 4 px base unit: 8, 12, 16, 24, 32 and 48 px are the common
+  steps, with generous outer margins and readable measures.
+
+### Elevation, shape and motion
+
+- Drop shadows are forbidden. Hierarchy comes from translucency, paper contrast
+  and hairlines.
+- Structural paper sheets and editorial dividers have square edges. Controls use
+  8 px rounding where recessed and full pills for actions.
+- Transitions are quiet colour/focus feedback around 120 ms. Nothing bounces,
+  floats or pulses. Honour `prefers-reduced-motion`.
+
+### Voice, iconography and illustration
+
+- Tone is honest, calm and transparent: state what happens locally and what does
+  not, without hype.
+- Headings and navigation use sentence case. Short section labels may use
+  uppercase tracked Inter.
+- Material Symbols Outlined icons are small cobalt scanning aids, never
+  decoration.
+- The exploded isometric PDF illustration floats directly on the sand surface
+  without a card, frame or explanatory wrapper.
+- Use translucent trace paper for UI panels; keep the CV sheet and
+  `Fictief voorbeeld` preview crisp opaque white.
+- Do not use drop shadows, gradient blobs, nested cards or stark opaque white
+  landing-page panels where trace paper would soften the contrast.
+
+---
 
 ## 1. Design principle
 
@@ -106,11 +204,11 @@ The existing font stack is kept:
 `"Roboto", "Segoe UI", system-ui,
 -apple-system, sans-serif`, loaded locally
 with system fallbacks — no external font request (see §7). The public
-information site uses its own self-hosted pairing (Plus Jakarta Sans / Inter,
-Macaw Cobalt & Gold) — see [public-site.md](public-site.md). Newsreader is
-reserved for the candidate's name on the printed CV sheet only. Font sizes stay
-close to the current scale; the mockup's tighter tracking and smaller body sizes
-are not ported.
+information site uses the self-hosted Plus Jakarta Sans / Inter pairing in the
+[editorial system](#editorial-system---macaw--sand). Newsreader is reserved for
+the candidate's name on the printed CV sheet only. Font sizes stay close to the
+current scale; the mockup's tighter tracking and smaller body sizes are not
+ported.
 
 ### Shape and elevation
 

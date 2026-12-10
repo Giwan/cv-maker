@@ -1,4 +1,5 @@
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
+import { hasExternalResourceReference } from "../scripts/html-resources.ts";
 
 const PAGE_FILES = [
   "home.html",
@@ -54,9 +55,26 @@ Deno.test("public site pages cover the agreed information architecture", async (
     assertIncludes(page, "<h1>");
     assert(!page.includes("<script"));
     assert(!page.includes("<form"));
-    assert(!/https?:\/\//.test(page));
+    assert(!hasExternalResourceReference(page));
   }
   for (const file of PAGE_FILES) assertIncludes(builder, `"${file}"`);
+});
+
+Deno.test("external resource detection allows outbound links but rejects external assets", () => {
+  assertEquals(
+    hasExternalResourceReference('<a href="https://example.com">bron</a>'),
+    false,
+  );
+  assertEquals(
+    hasExternalResourceReference('<img src="https://example.com/a.png">'),
+    true,
+  );
+  assertEquals(
+    hasExternalResourceReference(
+      '<source srcset="/local.png 1x, https://example.com/a.png 2x">',
+    ),
+    true,
+  );
 });
 
 Deno.test("public site copy states privacy and release boundaries explicitly", async () => {
@@ -73,8 +91,9 @@ Deno.test("public site copy states privacy and release boundaries explicitly", a
   assertIncludes(privacy, "extra gegevens");
   assertIncludes(download, "checksum");
   assertIncludes(download, "Gatekeeper of Windows SmartScreen");
-  assertIncludes(evidence, "Wat open code niet oplost");
-  assertIncludes(evidence, "We claimen alleen wat we echt testten");
+  assertIncludes(evidence, "Wat open source code niet oplost");
+  assertIncludes(evidence, "Openstaande controles");
+  assertIncludes(evidence, "Soorten bewijs");
   assertIncludes(organisations, "Geen portaal, accounts, rollen of SSO");
 });
 
@@ -89,8 +108,12 @@ Deno.test("home example preview opens a local no-script lightbox", async () => {
     'src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"',
   );
   assertIncludes(home, "Fictief voorbeeld");
+  assertIncludes(home, "In drie stappen");
+  assertIncludes(home, "Geen account. Geen externe database.");
   assertIncludes(home, 'role="dialog"');
   assertIncludes(home, "Sluit");
+  assertIncludes(css, "--panel-trace");
+  assertIncludes(css, "decimal-leading-zero");
   assertIncludes(css, ".lightbox:target");
   assertIncludes(css, "@media (max-width: 560px)");
 });
@@ -108,6 +131,7 @@ Deno.test("pages tasks build and validate the combined site and app artifact", a
   assertIncludes(checker, 'const PROJECT_BASE = "/cv-maker/"');
   assertIncludes(checker, "assertChecksums()");
   assertIncludes(checker, "assertSiteHtml(files)");
+  assertIncludes(checker, "hasExternalResourceReference");
 });
 
 Deno.test("the public information architecture has exactly the planned seven pages", () => {

@@ -10,28 +10,13 @@
       <abbr title="curriculum vitae">CV</abbr> maakt en als PDF opslaat.
     </p>
     <div class="flow-layout">
+      <p class="eyebrow flow-label">In drie stappen</p>
       <ol class="flow">
         <li>Vul formulier in</li>
         <li>Controleer PDF</li>
         <li>Sla op</li>
       </ol>
-      <a
-        class="example-thumb"
-        id="cv-voorbeeld-open"
-        href="#cv-voorbeeld-lightbox"
-        aria-label="Open groter voorbeeld van de curriculum vitae van Aletta Jacobs"
-      >
-        <img
-          src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"
-          width="1055"
-          height="1491"
-          loading="lazy"
-          alt="Klein voorbeeld van de curriculum vitae van Aletta Jacobs"
-        />
-        <span class="example-thumb__caption">Fictief voorbeeld</span>
-      </a>
     </div>
-    <p class="flow-note">Geen account. Geen externe database.</p>
     <div class="actions">
       <a class="button primary" href="%%PREFIX%%app/"
       >Open app
@@ -41,45 +26,30 @@
       <a class="button secondary" href="%%PREFIX%%privacy-en-gegevens/"
       >Gegevens en opslag</a>
     </div>
+    <p class="flow-note">
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-lock" />
+      </svg>
+      <span>Geen account. Geen externe database.</span>
+    </p>
   </div>
-  <aside class="proof" aria-labelledby="bewijs-titel">
-    <h2 class="proof-title" id="bewijs-titel">Bewijs in plaats van beloften</h2>
-    <ul class="proof-list">
-      <li class="proof-item">
-        <svg class="icon" aria-hidden="true">
-          <use href="#icon-devices" />
-        </svg>
-        <div class="proof-item-body">
-          <strong>Op je eigen apparaat</strong>
-          <p>Invullen, foto's en de PDF allemaal op je eigen apparaat.</p>
-        </div>
-      </li>
-      <li class="proof-item">
-        <svg class="icon" aria-hidden="true">
-          <use href="#icon-save" />
-        </svg>
-        <div class="proof-item-body">
-          <strong>Bewaren is een keuze</strong>
-          <p>
-            Bewaren doe je zelf. Het gebeurt nooit automatisch.
-            <a href="%%PREFIX%%privacy-en-gegevens/">Zie privacy</a>.
-          </p>
-        </div>
-      </li>
-      <li class="proof-item">
-        <svg class="icon" aria-hidden="true">
-          <use href="#icon-code" />
-        </svg>
-        <div class="proof-item-body">
-          <strong>Open source software (OSS) en tests</strong>
-          <p>
-            De code, de tests en de uitleg zijn open en makkelijk te evalueren
-            door derde-partijen.
-          </p>
-        </div>
-      </li>
-    </ul>
-  </aside>
+  <figure class="example-hero">
+    <a
+      class="example-thumb"
+      id="cv-voorbeeld-open"
+      href="#cv-voorbeeld-lightbox"
+      aria-label="Open groter voorbeeld van de curriculum vitae van Aletta Jacobs"
+    >
+      <img
+        src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"
+        width="1055"
+        height="1491"
+        loading="lazy"
+        alt="Voorbeeld van de curriculum vitae van Aletta Jacobs"
+      />
+    </a>
+    <figcaption class="example-thumb__caption">Fictief voorbeeld</figcaption>
+  </figure>
 </section>
 
 <div class="figure">
