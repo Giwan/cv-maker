@@ -317,17 +317,17 @@ reading the questions file and draft.
 
 _The design decisions of the pilot. The Roadmap points here._
 
-| #   | Decision                                                                                                                       |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Q1  | Interaction model: hybrid - one step per screen, multiple cards per step, scrolling within the step.                           |
-| Q2  | Desktop draft in the app data folder; PDF in a consciously chosen save location.                                               |
-| Q3  | PDF template according to `docs/voorbeeld-sjabloon-cv.jpg`; only languages get level dots; certificates instead of references. |
-| Q4  | Icons as inline SVG; system font stack (no font file).                                                                         |
-| Q5  | Desktop copies the photo to the app data folder; browser photos stay in memory or opted-in IndexedDB; both are cleared.        |
-| Q6  | In-app closing screen; native `confirm()` as fallback.                                                                         |
-| Q7  | Question editor via menu item + route `/beheer`.                                                                               |
-| Q8  | Default set as §6; skills as free text (one per line), no pick list.                                                           |
-| Q8b | Preview is a real PDF; only adjust content; multiple pages allowed, ideally one.                                               |
-| Q9  | `deno test` for the pure logic; UI manually.                                                                                   |
-| Q10 | Flat JSON in the app data folder; erase on finishing and confirmed closing; 24-hour timer in v2.                               |
-| Q11 | Test machines by the client; build + test script per OS; CI as build check.                                                    |
+| #   | Decision                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Interaction model: hybrid - one step per screen, multiple cards per step, scrolling within the step.                                    |
+| Q2  | Desktop draft in the app data folder; PDF in a consciously chosen save location.                                                        |
+| Q3  | PDF template according to `docs/voorbeeld-aletta-jacobs-cv-nl.jpeg`; only languages get level dots; certificates instead of references. |
+| Q4  | Icons as inline SVG; system font stack (no font file).                                                                                  |
+| Q5  | Desktop copies the photo to the app data folder; browser photos stay in memory or opted-in IndexedDB; both are cleared.                 |
+| Q6  | In-app closing screen; native `confirm()` as fallback.                                                                                  |
+| Q7  | Question editor via menu item + route `/beheer`.                                                                                        |
+| Q8  | Default set as §6; skills as free text (one per line), no pick list.                                                                    |
+| Q8b | Preview is a real PDF; only adjust content; multiple pages allowed, ideally one.                                                        |
+| Q9  | `deno test` for the pure logic; UI manually.                                                                                            |
+| Q10 | Flat JSON in the app data folder; erase on finishing and confirmed closing; 24-hour timer in v2.                                        |
+| Q11 | Test machines by the client; build + test script per OS; CI as build check.                                                             |

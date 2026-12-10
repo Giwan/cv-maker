@@ -201,7 +201,7 @@ Deno.test("start screen: an oversized pdf shows the exact too-large message and 
   await flushEffects();
   assertEquals(calls.opened.length, 0);
   const alert = must(root.querySelector('[role="alert"]'), "foutmelding");
-  assertEquals(alert.textContent, "Dit pdf-bestand is te groot.");
+  assertEquals(alert.textContent, "Dit PDF-bestand is te groot.");
 });
 
 Deno.test("start screen: a rejected import shows the exact prefixed Dutch error", async () => {

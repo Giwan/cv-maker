@@ -58,7 +58,7 @@ export const EXPORT_DOWNLOAD_STARTED_PREFIX = "Download gestart: ";
 export const EXPORT_FAILED_PREFIX = "Opslaan mislukt: ";
 
 export const PREVIEW_PHOTO_MISSING_NOTICE =
-  "De opgeslagen foto kon niet worden geladen. De pdf bevat geen foto.";
+  "De opgeslagen foto kon niet worden geladen. De PDF bevat geen foto.";
 
 export function exportSuccessText(path: string): string {
   return `${EXPORT_SUCCESS_PREFIX}${path}`;

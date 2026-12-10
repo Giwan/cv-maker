@@ -1,23 +1,43 @@
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow">Op je eigen apparaat</p>
+    <p><span class="pill">Op je eigen apparaat</span></p>
     <h1>
       Makkelijk een <abbr title="curriculum vitae">CV</abbr> maken met
       PDF-opslag
     </h1>
-    <p class="lede">CV-Maker is een kleine, open app.</p>
-    <ol class="flow">
-      <li>Vul het formulier in</li>
-      <li>Controleer de pdf</li>
-      <li>Sla op</li>
-    </ol>
-    <p class="flow-note">
-      Er is geen account. Er is geen
-      <abbr title="curriculum vitae">CV</abbr>-database. Er wordt niets stiekem
-      geüpload.
+    <p class="lede">
+      Het is een kleine, open source app waarmee je makkelijk een
+      <abbr title="curriculum vitae">CV</abbr> maakt en als PDF opslaat.
     </p>
+    <div class="flow-layout">
+      <ol class="flow">
+        <li>Vul formulier in</li>
+        <li>Controleer PDF</li>
+        <li>Sla op</li>
+      </ol>
+      <a
+        class="example-thumb"
+        id="cv-voorbeeld-open"
+        href="#cv-voorbeeld-lightbox"
+        aria-label="Open groter voorbeeld van de curriculum vitae van Aletta Jacobs"
+      >
+        <img
+          src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"
+          width="1055"
+          height="1491"
+          loading="lazy"
+          alt="Klein voorbeeld van de curriculum vitae van Aletta Jacobs"
+        />
+        <span class="example-thumb__caption">Fictief voorbeeld</span>
+      </a>
+    </div>
+    <p class="flow-note">Geen account. Geen externe database.</p>
     <div class="actions">
-      <a class="button primary" href="%%PREFIX%%app/">Open app</a>
+      <a class="button primary" href="%%PREFIX%%app/"
+      >Open app
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-arrow-forward" /></svg
+      ></a>
       <a class="button secondary" href="%%PREFIX%%privacy-en-gegevens/"
       >Gegevens en opslag</a>
     </div>
@@ -26,43 +46,115 @@
     <h2 class="proof-title" id="bewijs-titel">Bewijs in plaats van beloften</h2>
     <ul class="proof-list">
       <li class="proof-item">
-        <strong>Op je eigen apparaat</strong>
-        <p>Invullen, foto's en de pdf gebeuren op je eigen apparaat.</p>
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-devices" />
+        </svg>
+        <div class="proof-item-body">
+          <strong>Op je eigen apparaat</strong>
+          <p>Invullen, foto's en de PDF allemaal op je eigen apparaat.</p>
+        </div>
       </li>
       <li class="proof-item">
-        <strong>Bewaren is een keuze</strong>
-        <p>Bewaren doe je zelf. Het gebeurt nooit automatisch.</p>
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-save" />
+        </svg>
+        <div class="proof-item-body">
+          <strong>Bewaren is een keuze</strong>
+          <p>
+            Bewaren doe je zelf. Het gebeurt nooit automatisch.
+            <a href="%%PREFIX%%privacy-en-gegevens/">Zie privacy</a>.
+          </p>
+        </div>
       </li>
       <li class="proof-item">
-        <strong>Open code en tests</strong>
-        <p>De code, de tests en de uitleg staan open.</p>
-      </li>
-      <li class="proof-item">
-        <strong>Eerlijke grenzen</strong>
-        <p>We zeggen eerlijk wat nog niet getest is.</p>
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-code" />
+        </svg>
+        <div class="proof-item-body">
+          <strong>Open source software (OSS) en tests</strong>
+          <p>
+            De code, de tests en de uitleg zijn open en makkelijk te evalueren
+            door derde-partijen.
+          </p>
+        </div>
       </li>
     </ul>
   </aside>
 </section>
+
+<div class="figure">
+  <img
+    class="figure-structure"
+    src="%%PREFIX%%assets/curriculum-vitae-structure.svg"
+    alt="Isometrische weergave van de opmaak: Header, Sidebar, Experience en Education"
+  />
+</div>
+
+<div
+  class="lightbox"
+  id="cv-voorbeeld-lightbox"
+  role="dialog"
+  aria-labelledby="cv-voorbeeld-title"
+  tabindex="-1"
+>
+  <a
+    class="lightbox__backdrop"
+    href="#cv-voorbeeld-open"
+    aria-label="Sluit voorbeeld"
+    tabindex="-1"
+  ></a>
+  <figure class="lightbox__panel">
+    <header class="lightbox__bar">
+      <h2 class="lightbox__title" id="cv-voorbeeld-title">
+        Fictief voorbeeld — Aletta Jacobs
+      </h2>
+      <a class="lightbox__close" href="#cv-voorbeeld-open">Sluit</a>
+    </header>
+    <div class="lightbox__body">
+      <img
+        class="lightbox__image"
+        src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"
+        width="1055"
+        height="1491"
+        alt="Grote weergave van het fictieve curriculum vitae van Aletta Jacobs"
+      />
+    </div>
+  </figure>
+</div>
 
 <section class="section">
   <div class="section-head">
     <p class="eyebrow">Voor wie</p>
     <h2>Voor wie het is.</h2>
   </div>
-  <div class="columns">
+  <div class="columns columns--accent">
     <div class="column">
-      <h3>Gebruikers</h3>
-      <p>Rustige stappen, een echte pdf, duidelijke keuzes.</p>
+      <div class="column-head">
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-person" />
+        </svg>
+        <h3>Gebruikers</h3>
+      </div>
+      <p>Rustige stappen, een echte PDF, duidelijke keuzes.</p>
     </div>
-    <div class="column">
-      <h3>Begeleiders</h3>
+    <div class="column column--gold">
+      <div class="column-head">
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-groups" />
+        </svg>
+        <h3>Begeleiders</h3>
+      </div>
       <p>
         Bibliotheken, gemeenten en reintegratie. Privacy die je kunt uitleggen.
       </p>
     </div>
     <div class="column">
-      <h3>Controleurs</h3>
+      <div class="column-head">
+        <svg class="icon" aria-hidden="true">
+          <use href="#icon-fact-check" />
+        </svg>
+        <h3>Controleurs</h3>
+      </div>
       <p>Documentatie en tests tonen wat waar is. En wat niet.</p>
     </div>
   </div>

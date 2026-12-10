@@ -6,7 +6,7 @@ export const START_COPY = {
   subtitle: "Maak een nieuw CV of werk verder aan een bestaand CV.",
   openCardTitle: "Aan de slag",
   openCardIntro:
-    "Begin opnieuw of open een CV die je eerder als pdf hebt opgeslagen.",
+    "Begin opnieuw of open een CV die je eerder als PDF hebt opgeslagen.",
   newLabel: "Nieuwe CV maken",
   openLabel: "Bestaande CV openen",
   resumeTitle: "Concept hervatten?",
@@ -20,7 +20,7 @@ export const START_COPY = {
   wipeCancelLabel: "Annuleren",
   newConfirmTitle: "Nieuwe CV maken?",
   newConfirmLabel: "Ja, nieuwe CV maken",
-  pdfTooLarge: "Dit pdf-bestand is te groot.",
+  pdfTooLarge: "Dit PDF-bestand is te groot.",
   importFailedPrefix: "CV openen mislukt: ",
   wipeFailedPrefix: "Wissen mislukt: ",
   unknownDate: "onbekend",

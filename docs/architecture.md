@@ -438,15 +438,15 @@ reverted in `finally`.
 ### 2.8 Public information site and Pages artifact
 
 The public information site is separate static content under `site/`: one HTML
-template, seven Dutch page fragments, one stylesheet and self-hosted
-Inter/Newsreader woff2 files under `site/fonts/` (OFL licence, copied into the
-artefact by the build). `deno task
-site:build` renders real HTML files into
-`dist/site` without JavaScript, forms, cookies, analytics, external fonts or
-third-party requests. The pages state privacy and release boundaries rather than
-repeating unverified marketing claims. Workflows validate the Pages artefact and
-assemble desktop release candidates; deployment and release publication remain
-protected environment actions.
+template, seven Dutch page fragments, one stylesheet, self-hosted Plus Jakarta
+Sans/Inter woff2 files under `site/fonts/` and local images under `site/assets/`
+(all copied into the artefact by the build). `deno task
+site:build` renders real
+HTML files into `dist/site` without JavaScript, forms, cookies, analytics,
+external fonts or third-party requests. The pages state privacy and release
+boundaries rather than repeating unverified marketing claims. Workflows validate
+the Pages artefact and assemble desktop release candidates; deployment and
+release publication remain protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an

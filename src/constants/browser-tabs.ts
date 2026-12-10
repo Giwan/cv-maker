@@ -42,8 +42,8 @@ export const BROWSER_TAB_COPY = {
     "Dit tabblad kan alleen meekijken. Zolang het andere tabblad open is, kun je hier niets wijzigen of verwijderen.",
   takenOverTitle: "Een ander tabblad is nu actief",
   takenOverBody:
-    "Je kunt in dit tabblad nu alleen meekijken. Download eerst de pdf als je die nog nodig hebt.",
-  downloadLabel: "Pdf downloaden",
+    "Je kunt in dit tabblad nu alleen meekijken. Download eerst de PDF als je die nog nodig hebt.",
+  downloadLabel: "PDF downloaden",
   exitLabel: "Naar het beginscherm",
   unsupported:
     "Deze browser kan niet veilig met meerdere tabbladen werken. Bewerken is daarom niet mogelijk.",

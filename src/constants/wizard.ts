@@ -15,7 +15,7 @@ export const WIZARD_COPY = {
   backToStartConfirmTitle: "Opnieuw beginnen?",
   backToStartConfirmMessage: "Je gegevens worden niet bewaard.",
   backToStartSaveHint:
-    "Sla je CV op als pdf. Die kun je later weer openen en verder bewerken.",
+    "Sla je CV op als PDF. Die kun je later weer openen en verder bewerken.",
   backToStartSaveLabel: "Opslaan",
   backToStartDiscardLabel: "Niet opslaan",
   backToStartConfirmLabel: "Ja, opnieuw beginnen",
@@ -24,9 +24,9 @@ export const WIZARD_COPY = {
   pdfOpenedNotice: "CV geopend. Je antwoorden zijn ingevuld.",
   questionSetUpdatedNotice:
     "De vragen zijn bijgewerkt. Antwoorden die nog passen, blijven bewaard.",
-  importConflictTitle: "Deze pdf heeft andere vragen",
+  importConflictTitle: "Deze PDF heeft andere vragen",
   importConflictMessage:
-    "Deze pdf is gemaakt met een andere set vragen. Antwoorden die nog passen, worden ingevuld. De rest blijft bewaard, maar je ziet ze niet.",
+    "Deze PDF is gemaakt met een andere set vragen. Antwoorden die nog passen, worden ingevuld. De rest blijft bewaard, maar je ziet ze niet.",
   importConflictContinueLabel: "Toch openen",
   importConflictCancelLabel: "Annuleren",
 } as const;

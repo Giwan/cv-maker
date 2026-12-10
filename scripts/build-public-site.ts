@@ -10,7 +10,7 @@ const PAGES: PublicSitePageDefinition[] = [
     id: "home",
     title: "Makkelijk een curriculum vitae maken met PDF-opslag",
     description:
-      "Een app voor je CV op je eigen apparaat. Geen account, geen database, geen upload.",
+      "Een app voor je curriculum vitae op je eigen apparaat. Geen account, geen database, geen upload.",
     bodyFile: "home.html",
     href: "",
     label: "Home",
@@ -18,7 +18,7 @@ const PAGES: PublicSitePageDefinition[] = [
   {
     id: "hoe-het-werkt",
     title: "Hoe het werkt",
-    description: "Van antwoorden naar pdf: in korte stappen.",
+    description: "Van antwoorden naar PDF: in korte stappen.",
     bodyFile: "hoe-het-werkt.html",
     href: "hoe-het-werkt/",
     label: "Hoe het werkt",
@@ -155,6 +155,7 @@ async function copyStaticFiles(): Promise<void> {
 }
 
 export async function buildPublicSite(): Promise<void> {
+  await Deno.remove(OUTPUT_ROOT, { recursive: true }).catch(() => {});
   await Deno.mkdir(OUTPUT_ROOT, { recursive: true });
   const template = await Deno.readTextFile(
     new URL("template.html", SITE_ROOT),

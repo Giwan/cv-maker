@@ -35,7 +35,8 @@ function unmarkedCvPresent(html: string): boolean {
     /<code>.*?<\/code>/gs,
     "",
   );
-  return /\bcv\b(?!-maker\b)(?!-data\.json)/i.test(withoutCode);
+  const visibleText = withoutCode.replace(/<[^>]+>/g, " ");
+  return /\bcv\b(?!-maker\b)(?!-data\.json)/i.test(visibleText);
 }
 
 Deno.test("public site pages mark every visible cv abbreviation", async () => {
@@ -75,6 +76,23 @@ Deno.test("public site copy states privacy and release boundaries explicitly", a
   assertIncludes(evidence, "Wat open code niet oplost");
   assertIncludes(evidence, "We claimen alleen wat we echt testten");
   assertIncludes(organisations, "Geen portaal, accounts, rollen of SSO");
+});
+
+Deno.test("home example preview opens a local no-script lightbox", async () => {
+  const home = await text("site/pages/home.html");
+  const css = await text("site/site.css");
+
+  assertIncludes(home, 'class="example-thumb"');
+  assertIncludes(home, 'href="#cv-voorbeeld-lightbox"');
+  assertIncludes(
+    home,
+    'src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"',
+  );
+  assertIncludes(home, "Fictief voorbeeld");
+  assertIncludes(home, 'role="dialog"');
+  assertIncludes(home, "Sluit");
+  assertIncludes(css, ".lightbox:target");
+  assertIncludes(css, "@media (max-width: 560px)");
 });
 
 Deno.test("pages tasks build and validate the combined site and app artifact", async () => {

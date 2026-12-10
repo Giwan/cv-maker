@@ -100,7 +100,7 @@ export function LivePreviewRail(
         <h2 class="preview-rail__title">{PREVIEW_RAIL_LABEL}</h2>
         <span class="preview-rail__size">{PREVIEW_RAIL_SIZE_LABEL}</span>
         <TextButton
-          className="preview-rail__close"
+          className="text-button preview-rail__close"
           iconPath={CLOSE_ICON_PATH}
           iconSize={18}
           label=""

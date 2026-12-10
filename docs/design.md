@@ -105,11 +105,12 @@ refer to token names, never to hex codes.
 The existing font stack is kept:
 `"Roboto", "Segoe UI", system-ui,
 -apple-system, sans-serif`, loaded locally
-with system fallbacks — no external font request (see §7). The mockup's Inter /
-Newsreader pairing is **not** adopted for the app; it **is** adopted for the
-public information site with self-hosted woff2 files — see
-[public-site.md](public-site.md). Font sizes stay close to the current scale;
-the mockup's tighter tracking and smaller body sizes are not ported.
+with system fallbacks — no external font request (see §7). The public
+information site uses its own self-hosted pairing (Plus Jakarta Sans / Inter,
+Macaw Cobalt & Gold) — see [public-site.md](public-site.md). Newsreader is
+reserved for the candidate's name on the printed CV sheet only. Font sizes stay
+close to the current scale; the mockup's tighter tracking and smaller body sizes
+are not ported.
 
 ### Shape and elevation
 
@@ -201,7 +202,7 @@ buttons stacked.
   (`"Roboto", "Segoe UI",
   system-ui, -apple-system, sans-serif`). No external
   font request is acceptable; the fonts are never downloaded or bundled.
-- `tokens.css` contains only the system tokens (§2); component classes refer
+- `src/ui/styles.css` contains the system tokens (§2); component classes refer
   only to tokens.
 - Cards are small typed Preact field components behind the `AnswerField`
   dispatch; shared chrome (shell, rail, dialogs, buttons) lives in separate
@@ -224,8 +225,9 @@ buttons stacked.
 ## 8. PDF template (separate from the wizard)
 
 The PDF template is a separate design and follows
-`docs/voorbeeld-sjabloon-cv.jpg`, not the tokens of the wizard — the palette
-update in §2 applies to the wizard UI only and must not change the PDF output:
+`docs/voorbeeld-aletta-jacobs-cv-nl.jpeg`, not the tokens of the wizard — the
+palette update in §2 applies to the wizard UI only and must not change the PDF
+output:
 
 - Dark header band with name and job title; round photo top left.
 - **Grey sidebar** from the left page edge to the bottom of the band, full page
