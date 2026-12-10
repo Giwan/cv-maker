@@ -1,9 +1,10 @@
 # Design document - CV-maker
 
-_Version 3.0. The **Macaw & Sand** editorial system is the canonical direction
-for the public information site and shared editorial surfaces. The numbered
-sections below remain the as-built specification for the current wizard until
-its own visual pass._
+_Version 3.1. The **Macaw & Sand** editorial system is the canonical direction
+for the public information site and the application shell — top bar, step rail,
+cards, dialogs and preview surfaces all use its tokens, self-hosted fonts and
+trace-paper surfaces. The numbered sections below remain the as-built
+specification for wizard behaviour and component anatomy._
 
 _As-built wizard behaviour serves the desktop webview and the browser/PWA.
 Storage permission and export semantics:
@@ -16,9 +17,11 @@ Storage permission and export semantics:
 
 The editorial system pairs quiet consumer-software ergonomics with classic
 editorial layout and warm archival paper tones. It applies to the public
-information site now and is the target direction for shared landing/workspace
-surfaces. It does not retroactively restyle the implemented wizard components
-specified below.
+information site and to the application shell: the same cobalt primary, gold
+accents, trace-paper panels, self-hosted fonts and hairline rules now style the
+wizard, editor, dialogs and preview surfaces. The numbered sections below keep
+their behavioural contracts; where they name a colour or font, the editorial
+tokens in §2 win.
 
 The visual idea is warm sand paper under translucent trace-paper UI. The desk is
 `#EFECE6`; navigation, editorial panels and the footer use white at roughly
@@ -149,8 +152,8 @@ exactly: the same slide-over interaction from the other side, so narrow screens
 have one coherent fly-out idiom instead of a second navigation pattern.
 
 The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
-button with a number and the title; the **active step carries a small red dot at
-the end of the item** (`aria-current="step"`, `surface-input` background) —
+button with a number and the title; the **active step carries a small cobalt dot
+at the end of the item** (`aria-current="step"`, `surface-input` background) —
 placed last so it never shifts the text. The rail footer at the bottom-left
 holds the quiet **storage control** (§4) above the **"Opnieuw" button**,
 separated by a hairline. Because the drawer carries the whole sidebar, the
@@ -162,13 +165,11 @@ on the right and a hairline rule below — matching the reference's in-content
 header. Progress itself lives only in the top bar (step count + strip), so it is
 never shown twice.
 
-The redesign replaces the earlier M3/Forms palette with the custom tokens in §2.
-The existing font stack is kept
-(`"Roboto", "Segoe UI", system-ui,
--apple-system, sans-serif` — no external font
-request). Component behaviour — focus, hover and pressed states, accessible
-contrasts, state layers — is kept; only the colour values and layout zones
-change.
+The wizard uses the **Macaw & Sand** tokens in §2: cobalt primary, gold accents,
+trace-paper chrome and the self-hosted Inter / Plus Jakarta Sans pairing bundled
+under `src/ui/fonts/`. Component behaviour — focus, hover and pressed states,
+accessible contrasts, state layers — is kept; the palette and typography follow
+the editorial system.
 
 ---
 
@@ -180,35 +181,39 @@ exclusively to tokens, never to hex codes.
 
 ### Colour tokens (light theme)
 
-Warm neutrals with a single red primary, from the reference mockup. Components
-refer to token names, never to hex codes.
+Warm neutrals with a single cobalt primary, from the editorial system.
+Components refer to token names, never to hex codes.
 
-| Token                        | Value     | Use in the app                                                                                      |
-| ---------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `color.primary`              | `#C83E2B` | Primary button, focus ring, progress bar, active step marker, required `*`                          |
-| `color.primary-hover`        | `#A83222` | Hover/pressed state of the primary button                                                           |
-| `color.on-primary`           | `#FFFFFF` | Text/icons on primary                                                                               |
-| `color.surface-desk`         | `#EFECE6` | Page background, preview rail background                                                            |
-| `color.surface-panel`        | `#FFFFFF` | Cards, panels, top bar, step rail                                                                   |
-| `color.surface-input`        | `#F5F3EE` | Recessed inputs, neutral fills, progress track                                                      |
-| `color.surface-hover`        | `#EAE6DE` | Hover state on neutral controls                                                                     |
-| `color.on-surface`           | `#181715` | Question text, labels, headings                                                                     |
-| `color.on-surface-secondary` | `#5A5853` | Placeholders, help text, secondary labels                                                           |
-| `color.hairline`             | `#E2DFD7` | All borders and dividing lines (replaces M3 outline/outline-variant)                                |
-| `color.ink-rule`             | `#181715` | Strong rules, e.g. the header rule inside the A4 preview                                            |
-| `custom.color.success`       | `#188038` | Green check on completed cards _(custom role — recorded as a system token with the same contracts)_ |
+| Token                        | Value                    | Use in the app                                                                                      |
+| ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `color.primary`              | `#144B94`                | Primary button, focus ring, progress bar, active step marker, required `*`, step numbers            |
+| `color.primary-hover`        | `#0F3A75`                | Hover/pressed state of the primary button                                                           |
+| `color.on-primary`           | `#FFFFFF`                | Text/icons on primary                                                                               |
+| `color.accent`               | `#FFD23F`, ink `#0F1A2B` | Selective accents only (e.g. the A4 badge, text selection)                                          |
+| `color.surface-desk`         | `#EFECE6`                | Page background, main column, preview rail background                                               |
+| `color.surface-panel`        | `#FFFFFF`                | Cards, dialogs, crisp paper surfaces                                                                |
+| `color.panel-trace`          | `#FFFFFF` at 55-60%      | Translucent chrome: top bar, step rail, preview side panel                                          |
+| `color.surface-input`        | `#F5F3EE`                | Recessed inputs, neutral fills, progress track                                                      |
+| `color.surface-hover`        | `#EAE6DE`                | Hover state on neutral controls                                                                     |
+| `color.on-surface`           | `#181715`                | Question text, labels, headings                                                                     |
+| `color.on-surface-secondary` | `#5A5853`                | Placeholders, help text, secondary labels                                                           |
+| `color.hairline`             | `#E2DFD7`                | Card borders and quiet dividers                                                                     |
+| `color.ink-hairline`         | `rgb(24 23 21 / 10%)`    | Structural chrome rules (top bar, rail, headers)                                                    |
+| `color.ink-rule`             | `#181715`                | Strong rules, e.g. the header rule inside the A4 preview                                            |
+| `custom.color.success`       | `#17613A`                | Green check on completed cards _(custom role — recorded as a system token with the same contracts)_ |
 
 ### Typography
 
-The existing font stack is kept:
-`"Roboto", "Segoe UI", system-ui,
--apple-system, sans-serif`, loaded locally
-with system fallbacks — no external font request (see §7). The public
-information site uses the self-hosted Plus Jakarta Sans / Inter pairing in the
-[editorial system](#editorial-system---macaw--sand). Newsreader is reserved for
-the candidate's name on the printed CV sheet only. Font sizes stay close to the
-current scale; the mockup's tighter tracking and smaller body sizes are not
-ported.
+The app uses the same self-hosted pairing as the public site, bundled as woff2
+under `src/ui/fonts/` (OFL licence, `font-display: swap`, latin subset, zero
+external requests — the offline/GDPR constraint in §7 still holds):
+
+- **Plus Jakarta Sans** 600/700 — brand, screen titles, dialog titles.
+- **Inter** 400/500/600 — navigation, labels, body copy, metadata.
+
+Newsreader remains reserved for the candidate's name on the printed CV sheet
+only. Sizes stay close to the current scale; the mockup's tighter tracking and
+smaller body sizes are not ported.
 
 ### Shape and elevation
 
@@ -218,6 +223,10 @@ ported.
   no shadow. No frame around a group.
 - Buttons: pill (`rounded-full`); primary = `primary`/`on-primary`, secondary =
   text or `surface-input` fill.
+- Chrome (top bar, step rail, preview side panel) uses translucent trace-paper
+  panels over the sand desk; cards and dialogs stay crisp white. Drop shadows
+  are forbidden — hierarchy comes from translucency, paper contrast and
+  hairlines.
 - Hover on neutral controls: `surface-hover`; state layers stay in `on-surface`
   (8% hover, 12% focus/pressed).
 
@@ -273,8 +282,8 @@ buttons stacked.
 
 ## 6. Accessibility
 
-- Contrast: `on-surface` (`#181715`) on white ≈ 15:1; `primary` (`#C83E2B`) on
-  white ≈ 5:1 — WCAG AA achieved. `on-surface-secondary` (`#5A5853`) on white ≈
+- Contrast: `on-surface` (`#181715`) on white ≈ 15:1; `primary` (`#144B94`) on
+  white ≈ 8:1 — WCAG AA achieved. `on-surface-secondary` (`#5A5853`) on white ≈
   7:1, also AA.
 - The check is never the only information carrier: `aria-label="Ingevuld"` + the
   progress bar report the status to screen readers.
@@ -292,14 +301,14 @@ buttons stacked.
   to a complaint in the EU.
 - **Icons:** the implemented check/add icons are inline SVG paths in the Preact
   components, so no icon-font dependency or network font is needed.
-- **Logo:** a white document with a profile silhouette on a red background. The
-  shapes are large and flat, so that the brand mark remains legible at favicon
-  and dock size. `src/ui/favicon.svg` is the vector source; `assets/icons/`
-  contains the rendered app icons.
-- **Fonts:** unchanged — the local system stack
-  (`"Roboto", "Segoe UI",
-  system-ui, -apple-system, sans-serif`). No external
-  font request is acceptable; the fonts are never downloaded or bundled.
+- **Logo:** a white document with a gold profile silhouette on a cobalt
+  background. The shapes are large and flat, so that the brand mark remains
+  legible at favicon and dock size. `src/ui/favicon.svg` is the vector source;
+  `assets/icons/` contains the rendered app icons, regenerated from it.
+- **Fonts:** self-hosted woff2 under `src/ui/fonts/` — Inter 400/500/600 and
+  Plus Jakarta Sans 600/700 with the OFL licence, the same files the public site
+  uses under `site/fonts/`. Vite bundles them as local assets; no external font
+  request is made or acceptable (see the offline/GDPR note above).
 - `src/ui/styles.css` contains the system tokens (§2); component classes refer
   only to tokens.
 - Cards are small typed Preact field components behind the `AnswerField`
@@ -315,8 +324,9 @@ buttons stacked.
   withdrawal is an even quieter text button that asks confirmation, and failures
   appear inline with `role="alert"`.
 - Deliberate deviations from the earlier M3/Forms design (hairline borders
-  instead of outlines, recessed inputs instead of underlines, red primary
-  instead of purple) are recorded here — not as bugs.
+  instead of outlines, recessed inputs instead of underlines, cobalt primary
+  instead of purple, trace-paper chrome instead of solid panels) are recorded
+  here — not as bugs.
 
 ---
 

@@ -322,7 +322,7 @@ _The design decisions of the pilot. The Roadmap points here._
 | Q1  | Interaction model: hybrid - one step per screen, multiple cards per step, scrolling within the step.                                    |
 | Q2  | Desktop draft in the app data folder; PDF in a consciously chosen save location.                                                        |
 | Q3  | PDF template according to `docs/voorbeeld-aletta-jacobs-cv-nl.jpeg`; only languages get level dots; certificates instead of references. |
-| Q4  | Icons as inline SVG; system font stack (no font file).                                                                                  |
+| Q4  | Icons as inline SVG; self-hosted Inter/Plus Jakarta Sans woff2 under `src/ui/fonts/` (no external font request).                        |
 | Q5  | Desktop copies the photo to the app data folder; browser photos stay in memory or opted-in IndexedDB; both are cleared.                 |
 | Q6  | In-app closing screen; native `confirm()` as fallback.                                                                                  |
 | Q7  | Question editor via menu item + route `/beheer`.                                                                                        |

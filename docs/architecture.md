@@ -565,6 +565,7 @@ src/
 ├── ui-preact/           the production wizard and question editor (Preact/TSX)
 └── ui/
     ├── styles.css       shared application stylesheet, embedded by Vite
+    ├── fonts/           self-hosted Inter/Plus Jakarta Sans woff2 (OFL)
     └── favicon.svg      vector source of the logo and favicon
 scripts/                 desktop development/checking, sample PDFs, static site/Pages
                          checks, PWA checks and release packaging/assembly

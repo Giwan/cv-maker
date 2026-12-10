@@ -115,8 +115,8 @@ own fragment set and metadata entries; the builder and template stay shared.
 ## Editorial design ✅
 
 The site implements the **Macaw & Sand** editorial system defined in
-[design.md](design.md#editorial-system---macaw--sand). The app's system-font
-wizard specification does not apply here.
+[design.md](design.md#editorial-system---macaw--sand); the application shell
+shares the same tokens and font pairing.
 
 - **Type**: self-hosted **Plus Jakarta Sans** (display/headlines, 600/700) and
   **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the
