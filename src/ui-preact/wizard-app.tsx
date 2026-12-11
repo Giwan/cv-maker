@@ -12,6 +12,7 @@ import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
 import { flushBeforePwaUpdate } from "../application/pwa-update-preparation.ts";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
+import { PUBLIC_SITE_HOME_HREF } from "../constants/public-site.ts";
 import { SCREEN } from "../constants/screens.ts";
 import {
   CV_SHUTDOWN_GLOBAL,
@@ -98,6 +99,10 @@ function hasUnrememberedAnswers(
 
 function reloadPage(): void {
   (globalThis as { location?: PwaReloadLocation }).location?.reload();
+}
+
+function siteHrefFor(persistentByDefault: boolean): string | undefined {
+  return persistentByDefault ? undefined : PUBLIC_SITE_HOME_HREF;
 }
 
 function browserPhotoPortOf(
@@ -523,6 +528,9 @@ export function WizardApp() {
             storedConcept={storedConcept}
             storedDrafts={storedDrafts}
             readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
+            siteHref={siteHrefFor(session.persistentByDefault)}
+            webRuntime={!session.persistentByDefault}
+            stepCount={session.controller.snapshot().questions.steps.length}
             onNew={startFresh}
             onResume={resumeStored}
             onDiscardDraft={isPresent(session.browserStorage)
@@ -572,6 +580,7 @@ export function WizardApp() {
             ),
             onExit: exitToStart,
           }}
+          siteHref={siteHrefFor(session.persistentByDefault)}
           arrivalNotice={entryNotice}
           photo={session.photo ?? undefined}
           preview={session.preview ?? undefined}

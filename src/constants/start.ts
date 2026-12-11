@@ -6,12 +6,33 @@ import type { ConceptFile } from "../types/session.ts";
 
 export const START_COPY = {
   title: APP_NAME,
-  subtitle: "Maak een nieuw CV of werk verder aan een bestaand CV.",
-  openCardTitle: "Aan de slag",
-  openCardIntro:
-    "Begin opnieuw of open een CV die je eerder als PDF hebt opgeslagen.",
-  newLabel: "Nieuwe CV maken",
-  openLabel: "Bestaande CV openen",
+  heading: "Aan de slag met je CV",
+  subtitle:
+    "Maak een nieuw CV of werk verder aan een bestaand CV dat je eerder als PDF hebt opgeslagen. Alles blijft op je eigen apparaat.",
+  localBrowserBadge: "Lokaal in je browser",
+  localDeviceBadge: "Op je eigen apparaat",
+  launcherLabel: "Kies hoe je wilt beginnen",
+  factsLabel: "Wat je kunt verwachten",
+  newCardEyebrow: "Nieuw document",
+  newCardTitle: "Nieuw CV maken",
+  newCardBody:
+    "Begin met een leeg formulier. Vul in rustige stappen je persoonsgegevens, profiel, werkervaring, opleiding en vaardigheden in.",
+  openCardEyebrow: "Eerder opgeslagen",
+  openCardTitle: "Bestaand CV openen",
+  openCardBody:
+    "Open een CV-Maker PDF vanaf je apparaat om gegevens aan te passen, nieuwe ervaring toe te voegen en opnieuw te exporteren.",
+  pdfPickerLabel: "Kies PDF-bestand",
+  openCardHint: "Alleen lokaal geopend",
+  readMoreLabel: "Lees meer",
+  noAccountTitle: "Geen account nodig",
+  noAccountBody:
+    "Je hoeft niet in te loggen en er wordt niets naar een server gestuurd.",
+  saveChoiceTitle: "Bewaren is jouw keuze",
+  saveChoiceBody:
+    "Gegevens blijven op je eigen apparaat. Een PDF exporteer je zelf wanneer je wilt.",
+  pdfPreviewTitle: "Directe A4-PDF",
+  pdfPreviewBody:
+    "Bekijk tijdens het invullen direct hoe je uiteindelijke PDF eruitziet.",
   resumeTitle: "Concept hervatten?",
   resumeLabel: "Verder gaan",
   wipeLabel: "Wissen en opnieuw beginnen",
@@ -35,6 +56,16 @@ export function importFailedText(message: string): string {
 
 export function wipeFailedText(message: string): string {
   return `${START_COPY.wipeFailedPrefix}${message}`;
+}
+
+export function startBadgeLabel(webRuntime: boolean): string {
+  return webRuntime
+    ? START_COPY.localBrowserBadge
+    : START_COPY.localDeviceBadge;
+}
+
+export function startStepsHint(stepCount: number): string {
+  return `${stepCount} overzichtelijke stappen`;
 }
 
 function updatedText(concept: ConceptFile): string {

@@ -1,5 +1,10 @@
 import { CLOSE_ICON_PATH } from "../constants/icons.ts";
-import { BUTTON_TYPE, SHELL_NARROW_QUERY } from "../constants/ui.ts";
+import {
+  BUTTON_CLASS,
+  BUTTON_TYPE,
+  SHELL_NARROW_QUERY,
+  SITE_LINK_LABEL,
+} from "../constants/ui.ts";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
 import { STEP_DRAWER_ID, WIZARD_COPY } from "../constants/wizard.ts";
@@ -72,12 +77,13 @@ function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
 }
 
 function hasSidebarFooterContent(props: SidebarFootProps): boolean {
-  return isPresent(props.storage) || isPresent(props.backToStart);
+  return isPresent(props.storage) || isPresent(props.backToStart) ||
+    isPresent(props.siteHref);
 }
 
 function SidebarFoot(props: SidebarFootProps) {
   if (!hasSidebarFooterContent(props)) return null;
-  const { storage, backToStart, concept, exportServices } = props;
+  const { storage, backToStart, siteHref, concept, exportServices } = props;
   return (
     <div class="app-sidebar__foot">
       {isPresent(storage) ? <StorageControl {...storage} /> : null}
@@ -89,6 +95,13 @@ function SidebarFoot(props: SidebarFootProps) {
             concept={concept}
             exportServices={exportServices}
           />
+        )
+        : null}
+      {isPresent(siteHref)
+        ? (
+          <a class={BUTTON_CLASS.text} href={siteHref}>
+            {SITE_LINK_LABEL}
+          </a>
         )
         : null}
     </div>
@@ -147,6 +160,7 @@ function ShellSidebar(
     drawer,
     storage,
     backToStart,
+    siteHref,
     concept,
     exportServices,
   }: ShellSidebarProps,
@@ -169,6 +183,7 @@ function ShellSidebar(
         <SidebarFoot
           storage={storage}
           backToStart={backToStart}
+          siteHref={siteHref}
           concept={concept}
           exportServices={exportServices}
         />
@@ -223,6 +238,7 @@ export function WizardShell(
     concept,
     showRequiredErrors,
     backToStart,
+    siteHref,
     arrivalNotice,
     photo,
     preview,
@@ -261,6 +277,7 @@ export function WizardShell(
           drawer={drawer}
           storage={storage}
           backToStart={backToStart}
+          siteHref={siteHref}
           concept={concept}
           exportServices={exportServices}
         />

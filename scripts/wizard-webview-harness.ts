@@ -33,7 +33,7 @@ export function roundScript(): string {
     if (!area) {
       const startButton = root && Array.from(root.querySelectorAll("button"))
         .find((button) => button.textContent === ${
-    JSON.stringify(START_COPY.newLabel)
+    JSON.stringify(START_COPY.newCardTitle)
   });
       if (startButton && !(window.__wizardHarness && window.__wizardHarness.started)) {
         window.__wizardHarness = { started: true };

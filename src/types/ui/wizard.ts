@@ -100,6 +100,7 @@ export interface DrawerHeadProps {
 export interface SidebarFootProps {
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
+  siteHref?: string;
   concept: ConceptFile | null;
   exportServices?: ExportServices;
 }
@@ -119,6 +120,7 @@ export interface ShellSidebarProps {
   drawer: StepDrawer;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
+  siteHref?: string;
   concept: ConceptFile | null;
   exportServices?: ExportServices;
 }
@@ -159,6 +161,7 @@ export interface WizardShellProps {
   concept: ConceptFile | null;
   showRequiredErrors: boolean;
   backToStart?: BackToStartProps;
+  siteHref?: string;
   arrivalNotice?: string | null;
   photo?: PhotoServices;
   preview?: PreviewServices;
@@ -173,6 +176,7 @@ export interface WizardProps {
   controller: SessionController;
   saveNow?: () => Promise<void>;
   backToStart?: BackToStartProps;
+  siteHref?: string;
   arrivalNotice?: string | null;
   photo?: PhotoServices;
   preview?: PreviewServices;

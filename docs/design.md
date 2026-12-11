@@ -156,9 +156,18 @@ button with a number and the title; the **active step carries a small cobalt dot
 at the end of the item** (`aria-current="step"`, `surface-input` background) —
 placed last so it never shifts the text. The rail footer at the bottom-left
 holds the quiet **storage control** (§4) above the **"Opnieuw" button**,
-separated by a hairline. Because the drawer carries the whole sidebar, the
-footer stays reachable at every width. The rail is also visible on the preview
-screen, so that the customer can jump directly to a section from there.
+separated by a hairline; in a plain browser a **"Terug naar de website"** link
+sits below it and returns to the information site — the way to leave the app.
+Because the drawer carries the whole sidebar, the footer stays reachable at
+every width. The rail is also visible on the preview screen, so that the
+customer can jump directly to a section from there.
+
+The start screen shares the same editorial language without the rail: a hero
+with a "Terug naar de website" link (web only) and a gold locality badge above
+the display-size heading, then two trace-paper launcher panels — new CV
+(cobalt top rule) and open PDF (gold top rule) — and a three-column reassurance
+strip that collapses on narrow screens. Stored-concept cards sit between the
+launcher and the strip, constrained to the same measure as the hero.
 
 Each wizard screen header shows the step title with a quiet **"N / 7" counter**
 on the right and a hairline rule below — matching the reference's in-content

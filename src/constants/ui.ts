@@ -22,6 +22,8 @@ export const CANCEL_LABEL = "Annuleren";
 
 export const SKIP_LINK_LABEL = "Direct naar de inhoud";
 
+export const SITE_LINK_LABEL = "Terug naar de website";
+
 export const BUTTON_TYPE = {
   button: "button",
   submit: "submit",

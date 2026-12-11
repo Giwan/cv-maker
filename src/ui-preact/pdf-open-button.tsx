@@ -10,7 +10,9 @@ import { TextButton } from "./primitives/text-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { HiddenFileInput } from "./primitives/hidden-file-input.tsx";
 
-export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
+export function PdfOpenButton(
+  { label, variant, iconPath, onOpenPdf }: PdfOpenButtonProps,
+) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +40,12 @@ export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
 
   return (
     <>
-      <TextButton label={label} onClick={openPicker} />
+      <TextButton
+        label={label}
+        variant={variant}
+        iconPath={iconPath}
+        onClick={openPicker}
+      />
       <HiddenFileInput
         inputRef={inputRef}
         accept={MIME_PDF}

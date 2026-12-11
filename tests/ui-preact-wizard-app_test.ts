@@ -106,7 +106,7 @@ function captureUnloadListeners() {
 }
 
 async function enterWizard(root: Element): Promise<void> {
-  await clickIn(buttonWithText(root, START_COPY.newLabel));
+  await clickIn(buttonWithText(root, START_COPY.newCardTitle));
   assertEquals(onStartScreen(root), false);
 }
 

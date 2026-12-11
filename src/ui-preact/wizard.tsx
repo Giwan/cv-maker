@@ -51,6 +51,7 @@ export function Wizard(
     controller,
     saveNow,
     backToStart,
+    siteHref,
     arrivalNotice: initialNotice,
     photo,
     preview,
@@ -88,6 +89,7 @@ export function Wizard(
       concept={snapshot.concept}
       showRequiredErrors={validatedStepIds.includes(step.id)}
       backToStart={exitPropsForAnswers(backToStart, answers)}
+      siteHref={siteHref}
       arrivalNotice={arrivalNotice}
       photo={photo}
       preview={preview}

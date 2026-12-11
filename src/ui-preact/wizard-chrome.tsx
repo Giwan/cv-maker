@@ -1,4 +1,4 @@
-import { MENU_ICON_PATH, NEXT_STEP_ICON_PATH } from "../constants/icons.ts";
+import { ARROW_FORWARD_ICON_PATH, MENU_ICON_PATH } from "../constants/icons.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import {
@@ -146,7 +146,7 @@ function StepNavActions(
         <span>
           <CvText text={nextText} />
         </span>
-        <Icon path={NEXT_STEP_ICON_PATH} size={16} />
+        <Icon path={ARROW_FORWARD_ICON_PATH} size={16} />
       </FilledButton>
     </>
   );

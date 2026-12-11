@@ -23,7 +23,7 @@ import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
-import { SKIP_LINK_LABEL } from "../src/constants/ui.ts";
+import { SITE_LINK_LABEL, SKIP_LINK_LABEL } from "../src/constants/ui.ts";
 import {
   EXPORT_FAILED_PREFIX,
   PREVIEW_UNAVAILABLE_NOTICE,
@@ -695,6 +695,20 @@ Deno.test("preact wizard exit: a memory-only runtime without answers exits witho
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 1);
   assertEquals(root.querySelector('[role="dialog"]'), null);
+});
+
+Deno.test("preact wizard exit: a web runtime offers a link back to the information site", async () => {
+  const { root } = renderWizard(undefined, {}, { siteHref: "../" });
+  await flushEffects();
+  const link = must(root.querySelector(".app-sidebar__foot a"), "sitelink");
+  assertEquals(link.getAttribute("href"), "../");
+  assertEquals(link.textContent.trim(), SITE_LINK_LABEL);
+});
+
+Deno.test("preact wizard exit: without a site href the sidebar foot offers no link", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  assertEquals(root.querySelector(".app-sidebar__foot a"), null);
 });
 
 function fakeExportServices(

@@ -505,7 +505,12 @@ memory-only browser session a confirmation dialog warns that data is not kept
 and offers _Opslaan_ to export the PDF from within the dialog: a successful
 export exits immediately, a cancelled or failed one keeps the dialog open and
 reports the failure honestly. Without export capability the dialog degrades to a
-plain confirm. With empty answers the exit is always immediate.
+plain confirm. With empty answers the exit is always immediate. In a plain
+browser the sidebar foot additionally offers **"Terug naar de website"**, a
+relative link (`../`) back to the information site that shares the Pages
+artefact — the browser-mode way to leave the app; the unload guard still warns
+when unremembered answers would be lost. On desktop the link is absent because
+the window itself is the app boundary.
 
 **Preview and export.** The final wizard step renders the preview through the
 render port (`renderPdf` on desktop, the same pure use case locally in a plain

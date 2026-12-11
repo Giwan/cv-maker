@@ -1,5 +1,9 @@
 import type { PublicSitePageDefinition } from "../types/public-site.ts";
 
+export const PUBLIC_SITE_HOME_HREF = "../";
+
+export const PUBLIC_SITE_PRIVACY_HREF = "privacy-en-gegevens/";
+
 export const PUBLIC_SITE_PAGES: PublicSitePageDefinition[] = [
   {
     id: "home",
@@ -23,7 +27,7 @@ export const PUBLIC_SITE_PAGES: PublicSitePageDefinition[] = [
     title: "Privacy en gegevens",
     description: "Wat op je eigen apparaat blijft en waar de grenzen liggen.",
     bodyFile: "privacy-en-gegevens.html",
-    href: "privacy-en-gegevens/",
+    href: PUBLIC_SITE_PRIVACY_HREF,
     label: "Privacy",
   },
   {
