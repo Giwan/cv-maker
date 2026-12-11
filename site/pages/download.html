@@ -1,53 +1,109 @@
 <section class="page-hero">
-  <p class="eyebrow">Download</p>
+  <span class="pill">Download</span>
   <h1>Geen download nodig.</h1>
   <p class="lede">
     De app werkt direct in je browser. Je kunt de app ook installeren.
   </p>
 </section>
 
-<section class="section">
-  <div class="columns two">
-    <div class="column">
-      <span class="status ready">Nu beschikbaar</span>
-      <h3>Webapp</h3>
-      <p>
-        Open de app in je browser en begin meteen. Je hoeft niets te
-        installeren en geen account aan te maken.
-      </p>
-      <p><a class="button primary" href="%%PREFIX%%app/">Open app</a></p>
-      <details class="detail">
-        <summary>Technisch: installeren als app</summary>
-        <p>
-          De webapp is een progressive web app (PWA). Je browser kan hem als
-          app installeren, bijvoorbeeld op het beginscherm van je telefoon.
-          De app is daarvoor gemaakt, maar die installatie is nog niet op
-          echte apparaten getest.
+<section class="section" aria-label="Beschikbaarheid per platform">
+  <div class="card-grid card-grid--wide">
+    <article
+      class="panel panel--accent trace-card trace-card--roomy trace-card--split"
+    >
+      <div class="trace-card__main">
+        <div class="trace-card__head">
+          <span class="eyebrow">Nu beschikbaar</span>
+          <svg class="icon" aria-hidden="true">
+            <use href="#icon-public" />
+          </svg>
+        </div>
+        <h2 class="panel-title panel-title--lg">Webapp</h2>
+        <p class="panel-text">
+          Open de app in je browser en begin meteen. Je hoeft niets te
+          installeren en geen account aan te maken.
         </p>
-      </details>
-    </div>
-    <div class="column">
-      <span class="status">Nog niet beschikbaar</span>
-      <h3>Desktop-app voor macOS en Windows</h3>
-      <p>
-        De desktop-app publiceren we pas als hij op echte computers getest is.
-        Tot dan is er geen download.
-      </p>
-    </div>
+      </div>
+      <div class="trace-card__foot">
+        <a class="button primary" href="%%PREFIX%%app/"
+        >Open app
+          <svg class="icon" aria-hidden="true">
+            <use href="#icon-arrow-forward" />
+          </svg></a>
+        <details class="detail">
+          <summary>
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-arrow-right" />
+            </svg>
+            Technisch: installeren als app
+          </summary>
+          <p>
+            In moderne browsers kun je CV-Maker via het browsermenu installeren
+            als Progressive Web App (PWA), zodat de app offline vanuit je
+            startmenu of dock opent.
+          </p>
+        </details>
+      </div>
+    </article>
+
+    <article
+      class="panel panel--gold trace-card trace-card--roomy trace-card--split"
+    >
+      <div class="trace-card__main">
+        <div class="trace-card__head">
+          <span class="badge">Nog niet beschikbaar</span>
+          <svg class="icon icon--muted" aria-hidden="true">
+            <use href="#icon-desktop-windows" />
+          </svg>
+        </div>
+        <h2 class="panel-title panel-title--lg">
+          Desktop-app voor macOS en Windows
+        </h2>
+        <p class="panel-text">
+          De desktop-app publiceren we pas als hij op echte computers getest
+          is. Tot dan is er geen download.
+        </p>
+      </div>
+      <div class="trace-card__foot">
+        <p class="foot-note">
+          <svg class="icon" aria-hidden="true">
+            <use href="#icon-schedule" />
+          </svg>
+          <span
+          >Status wordt bijgewerkt zodra echte platformtests zijn
+            afgerond.</span>
+        </p>
+      </div>
+    </article>
   </div>
 </section>
 
-<section class="section prose">
-  <h2>Als downloads er zijn</h2>
-  <p>
-    Elke download krijgt een versie en datum, plus een checksum in
-    <code>SHA256SUMS.txt</code>. Vergelijk die met jouw download. Klopt de
-    checksum, dan is jouw bestand identiek aan de gepubliceerde versie. Meer
-    bewijst een checksum niet.
-  </p>
-  <p>
-    Je computer kan waarschuwen bij het installeren (Gatekeeper of Windows
-    SmartScreen). Zulke waarschuwingen horen bij apps zonder formele
-    ondertekening en betekenen niet dat de app gevaarlijk is.
-  </p>
+<section class="section">
+  <div class="panel info-panel">
+    <div class="info-panel__head">
+      <svg class="icon" aria-hidden="true">
+        <use href="#icon-verified" />
+      </svg>
+      <h2 class="panel-title panel-title--lg">Als downloads er zijn</h2>
+    </div>
+    <div class="card-grid card-grid--wide">
+      <div class="info-panel__entry">
+        <h3>Controleer met checksums</h3>
+        <p class="panel-text">
+          Elke download krijgt een versie en datum, plus een checksum in
+          <code>SHA256SUMS.txt</code>. Vergelijk die met jouw download. Klopt de
+          checksum, dan is jouw bestand identiek aan de gepubliceerde versie.
+          Meer bewijst een checksum niet.
+        </p>
+      </div>
+      <div class="info-panel__entry">
+        <h3>Meldingen bij installatie</h3>
+        <p class="panel-text">
+          Je computer kan waarschuwen bij het installeren (Gatekeeper of
+          Windows SmartScreen). Zulke waarschuwingen horen bij apps zonder
+          formele ondertekening en betekenen niet dat de app gevaarlijk is.
+        </p>
+      </div>
+    </div>
+  </div>
 </section>

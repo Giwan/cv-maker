@@ -125,8 +125,9 @@ shares the same tokens and font pairing.
 - **Palette**: warm archival sand — desk `#EFECE6`, ink `#181715`, secondary
   `#5A5853`; **Macaw Cobalt** `#144B94` (hover `#0F3A75`) for primary actions,
   active navigation and structural top rules; **Macaw Gold** `#FFD23F` for the
-  hero status pill and one selective audience column rule. Never cobalt or gold
-  on body copy.
+  hero status pill and selective accent rules (one audience column, the reopen
+  card on Hoe het werkt) and caution badges/panels. Never cobalt or gold on body
+  copy.
 - **Trace paper, zero shadows**: navigation, the home step panel, footer and
   quiet secondary controls use translucent white (`50-60%`) with soft ink
   hairlines. The printed CV example remains crisp opaque white. No drop shadows
@@ -137,8 +138,14 @@ shares the same tokens and font pairing.
 - **Home spread**: asymmetric hero `1fr / 360px` (collapses below 1024 px) with
   the editorial copy and step panel on the left and the enlarged CV example on
   the right; the exploded isometric PDF illustration (`site/assets/`) floats
-  directly on the sand without a card wrapper or explanatory heading; other
-  pages use a narrower `page-hero` plus hairline-column sections.
+  directly on the sand without a card wrapper or explanatory heading. Hoe het
+  werkt reuses the asymmetric idea: numbered steps in a trace-paper panel beside
+  a reopen-existing-CV card and privacy note, with the environment comparison in
+  a matching panel below. Inner pages share a reusable trace-paper component
+  vocabulary — `.panel` chrome with cobalt/gold top rules, `.trace-card` grids,
+  `.split-rows` Q&A/FAQ rows, `.icon-list` check/remove/warning lists,
+  `.badge`/`.status-tag` labels, `.table-panel` claims tables and `.detail`
+  disclosures — all composed under a narrow `page-hero`.
 - **Example preview**: the home hero places the fictional Aletta Jacobs CV
   (`site/assets/voorbeeld-aletta-jacobs-cv-nl.jpeg`) in a crisp opaque paper
   frame up to 340 px wide. It opens in a no-JavaScript `:target` lightbox with a
