@@ -1,0 +1,84 @@
+import { assert, assertEquals } from "./assert.ts";
+import { pngPhoto, TINY_PNG } from "./char-pdf-fixtures.ts";
+import { isPresent } from "../src/guards.ts";
+import { MIME_JPEG, MIME_PNG } from "../src/constants/media.ts";
+import type { BrowserPhotoPort } from "../src/types/application.ts";
+import type { Clock } from "../src/types/clock.ts";
+import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
+import { transcodePhotoInput } from "../src/runtime/browser/photo-transcode.ts";
+import { createTranscodedPhotoPort } from "../src/runtime/browser/transcoded-photo-port.ts";
+
+const FIXED_MOMENT = new Date("2026-02-03T04:05:06.000Z");
+
+const fixedClock: Clock = {
+  now: () => new Date(FIXED_MOMENT.getTime()),
+};
+
+function withoutBrowserImaging(run: () => Promise<void>): Promise<void> {
+  const target = globalThis as Record<string, unknown>;
+  const document = target.document;
+  const decode = target.createImageBitmap;
+  delete target.document;
+  delete target.createImageBitmap;
+  const restore = () => {
+    if (isPresent(document)) target.document = document;
+    else delete target.document;
+    if (isPresent(decode)) target.createImageBitmap = decode;
+    else delete target.createImageBitmap;
+  };
+  return run().finally(restore);
+}
+
+Deno.test("photo transcode: without browser imaging the original input passes through", async () => {
+  await withoutBrowserImaging(async () => {
+    const input = pngPhoto();
+    const result = await transcodePhotoInput(input);
+    assert(result === input, "de invoer had onaangeroerd moeten blijven");
+    assertEquals(result.mime, MIME_PNG);
+  });
+});
+
+Deno.test("photo transcode: a failing decoder keeps the original input", async () => {
+  const target = globalThis as Record<string, unknown>;
+  const document = target.document;
+  const decode = target.createImageBitmap;
+  target.document = { createElement: () => ({}) };
+  target.createImageBitmap = () => Promise.reject(new Error("decode failed"));
+  try {
+    const input = pngPhoto();
+    const result = await transcodePhotoInput(input);
+    assert(result === input, "de invoer had onaangeroerd moeten blijven");
+  } finally {
+    if (isPresent(document)) target.document = document;
+    else delete target.document;
+    if (isPresent(decode)) target.createImageBitmap = decode;
+    else delete target.createImageBitmap;
+  }
+});
+
+Deno.test("transcoded photo port: save stores the transcoded image while the rest delegates", async () => {
+  const inner = createMemoryPhotoPort(fixedClock);
+  const transcoded = { bytes: new Uint8Array([7, 7, 7]), mime: MIME_JPEG };
+  const seen: string[] = [];
+  const port = createTranscodedPhotoPort(inner, (input) => {
+    seen.push(input.mime);
+    return Promise.resolve(transcoded);
+  });
+
+  const saved = await port.save(pngPhoto());
+
+  assertEquals(seen, [MIME_PNG]);
+  assertEquals(saved.mime, MIME_JPEG);
+  assert(
+    saved.file.endsWith(".jpg"),
+    "de extensie volgt de getranscodeerde mime",
+  );
+  assertEquals([...(await port.read(saved.file) ?? [])], [7, 7, 7]);
+
+  const browserPort = port as BrowserPhotoPort;
+  browserPort.seed("foto-seed.png", { bytes: TINY_PNG, mime: MIME_PNG });
+  assertEquals([...(await port.read("foto-seed.png") ?? [])], [...TINY_PNG]);
+
+  await port.remove(saved.file);
+  assertEquals(await port.read(saved.file), null);
+});

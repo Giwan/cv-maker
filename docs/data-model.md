@@ -169,6 +169,9 @@ checkbox “Nog bezig (heden)”.
 - Not filled in = `null` or omitted. An empty string counts as empty.
 - `tot: "heden"` means “still ongoing”; building the CV omits `endDate` (JSON
   Resume: current position).
+- Photo intake re-encodes the image to a JPEG of at most `MAX_PHOTO_DIMENSION`
+  (512 px) on the longest side, so the stored photo and every exported PDF stay
+  small; the picked file itself is not kept.
 - For a desktop photo the file itself is in the app data folder; the draft
   preserves only file name and MIME type. In the browser the bytes stay in
   memory or in the opted-in IndexedDB photo record.

@@ -326,7 +326,11 @@ from `src/types/application.ts`. An accepted step change additionally invokes
 save, start, photo, render, export, shutdown. `src/ui-preact/wizard-services.ts`
 chooses those adapters first and otherwise composes the browser adapters from
 `src/runtime/browser/`: an in-memory photo port, a local render port and a
-blob-download export port. When IndexedDB is available, `wizard-app.tsx`
+blob-download export port. Whichever photo port wins is wrapped by
+`createTranscodedPhotoPort` (`src/runtime/browser/transcoded-photo-port.ts`):
+every `save` re-encodes the image to a JPEG of at most `MAX_PHOTO_DIMENSION`
+pixels on the longest side, falling back to the original bytes when the platform
+cannot decode or encode images. When IndexedDB is available, `wizard-app.tsx`
 additionally composes the browser draft store and storage coordinator. The store
 keeps concepts and photo bytes in separate object stores inside one
 `cv-maker-storage` database and writes or clears them in one transaction. The

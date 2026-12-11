@@ -3,6 +3,7 @@ import { isPresent } from "../guards.ts";
 import { createBrowserExportPort } from "../runtime/browser/browser-export-port.ts";
 import { createBrowserRenderPort } from "../runtime/browser/browser-render-port.ts";
 import { createMemoryPhotoPort } from "../runtime/browser/memory-photo-port.ts";
+import { createTranscodedPhotoPort } from "../runtime/browser/transcoded-photo-port.ts";
 import { createBindingsExportPort } from "../runtime/desktop/bindings-export-port.ts";
 import { createBindingsPhotoPort } from "../runtime/desktop/bindings-photo-port.ts";
 import { createBindingsRenderPort } from "../runtime/desktop/bindings-render-port.ts";
@@ -45,7 +46,9 @@ export function createWizardRuntimeServices(
   clock: Clock = systemClock,
 ): WizardRuntimeServices {
   const urls = browserObjectUrls();
-  const photoPort = createBindingsPhotoPort() ?? createMemoryPhotoPort(clock);
+  const photoPort = createTranscodedPhotoPort(
+    createBindingsPhotoPort() ?? createMemoryPhotoPort(clock),
+  );
   const renderPort = createBindingsRenderPort() ??
     createBrowserRenderPort({ questions, photoPort, clock });
   const exportPort = createBindingsExportPort() ??

@@ -15,6 +15,8 @@ import type {
 } from "../types/ui/import.ts";
 import type { PendingPdfImport } from "../types/ui/start.ts";
 
+const loadPdfImportModule = () => import("../application/pdf-import.ts");
+
 export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
   const [pendingImport, setPendingImport] = useState<PendingPdfImport | null>(
     null,
@@ -28,15 +30,13 @@ export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
     decoded: DecodedCvPdf,
     notice: string,
   ): Promise<void> => {
-    const { persistDecodedPdfImport } = await import(
-      "../application/pdf-import.ts"
-    );
+    const { persistDecodedPdfImport } = await loadPdfImportModule();
     const questions = options.controller.snapshot().questions;
+    await options.browserStorage?.prepareImportedDraft();
     const concept = conceptUsingQuestionSet(
       await persistDecodedPdfImport(decoded, options.photoPort),
       questions,
     );
-    await options.browserStorage?.prepareImportedDraft();
     options.controller.adoptConcept(concept);
     await options.saveNow?.();
     options.onOpened(notice);
@@ -52,7 +52,7 @@ export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
   };
 
   const openPdf = async (bytes: Uint8Array): Promise<void> => {
-    const { decodePdfImport } = await import("../application/pdf-import.ts");
+    const { decodePdfImport } = await loadPdfImportModule();
     const decoded = await decodePdfImport(bytes);
     const questions = options.controller.snapshot().questions;
     const compatibility = questionCompatibility(

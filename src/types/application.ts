@@ -81,6 +81,8 @@ export interface PhotoPort {
   read(file: string): Promise<Uint8Array | null>;
 }
 
+export type PhotoTranscoder = (input: PhotoInput) => Promise<PhotoInput>;
+
 export interface BrowserPhotoPort extends PhotoPort {
   seed(file: string, input: PhotoInput): void;
   clear(): void;
