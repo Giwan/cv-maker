@@ -1,10 +1,12 @@
+import { DOM_EVENT } from "../src/constants/dom-events.ts";
 import { createHandlers, registerBindings } from "../src/bindings.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
 import { HARNESS_MARKER, HARNESS_TEXT } from "../src/constants/harness.ts";
 import { START_COPY } from "../src/constants/start.ts";
 import { browserWindowCtor } from "../src/desktop.ts";
 import { readEnv } from "../src/env.ts";
-import { hasContent, isPresent, isRecord } from "../src/guards.ts";
+import { assert, hasContent, isPresent, isRecord } from "../src/guards.ts";
+import { WIZARD_HARNESS_NAME } from "../src/constants/harness.ts";
 import type { BrowserWindow } from "../src/types/desktop.ts";
 import type {
   HarnessOutcome,
@@ -46,7 +48,9 @@ export function roundScript(): string {
       if (state.index === 0) area.focus();
       const ch = text[state.index];
       area.value = area.value + ch;
-      area.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ch }));
+      area.dispatchEvent(new InputEvent(${
+    JSON.stringify(DOM_EVENT.input)
+  }, { bubbles: true, inputType: "insertText", data: ch }));
       state.index += 1;
     }
     return JSON.stringify({
@@ -111,10 +115,11 @@ async function pollWizard(win: BrowserWindow): Promise<HarnessOutcome> {
 async function main(): Promise<void> {
   const ctor = browserWindowCtor();
   const url = readEnv(ENV_VAR.wizardHarnessUrl);
-  if (!isPresent(ctor) || !hasContent(url)) {
-    throw new Error("BrowserWindow of CV_WIZARD_HARNESS_URL ontbreekt.");
-  }
-  const win = new ctor({ title: "wizard-harness", width: 800, height: 600 });
+  assert(
+    isPresent(ctor) && hasContent(url),
+    "BrowserWindow of CV_WIZARD_HARNESS_URL ontbreekt.",
+  );
+  const win = new ctor({ title: WIZARD_HARNESS_NAME, width: 800, height: 600 });
   registerBindings(win, createHandlers());
   win.navigate(url);
   const outcome = await pollWizard(win);

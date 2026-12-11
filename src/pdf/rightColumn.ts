@@ -1,4 +1,5 @@
 import { ANSWER_NO } from "../constants/answers.ts";
+import { CV_SECTION } from "../constants/sections.ts";
 import { hasContent, isEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
 import {
@@ -26,7 +27,7 @@ function drawSummarySection(ctx: Ctx): void {
   const summary = text(ctx.resume.basics.summary);
   if (isEmpty(summary)) return;
   ensureSpace(ctx, 60);
-  drawSectionTitle(ctx, "Profiel", RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, CV_SECTION.profile, RIGHT_X, RIGHT_WIDTH);
   drawWrapped(ctx, summary, RIGHT_X, RIGHT_WIDTH, { size: 9.2 });
   ctx.y -= SECTION_GAP;
 }
@@ -69,7 +70,7 @@ function drawWorkSection(ctx: Ctx): void {
   const work = ctx.resume.work ?? [];
   if (isEmpty(work)) return;
   ensureSpace(ctx, 40);
-  drawSectionTitle(ctx, "Werkervaring", RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, CV_SECTION.work, RIGHT_X, RIGHT_WIDTH);
   for (const [index, job] of work.entries()) {
     drawWorkEntry(ctx, job);
     gapToNext(ctx, index, work.length, WORK_ENTRY_GAP);
@@ -123,7 +124,7 @@ function drawEducationSection(ctx: Ctx): void {
   const education = ctx.resume.education ?? [];
   if (isEmpty(education)) return;
   ensureSpace(ctx, 40);
-  drawSectionTitle(ctx, "Opleiding", RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, CV_SECTION.education, RIGHT_X, RIGHT_WIDTH);
   for (const [index, study] of education.entries()) {
     drawEducationEntry(ctx, study);
     gapToNext(ctx, index, education.length, EDUCATION_ENTRY_GAP);

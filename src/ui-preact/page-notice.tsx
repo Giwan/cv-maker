@@ -1,9 +1,9 @@
+import { CHECK_ICON_PATH, WARNING_ICON_PATH } from "../constants/icons.ts";
 import {
   pageCountWarningText,
   PREVIEW_SINGLE_PAGE_TEXT,
-  WARNING_ICON_PATH,
 } from "../constants/preview.ts";
-import { CHECK_ICON_PATH } from "../constants/fields.ts";
+
 import type { PageNoticeProps } from "../types/ui/preview.ts";
 import { CvText } from "./cv-text.tsx";
 import { Notice } from "./notice.tsx";

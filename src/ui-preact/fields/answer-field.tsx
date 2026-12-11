@@ -26,6 +26,7 @@ import { SelectField } from "./select-field.tsx";
 import { TextareaField } from "./textarea-field.tsx";
 import { TextField } from "./text-field.tsx";
 import { YearField } from "./year-field.tsx";
+import { CardHelp } from "../primitives/card-help.tsx";
 
 export function isAnswerFieldType(type: unknown): boolean {
   return isText(type) || isTextarea(type) || isYear(type) || isRadio(type) ||
@@ -48,7 +49,7 @@ export function AnswerField(props: AnswerFieldProps) {
     if (isPresent(props.photo)) {
       return <PhotoField {...props} photo={props.photo} />;
     }
-    return <p class="card-help">{PHOTO_UNAVAILABLE_NOTICE}</p>;
+    return <CardHelp>{PHOTO_UNAVAILABLE_NOTICE}</CardHelp>;
   }
   return <TextField {...props} />;
 }

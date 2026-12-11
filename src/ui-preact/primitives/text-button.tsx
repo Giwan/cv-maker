@@ -1,29 +1,18 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
+import { BUTTON_CLASS, BUTTON_TYPE } from "../../constants/ui.ts";
 import type {
-  ButtonIconProps,
   TextButtonProps,
+  TextButtonVariantProps,
 } from "../../types/ui/fields.ts";
 import { CvText } from "../cv-text.tsx";
-
-export function ButtonIcon({ path, size }: ButtonIconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={path} fill="currentColor" />
-    </svg>
-  );
-}
+import { Icon } from "./icon.tsx";
 
 export function TextButton(
   {
-    type = "button",
+    type = BUTTON_TYPE.button,
     id,
-    className = "text-button",
+    className,
+    variant = "text",
     iconPath,
     iconSize = 16,
     label,
@@ -40,15 +29,23 @@ export function TextButton(
       type={type}
       id={id}
       tabindex={WEBKIT_TABINDEX}
-      class={className}
+      class={className ?? BUTTON_CLASS[variant]}
       aria-label={ariaLabel}
       aria-current={current ? "step" : undefined}
       disabled={disabled}
       ref={buttonRef}
       onClick={() => onClick?.()}
     >
-      {iconPath ? <ButtonIcon path={iconPath} size={iconSize} /> : null}
+      {iconPath ? <Icon path={iconPath} size={iconSize} /> : null}
       {children ?? <CvText text={label} />}
     </button>
   );
+}
+
+export function FilledButton(props: TextButtonVariantProps) {
+  return <TextButton {...props} variant="filled" />;
+}
+
+export function OutlinedButton(props: TextButtonVariantProps) {
+  return <TextButton {...props} variant="outlined" />;
 }

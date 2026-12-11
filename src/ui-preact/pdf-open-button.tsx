@@ -7,6 +7,8 @@ import { isPresent } from "../guards.ts";
 import type { PdfOpenButtonProps } from "../types/ui/start.ts";
 import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
+import { HiddenFileInput } from "./primitives/hidden-file-input.tsx";
 
 export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -37,20 +39,16 @@ export function PdfOpenButton({ label, onOpenPdf }: PdfOpenButtonProps) {
   return (
     <>
       <TextButton label={label} onClick={openPicker} />
-      <input
-        ref={inputRef}
-        type="file"
+      <HiddenFileInput
+        inputRef={inputRef}
         accept={MIME_PDF}
-        class="visually-hidden"
-        tabindex={-1}
-        aria-hidden="true"
-        onChange={(event) => void openBytes(event.currentTarget)}
+        onChange={(input) => void openBytes(input)}
       />
       {isPresent(error)
         ? (
-          <p class="field-error" role="alert">
+          <FieldError>
             <CvText text={error} />
-          </p>
+          </FieldError>
         )
         : null}
     </>

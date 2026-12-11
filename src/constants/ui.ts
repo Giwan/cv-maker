@@ -1,16 +1,35 @@
+import { APP_NAME } from "./app.ts";
+
 export const APP_ROOT_ID = "app";
 
 export const APP_MAIN_ID = "app-main";
 
-export const APP_BRAND_LABEL = "CV-Maker";
+export const APP_BRAND_LABEL = APP_NAME;
 
-export const CLOSE_ICON_PATH =
-  "M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3l6.3-6.3L2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3 1.4 1.4Z";
+export const UI_CLASS = {
+  groupAdd: "group-add",
+  groupInstance: "group-instance",
+  groupInstanceHead: "group-instance-head",
+  notice: "notice",
+  noticeOk: "notice--ok",
+  railStep: "rail-step",
+  railStepCurrent: "rail-step--current",
+  screenTitle: "screen-title",
+  visuallyHidden: "visually-hidden",
+} as const;
 
-export const NEXT_STEP_ICON_PATH =
-  "M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8-8-8z";
+export const CANCEL_LABEL = "Annuleren";
 
-export const MENU_ICON_PATH = "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z";
+export const BUTTON_TYPE = {
+  button: "button",
+  submit: "submit",
+} as const;
+
+export const BUTTON_CLASS = {
+  text: "text-button",
+  filled: "filled-button",
+  outlined: "outlined-button",
+} as const;
 
 export const SHELL_NARROW_QUERY = "(max-width: 900px)";
 
@@ -22,6 +41,16 @@ export const TOAST_KIND = {
   info: "info",
   ok: "ok",
   error: "error",
+} as const;
+
+export const ARIA_ROLE = {
+  alert: "alert",
+  dialog: "dialog",
+  group: "group",
+  progressbar: "progressbar",
+  radiogroup: "radiogroup",
+  status: "status",
+  toolbar: "toolbar",
 } as const;
 
 export const DIALOG_KEY = {

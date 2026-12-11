@@ -1,7 +1,7 @@
+import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { isAnswerFilled } from "../../application/answer-validation.ts";
 import {
-  ADD_ICON_PATH,
   GROUP_ADD_LABEL,
   GROUP_DEFAULT_COLUMNS,
   GROUP_DEFAULT_MAX,
@@ -13,9 +13,9 @@ import {
   groupItemLabel,
   groupRemoveAriaLabel,
   groupRemoveConfirmTitle,
-  TRASH_ICON_PATH,
   UNMIGRATED_FIELD_NOTICE,
 } from "../../constants/fields.ts";
+import { UI_CLASS } from "../../constants/ui.ts";
 import { hasContent, isPresent, isRecord } from "../../guards.ts";
 import type {
   AnswerFieldProps,
@@ -42,6 +42,7 @@ import {
   withoutEntry,
   writeReport,
 } from "./group-shape.ts";
+import { CardHelp } from "../primitives/card-help.tsx";
 
 function entryValue(entry: unknown, child: Question): unknown {
   return isRecord(entry) ? entry[child.qid] : undefined;
@@ -58,7 +59,7 @@ function GroupChildCard(
   if (!isAnswerFieldType(child.type)) {
     return (
       <FieldCard question={child} filled={false} scope={scope}>
-        <p class="card-help">{UNMIGRATED_FIELD_NOTICE}</p>
+        <CardHelp>{UNMIGRATED_FIELD_NOTICE}</CardHelp>
       </FieldCard>
     );
   }
@@ -87,10 +88,10 @@ function GroupInstance(
   const columns = question.columns ?? GROUP_DEFAULT_COLUMNS;
   return (
     <div
-      class="group-instance"
+      class={UI_CLASS.groupInstance}
       style={{ "--group-columns": String(columns) }}
     >
-      <div class="group-instance-head">
+      <div class={UI_CLASS.groupInstanceHead}>
         <h3 class="group-instance-title">
           <CvText text={groupInstanceTitle(itemLabel, position)} />
         </h3>
@@ -195,7 +196,7 @@ export function GroupField(
       {entries.length < max
         ? (
           <TextButton
-            className="text-button group-add"
+            className={`text-button ${UI_CLASS.groupAdd}`}
             iconPath={ADD_ICON_PATH}
             iconSize={18}
             label={question.addLabel ?? GROUP_ADD_LABEL}

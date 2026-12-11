@@ -1,8 +1,11 @@
+import { CANCEL_LABEL } from "./ui.ts";
 import { hasContent } from "../guards.ts";
+import { APP_NAME } from "./app.ts";
+import { APP_LOCALE } from "./locale.ts";
 import type { ConceptFile } from "../types/session.ts";
 
 export const START_COPY = {
-  title: "CV-Maker",
+  title: APP_NAME,
   subtitle: "Maak een nieuw CV of werk verder aan een bestaand CV.",
   openCardTitle: "Aan de slag",
   openCardIntro:
@@ -17,7 +20,7 @@ export const START_COPY = {
   wipeConfirmMessage:
     "Het opgeslagen concept wordt van dit apparaat verwijderd. Dit kun je niet ongedaan maken.",
   wipeConfirmLabel: "Ja, wissen",
-  wipeCancelLabel: "Annuleren",
+  wipeCancelLabel: CANCEL_LABEL,
   newConfirmTitle: "Nieuwe CV maken?",
   newConfirmLabel: "Ja, nieuwe CV maken",
   pdfTooLarge: "Dit PDF-bestand is te groot.",
@@ -39,13 +42,17 @@ function updatedText(concept: ConceptFile): string {
   if (typeof updatedAt !== "string" || !hasContent(updatedAt)) {
     return START_COPY.unknownDate;
   }
-  return new Date(updatedAt).toLocaleString("nl-NL");
+  return new Date(updatedAt).toLocaleString(APP_LOCALE);
+}
+
+function storedAtText(updated: string): string {
+  return `Laatst opgeslagen op ${updated}.`;
 }
 
 export function storedSummaryText(concept: ConceptFile): string {
-  return `Laatst opgeslagen op ${updatedText(concept)}.`;
+  return storedAtText(updatedText(concept));
 }
 
 export function storedDraftSummaryText(updatedAt: string): string {
-  return `Laatst opgeslagen op ${new Date(updatedAt).toLocaleString("nl-NL")}.`;
+  return storedAtText(new Date(updatedAt).toLocaleString(APP_LOCALE));
 }

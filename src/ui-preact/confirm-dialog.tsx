@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "preact/hooks";
-import { WEBKIT_TABINDEX } from "../constants/fields.ts";
-import { DIALOG_KEY } from "../constants/ui.ts";
+import { ARIA_ROLE, DIALOG_KEY } from "../constants/ui.ts";
 import { isEmpty, isPresent } from "../guards.ts";
 import type { ConfirmDialogProps } from "../types/ui/export.ts";
 import { CvText } from "./cv-text.tsx";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
 
 const FOCUSABLE_SELECTOR =
   'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -106,7 +106,7 @@ export function ConfirmDialog(
     <div class="dialog-backdrop" ref={backdropRef}>
       <div
         class="dialog"
-        role="dialog"
+        role={ARIA_ROLE.dialog}
         aria-modal="true"
         aria-labelledby="dialog-title"
         aria-describedby="dialog-message"
@@ -121,32 +121,27 @@ export function ConfirmDialog(
         </p>
         {isPresent(error)
           ? (
-            <p class="field-error" role="alert">
+            <FieldError>
               <CvText text={error} />
-            </p>
+            </FieldError>
           )
           : null}
         <div class="dialog__actions">
-          <button
-            type="button"
-            tabindex={WEBKIT_TABINDEX}
-            class="text-button"
-            ref={cancelRef}
+          <TextButton
+            label={cancelLabel}
+            buttonRef={cancelRef}
             disabled={busy}
             onClick={() => onCancel()}
-          >
-            <CvText text={cancelLabel} />
-          </button>
+          />
           <TextButton
-            className={offersSave ? "text-button" : "filled-button"}
+            variant={offersSave ? "text" : "filled"}
             label={confirmLabel}
             disabled={busy}
             onClick={() => onConfirm()}
           />
           {offersSave
             ? (
-              <TextButton
-                className="filled-button"
+              <FilledButton
                 label={saveLabel}
                 disabled={busy}
                 onClick={() => onSave?.()}

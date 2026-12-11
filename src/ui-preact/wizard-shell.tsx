@@ -1,8 +1,5 @@
-import {
-  APP_MAIN_ID,
-  CLOSE_ICON_PATH,
-  SHELL_NARROW_QUERY,
-} from "../constants/ui.ts";
+import { CLOSE_ICON_PATH } from "../constants/icons.ts";
+import { BUTTON_TYPE, SHELL_NARROW_QUERY } from "../constants/ui.ts";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
 import { STEP_DRAWER_ID, WIZARD_COPY } from "../constants/wizard.ts";
@@ -29,7 +26,8 @@ import {
   StepRail,
   WizardNavigation,
 } from "./wizard-chrome.tsx";
-import { ButtonIcon } from "./primitives/text-button.tsx";
+import { Icon } from "./primitives/icon.tsx";
+import { AppBody, AppFrame, AppMain } from "./primitives/layout.tsx";
 import { StorageControl } from "./storage-control.tsx";
 import { useMediaQuery } from "./use-media-query.ts";
 import { usePreviewPanel } from "./use-preview-panel.ts";
@@ -60,14 +58,14 @@ function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
   return (
     <div class="app-sidebar__drawer-head">
       <button
-        type="button"
+        type={BUTTON_TYPE.button}
         tabindex={WEBKIT_TABINDEX}
         class="text-button app-sidebar__close"
         aria-label={WIZARD_COPY.drawerCloseLabel}
         ref={closeRef}
         onClick={onClose}
       >
-        <ButtonIcon path={CLOSE_ICON_PATH} size={18} />
+        <Icon path={CLOSE_ICON_PATH} size={18} />
       </button>
     </div>
   );
@@ -180,9 +178,9 @@ function ShellSidebar(
 
 function ShellMainContent(props: WizardStepProps) {
   return (
-    <main class="app-main" id={APP_MAIN_ID}>
+    <AppMain>
       <WizardStep {...props} />
-    </main>
+    </AppMain>
   );
 }
 
@@ -241,7 +239,7 @@ export function WizardShell(
   const drawer = useStepDrawer({ narrow, onGoToStep });
 
   return (
-    <div class="app-frame">
+    <AppFrame>
       <ShellTopbar
         stepIndex={stepIndex}
         totalSteps={steps.length}
@@ -250,7 +248,7 @@ export function WizardShell(
         previewPanel={previewPanel}
         onGoToStep={onGoToStep}
       />
-      <div class="app-body">
+      <AppBody>
         <ShellSidebar
           steps={steps}
           stepIndex={stepIndex}
@@ -285,7 +283,7 @@ export function WizardShell(
           closeRef={previewPanel.closeRef}
           onRequestClose={previewPanel.close}
         />
-      </div>
-    </div>
+      </AppBody>
+    </AppFrame>
   );
 }

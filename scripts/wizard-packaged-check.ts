@@ -1,21 +1,40 @@
-import { APP_BUNDLE_FILE } from "../src/constants/app.ts";
+import { DIST_DIRECTORY } from "../src/constants/artifacts.ts";
+import { APP_BUNDLE_FILE, DESKTOP_BACKEND } from "../src/constants/app.ts";
+import {
+  CLI_FLAG,
+  DESKTOP_COMMAND,
+  DESKTOP_PERMISSION_ARGS,
+  PROCESS_SIGNAL,
+} from "../src/constants/command.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
-import { HARNESS_MARKER, HARNESS_TEXT } from "../src/constants/harness.ts";
+import {
+  HARNESS_MARKER,
+  HARNESS_TEXT,
+  WIZARD_HARNESS_NAME,
+} from "../src/constants/harness.ts";
+import {
+  CACHE_CONTROL,
+  CONTENT_TYPE,
+  HTTP_HEADER,
+} from "../src/constants/static-assets.ts";
 import { APP_BUNDLE_DIRECTORY } from "../src/constants/app-bundle.ts";
-import { hasContent, isPresent } from "../src/guards.ts";
+import { assert, hasContent, isPresent } from "../src/guards.ts";
+import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
 import { isMacOs } from "../src/platform.ts";
+import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
+import { CONCEPT_FILE } from "../src/constants/files.ts";
+import { QID } from "../src/constants/qids.ts";
+import { copyDirectoryInto } from "./copy-directory.ts";
 import type { HarnessOutcome } from "../src/types/wizard-harness.ts";
+import { splitLines } from "../src/text-lines.ts";
+import { joinList } from "../src/text-list.ts";
 
 const ROOT = new URL("../", import.meta.url).pathname;
-const BACKEND_BINARY = joinPath("Contents", "MacOS", "laufey_webview");
 const HIDDEN_SUFFIX = ".hidden-for-proof";
 const BOOT_TIMEOUT_MS = 20000;
 const HARNESS_TIMEOUT_MS = 300000;
 const SAVE_TIMEOUT_MS = 5000;
-const TYPE_HTML = "text/html";
-const TYPE_JAVASCRIPT = "text/javascript";
-const IMMUTABLE = "immutable";
 const NOT_FOUND = 404;
 const ASSET_PATTERN = /"\.\/(assets\/[^"]+\.js)"/;
 const RETIRED_PROBE_PATH = "/probe/";
@@ -73,18 +92,7 @@ async function discoverBaseUrl(output: () => string): Promise<string | null> {
 }
 
 async function cloneApp(appPath: string, target: string): Promise<string> {
-  const clone = await new Deno.Command("cp", {
-    args: ["-cR", appPath, target],
-  }).output();
-  if (!clone.success) {
-    const copy = await new Deno.Command("cp", {
-      args: ["-R", appPath, target],
-    }).output();
-    if (!copy.success) {
-      throw new Error("Klonen van de applicatie mislukt.");
-    }
-  }
-  return joinPath(target, APP_BUNDLE_FILE);
+  return await copyDirectoryInto(appPath, target);
 }
 
 async function renameWizardDist(): Promise<() => Promise<void>> {
@@ -141,11 +149,15 @@ async function wizardHttpProof(
   check("wizard 200", html.ok, String(html.status));
   check(
     "wizard content-type",
-    (html.headers.get("content-type") ?? "").includes(TYPE_HTML),
+    (html.headers.get(HTTP_HEADER.contentType) ?? "").includes(
+      CONTENT_TYPE.html,
+    ),
   );
   check(
     "wizard html no-store",
-    (html.headers.get("cache-control") ?? "").includes("no-store"),
+    (html.headers.get(HTTP_HEADER.cacheControl) ?? "").includes(
+      CACHE_CONTROL.noStore,
+    ),
   );
   const body = await html.text();
   const match = body.match(ASSET_PATTERN);
@@ -160,11 +172,15 @@ async function wizardHttpProof(
   check("hashed asset 200", asset.ok, String(asset.status));
   check(
     "hashed asset content-type",
-    (asset.headers.get("content-type") ?? "").includes(TYPE_JAVASCRIPT),
+    (asset.headers.get(HTTP_HEADER.contentType) ?? "").includes(
+      CONTENT_TYPE.javascript,
+    ),
   );
   check(
     "hashed asset immutable cache",
-    (asset.headers.get("cache-control") ?? "").includes(IMMUTABLE),
+    (asset.headers.get(HTTP_HEADER.cacheControl) ?? "").includes(
+      CACHE_CONTROL.immutable,
+    ),
   );
   const bytes = new Uint8Array(await asset.arrayBuffer());
   const name = match[1].split("/").pop() ?? "";
@@ -196,19 +212,16 @@ async function runWebviewHarness(
 ): Promise<void> {
   const child = new Deno.Command(Deno.execPath(), {
     args: [
-      "desktop",
-      "--hmr",
-      "--allow-read",
-      "--allow-write",
-      "--allow-env",
-      "--output",
-      joinPath(harnessOutputRoot, "wizard-harness"),
+      DESKTOP_COMMAND,
+      CLI_FLAG.hmr,
+      ...DESKTOP_PERMISSION_ARGS,
+      CLI_FLAG.output,
+      joinPath(harnessOutputRoot, WIZARD_HARNESS_NAME),
       joinPath("scripts", "wizard-webview-harness.ts"),
     ],
     cwd: ROOT,
     env: harnessEnvironment(url, harnessOutputRoot),
-    stdout: "piped",
-    stderr: "piped",
+    ...pipedProcessOutput(),
   }).spawn();
   const result = await Promise.race([
     child.output(),
@@ -216,16 +229,16 @@ async function runWebviewHarness(
   ]);
   if (!isPresent(result)) {
     try {
-      child.kill("SIGKILL");
+      child.kill(PROCESS_SIGNAL.kill);
     } catch {
       void 0;
     }
     check("webview-harness binnen timeout", false);
     return;
   }
-  const out = new TextDecoder().decode(result.stdout);
-  const err = new TextDecoder().decode(result.stderr);
-  const line = out.split("\n").find((part) => part.includes(HARNESS_MARKER));
+  const out = decodeProcessOutput(result.stdout);
+  const err = decodeProcessOutput(result.stderr);
+  const line = splitLines(out).find((part) => part.includes(HARNESS_MARKER));
   if (!isPresent(line)) {
     console.log(err.slice(-800));
     check("webview-harness markeerregel", false, out.slice(-200));
@@ -241,7 +254,7 @@ async function runWebviewHarness(
 }
 
 async function wizardPersistenceProof(tempRoot: string): Promise<void> {
-  const conceptFile = joinPath(tempRoot, "data", ".concept.json");
+  const conceptFile = joinPath(tempRoot, "data", CONCEPT_FILE);
   const deadline = Date.now() + SAVE_TIMEOUT_MS;
   let detail = "geen conceptbestand";
   while (Date.now() < deadline) {
@@ -249,7 +262,7 @@ async function wizardPersistenceProof(tempRoot: string): Promise<void> {
       const parsed = JSON.parse(await Deno.readTextFile(conceptFile)) as {
         answers?: Record<string, unknown>;
       };
-      const savedName = parsed.answers?.["basics.name"];
+      const savedName = parsed.answers?.[QID.name];
       if (savedName === HARNESS_TEXT) {
         check("wizard-autosave via desktopbindings", true, conceptFile);
         return;
@@ -265,7 +278,7 @@ async function wizardPersistenceProof(tempRoot: string): Promise<void> {
 
 async function stopChild(child: Deno.ChildProcess): Promise<void> {
   try {
-    child.kill("SIGTERM");
+    child.kill(PROCESS_SIGNAL.terminate);
   } catch {
     return;
   }
@@ -275,7 +288,7 @@ async function stopChild(child: Deno.ChildProcess): Promise<void> {
   ]);
   if (!stopped) {
     try {
-      child.kill("SIGKILL");
+      child.kill(PROCESS_SIGNAL.kill);
     } catch {
       void 0;
     }
@@ -284,8 +297,8 @@ async function stopChild(child: Deno.ChildProcess): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (!isMacOs()) throw new Error("wizard:packaged vereist macOS.");
-  const appPath = joinPath(ROOT, "dist", APP_BUNDLE_FILE);
+  assert(isMacOs(), "wizard:packaged vereist macOS.");
+  const appPath = joinPath(ROOT, DIST_DIRECTORY, APP_BUNDLE_FILE);
   await Deno.stat(appPath);
   const sizes = await assetSizes();
   check("app-assets aanwezig in dist", hasContent([...sizes.keys()]));
@@ -301,15 +314,17 @@ async function main(): Promise<void> {
   let output: ReturnType<typeof captureOutput> | null = null;
   try {
     const cloned = await cloneApp(appPath, tempRoot);
-    child = new Deno.Command(joinPath(cloned, BACKEND_BINARY), {
-      cwd: tempRoot,
-      env: {
-        [ENV_VAR.dataDir]: joinPath(tempRoot, "data"),
-        [ENV_VAR.exportDir]: joinPath(tempRoot, "exports"),
+    child = new Deno.Command(
+      macBundleExecutablePath(cloned, DESKTOP_BACKEND.binaryFile),
+      {
+        cwd: tempRoot,
+        env: {
+          [ENV_VAR.dataDir]: joinPath(tempRoot, "data"),
+          [ENV_VAR.exportDir]: joinPath(tempRoot, "exports"),
+        },
+        ...pipedProcessOutput(),
       },
-      stdout: "piped",
-      stderr: "piped",
-    }).spawn();
+    ).spawn();
     const captured = captureOutput(child);
     output = captured;
     const base = await discoverBaseUrl(() => captured.text());
@@ -331,7 +346,7 @@ async function main(): Promise<void> {
     await Deno.remove(tempRoot, { recursive: true });
   }
   if (hasContent(failures)) {
-    console.log(`Mislukt: ${failures.join(", ")}`);
+    console.log(`Mislukt: ${joinList(failures)}`);
     Deno.exit(1);
   }
   console.log("Alle verpakte-wizardcontroles geslaagd.");

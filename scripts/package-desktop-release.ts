@@ -1,5 +1,15 @@
+import { DENO_CONFIG_FILE } from "../src/constants/files.ts";
+import { APP_BUNDLE_FILE, APP_NAME } from "../src/constants/app.ts";
+import {
+  CLI_FLAG,
+  POWERSHELL_COMMAND,
+  POWERSHELL_FLAG,
+} from "../src/constants/command.ts";
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
 import { isMacOs, isWindows } from "../src/platform.ts";
+import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
+import { writeChecksums } from "./artifact-files.ts";
+import { optionValue } from "./arguments.ts";
 import type {
   ReleaseMetadata,
   ReleasePackageFile,
@@ -7,12 +17,11 @@ import type {
 
 const DIST_ROOT = new URL("../dist/", import.meta.url);
 const RELEASE_ROOT = new URL("release/", DIST_ROOT);
-const MAC_APP = new URL("CV-Maker.app/", DIST_ROOT);
-const WINDOWS_APP = new URL("CV-Maker/", DIST_ROOT);
-const WINDOWS_EXE = new URL("CV-Maker.exe", DIST_ROOT);
-const CHECKSUM_FILE = "SHA256SUMS.txt";
+const MAC_APP = new URL(`${APP_BUNDLE_FILE}/`, DIST_ROOT);
+const WINDOWS_APP = new URL(`${APP_NAME}/`, DIST_ROOT);
+const WINDOWS_EXE = new URL(`${APP_NAME}.exe`, DIST_ROOT);
 function metadataFileName(version: string): string {
-  return `CV-Maker-v${version}-${platformName()}-${Deno.build.arch}-metadata.json`;
+  return `${APP_NAME}-v${version}-${platformName()}-${Deno.build.arch}-metadata.json`;
 }
 
 function pathOf(url: URL): string {
@@ -21,22 +30,17 @@ function pathOf(url: URL): string {
 }
 
 function platformName(): string {
-  if (isMacOs()) return "macOS";
-  if (isWindows()) return "Windows";
-  throw new Error(
+  assert(
+    isMacOs() || isWindows(),
     "Desktopreleases worden alleen voor macOS en Windows gebouwd.",
   );
-}
-
-function optionValue(name: string): string | null {
-  const index = Deno.args.indexOf(name);
-  return index >= 0 ? Deno.args[index + 1] ?? null : null;
+  return isMacOs() ? "macOS" : "Windows";
 }
 
 async function projectVersion(): Promise<string> {
-  const explicit = optionValue("--version");
+  const explicit = optionValue(CLI_FLAG.version);
   if (hasContent(explicit)) return (explicit ?? "").replace(/^v/, "");
-  const config = JSON.parse(await Deno.readTextFile("deno.json")) as {
+  const config = JSON.parse(await Deno.readTextFile(DENO_CONFIG_FILE)) as {
     version?: unknown;
   };
   assert(
@@ -58,8 +62,11 @@ async function windowsArtifact(): Promise<URL> {
   const isFile = await Deno.stat(WINDOWS_EXE)
     .then((stat) => stat.isFile)
     .catch(() => false);
-  if (isFile) return WINDOWS_EXE;
-  throw new Error("Geen Windows-build gevonden in dist/CV-Maker(.exe).");
+  assert(
+    isFile,
+    "Geen Windows-build gevonden in dist/CV-Maker(.exe).",
+  );
+  return WINDOWS_EXE;
 }
 
 async function assertSourceExists(source: URL): Promise<void> {
@@ -74,12 +81,11 @@ async function assertSourceExists(source: URL): Promise<void> {
 async function run(command: string[]): Promise<void> {
   const output = await new Deno.Command(command[0], {
     args: command.slice(1),
-    stdout: "piped",
-    stderr: "piped",
+    ...pipedProcessOutput(),
   }).output();
   assert(
     output.success,
-    `${command[0]} mislukt: ${new TextDecoder().decode(output.stderr)}`,
+    `${command[0]} mislukt: ${decodeProcessOutput(output.stderr)}`,
   );
 }
 
@@ -98,7 +104,7 @@ async function packageMacOs(zipPath: string, dmgPath: string): Promise<void> {
     "hdiutil",
     "create",
     "-volname",
-    "CV-Maker",
+    APP_NAME,
     "-srcfolder",
     source,
     "-ov",
@@ -111,9 +117,9 @@ async function packageMacOs(zipPath: string, dmgPath: string): Promise<void> {
 async function packageWindows(zipPath: string): Promise<void> {
   const source = await windowsArtifact();
   await run([
-    "powershell.exe",
-    "-NoProfile",
-    "-Command",
+    POWERSHELL_COMMAND,
+    POWERSHELL_FLAG.noProfile,
+    POWERSHELL_FLAG.command,
     `Compress-Archive -LiteralPath '${
       pathOf(source)
     }' -DestinationPath '${zipPath}' -Force`,
@@ -121,7 +127,7 @@ async function packageWindows(zipPath: string): Promise<void> {
 }
 
 async function packageFiles(version: string): Promise<string[]> {
-  const base = `CV-Maker-v${version}-${platformName()}-${Deno.build.arch}`;
+  const base = `${APP_NAME}-v${version}-${platformName()}-${Deno.build.arch}`;
   if (isMacOs()) {
     const zip = `${base}.zip`;
     const dmg = `${base}.dmg`;
@@ -134,16 +140,6 @@ async function packageFiles(version: string): Promise<string[]> {
   const zip = `${base}.zip`;
   await packageWindows(pathOf(new URL(zip, RELEASE_ROOT)));
   return [zip];
-}
-
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    bytes.buffer as ArrayBuffer,
-  );
-  return [...new Uint8Array(digest)].map((byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
 }
 
 async function packageFile(path: string): Promise<ReleasePackageFile> {
@@ -170,18 +166,6 @@ async function writeMetadata(
   return fileName;
 }
 
-async function writeChecksums(files: string[]): Promise<void> {
-  const lines: string[] = [];
-  for (const file of files) {
-    const bytes = await Deno.readFile(new URL(file, RELEASE_ROOT));
-    lines.push(`${await sha256Hex(bytes)}  ${file}`);
-  }
-  await Deno.writeTextFile(
-    new URL(CHECKSUM_FILE, RELEASE_ROOT),
-    `${lines.join("\n")}\n`,
-  );
-}
-
 async function packageDesktopRelease(): Promise<void> {
   const source = sourceDirectory();
   await assertSourceExists(source);
@@ -190,7 +174,7 @@ async function packageDesktopRelease(): Promise<void> {
   const packages = await packageFiles(version);
   assert(!isEmpty(packages), "Er zijn geen releasebestanden gemaakt.");
   const metadataFile = await writeMetadata(version, packages);
-  await writeChecksums([...packages, metadataFile].sort());
+  await writeChecksums(RELEASE_ROOT, [...packages, metadataFile].sort());
   console.log(`Desktoprelease verpakt in ${pathOf(RELEASE_ROOT)}`);
 }
 

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { ADD_ICON_PATH } from "../constants/icons.ts";
+import { useEffect, useState } from "preact/hooks";
 import { createQuestionEditorController } from "../application/question-editor-controller.ts";
-import { EDITOR_COPY, EDITOR_DOCUMENT_TITLE } from "../constants/editor.ts";
-import { ADD_ICON_PATH } from "../constants/fields.ts";
-import { TOAST_KIND } from "../constants/ui.ts";
+import { EDITOR_COPY } from "../constants/editor.ts";
+
+import { ARIA_ROLE, TOAST_KIND } from "../constants/ui.ts";
 import { errorMessage } from "../error-message.ts";
 import { hasContent, isPresent } from "../guards.ts";
+import { joinList } from "../text-list.ts";
 import type { QuestionSet } from "../types/questions.ts";
 import type {
   EditorAppProps,
@@ -15,6 +17,16 @@ import { CvText } from "./cv-text.tsx";
 import { EditorStep } from "./editor-step.tsx";
 import { EditorToolbar } from "./editor-toolbar.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import { Loading } from "./primitives/loading.tsx";
+import { ErrorCard } from "./primitives/card.tsx";
+import {
+  NarrowScreen,
+  ScreenHeader,
+  ScreenSubtitle,
+} from "./primitives/screen.tsx";
+import { useDocumentTitle } from "./use-document-title.ts";
 
 function importSummaryText(summary: {
   added: string[];
@@ -30,9 +42,7 @@ function importSummaryText(summary: {
     parts.push(`${summary.removed.length} verwijderd`);
   }
   return hasContent(parts)
-    ? `Geïmporteerd (${
-      parts.join(", ")
-    }). Bestaande antwoorden blijven bewaard.`
+    ? `Geïmporteerd (${joinList(parts)}). Bestaande antwoorden blijven bewaard.`
     : "Geïmporteerd. Bestaande antwoorden blijven bewaard.";
 }
 
@@ -48,11 +58,7 @@ export function EditorApp({ port }: EditorAppProps) {
   const [busy, setBusy] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const [toast, setToast] = useState<EditorToast | null>(null);
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-
-  useEffect(() => {
-    document.title = EDITOR_DOCUMENT_TITLE;
-  }, []);
+  useDocumentTitle(EDITOR_COPY.title);
 
   useEffect(() => {
     if (!isPresent(port)) return;
@@ -64,7 +70,6 @@ export function EditorApp({ port }: EditorAppProps) {
       cleanup = next.subscribe(() => setQuestions(next.snapshot()));
       setController(next);
       setQuestions(next.snapshot());
-      setTimeout(() => titleRef.current?.focus({ preventScroll: true }));
     }).catch((cause) => setBootError(errorMessage(cause)));
     return () => cleanup?.();
   }, [port]);
@@ -122,45 +127,43 @@ export function EditorApp({ port }: EditorAppProps) {
 
   if (!isPresent(port)) {
     return (
-      <div class="narrow">
-        <header class="app-header">
-          <h1 class="screen-title">{EDITOR_COPY.unavailableTitle}</h1>
-          <p class="screen-subtitle">{EDITOR_COPY.unavailableBody}</p>
-        </header>
-      </div>
+      <NarrowScreen>
+        <ScreenHeader>
+          <ScreenTitle>{EDITOR_COPY.unavailableTitle}</ScreenTitle>
+          <ScreenSubtitle>{EDITOR_COPY.unavailableBody}</ScreenSubtitle>
+        </ScreenHeader>
+      </NarrowScreen>
     );
   }
 
   if (isPresent(bootError)) {
     return (
       <>
-        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-          {EDITOR_COPY.title}
-        </h1>
-        <p class="card card--error" role="alert">
-          {EDITOR_COPY.loadFailedPrefix}
-          {bootError}
-        </p>
+        <ScreenTitle>{EDITOR_COPY.title}</ScreenTitle>
+        <ErrorCard>
+          <p>
+            {EDITOR_COPY.loadFailedPrefix}
+            {bootError}
+          </p>
+        </ErrorCard>
       </>
     );
   }
 
   if (!isPresent(questions) || !isPresent(controller)) {
-    return <p class="loading" role="status">{EDITOR_COPY.loading}</p>;
+    return <Loading>{EDITOR_COPY.loading}</Loading>;
   }
 
   return (
     <>
-      <header class="app-header">
+      <ScreenHeader>
         <div>
-          <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-            {EDITOR_COPY.title}
-          </h1>
-          <p class="screen-subtitle">
+          <ScreenTitle>{EDITOR_COPY.title}</ScreenTitle>
+          <ScreenSubtitle>
             <CvText text={EDITOR_COPY.subtitle} />
-          </p>
+          </ScreenSubtitle>
         </div>
-      </header>
+      </ScreenHeader>
       <p class="editor-meta">
         Verzameling "{questions.title}" ({questions.id}), versie{" "}
         {questions.version}.
@@ -181,16 +184,20 @@ export function EditorApp({ port }: EditorAppProps) {
           />
         ))}
       </div>
-      <div class="actions">
+      <Actions>
         <TextButton
           label={EDITOR_COPY.addStep}
           iconPath={ADD_ICON_PATH}
           onClick={() => controller.addStep()}
         />
-      </div>
+      </Actions>
       {isPresent(toast)
         ? (
-          <div class={toastClass(toast)} role="status" aria-live="polite">
+          <div
+            class={toastClass(toast)}
+            role={ARIA_ROLE.status}
+            aria-live="polite"
+          >
             <CvText text={toast.message} />
           </div>
         )

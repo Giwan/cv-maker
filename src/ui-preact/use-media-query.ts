@@ -1,3 +1,4 @@
+import { DOM_EVENT } from "../constants/dom-events.ts";
 import { useEffect, useState } from "preact/hooks";
 import { isPresent } from "../guards.ts";
 
@@ -19,9 +20,9 @@ export function useMediaQuery(query: string): boolean {
       return;
     }
     const onChange = () => setMatches(media.matches);
-    media.addEventListener("change", onChange);
+    media.addEventListener(DOM_EVENT.change, onChange);
     onChange();
-    return () => media.removeEventListener("change", onChange);
+    return () => media.removeEventListener(DOM_EVENT.change, onChange);
   }, [query]);
   return matches;
 }

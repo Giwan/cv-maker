@@ -1,38 +1,18 @@
 import { assert, isEmpty, isPresent } from "../src/guards.ts";
-
-const CONTENT_TYPES: Record<string, string> = {
-  ".css": "text/css; charset=utf-8",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".map": "application/json; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".pdf": "application/pdf",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".txt": "text/plain; charset=utf-8",
-  ".webmanifest": "application/manifest+json",
-  ".webp": "image/webp",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2",
-};
-
-function extensionOf(path: string): string {
-  const dot = path.lastIndexOf(".");
-  return dot === -1 ? "" : path.slice(dot);
-}
-
-function contentTypeOf(path: string): string {
-  return CONTENT_TYPES[extensionOf(path)] ?? "application/octet-stream";
-}
+import { HTTP_RESPONSE_TEXT, HTTP_STATUS } from "../src/constants/http.ts";
+import { LOOPBACK_HOST } from "../src/constants/network.ts";
+import {
+  CACHE_CONTROL,
+  HTTP_HEADER,
+  INDEX_HTML_FILE,
+} from "../src/constants/static-assets.ts";
+import { loopbackHttpUrl } from "../src/network.ts";
+import { staticContentTypeForPath } from "../src/static-assets.ts";
 
 function requestFile(pathname: string): string {
   const relative = pathname.replace(/^\/+|\/+$/g, "");
-  if (isEmpty(relative)) return "index.html";
-  return relative.includes(".") ? relative : `${relative}/index.html`;
+  if (isEmpty(relative)) return INDEX_HTML_FILE;
+  return relative.includes(".") ? relative : `${relative}/${INDEX_HTML_FILE}`;
 }
 
 async function resolveRequestPath(
@@ -42,9 +22,9 @@ async function resolveRequestPath(
   const file = await Deno.realPath(`${root}/${requestFile(pathname)}`).catch(
     () => null,
   );
-  if (file === null || !file.startsWith(root)) return null;
+  if (!isPresent(file) || !file.startsWith(root)) return null;
   const stat = await Deno.stat(file).catch(() => null);
-  return stat?.isFile === true ? file : null;
+  return stat?.isFile ? file : null;
 }
 
 export async function serveStatic(
@@ -53,24 +33,30 @@ export async function serveStatic(
 ): Promise<Deno.HttpServer> {
   const root = await Deno.realPath(directory);
   const server = Deno.serve(
-    { hostname: "127.0.0.1", port },
+    { hostname: LOOPBACK_HOST, port },
     async (request) => {
       const file = await resolveRequestPath(
         root,
         new URL(request.url).pathname,
       );
-      if (file === null) return new Response("Not found", { status: 404 });
+      if (!isPresent(file)) {
+        return new Response(HTTP_RESPONSE_TEXT.notFound, {
+          status: HTTP_STATUS.notFound,
+        });
+      }
       const bytes = await Deno.readFile(file);
       return new Response(bytes, {
         headers: {
-          "cache-control": "no-store",
-          "content-type": contentTypeOf(file),
+          [HTTP_HEADER.cacheControl]: CACHE_CONTROL.noStore,
+          [HTTP_HEADER.contentType]: staticContentTypeForPath(file),
         },
       });
     },
   );
   console.log(
-    `Serving ${directory} at http://127.0.0.1:${server.addr.port}/ - Ctrl+C to stop.`,
+    `Serving ${directory} at ${
+      loopbackHttpUrl(server.addr.port, "/")
+    } - Ctrl+C to stop.`,
   );
   return server;
 }

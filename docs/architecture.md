@@ -256,7 +256,10 @@ application state.
 WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing. The
 typed Preact primitives in `src/ui-preact/primitives/` therefore carry the same
 platform tabindex facts as the retired `h()` helper; the facts are pinned
-structurally in component tests, not with simulated key presses.
+structurally in component tests, not with simulated key presses. Layout
+primitives own the app frame and main landmark, form primitives own repeated
+choice/label/file-input markup, and shared class or ARIA values come from
+`UI_CLASS` and `ARIA_ROLE` rather than copied literals.
 
 ### 2.6 The wizard - Preact production UI
 
@@ -442,7 +445,8 @@ reverted in `finally`.
 ### 2.8 Public information site and Pages artifact
 
 The public information site is separate static content under `site/`: one HTML
-template, seven Dutch page fragments, one stylesheet, self-hosted Plus Jakarta
+template, seven Dutch page fragments declared once in
+`src/constants/public-site.ts`, one stylesheet, self-hosted Plus Jakarta
 Sans/Inter woff2 files under `site/fonts/` and local images under `site/assets/`
 (all copied into the artefact by the build). `deno task
 site:build` renders real
@@ -454,15 +458,16 @@ release publication remain protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
-exact file manifest. `deno task pages:check` verifies the exact file set,
-checksums, internal links, absence of scripts and forms on information pages,
-and serves the artifact from both `/` and `/cv-maker/`. For manual design
-review, `deno task site:serve` builds, serves and rebuilds `dist/site` on port
-8001 while watching `site/`, and `deno task pages:serve` builds and serves the
-combined artefact on port 8002; they use `scripts/site-dev.ts` and
-`scripts/serve-static.ts` respectively. This is local artifact evidence only;
-real Pages headers, DNS, deployment and installation evidence remain external
-release checks.
+exact file manifest. The app prefix and project base are shared artifact
+constants; the checker derives served app routes from `APP_BUNDLE_ROOT_FILES`.
+`deno task pages:check` verifies the exact file set, checksums, internal links,
+absence of scripts and forms on information pages, and serves the artifact from
+both `/` and `/cv-maker/`. For manual design review, `deno task site:serve`
+builds, serves and rebuilds `dist/site` on port 8001 while watching `site/`, and
+`deno task pages:serve` builds and serves the combined artefact on port 8002;
+they use `scripts/site-dev.ts` and `scripts/serve-static.ts` respectively. This
+is local artifact evidence only; real Pages headers, DNS, deployment and
+installation evidence remain external release checks.
 
 ## 3. The main flows
 

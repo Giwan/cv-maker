@@ -1,10 +1,25 @@
 import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "./constants/media.ts";
-import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
+import {
+  DEFAULT_ANSWER_PLACEHOLDER,
+  DEFAULT_YEAR_PLACEHOLDER,
+  LICENCE_DETAILS_QID,
+  LICENCE_QID,
+} from "./constants/fields.ts";
+import { INPUT_MODE, QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { QID } from "./constants/qids.ts";
 import { isPresent } from "./guards.ts";
+import { RESUME_FIELD } from "./constants/resume.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
-import type { Question, QuestionSet, Step } from "./types/questions.ts";
+import { CV_SECTION } from "./constants/sections.ts";
+import { APP_LOCALE } from "./constants/locale.ts";
+import type {
+  GroupQuestionOptions,
+  Question,
+  QuestionSet,
+  QuestionSpec,
+  Step,
+} from "./types/questions.ts";
 
 export const LANGUAGE_LEVELS = [
   "Basis",
@@ -14,32 +29,34 @@ export const LANGUAGE_LEVELS = [
   "Moedertaal",
 ];
 
-const ANSWER_PLACEHOLDER = "Jouw antwoord";
-
 const CURRENT_YEAR = new Date().getFullYear();
 
 const EARLIEST_YEAR = 1950;
 
 const YEARS_AHEAD = 6;
 
-function textQuestion(
+function question(spec: QuestionSpec): Question {
+  return { ...spec, map: spec.map ?? spec.qid };
+}
+
+function mappedTextQuestion(
   qid: string,
   label: string,
   map: string,
   extra: Partial<Question> = {},
 ): Question {
-  return { qid, type: QUESTION_TYPE.text, label, map, ...extra };
+  return question({ type: QUESTION_TYPE.text, qid, label, map, ...extra });
 }
 
-function groupQuestion(options: {
-  qid: string;
-  label: string;
-  map: string;
-  addLabel: string;
-  max: number;
-  questions: Question[];
-  columns?: number;
-}): Question {
+function textQuestion(
+  qid: string,
+  label: string,
+  extra: Partial<Question> = {},
+): Question {
+  return mappedTextQuestion(qid, label, qid, extra);
+}
+
+function groupQuestion(options: GroupQuestionOptions): Question {
   const { columns, ...rest } = options;
   return {
     type: QUESTION_TYPE.group,
@@ -60,7 +77,7 @@ function step(
 }
 
 function photoQuestion(): Question {
-  return {
+  return question({
     qid: QID.photo,
     type: QUESTION_TYPE.photo,
     label: "Foto",
@@ -68,22 +85,22 @@ function photoQuestion(): Question {
     map: "basics.image",
     accept: PHOTO_MIME_TYPES,
     maxBytes: MAX_PHOTO_BYTES,
-  };
+  });
 }
 
 function driversLicenseQuestion(): Question {
-  return {
-    qid: "basics.driversLicense",
+  return question({
+    qid: LICENCE_QID,
     type: QUESTION_TYPE.radio,
     label: "Heb je een rijbewijs?",
     map: "basics.custom.driversLicense",
     options: [ANSWER_YES, ANSWER_NO],
-  };
+  });
 }
 
 function driversLicenseDetailsQuestion(): Question {
-  return textQuestion(
-    "basics.driversLicenseDetails",
+  return mappedTextQuestion(
+    LICENCE_DETAILS_QID,
     "Welk rijbewijs en uit welk land?",
     "basics.custom.driversLicenseDetails",
     {
@@ -96,23 +113,23 @@ function driversLicenseDetailsQuestion(): Question {
 
 function contactQuestions(): Question[] {
   return [
-    textQuestion(QID.name, "Wat is je volledige naam?", "basics.name", {
-      placeholder: ANSWER_PLACEHOLDER,
+    textQuestion(QID.name, "Wat is je volledige naam?", {
+      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
       required: true,
     }),
-    textQuestion("basics.label", "Wat is je functietitel?", "basics.label", {
+    textQuestion("basics.label", "Wat is je functietitel?", {
       placeholder: "Bijv. Marketingmanager",
     }),
-    textQuestion("basics.phone", "Telefoonnummer", "basics.phone", {
-      placeholder: ANSWER_PLACEHOLDER,
-      inputMode: "tel",
+    textQuestion("basics.phone", "Telefoonnummer", {
+      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+      inputMode: INPUT_MODE.tel,
     }),
-    textQuestion("basics.email", "E-mailadres", "basics.email", {
-      placeholder: ANSWER_PLACEHOLDER,
-      inputMode: "email",
+    textQuestion("basics.email", "E-mailadres", {
+      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+      inputMode: INPUT_MODE.email,
     }),
-    textQuestion("basics.location.city", "Woonplaats", "basics.location.city", {
-      placeholder: ANSWER_PLACEHOLDER,
+    textQuestion("basics.location.city", "Woonplaats", {
+      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
     }),
     photoQuestion(),
     driversLicenseQuestion(),
@@ -130,19 +147,18 @@ function contactStep(): Step {
 }
 
 function summaryQuestion(): Question {
-  return {
-    qid: "basics.summary",
+  return question({
+    qid: QID.summary,
     type: QUESTION_TYPE.textarea,
     label: "Vertel kort iets over jezelf",
-    placeholder: ANSWER_PLACEHOLDER,
-    map: "basics.summary",
-  };
+    placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+  });
 }
 
 function profileStep(): Step {
   return step(
     "profiel",
-    "Profiel",
+    CV_SECTION.profile,
     "Een korte samenvatting van wie je bent en wat je zoekt.",
     [summaryQuestion()],
   );
@@ -151,27 +167,25 @@ function profileStep(): Step {
 function workGroup(): Question {
   return groupQuestion({
     qid: "work",
-    label: "Werkervaring",
+    label: CV_SECTION.work,
     map: "work",
     addLabel: "Werkervaring toevoegen",
     max: 8,
     questions: [
-      textQuestion("position", "Functietitel", "position"),
-      textQuestion("name", "Werkgever", "name"),
-      {
+      textQuestion("position", "Functietitel"),
+      textQuestion("name", "Werkgever"),
+      question({
         qid: "period",
         type: QUESTION_TYPE.period,
         label: "Periode",
-        map: "period",
-      },
-      {
+      }),
+      question({
         qid: "highlights",
         type: QUESTION_TYPE.textarea,
         label: "Wat deed je daar?",
         help: "Eén regel per punt.",
-        map: "highlights",
         transform: TRANSFORM.lines,
-      },
+      }),
     ],
   });
 }
@@ -179,7 +193,7 @@ function workGroup(): Question {
 function workStep(): Step {
   return step(
     "werk",
-    "Werkervaring",
+    CV_SECTION.work,
     "Voeg je functies toe, van nieuw naar oud.",
     [workGroup()],
   );
@@ -188,30 +202,30 @@ function workStep(): Step {
 function educationGroup(): Question {
   return groupQuestion({
     qid: "education",
-    label: "Opleiding",
+    label: CV_SECTION.education,
     map: "education",
     addLabel: "Opleiding toevoegen",
     max: 6,
     questions: [
-      textQuestion("institution", "Instelling", "institution"),
-      textQuestion("studyType", "Opleiding", "studyType"),
-      {
+      textQuestion("institution", "Instelling"),
+      textQuestion("studyType", "Opleiding"),
+      question({
         qid: "diploma",
         type: QUESTION_TYPE.radio,
         label: "Diploma behaald?",
         map: "custom.diploma",
         options: [ANSWER_YES, ANSWER_NO],
-      },
-      {
+      }),
+      question({
         qid: "year",
         type: QUESTION_TYPE.year,
         label: "Afstudeerjaar",
-        placeholder: "JJJJ",
+        placeholder: DEFAULT_YEAR_PLACEHOLDER,
         help: "Vul een jaartal van vier cijfers in.",
-        map: "endDate",
+        map: RESUME_FIELD.endDate,
         min: EARLIEST_YEAR,
         max: CURRENT_YEAR + YEARS_AHEAD,
-      },
+      }),
     ],
   });
 }
@@ -219,41 +233,40 @@ function educationGroup(): Question {
 function educationStep(): Step {
   return step(
     "opleiding",
-    "Opleiding",
+    CV_SECTION.education,
     "Je opleiding en diploma's.",
     [educationGroup()],
   );
 }
 
 function skillsQuestion(): Question {
-  return {
+  return question({
     qid: "skills",
     type: QUESTION_TYPE.textarea,
-    label: "Vaardigheden",
+    label: CV_SECTION.skills,
     help: "Eén vaardigheid per regel. Bijvoorbeeld: Projectmanagement, Python.",
     placeholder: "Bijv. Projectmanagement\nPython\nCommunicatie",
-    map: "skills",
     transform: TRANSFORM.skills,
     rows: 4,
-  };
+  });
 }
 
 function languagesGroup(): Question {
   return groupQuestion({
     qid: "languages",
-    label: "Talen",
+    label: CV_SECTION.languages,
     map: "languages",
     addLabel: "Taal toevoegen",
     max: 6,
     questions: [
-      textQuestion("language", "Taal", "language"),
-      {
+      textQuestion("language", "Taal"),
+      question({
         qid: "level",
         type: QUESTION_TYPE.rating,
         label: "Niveau",
         map: "fluency",
         options: LANGUAGE_LEVELS,
-      },
+      }),
     ],
   });
 }
@@ -270,15 +283,15 @@ function skillsStep(): Step {
 function certificatesGroup(): Question {
   return groupQuestion({
     qid: "certificates",
-    label: "Certificaten",
+    label: CV_SECTION.certificates,
     map: "certificates",
     addLabel: "Certificaat toevoegen",
     max: 6,
     columns: 3,
     questions: [
-      textQuestion("name", "Naam certificaat", "name"),
-      textQuestion("issuer", "Uitgever", "issuer"),
-      { qid: "date", type: QUESTION_TYPE.year, label: "Jaar", map: "date" },
+      textQuestion("name", "Naam certificaat"),
+      textQuestion("issuer", "Uitgever"),
+      question({ qid: "date", type: QUESTION_TYPE.year, label: "Jaar" }),
     ],
   });
 }
@@ -286,7 +299,7 @@ function certificatesGroup(): Question {
 function certificatesStep(): Step {
   return step(
     "certificaten",
-    "Certificaten",
+    CV_SECTION.certificates,
     "Certificaten en cursussen die je hebt afgerond.",
     [certificatesGroup()],
   );
@@ -307,7 +320,7 @@ export function defaultQuestions(): QuestionSet {
     id: "nl-standaard",
     version: 1,
     title: "CV-Maker standaardvragen",
-    locale: "nl-NL",
+    locale: APP_LOCALE,
     updatedAt: new Date().toISOString(),
     steps: [
       contactStep(),

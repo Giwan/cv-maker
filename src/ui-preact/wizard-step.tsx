@@ -1,13 +1,10 @@
-import { useEffect, useRef } from "preact/hooks";
+import { CHECK_ICON_PATH } from "../constants/icons.ts";
 import { isAnswerFilled } from "../application/answer-validation.ts";
 import {
   hasMissingRequiredQuestions,
   isRequiredQuestion,
 } from "../application/step-validation.ts";
-import {
-  CHECK_ICON_PATH,
-  UNMIGRATED_FIELD_NOTICE,
-} from "../constants/fields.ts";
+import { UNMIGRATED_FIELD_NOTICE } from "../constants/fields.ts";
 import { PREVIEW_UNAVAILABLE_NOTICE } from "../constants/preview.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
 import { hasContent, isEmpty, isPresent } from "../guards.ts";
@@ -24,6 +21,10 @@ import { FieldCard } from "./fields/field-card.tsx";
 import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import { ScreenHeader, ScreenSubtitle } from "./primitives/screen.tsx";
 
 function answerValue(
   answers: Record<string, unknown>,
@@ -66,35 +67,31 @@ function QuestionCard(
             onAnswer={onAnswer}
           />
         )
-        : <p class="card-help">{UNMIGRATED_FIELD_NOTICE}</p>}
+        : <CardHelp>{UNMIGRATED_FIELD_NOTICE}</CardHelp>}
     </FieldCard>
   );
 }
 
 function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
   useDocumentTitle(title);
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, [title]);
   return (
-    <header class="app-header">
+    <ScreenHeader>
       <div class="app-header__row">
-        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
+        <ScreenTitle focusKey={title} preventScroll={false}>
           <CvText text={title} />
-        </h1>
+        </ScreenTitle>
         <span class="screen-count">
           {stepIndex + 1} / {totalSteps}
         </span>
       </div>
       {intro
         ? (
-          <p class="screen-subtitle">
+          <ScreenSubtitle>
             <CvText text={intro} />
-          </p>
+          </ScreenSubtitle>
         )
         : null}
-    </header>
+    </ScreenHeader>
   );
 }
 
@@ -122,7 +119,7 @@ function EmptyStepContent(
   }
   return (
     <div class="card card--full">
-      <p class="card-help">{PREVIEW_UNAVAILABLE_NOTICE}</p>
+      <CardHelp>{PREVIEW_UNAVAILABLE_NOTICE}</CardHelp>
     </div>
   );
 }
@@ -174,9 +171,9 @@ export function WizardStep(
       {isPresent(arrivalNotice) ? <ArrivalNotice text={arrivalNotice} /> : null}
       {validationVisible
         ? (
-          <p class="field-error" role="alert">
+          <FieldError>
             {WIZARD_COPY.requiredStepNotice}
-          </p>
+          </FieldError>
         )
         : null}
       {summaryVisible

@@ -1,45 +1,86 @@
 import { isPresentMarker } from "../../answers.ts";
+import { isYearInputValid } from "../../application/answer-validation.ts";
 import { PRESENT } from "../../constants/answers.ts";
+import { MONTH_OPTIONS } from "../../constants/fields.ts";
 import { hasContent, isRecord } from "../../guards.ts";
-import type { PeriodDraft } from "../../types/ui/fields.ts";
+import type { Question } from "../../types/questions.ts";
+import type {
+  PeriodDraft,
+  PeriodEndpointDraft,
+} from "../../types/ui/fields.ts";
 
 const YEAR_ONLY = /^\d{4}$/;
-const YEAR_MONTH = /^\d{4}-\d{2}$/;
+const YEAR_MONTH = /^\d{4}-\d{2}/;
 
-export function toDateInputValue(value: unknown): string {
+function emptyEndpoint(): PeriodEndpointDraft {
+  return { month: "", year: "" };
+}
+
+function endpointFromValue(value: unknown): PeriodEndpointDraft {
   const raw = String(value ?? "").trim();
-  if (YEAR_ONLY.test(raw)) return `${raw}-01-01`;
-  if (YEAR_MONTH.test(raw)) return `${raw}-01`;
-  return raw;
+  if (YEAR_MONTH.test(raw)) {
+    return { month: raw.slice(5, 7), year: raw.slice(0, 4) };
+  }
+  if (YEAR_ONLY.test(raw)) return { month: "", year: raw };
+  return emptyEndpoint();
+}
+
+function isKnownMonth(month: string): boolean {
+  return MONTH_OPTIONS.some((option) => option.value === month);
+}
+
+function endpointReport(
+  question: Question,
+  endpoint: PeriodEndpointDraft,
+): string {
+  const year = endpoint.year.trim();
+  if (!hasContent(year) || !isYearInputValid(question, year)) return "";
+  const month = isKnownMonth(endpoint.month) ? endpoint.month : "";
+  return month ? `${year}-${month}` : year;
 }
 
 export function emptyPeriodDraft(): PeriodDraft {
-  return { van: "", tot: "", heden: false };
+  return { van: emptyEndpoint(), tot: emptyEndpoint(), heden: false };
 }
 
 export function periodShapeFromValue(value: unknown): PeriodDraft {
   if (!isRecord(value)) return emptyPeriodDraft();
   if (isPresentMarker(value.tot)) {
-    return { van: toDateInputValue(value.van), tot: "", heden: true };
+    return {
+      van: endpointFromValue(value.van),
+      tot: emptyEndpoint(),
+      heden: true,
+    };
   }
   return {
-    van: toDateInputValue(value.van),
-    tot: toDateInputValue(value.tot),
+    van: endpointFromValue(value.van),
+    tot: endpointFromValue(value.tot),
     heden: false,
   };
 }
 
-export function periodReport(draft: PeriodDraft): unknown {
-  const van = draft.van.trim();
-  const tot = draft.heden ? PRESENT : draft.tot.trim();
+export function periodReport(
+  question: Question,
+  draft: PeriodDraft,
+): unknown {
+  const van = endpointReport(question, draft.van);
+  const tot = draft.heden ? PRESENT : endpointReport(question, draft.tot);
   if (!hasContent(van)) return null;
   return { van, tot };
+}
+
+function sameEndpoint(
+  left: PeriodEndpointDraft,
+  right: PeriodEndpointDraft,
+): boolean {
+  return left.month === right.month && left.year === right.year;
 }
 
 export function samePeriodDraft(
   left: PeriodDraft,
   right: PeriodDraft,
 ): boolean {
-  return left.van === right.van && left.tot === right.tot &&
+  return sameEndpoint(left.van, right.van) &&
+    sameEndpoint(left.tot, right.tot) &&
     left.heden === right.heden;
 }

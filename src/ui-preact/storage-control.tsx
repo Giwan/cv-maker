@@ -11,6 +11,7 @@ import { hasMessage } from "../guards.ts";
 import type { StorageControlProps } from "../types/ui/wizard.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
 
 function storageStateLabel(remembered: boolean): string {
   return remembered
@@ -26,10 +27,6 @@ function storageActionLabel(
   return remembered
     ? STORAGE_CONTROL_COPY.temporaryLabel
     : STORAGE_CONTROL_COPY.rememberLabel;
-}
-
-function storageActionClass(remembered: boolean): string | undefined {
-  return remembered ? undefined : "outlined-button";
 }
 
 export function StorageControl(
@@ -54,16 +51,16 @@ export function StorageControl(
         {storageStateLabel(remembered)}
       </p>
       <TextButton
-        className={storageActionClass(remembered)}
+        variant={remembered ? "text" : "outlined"}
         label={actionLabel}
         disabled={hasMessage(busy)}
         onClick={requestStorageAction}
       />
       {hasMessage(persistenceError)
         ? (
-          <p class="field-error" role="alert">
+          <FieldError>
             {persistenceError}
-          </p>
+          </FieldError>
         )
         : null}
       {confirming

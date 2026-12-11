@@ -1,3 +1,4 @@
+import { DOM_EVENT } from "../constants/dom-events.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { DIALOG_KEY } from "../constants/ui.ts";
 import type { EscapeCloseOptions } from "../types/ui/panels.ts";
@@ -22,7 +23,7 @@ export function useEscapeClose({ active, onClose }: EscapeCloseOptions): void {
   useEffect(() => {
     if (!active) return;
     const onKeyDown = escapeKeyHandler(callbackRef);
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener(DOM_EVENT.keydown, onKeyDown);
+    return () => document.removeEventListener(DOM_EVENT.keydown, onKeyDown);
   }, [active]);
 }

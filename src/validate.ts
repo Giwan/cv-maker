@@ -170,6 +170,10 @@ function validateQuestionSetMeta(
   }
 }
 
+export function firstValidationMessage(errors: ValidationError[]): string {
+  return errors[0]?.message ?? "Onbekende validatiefout.";
+}
+
 export function validateQuestionSet(value: unknown): ValidationError[] {
   if (!isRecord(value)) {
     return [{ path: "", message: "Het vragenbestand moet een object zijn." }];

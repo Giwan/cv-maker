@@ -1,5 +1,6 @@
-import { WARNING_ICON_PATH } from "../constants/preview.ts";
+import { WARNING_ICON_PATH } from "../constants/icons.ts";
 import { WIZARD_COPY } from "../constants/wizard.ts";
+import { joinList } from "../text-list.ts";
 import type {
   MissingRequiredGroup,
   MissingSummaryProps,
@@ -9,7 +10,7 @@ import { Notice } from "./notice.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 
 function missingLabelsText(group: MissingRequiredGroup): string {
-  return `: ${group.missing.map((question) => question.label).join(", ")}`;
+  return `: ${joinList(group.missing.map((question) => question.label))}`;
 }
 
 function MissingGroupLine(

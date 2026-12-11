@@ -1,4 +1,5 @@
 import { ENV_VAR } from "./constants/environment.ts";
+import { CONCEPT_FILE } from "./constants/files.ts";
 import { readEnv } from "./env.ts";
 import { hasContent } from "./guards.ts";
 import { isMacOs, isWindows, pathSeparator } from "./platform.ts";
@@ -55,7 +56,7 @@ export function exportDir(): string {
 }
 
 export function conceptPath(): string {
-  return joinPath(appDataDir(), ".concept.json");
+  return joinPath(appDataDir(), CONCEPT_FILE);
 }
 
 export function questionsPath(): string {
@@ -64,4 +65,8 @@ export function questionsPath(): string {
 
 export function photoPath(name: string): string {
   return joinPath(appDataDir(), name);
+}
+
+export function hasPathTraversal(path: string): boolean {
+  return path.split(/[\\/]/).includes("..");
 }

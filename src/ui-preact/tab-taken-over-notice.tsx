@@ -2,8 +2,12 @@ import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import { isPresent } from "../guards.ts";
 import type { TabTakenOverNoticeProps } from "../types/ui/tabs.ts";
 import { CvText } from "./cv-text.tsx";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { usePdfExport } from "./use-pdf-export.ts";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { CardTitle } from "./primitives/card.tsx";
 
 export function TabTakenOverNotice(
   { concept, exportServices, onExit }: TabTakenOverNoticeProps,
@@ -13,28 +17,27 @@ export function TabTakenOverNotice(
   return (
     <aside class="tab-takeover" aria-live="assertive">
       <div>
-        <h2 class="card-title">{BROWSER_TAB_COPY.takenOverTitle}</h2>
-        <p class="card-help">{BROWSER_TAB_COPY.takenOverBody}</p>
+        <CardTitle>{BROWSER_TAB_COPY.takenOverTitle}</CardTitle>
+        <CardHelp>{BROWSER_TAB_COPY.takenOverBody}</CardHelp>
         {isPresent(exportRun.error)
           ? (
-            <p class="field-error" role="alert">
+            <FieldError>
               <CvText text={exportRun.error} />
-            </p>
+            </FieldError>
           )
           : null}
         {isPresent(exportRun.status)
           ? (
-            <p class="card-help">
+            <CardHelp>
               <CvText text={exportRun.status} />
-            </p>
+            </CardHelp>
           )
           : null}
       </div>
-      <div class="actions">
+      <Actions>
         {canExport
           ? (
-            <TextButton
-              className="filled-button"
+            <FilledButton
               label={BROWSER_TAB_COPY.downloadLabel}
               disabled={exportRun.busy}
               onClick={() => void exportRun.startExport()}
@@ -45,7 +48,7 @@ export function TabTakenOverNotice(
           label={BROWSER_TAB_COPY.exitLabel}
           onClick={() => void onExit()}
         />
-      </div>
+      </Actions>
     </aside>
   );
 }

@@ -1,4 +1,7 @@
+import { CANCEL_LABEL } from "./ui.ts";
 import { ANSWER_NO } from "./answers.ts";
+
+export const AUTOCOMPLETE_OFF = "off";
 
 export const FIELD_ID_PREFIX = "veld";
 
@@ -10,6 +13,10 @@ export const DEFAULT_ANSWER_PLACEHOLDER = "Jouw antwoord";
 
 export const DEFAULT_YEAR_PLACEHOLDER = "JJJJ";
 
+export const NUMERIC_INPUT_MODE = "numeric";
+
+export const YEAR_PATTERN = "[0-9]{4}";
+
 export const DEFAULT_TEXTAREA_ROWS = 4;
 
 export const YEAR_INPUT_LENGTH = 4;
@@ -17,11 +24,6 @@ export const YEAR_INPUT_LENGTH = 4;
 export const EARLIEST_YEAR = 1950;
 
 export const YEARS_AHEAD = 6;
-
-export const CHECK_ICON_PATH =
-  "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 13.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z";
-
-export const ADD_ICON_PATH = "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z";
 
 export const RADIO_ID_PREFIX = "radio";
 
@@ -47,6 +49,25 @@ export const PERIOD_TOT_LABEL = "Tot";
 
 export const PERIOD_HEDEN_LABEL = "Nog bezig (heden)";
 
+export const PERIOD_MONTH_LABEL = "Maand";
+
+export const PERIOD_YEAR_LABEL = "Jaar";
+
+export const MONTH_OPTIONS = [
+  { value: "01", label: "jan" },
+  { value: "02", label: "feb" },
+  { value: "03", label: "mrt" },
+  { value: "04", label: "apr" },
+  { value: "05", label: "mei" },
+  { value: "06", label: "jun" },
+  { value: "07", label: "jul" },
+  { value: "08", label: "aug" },
+  { value: "09", label: "sep" },
+  { value: "10", label: "okt" },
+  { value: "11", label: "nov" },
+  { value: "12", label: "dec" },
+] as const;
+
 export function yearRangeErrorText(min: number, max: number): string {
   return `Vul een jaartal tussen ${min} en ${max} in.`;
 }
@@ -54,12 +75,9 @@ export function yearRangeErrorText(min: number, max: number): string {
 export const UNMIGRATED_FIELD_NOTICE =
   "Dit soort veld werkt nog niet met de nieuwe weergave.";
 
-export const TRASH_ICON_PATH =
-  "M9 3h6l1 2h4v2H4V5h4l1-2ZM5 8h14l-1 12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 8Z";
-
 export const GROUP_REMOVE_LABEL = "Verwijderen";
 
-export const GROUP_REMOVE_CANCEL_LABEL = "Annuleren";
+export const GROUP_REMOVE_CANCEL_LABEL = CANCEL_LABEL;
 
 export const GROUP_REMOVE_CONFIRM_MESSAGE =
   "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.";

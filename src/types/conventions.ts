@@ -18,3 +18,13 @@ export interface ImportReference {
   specifier: string;
   line: number;
 }
+
+export interface LiteralReference {
+  literal: string;
+  line: number;
+}
+
+export interface SourceLine {
+  line: number;
+  text: string;
+}

@@ -1,5 +1,10 @@
 export const BROWSER_STORAGE_SCHEMA_VERSION = 2;
 
+export const IDB_TRANSACTION_MODE = {
+  readonly: "readonly",
+  readwrite: "readwrite",
+} as const;
+
 export const BROWSER_STORAGE_DATABASE = {
   name: "cv-maker-storage",
   version: 1,

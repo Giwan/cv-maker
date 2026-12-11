@@ -1,10 +1,12 @@
+import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/icons.ts";
 import { EDITOR_COPY } from "../constants/editor.ts";
-import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/fields.ts";
+
 import type { EditorStepProps } from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
-import { EditorTextInput } from "./editor-fields.tsx";
+import { EditorGrid, EditorMeta, EditorTextInput } from "./editor-fields.tsx";
 import { EditorQuestion } from "./editor-question.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { Actions } from "./primitives/actions.tsx";
 
 function removeStep(props: EditorStepProps): void {
   if (!confirm(`Stap "${props.step.title}" verwijderen?`)) return;
@@ -20,9 +22,9 @@ export function EditorStep(props: EditorStepProps) {
           Stap {props.stepIndex + 1}:{" "}
           <CvText text={step.title || "(geen titel)"} />
         </strong>
-        <span class="editor-qid">{step.questions.length} vragen</span>
+        <EditorMeta>{step.questions.length} vragen</EditorMeta>
       </summary>
-      <div class="editor-grid">
+      <EditorGrid>
         <EditorTextInput
           label="id (stabiel)"
           value={step.id}
@@ -48,7 +50,7 @@ export function EditorStep(props: EditorStepProps) {
               else delete current.intro;
             })}
         />
-      </div>
+      </EditorGrid>
       <div class="editor-questions">
         {step.questions.map((question, index) => (
           <EditorQuestion
@@ -64,13 +66,13 @@ export function EditorStep(props: EditorStepProps) {
           onClick={() => props.controller.addQuestion(props.stepIndex)}
         />
       </div>
-      <div class="actions">
+      <Actions>
         <TextButton
           label={EDITOR_COPY.removeStep}
           iconPath={TRASH_ICON_PATH}
           onClick={() => removeStep(props)}
         />
-      </div>
+      </Actions>
     </details>
   );
 }

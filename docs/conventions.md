@@ -1,6 +1,6 @@
 # Code conventions
 
-These rules apply to all code in this project. Three are checked automatically
+These rules apply to all code in this project. Several are checked automatically
 by `tests/conventions_test.ts`; the rest are in the review checklist at the
 bottom.
 
@@ -95,6 +95,7 @@ The division:
 | `src/constants/schema.ts`      | `SCHEMA_VERSION` of question file and draft       |
 | `src/constants/transport.ts`   | `BYTES_KEY` (`__bytes`)                           |
 | `src/constants/ui.ts`          | `PREVIEW_TITLE`, `TOAST_KIND`                     |
+| `src/constants/icons.ts`       | SVG icon paths shared by the Preact UI            |
 
 Browser and desktop TypeScript both import these values directly. There is no
 generated globals script and no second browser copy, so the projection cannot
@@ -149,6 +150,15 @@ with `ALLOWED_LITERALS`.
 1. Put the value in the appropriate file under `src/constants/`.
 2. Import it where you use it.
 3. Run `deno task verify`.
+
+Constants files are organised by **topic**, not by first consumer. When the
+value belongs to a reusable category rather than one feature, that category gets
+its own file - even for the first constant. SVG icon paths live in
+`src/constants/icons.ts`, never in `ui.ts`, `fields.ts` or a feature file,
+because icons are shared assets whose collection grows over time. Ask "which
+topic owns this value?", not "which file happens to use it first?". The scanner
+fails `*_ICON_PATH` constants outside `icons.ts`; add new categories the same
+way when one emerges.
 
 ### Exceptions are reusable functions
 
@@ -329,6 +339,66 @@ Strings passed to a library without being compared yourself
 magical as comparison strings. They belong in `src/constants/` (for example
 `PDF_KEY` in `src/constants/pdf.ts`), so specification knowledge sits in one
 place instead of spread across calls.
+
+### Technical literals have one owner
+
+Command-line flags, file names, DOM event names, ARIA roles and DOM classes are
+also dependency knowledge. They live in constants such as `CLI_FLAG`,
+`POWERSHELL_FLAG`, `DOM_EVENT`, `ARIA_ROLE`, `UI_CLASS`, `CONCEPT_FILE` and
+`PAGES_PROJECT_BASE`. A DOM query derives its selector with `cssClassSelector`;
+it never rewrites a class string that a component renders.
+
+Repeated UI markup becomes a primitive rather than a copied class string:
+`AppFrame`, `AppBody` and `AppMain` own the shell layout, `ErrorCard` owns error
+markup, `Choices` owns choice-list markup, `FieldLabel` owns field-label markup
+and `HiddenFileInput` owns visually hidden file inputs. If an element cannot be
+shared as a component but another file depends on its class, share the class
+through `UI_CLASS`.
+
+Small pure helpers own repeated text and runtime mechanics:
+
+| Helper                       | Owns                                                      |
+| ---------------------------- | --------------------------------------------------------- |
+| `src/text-lines.ts`          | line splitting, joining and newline-terminated artefacts  |
+| `src/text-list.ts`           | human-readable comma-separated lists                      |
+| `src/network.ts`             | loopback URL construction                                 |
+| `src/app-bundle-paths.ts`    | macOS bundle executable/plist paths                       |
+| `scripts/artifact-server.ts` | artefact response assertions and temporary static servers |
+| `scripts/copy-directory.ts`  | platform-correct recursive copies                         |
+
+### Factories derive defaults
+
+A factory may derive a default from information it already receives. In
+`src/questions.ts`, `question()` defaults `map` to `qid`; `textQuestion()` is
+the qid-mapped text variant and `mappedTextQuestion()` is the explicit-mapping
+variant. Callers do not write the same value twice. `QuestionSpec` is derived
+from `Question` in `src/types/questions.ts`, so optional question metadata does
+not become a second hand-written shape.
+
+### Dynamic module specifiers have one loader
+
+A dynamic `import()` specifier is dependency knowledge. Repeating it copies the
+module boundary across the file. Keep the literal inside one named loader and
+call that loader wherever the module is needed. The literal stays inside
+`import()` because bundlers need a statically analysable specifier.
+
+```ts
+// Wrong: the boundary is written out twice.
+const { decodePdfImport } = await import("../application/pdf-import.ts");
+const { persistDecodedPdfImport } = await import(
+  "../application/pdf-import.ts"
+);
+
+// Correct: the loader owns the boundary.
+const loadPdfImportModule = () => import("../application/pdf-import.ts");
+
+const { decodePdfImport } = await loadPdfImportModule();
+const { persistDecodedPdfImport } = await loadPdfImportModule();
+```
+
+The scanner fails repeated dynamic import specifiers within one source file. It
+also fails technical string literals repeated across at least three script entry
+points; `typeof` facts and import specifiers remain exempt.
 
 ## 10. Documentation is a quick overview
 

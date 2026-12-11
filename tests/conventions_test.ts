@@ -2,9 +2,12 @@ import { assert, assertEquals } from "./assert.ts";
 import {
   describeViolations,
   findComments,
+  findMisplacedIconPaths,
   findMisplacedTypes,
   findRawEmptyChecks,
   findRawStringComparisons,
+  findRepeatedDynamicImports,
+  findRepeatedTechnicalLiterals,
   readSourceFiles,
 } from "./source-scan.ts";
 import { QUESTION_TYPES } from "../src/constants/questions.ts";
@@ -70,6 +73,31 @@ Deno.test("geen losse stringvergelijkingen in de broncode", () => {
   );
 });
 
+Deno.test("geen herhaalde dynamische imports in de broncode", () => {
+  const violations = findRepeatedDynamicImports(files);
+  assert(
+    violations.length === 0,
+    `Gebruik één benoemde loader voor elke dynamische modulegrens:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent herhaalde dynamische imports", () => {
+  const violations = findRepeatedDynamicImports([
+    {
+      path: "src/probe.ts",
+      text: "const first = await import(\n" +
+        '  "../application/pdf-import.ts"\n' +
+        ");\n" +
+        'const second = await import("../application/pdf-import.ts");\n' +
+        'const third = await import("../application/pdf-export.ts");',
+    },
+  ]);
+  assertEquals(violations.length, 2);
+  assertEquals(violations.map((violation) => violation.line), [1, 4]);
+});
+
 Deno.test("de scanner herkent een type buiten src/types/", () => {
   const violations = findMisplacedTypes([
     { path: "src/probe.ts", text: "export type Foo = string;" },
@@ -80,6 +108,50 @@ Deno.test("de scanner herkent een type buiten src/types/", () => {
     },
   ]);
   assertEquals(violations.length, 1);
+});
+
+Deno.test("iconen staan in src/constants/icons.ts", () => {
+  const violations = findMisplacedIconPaths(files);
+  assert(
+    violations.length === 0,
+    `Zet SVG-iconpaden in src/constants/icons.ts:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent een icoon buiten src/constants/icons.ts", () => {
+  const violations = findMisplacedIconPaths([
+    { path: "src/constants/ui.ts", text: 'export const X_ICON_PATH = "M1";' },
+    {
+      path: "src/constants/icons.ts",
+      text: 'export const X_ICON_PATH = "M1";',
+    },
+  ]);
+  assertEquals(violations.length, 1);
+});
+
+Deno.test("technische literals in scripts worden niet herhaald", () => {
+  const violations = findRepeatedTechnicalLiterals(files);
+  assert(
+    violations.length === 0,
+    `Gebruik een gedeelde constante of helper voor technische literals:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent herhaalde technische literals", () => {
+  const probe = (text: string) => ({ path: "scripts/probe.ts", text });
+  const violations = findRepeatedTechnicalLiterals([
+    probe('run("cp", ["-R"]);'),
+    { path: "scripts/other.ts", text: 'copy("cp");' },
+    { path: "main.ts", text: 'again("cp");' },
+    { path: "src/ui.ts", text: 'ignored("cp");' },
+    probe('if (typeof value === "string") return;'),
+    probe('import { x } from "cp";\nconst y = 1;'),
+  ]);
+  assertEquals(violations.length, 3);
 });
 
 Deno.test("lege checks gaan via predicaten", () => {

@@ -10,6 +10,7 @@ import {
   flushPreact,
   inputValue,
   renderInto,
+  selectIn,
   typeIn,
 } from "./preact-harness.ts";
 import { DateField } from "../src/ui-preact/fields/date-field.tsx";
@@ -73,40 +74,59 @@ function must(element: Element | null, what = "element"): Element {
   return element;
 }
 
+function endpoint(root: Element, side: "van" | "tot") {
+  return {
+    maand: must(
+      root.querySelector(`[id$="-${side}-maand"]`),
+      `${side}-maand-veld`,
+    ),
+    jaar: must(
+      root.querySelector(`[id$="-${side}-jaar"]`),
+      `${side}-jaar-veld`,
+    ),
+  };
+}
+
 function parts(root: Element) {
   return {
-    van: must(root.querySelector('[id$="-van"]'), "van-veld"),
-    tot: must(root.querySelector('[id$="-tot"]'), "tot-veld"),
+    van: endpoint(root, "van"),
+    tot: endpoint(root, "tot"),
     heden: must(root.querySelector('[id$="-heden"]'), "heden-vak"),
   };
 }
 
-Deno.test("preact period field: empty value renders empty date inputs and an unchecked heden box", () => {
+Deno.test("preact period field: empty value renders empty month selects and year inputs and an unchecked heden box", () => {
   const { root } = periodBuild(null);
   const group = must(root.querySelector('[role="group"]'), "groep");
   assertEquals(group.getAttribute("class"), "period");
   assertEquals(group.getAttribute("aria-labelledby"), "titel-test-vraag");
   const { van, tot, heden } = parts(root);
-  assertEquals(van.getAttribute("type"), "date");
-  assertEquals(tot.getAttribute("type"), "date");
-  assertEquals(inputValue(van), "");
-  assertEquals(inputValue(tot), "");
+  assertEquals(van.maand.tagName.toLowerCase(), "select");
+  assertEquals(tot.maand.tagName.toLowerCase(), "select");
+  assertEquals(van.jaar.getAttribute("type"), "text");
+  assertEquals(tot.jaar.getAttribute("type"), "text");
+  assertEquals(inputValue(van.maand), "");
+  assertEquals(inputValue(van.jaar), "");
+  assertEquals(inputValue(tot.maand), "");
+  assertEquals(inputValue(tot.jaar), "");
   assertEquals(checkedOf(heden), false);
-  assertEquals(disabledOf(tot), false);
+  assertEquals(disabledOf(tot.maand), false);
+  assertEquals(disabledOf(tot.jaar), false);
   assertEquals(heden.getAttribute("tabindex"), "0");
 });
 
-Deno.test("preact period field: ids share the periode-slug base and aria labels combine card title and field label", () => {
+Deno.test("preact period field: ids share the periode-slug base and aria labels combine card title and field labels", () => {
   const { root } = periodBuild(null);
   const { van, tot, heden } = parts(root);
-  assertEquals(van.getAttribute("id"), "periode-test-vraag-van");
+  assertEquals(van.maand.getAttribute("id"), "periode-test-vraag-van-maand");
+  assertEquals(van.jaar.getAttribute("id"), "periode-test-vraag-van-jaar");
   assertEquals(
-    van.getAttribute("aria-labelledby"),
-    "titel-test-vraag periode-test-vraag-van-label",
+    van.maand.getAttribute("aria-labelledby"),
+    "titel-test-vraag periode-test-vraag-van-label periode-test-vraag-van-maand-label",
   );
   assertEquals(
-    tot.getAttribute("aria-labelledby"),
-    "titel-test-vraag periode-test-vraag-tot-label",
+    tot.jaar.getAttribute("aria-labelledby"),
+    "titel-test-vraag periode-test-vraag-tot-label periode-test-vraag-tot-jaar-label",
   );
   assertEquals(
     heden.getAttribute("aria-labelledby"),
@@ -114,42 +134,67 @@ Deno.test("preact period field: ids share the periode-slug base and aria labels 
   );
 });
 
-Deno.test("preact period field: a bare year is converted to the first of January for the date input", () => {
-  const { root } = periodBuild({ van: "2019", tot: "2024-05" });
+Deno.test("preact period field: stored year, month and full-date values split into month select and year input", () => {
+  const { root } = periodBuild({
+    van: "2019",
+    tot: "2024-05-12",
+  });
   const { van, tot } = parts(root);
-  assertEquals(inputValue(van), "2019-01-01");
-  assertEquals(inputValue(tot), "2024-05-01");
+  assertEquals(inputValue(van.jaar), "2019");
+  assertEquals(inputValue(van.maand), "");
+  assertEquals(inputValue(tot.jaar), "2024");
+  assertEquals(inputValue(tot.maand), "05");
 });
 
-Deno.test("preact period field: heden sentinel checks the box, blanks and disables the tot input", () => {
-  const { root } = periodBuild({ van: "2019-01-01", tot: PRESENT });
+Deno.test("preact period field: heden sentinel checks the box, blanks and disables the tot inputs", () => {
+  const { root } = periodBuild({ van: "2019-03", tot: PRESENT });
   const { tot, heden } = parts(root);
   assertEquals(checkedOf(heden), true);
-  assertEquals(inputValue(tot), "");
-  assertEquals(disabledOf(tot), true);
+  assertEquals(inputValue(tot.maand), "");
+  assertEquals(inputValue(tot.jaar), "");
+  assertEquals(disabledOf(tot.maand), true);
+  assertEquals(disabledOf(tot.jaar), true);
 });
 
-Deno.test("preact period field: typing van reports an object with empty tot", async () => {
+Deno.test("preact period field: typing the van year reports an object with empty tot", async () => {
   const { root, sets } = periodBuild(null);
   const { van } = parts(root);
-  await typeIn(van, "2020-06-01");
-  assertEquals(sets, [{ van: "2020-06-01", tot: "" }]);
+  await typeIn(van.jaar, "2020");
+  assertEquals(sets, [{ van: "2020", tot: "" }]);
+});
+
+Deno.test("preact period field: picking a month joins the year into a YYYY-MM report", async () => {
+  const { root, sets } = periodBuild(null);
+  const { van } = parts(root);
+  await typeIn(van.jaar, "2020");
+  await selectIn(van.maand, "06");
+  assertEquals(sets[1], { van: "2020-06", tot: "" });
+});
+
+Deno.test("preact period field: non-digit characters are stripped from the year input", async () => {
+  const { root, sets } = periodBuild(null);
+  const { van } = parts(root);
+  await typeIn(van.jaar, "20a6");
+  assertEquals(inputValue(parts(root).van.jaar), "206");
+  assertEquals(sets, [null]);
 });
 
 Deno.test("preact period field: checking heden reports the heden sentinel as tot and disables tot", async () => {
   const { root, sets } = periodBuild(null);
   const { van, heden } = parts(root);
-  await typeIn(van, "2020-06-01");
+  await typeIn(van.jaar, "2020");
+  await selectIn(van.maand, "06");
   await checkIn(heden, true);
-  assertEquals(sets[1], { van: "2020-06-01", tot: PRESENT });
-  assertEquals(disabledOf(parts(root).tot), true);
+  assertEquals(sets[2], { van: "2020-06", tot: PRESENT });
+  assertEquals(disabledOf(parts(root).tot.maand), true);
+  assertEquals(disabledOf(parts(root).tot.jaar), true);
 });
 
-Deno.test("preact period field: clearing van after typing reports null", async () => {
+Deno.test("preact period field: clearing the van year after typing reports null", async () => {
   const { root, sets } = periodBuild(null);
   const { van } = parts(root);
-  await typeIn(van, "2020-06-01");
-  await typeIn(van, "");
+  await typeIn(van.jaar, "2020");
+  await typeIn(van.jaar, "");
   assertEquals(sets[1], null);
 });
 
@@ -161,55 +206,58 @@ Deno.test("preact period field: heden without van reports null instead of an inc
   assertEquals(checkedOf(parts(root).heden), true);
 });
 
-Deno.test("preact period field: tot without van reports null but keeps the typed date visible (defect fix)", async () => {
+Deno.test("preact period field: tot without van reports null but keeps the typed year visible (defect fix)", async () => {
   const { root, sets } = periodBuild(null);
   const { tot } = parts(root);
-  await typeIn(tot, "2021-06-01");
+  await typeIn(tot.jaar, "2021");
   assertEquals(sets, [null]);
-  assertEquals(inputValue(parts(root).tot), "2021-06-01");
+  assertEquals(inputValue(parts(root).tot.jaar), "2021");
 });
 
 Deno.test("preact period field: tot typed before van joins the report once van is filled", async () => {
   const { root, sets } = periodBuild(null);
   const { van, tot } = parts(root);
-  await typeIn(tot, "2021-06-01");
-  await typeIn(van, "2020-06-01");
-  assertEquals(sets[1], { van: "2020-06-01", tot: "2021-06-01" });
+  await typeIn(tot.jaar, "2021");
+  await selectIn(tot.maand, "06");
+  await typeIn(van.jaar, "2020");
+  await selectIn(van.maand, "01");
+  assertEquals(sets[3], { van: "2020-01", tot: "2021-06" });
 });
 
 Deno.test("preact period field: unchecking heden re-enables tot and reports null when both empty", async () => {
   const { root, sets } = periodBuild({ van: "", tot: PRESENT });
   const { tot, heden } = parts(root);
   await checkIn(heden, false);
-  assertEquals(disabledOf(tot), false);
+  assertEquals(disabledOf(tot.maand), false);
+  assertEquals(disabledOf(tot.jaar), false);
   assertEquals(sets, [null]);
 });
 
-Deno.test("preact period field: typed tot value survives in the disabled input while heden is checked", async () => {
+Deno.test("preact period field: typed tot value survives in the disabled inputs while heden is checked", async () => {
   const { root, sets } = periodBuild(null);
   const { van, tot, heden } = parts(root);
-  await typeIn(van, "2020-06-01");
-  await typeIn(tot, "2021-06-01");
+  await typeIn(van.jaar, "2020");
+  await typeIn(tot.jaar, "2021");
   await checkIn(heden, true);
-  assertEquals(inputValue(parts(root).tot), "2021-06-01");
-  assertEquals(sets[2], { van: "2020-06-01", tot: PRESENT });
+  assertEquals(inputValue(parts(root).tot.jaar), "2021");
+  assertEquals(sets[2], { van: "2020", tot: PRESENT });
 });
 
 Deno.test("preact period field: unchecking heden revives the surviving tot value in the report", async () => {
   const { root, sets } = periodBuild(null);
   const { van, tot, heden } = parts(root);
-  await typeIn(van, "2020-06-01");
-  await typeIn(tot, "2021-06-01");
+  await typeIn(van.jaar, "2020");
+  await typeIn(tot.jaar, "2021");
+  await selectIn(tot.maand, "06");
   await checkIn(heden, true);
   await checkIn(parts(root).heden, false);
-  assertEquals(sets[3], { van: "2020-06-01", tot: "2021-06-01" });
+  assertEquals(sets[4], { van: "2020", tot: "2021-06" });
 });
 
 Deno.test("preact period field: visible labels are Van, Tot and Nog bezig (heden)", () => {
   const { root } = periodBuild(null);
-  const labels = [...root.querySelectorAll(".field-label")].map((element) =>
-    element.textContent
-  );
+  const labels = [...root.querySelectorAll(".period-endpoint .field-label")]
+    .map((element) => element.textContent);
   assertEquals(labels, ["Van", "Tot"]);
   assert(root.textContent.includes("Nog bezig (heden)"));
 });
@@ -217,20 +265,22 @@ Deno.test("preact period field: visible labels are Van, Tot and Nog bezig (heden
 Deno.test("preact period field: an externally changed answer resets the local input state", async () => {
   const { root, setExternal } = periodBuild(null);
   const { van } = parts(root);
-  await typeIn(van, "2020-06-01");
-  await setExternal({ van: "2015-03-01", tot: PRESENT });
+  await typeIn(van.jaar, "2020");
+  await setExternal({ van: "2015-03", tot: PRESENT });
   const next = parts(root);
-  assertEquals(inputValue(next.van), "2015-03-01");
+  assertEquals(inputValue(next.van.jaar), "2015");
+  assertEquals(inputValue(next.van.maand), "03");
   assertEquals(checkedOf(next.heden), true);
-  assertEquals(disabledOf(next.tot), true);
+  assertEquals(disabledOf(next.tot.maand), true);
+  assertEquals(disabledOf(next.tot.jaar), true);
 });
 
 Deno.test("preact period field: local incomplete editing survives the controller round-trip", async () => {
   const { root, sets } = periodBuild(null);
   const { tot } = parts(root);
-  await typeIn(tot, "2021-06-01");
+  await typeIn(tot.jaar, "202");
   assertEquals(sets, [null]);
-  assertEquals(inputValue(parts(root).tot), "2021-06-01");
+  assertEquals(inputValue(parts(root).tot.jaar), "202");
 });
 
 function dateBuild(value: unknown) {

@@ -1,5 +1,6 @@
 import {
   BROWSER_STORAGE_DATABASE,
+  IDB_TRANSACTION_MODE,
   INDEXEDDB_UNAVAILABLE,
 } from "../../constants/browser-storage.ts";
 import { assert, isPresent } from "../../guards.ts";
@@ -136,7 +137,7 @@ export function createIndexedDbDraftStore(
 
   return {
     listDrafts: async () => {
-      const tx = await transaction("readonly");
+      const tx = await transaction(IDB_TRANSACTION_MODE.readonly);
       const records = storedRecords(
         await requestResult(stores(tx).drafts.getAll()),
       );
@@ -146,7 +147,7 @@ export function createIndexedDbDraftStore(
       return summaries;
     },
     loadDraft: async (draftId) => {
-      const tx = await transaction("readonly");
+      const tx = await transaction(IDB_TRANSACTION_MODE.readonly);
       const { drafts, photos } = stores(tx);
       const [draft, photo] = await Promise.all([
         requestResult(drafts.get(draftId)).then(optionalRecord<StoredDraft>),
@@ -157,7 +158,7 @@ export function createIndexedDbDraftStore(
       return { draft, photo: photo ?? null };
     },
     saveDraft: async (draft, photo) => {
-      const tx = await transaction("readwrite");
+      const tx = await transaction(IDB_TRANSACTION_MODE.readwrite);
       const { drafts, photos } = stores(tx);
       drafts.put(draft, draft.draftId);
       if (isPresent(photo)) {
@@ -168,7 +169,7 @@ export function createIndexedDbDraftStore(
       await transactionFinished(tx);
     },
     clearDraft: async (draftId) => {
-      const tx = await transaction("readwrite");
+      const tx = await transaction(IDB_TRANSACTION_MODE.readwrite);
       const { drafts, photos } = stores(tx);
       drafts.delete(draftId);
       photos.delete(draftId);

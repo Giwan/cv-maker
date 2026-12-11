@@ -12,6 +12,7 @@ import {
   focusedInHarness,
   inputValue,
   renderInto,
+  selectIn,
   typeIn,
 } from "./preact-harness.ts";
 import { GroupField } from "../src/ui-preact/fields/group-field.tsx";
@@ -357,7 +358,7 @@ Deno.test("preact group field: all nine migrated field types dispatch inside ent
     "veld-pakket-0-lijst",
     "rating-pakket-0-score-0",
     "pick-pakket-0-vinkjes-X",
-    "periode-pakket-0-periode-van",
+    "periode-pakket-0-periode-van-jaar",
   ];
   for (const id of expectedIds) {
     assert(
@@ -385,11 +386,19 @@ Deno.test("preact group field: nested typing in choice and period children write
   const root = renderInto(doc, h(Harness as never, {} as never) as never);
   const radio = must(root.querySelector("#radio-pakket-0-keuze-Ja"), "radio");
   await checkIn(radio, true);
-  const van = must(root.querySelector("#periode-pakket-0-periode-van"), "van");
-  await typeIn(van, "2020-06-01");
+  const van = must(
+    root.querySelector("#periode-pakket-0-periode-van-jaar"),
+    "van",
+  );
+  await typeIn(van, "2020");
+  const vanMaand = must(
+    root.querySelector("#periode-pakket-0-periode-van-maand"),
+    "van-maand",
+  );
+  await selectIn(vanMaand, "06");
   assertEquals(sets[0], [{ keuze: "Ja" }]);
   const last = sets[sets.length - 1] as Record<string, unknown>[];
-  assertEquals(last[0].periode, { van: "2020-06-01", tot: "" });
+  assertEquals(last[0].periode, { van: "2020-06", tot: "" });
   assertEquals(last[0].keuze, "Ja");
 });
 
@@ -488,19 +497,19 @@ Deno.test("preact wizard slice: nested period typing writes the structured perio
   await clickIn(workCard(root).querySelector(".group-add"));
   await flushEffects();
   const van = must(
-    workCard(root).querySelector("#periode-work-0-period-van"),
+    workCard(root).querySelector("#periode-work-0-period-van-jaar"),
     "van-veld",
   );
   assertEquals(
     van.getAttribute("aria-labelledby"),
-    "titel-work-0-period periode-work-0-period-van-label",
+    "titel-work-0-period periode-work-0-period-van-label periode-work-0-period-van-jaar-label",
   );
-  await typeIn(van, "2020-06-01");
+  await typeIn(van, "2020");
   const entries = controller.snapshot().concept?.answers.work as Record<
     string,
     unknown
   >[];
-  assertEquals(entries[0].period, { van: "2020-06-01", tot: "" });
+  assertEquals(entries[0].period, { van: "2020", tot: "" });
 });
 
 Deno.test("preact wizard slice: two entries typed then removing the first keeps the answer structure correct", async () => {

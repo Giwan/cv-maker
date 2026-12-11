@@ -1,4 +1,6 @@
 import { GROUP_FOCUS } from "../../constants/fields.ts";
+import { UI_CLASS } from "../../constants/ui.ts";
+import { cssClassSelector } from "../../css-selectors.ts";
 import { isPresent } from "../../guards.ts";
 import type {
   GroupFocusKind,
@@ -15,7 +17,7 @@ function isRemoveInstanceFocus(kind: GroupFocusKind): boolean {
 
 function instanceBlocks(root: HTMLElement): Element[] {
   return [...root.children].filter((element) =>
-    element.classList.contains("group-instance")
+    element.classList.contains(UI_CLASS.groupInstance)
   );
 }
 
@@ -33,13 +35,17 @@ function firstFieldOf(block: Element): HTMLElement | null {
 function addButtonOf(root: HTMLElement): HTMLElement | null {
   return asFocusable(
     [...root.children].find((element) =>
-      element.classList.contains("group-add")
+      element.classList.contains(UI_CLASS.groupAdd)
     ),
   );
 }
 
 function removeButtonOf(block: Element): HTMLElement | null {
-  return asFocusable(block.querySelector(".group-instance-head button"));
+  return asFocusable(
+    block.querySelector(
+      `${cssClassSelector(UI_CLASS.groupInstanceHead)} button`,
+    ),
+  );
 }
 
 function lastRemoveButtonOf(root: HTMLElement): HTMLElement | null {
@@ -50,7 +56,7 @@ function lastRemoveButtonOf(root: HTMLElement): HTMLElement | null {
 }
 
 function focusScreenTitle(): void {
-  const title = document.querySelector(".screen-title");
+  const title = document.querySelector(cssClassSelector(UI_CLASS.screenTitle));
   if (isPresent(title)) (title as HTMLElement).focus({ preventScroll: true });
 }
 

@@ -1,13 +1,19 @@
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import {
   PERIOD_HEDEN_LABEL,
   PERIOD_ID_PREFIX,
   PERIOD_TOT_LABEL,
   PERIOD_VAN_LABEL,
 } from "../../constants/fields.ts";
-import type { AnswerFieldProps, PeriodDraft } from "../../types/ui/fields.ts";
+import type {
+  AnswerFieldProps,
+  PeriodDraft,
+  PeriodEndpointDraft,
+} from "../../types/ui/fields.ts";
 import { CheckboxInput } from "../primitives/checkbox-input.tsx";
 import { useLocalMirror } from "../use-local-mirror.ts";
 import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
+import { PeriodEndpointField } from "./period-endpoint-field.tsx";
 import {
   periodReport,
   periodShapeFromValue,
@@ -23,46 +29,37 @@ export function PeriodField(
   const draft = mirror.local;
 
   const apply = (next: PeriodDraft) => {
-    const report = periodReport(next);
+    const report = periodReport(question, next);
     mirror.update(next, periodShapeFromValue(report));
     onAnswer(question.qid, report);
   };
 
-  const vanId = `${base}-van`;
-  const totId = `${base}-tot`;
+  const applyEndpoint = (
+    key: "van" | "tot",
+    endpoint: PeriodEndpointDraft,
+  ) => {
+    apply({ ...draft, [key]: endpoint });
+  };
+
   const hedenId = `${base}-heden`;
 
   return (
-    <div class="period" role="group" aria-labelledby={titleId}>
-      <label class="field" for={vanId}>
-        <span id={`${vanId}-label`} class="field-label">
-          {PERIOD_VAN_LABEL}
-        </span>
-        <input
-          id={vanId}
-          type="date"
-          autocomplete="off"
-          aria-labelledby={`${titleId} ${vanId}-label`}
-          value={draft.van}
-          onInput={(event) =>
-            apply({ ...draft, van: event.currentTarget.value })}
-        />
-      </label>
-      <label class="field" for={totId}>
-        <span id={`${totId}-label`} class="field-label">
-          {PERIOD_TOT_LABEL}
-        </span>
-        <input
-          id={totId}
-          type="date"
-          autocomplete="off"
-          aria-labelledby={`${titleId} ${totId}-label`}
-          value={draft.tot}
-          disabled={draft.heden}
-          onInput={(event) =>
-            apply({ ...draft, tot: event.currentTarget.value })}
-        />
-      </label>
+    <div class="period" role={ARIA_ROLE.group} aria-labelledby={titleId}>
+      <PeriodEndpointField
+        baseId={`${base}-van`}
+        titleId={titleId}
+        label={PERIOD_VAN_LABEL}
+        endpoint={draft.van}
+        onChange={(endpoint) => applyEndpoint("van", endpoint)}
+      />
+      <PeriodEndpointField
+        baseId={`${base}-tot`}
+        titleId={titleId}
+        label={PERIOD_TOT_LABEL}
+        endpoint={draft.tot}
+        disabled={draft.heden}
+        onChange={(endpoint) => applyEndpoint("tot", endpoint)}
+      />
       <label class="choice period-heden" for={hedenId}>
         <CheckboxInput
           id={hedenId}

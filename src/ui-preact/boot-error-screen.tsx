@@ -1,31 +1,35 @@
 import { BOOT_COPY } from "../constants/finish.ts";
 import type { BootErrorScreenProps } from "../types/ui/start.ts";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { Actions } from "./primitives/actions.tsx";
+import { ErrorCard } from "./primitives/card.tsx";
+import { Loading } from "./primitives/loading.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import { NarrowScreen, ScreenHeader } from "./primitives/screen.tsx";
 
 export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
   useDocumentTitle(BOOT_COPY.title);
   return (
-    <div class="narrow">
-      <header class="app-header">
+    <NarrowScreen>
+      <ScreenHeader>
         <div>
-          <h1 class="screen-title" tabindex={-1}>{BOOT_COPY.title}</h1>
+          <ScreenTitle>{BOOT_COPY.title}</ScreenTitle>
         </div>
-      </header>
-      <div class="card card--error" role="alert">
+      </ScreenHeader>
+      <ErrorCard>
         <p>{message}</p>
-      </div>
-      <div class="actions">
-        <TextButton
-          className="filled-button"
+      </ErrorCard>
+      <Actions>
+        <FilledButton
           label={BOOT_COPY.retryLabel}
           onClick={() => onRetry()}
         />
-      </div>
-    </div>
+      </Actions>
+    </NarrowScreen>
   );
 }
 
 export function BootLoading() {
-  return <p class="loading" role="status">{BOOT_COPY.loadingText}</p>;
+  return <Loading>{BOOT_COPY.loadingText}</Loading>;
 }

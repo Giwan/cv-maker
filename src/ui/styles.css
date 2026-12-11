@@ -559,6 +559,19 @@ body {
   gap: 12px;
 }
 
+.period-endpoint-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.period-month {
+  flex: 0 0 42%;
+}
+
+.period-year {
+  flex: 1;
+}
+
 .period-heden {
   grid-column: 1 / -1;
 }

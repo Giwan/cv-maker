@@ -1,24 +1,34 @@
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
+import { CheckboxInput } from "./primitives/checkbox-input.tsx";
+import { FieldLabel } from "./primitives/field-label.tsx";
 import type {
+  EditorCheckboxProps,
   EditorFieldProps,
-  EditorSelectOption,
+  EditorGridProps,
+  EditorInputProps,
+  EditorMetaProps,
+  EditorSelectInputProps,
 } from "../types/ui/editor.ts";
+
+export function EditorGrid({ children }: EditorGridProps) {
+  return <div class="editor-grid">{children}</div>;
+}
+
+export function EditorMeta({ children }: EditorMetaProps) {
+  return <span class="editor-qid">{children}</span>;
+}
 
 export function EditorField({ label, children }: EditorFieldProps) {
   return (
     <label class="field">
-      <span class="field-label">{label}</span>
+      <FieldLabel>{label}</FieldLabel>
       {children}
     </label>
   );
 }
 
 export function EditorTextInput(
-  { label, value, onInput }: {
-    label: string;
-    value: string;
-    onInput(value: string): void;
-  },
+  { label, value, onInput }: EditorInputProps,
 ) {
   return (
     <EditorField label={label}>
@@ -33,11 +43,7 @@ export function EditorTextInput(
 }
 
 export function EditorTextArea(
-  { label, value, onInput }: {
-    label: string;
-    value: string;
-    onInput(value: string): void;
-  },
+  { label, value, onInput }: EditorInputProps,
 ) {
   return (
     <EditorField label={label}>
@@ -52,19 +58,13 @@ export function EditorTextArea(
 }
 
 export function EditorCheckbox(
-  { label, checked, onChange }: {
-    label: string;
-    checked: boolean;
-    onChange(checked: boolean): void;
-  },
+  { label, checked, onChange }: EditorCheckboxProps,
 ) {
   return (
     <label class="choice">
-      <input
-        type="checkbox"
-        tabindex={WEBKIT_TABINDEX}
+      <CheckboxInput
         checked={checked}
-        onChange={(event) => onChange(event.currentTarget.checked)}
+        onToggle={onChange}
       />
       {label}
     </label>
@@ -72,12 +72,7 @@ export function EditorCheckbox(
 }
 
 export function EditorSelect(
-  { label, value, options, onChange }: {
-    label: string;
-    value: string;
-    options: EditorSelectOption[];
-    onChange(value: string): void;
-  },
+  { label, value, options, onChange }: EditorSelectInputProps,
 ) {
   return (
     <EditorField label={label}>

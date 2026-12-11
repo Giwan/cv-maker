@@ -3,6 +3,7 @@ import {
   REQUIRED_MARKER,
   REQUIRED_MARKER_TEXT,
 } from "../../constants/fields.ts";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import { WIZARD_COPY } from "../../constants/wizard.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
@@ -11,6 +12,10 @@ import { CvText } from "../cv-text.tsx";
 import { cardTitleId } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
+import { CardHelp } from "../primitives/card-help.tsx";
+import { CardHead, CardTitle } from "../primitives/card.tsx";
+import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
+import { FieldError } from "../primitives/field-error.tsx";
 
 function isWide(question: Question): boolean {
   return isTextarea(question.type) || isPeriod(question.type) ||
@@ -43,7 +48,7 @@ function RequiredIndication() {
       <span aria-hidden="true" class="required-marker">
         {` ${REQUIRED_MARKER}`}
       </span>
-      <span class="visually-hidden">{` ${REQUIRED_MARKER_TEXT}`}</span>
+      <VisuallyHidden>{` ${REQUIRED_MARKER_TEXT}`}</VisuallyHidden>
     </>
   );
 }
@@ -59,20 +64,20 @@ export function FieldCard(
     <div
       class={cardClass(question, filled, requiredError)}
       data-qid={cardDataQid(scope, question.qid)}
-      role={grouped ? "group" : undefined}
+      role={grouped ? ARIA_ROLE.group : undefined}
       aria-labelledby={grouped ? titleId : undefined}
     >
-      <div class="card-head">
+      <CardHead>
         <div>
-          <h2 id={titleId} class="card-title">
+          <CardTitle id={titleId}>
             <CvText text={question.label} />
             {isRequiredQuestion(question) ? <RequiredIndication /> : null}
-          </h2>
+          </CardTitle>
           {question.help
             ? (
-              <p class="card-help">
+              <CardHelp>
                 <CvText text={question.help} />
-              </p>
+              </CardHelp>
             )
             : null}
         </div>
@@ -83,13 +88,13 @@ export function FieldCard(
         >
           <CheckIcon />
         </span>
-      </div>
+      </CardHead>
       {children}
       {requiredError
         ? (
-          <p class="field-error" role="alert">
+          <FieldError>
             {WIZARD_COPY.requiredFieldNotice}
-          </p>
+          </FieldError>
         )
         : null}
     </div>

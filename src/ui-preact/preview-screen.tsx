@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { ARIA_ROLE } from "../constants/ui.ts";
 import { MIME_PDF } from "../constants/media.ts";
 import {
   PREVIEW_BACK_LABEL,
@@ -25,13 +26,18 @@ import type {
 } from "../types/ui/preview.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { CvText } from "./cv-text.tsx";
+import { Notice } from "./notice.tsx";
 import { PageNotice } from "./page-notice.tsx";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import {
   hasCurrentExportForDraft,
   hasExportForDraft,
   usePdfExport,
 } from "./use-pdf-export.ts";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { ErrorCard } from "./primitives/card.tsx";
+import { Loading } from "./primitives/loading.tsx";
 
 function isReady(
   state: PreviewRenderState,
@@ -46,7 +52,7 @@ function isFailed(
 }
 
 function PreviewLoading() {
-  return <p class="loading" role="status">{PREVIEW_LOADING_TEXT}</p>;
+  return <Loading>{PREVIEW_LOADING_TEXT}</Loading>;
 }
 
 function PreviewError(
@@ -54,14 +60,14 @@ function PreviewError(
 ) {
   return (
     <>
-      <div class="card card--error" role="alert">
+      <ErrorCard>
         <p>
           <CvText text={previewErrorText(message)} />
         </p>
-      </div>
-      <div class="actions">
+      </ErrorCard>
+      <Actions>
         <TextButton label={PREVIEW_ERROR_BACK_LABEL} onClick={onBack} />
-      </div>
+      </Actions>
     </>
   );
 }
@@ -90,9 +96,9 @@ function usePhotoMissing(
 
 function PhotoMissingNotice() {
   return (
-    <div class="notice" role="status">
+    <Notice>
       <p>{PREVIEW_PHOTO_MISSING_NOTICE}</p>
-    </div>
+    </Notice>
   );
 }
 
@@ -100,12 +106,12 @@ function ExportStatus(
   { status, succeeded }: { status: string; succeeded: boolean },
 ) {
   return (
-    <div class="preview-feedback" role="status">
+    <div class="preview-feedback" role={ARIA_ROLE.status}>
       <p>
         <CvText text={status} />
       </p>
       {succeeded
-        ? <p class="card-help">{FINISH_COPY.checkBeforeFinishHint}</p>
+        ? <CardHelp>{FINISH_COPY.checkBeforeFinishHint}</CardHelp>
         : null}
     </div>
   );
@@ -151,8 +157,7 @@ function FinishControl(
 
   return (
     <>
-      <TextButton
-        className="filled-button"
+      <FilledButton
         label={PREVIEW_FINISH_LABEL}
         disabled={busy || isPresent(hint)}
         onClick={() => setConfirming(true)}
@@ -166,7 +171,7 @@ function FinishControl(
         : null}
       {isPresent(error)
         ? (
-          <p class="preview-feedback field-error" role="alert">
+          <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
             <CvText text={error} />
           </p>
         )
@@ -227,7 +232,7 @@ function PreviewActionBar(
         : null}
       {isPresent(exportRun.error)
         ? (
-          <p class="preview-feedback field-error" role="alert">
+          <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
             <CvText text={exportRun.error} />
           </p>
         )

@@ -1,4 +1,5 @@
 import { QID } from "../constants/qids.ts";
+import { assert, isNonNullObject } from "../guards.ts";
 import { conceptPath } from "../paths.ts";
 import { readJson, removeFile, writeJsonAtomic } from "../storage.ts";
 import type { ConceptFile } from "../types/session.ts";
@@ -11,9 +12,7 @@ export async function loadConcept(): Promise<ConceptFile | null> {
 }
 
 export async function saveConcept(concept: ConceptFile): Promise<void> {
-  if (!concept || typeof concept !== "object") {
-    throw new Error("Ongeldig concept.");
-  }
+  assert(isNonNullObject(concept), "Ongeldig concept.");
   await writeJsonAtomic(conceptPath(), concept);
 }
 

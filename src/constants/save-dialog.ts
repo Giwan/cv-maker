@@ -1,6 +1,8 @@
+import { POWERSHELL_COMMAND } from "./command.ts";
+
 export const SAVE_DIALOG_COMMAND = {
   macos: "osascript",
-  windows: "powershell.exe",
+  windows: POWERSHELL_COMMAND,
 } as const;
 
 export const SAVE_DIALOG_ENV = {

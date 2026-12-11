@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import {
   START_COPY,
@@ -14,26 +14,30 @@ import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { CvText } from "./cv-text.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import {
+  NarrowScreen,
+  ScreenHeader,
+  ScreenSubtitle,
+} from "./primitives/screen.tsx";
+import { Card, CardHead, CardTitle } from "./primitives/card.tsx";
 
-function ScreenHeader() {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
+function StartHeader() {
   useDocumentTitle();
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-  }, []);
   return (
-    <header class="app-header">
+    <ScreenHeader>
       <div>
-        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-          {START_COPY.title}
-        </h1>
-        <p class="screen-subtitle">
+        <ScreenTitle>{START_COPY.title}</ScreenTitle>
+        <ScreenSubtitle>
           <CvText text={START_COPY.subtitle} />
-        </p>
+        </ScreenSubtitle>
       </div>
-    </header>
+    </ScreenHeader>
   );
 }
 
@@ -45,22 +49,21 @@ function LegacyResumeCard(
   },
 ) {
   return (
-    <div class="card">
-      <div class="card-head">
+    <Card>
+      <CardHead>
         <div>
-          <h2 class="card-title">{START_COPY.resumeTitle}</h2>
-          <p class="card-help">{storedSummaryText(storedConcept)}</p>
+          <CardTitle>{START_COPY.resumeTitle}</CardTitle>
+          <CardHelp>{storedSummaryText(storedConcept)}</CardHelp>
         </div>
-      </div>
-      <div class="actions">
-        <TextButton
-          className="filled-button"
+      </CardHead>
+      <Actions>
+        <FilledButton
           label={START_COPY.resumeLabel}
           onClick={() => void onResume()}
         />
         <TextButton label={START_COPY.wipeLabel} onClick={onWipe} />
-      </div>
-    </div>
+      </Actions>
+    </Card>
   );
 }
 
@@ -73,17 +76,16 @@ function StoredDraftCard(
   },
 ) {
   return (
-    <div class="card">
-      <div class="card-head">
+    <Card>
+      <CardHead>
         <div>
-          <h2 class="card-title">{START_COPY.resumeTitle}</h2>
-          <p class="card-help">{storedDraftSummaryText(draft.updatedAt)}</p>
+          <CardTitle>{START_COPY.resumeTitle}</CardTitle>
+          <CardHelp>{storedDraftSummaryText(draft.updatedAt)}</CardHelp>
         </div>
-      </div>
+      </CardHead>
       {readOnly ? null : (
-        <div class="actions">
-          <TextButton
-            className="filled-button"
+        <Actions>
+          <FilledButton
             label={START_COPY.resumeLabel}
             onClick={() => void onResume(draft.draftId)}
           />
@@ -91,9 +93,9 @@ function StoredDraftCard(
             label={START_COPY.deleteDraftLabel}
             onClick={() => onDiscard(draft.draftId)}
           />
-        </div>
+        </Actions>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -144,25 +146,24 @@ export function StartScreen(
   };
 
   return (
-    <div class="narrow">
-      <ScreenHeader />
-      <div class="card">
-        <div class="card-head">
+    <NarrowScreen>
+      <StartHeader />
+      <Card>
+        <CardHead>
           <div>
-            <h2 class="card-title">{START_COPY.openCardTitle}</h2>
-            <p class="card-help">
+            <CardTitle>{START_COPY.openCardTitle}</CardTitle>
+            <CardHelp>
               <CvText text={START_COPY.openCardIntro} />
-            </p>
+            </CardHelp>
           </div>
-        </div>
+        </CardHead>
         {readOnly
           ? isPresent(onTakeOver)
             ? <BrowseOnlyNotice onTakeOver={onTakeOver} />
-            : <p class="card-help">{BROWSER_TAB_COPY.browseNotice}</p>
+            : <CardHelp>{BROWSER_TAB_COPY.browseNotice}</CardHelp>
           : (
-            <div class="actions">
-              <TextButton
-                className="filled-button"
+            <Actions>
+              <FilledButton
                 label={START_COPY.newLabel}
                 onClick={requestNew}
               />
@@ -170,9 +171,9 @@ export function StartScreen(
                 label={START_COPY.openLabel}
                 onOpenPdf={onOpenPdf}
               />
-            </div>
+            </Actions>
           )}
-      </div>
+      </Card>
       {isPresent(storedConcept)
         ? (
           <LegacyResumeCard
@@ -193,9 +194,9 @@ export function StartScreen(
       ))}
       {isPresent(error)
         ? (
-          <p class="field-error" role="alert">
+          <FieldError>
             <CvText text={error} />
-          </p>
+          </FieldError>
         )
         : null}
       {confirmingWipe
@@ -240,6 +241,6 @@ export function StartScreen(
           />
         )
         : null}
-    </div>
+    </NarrowScreen>
   );
 }

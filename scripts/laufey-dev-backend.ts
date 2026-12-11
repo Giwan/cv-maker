@@ -1,23 +1,30 @@
 import {
   APP_BUNDLE_FILE,
+  APP_ENTRYPOINT,
   APP_IDENTIFIER,
   APP_NAME,
   DESKTOP_BACKEND,
 } from "../src/constants/app.ts";
-import { isPresent, isRecord } from "../src/guards.ts";
+import {
+  macBundleExecutablePath,
+  macBundleInfoPlistPath,
+} from "../src/app-bundle-paths.ts";
+import { assert, isPresent, isRecord } from "../src/guards.ts";
 import { joinPath } from "../src/paths.ts";
-import { ensureDir } from "../src/storage.ts";
+import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
+import {
+  CLI_FLAG,
+  DESKTOP_COMMAND,
+  DESKTOP_PERMISSION_ARGS,
+} from "../src/constants/command.ts";
+import { ensureDir, removePathIfExists } from "../src/storage.ts";
+import { copyDirectory } from "./copy-directory.ts";
 
 const PLIST_BUDDY = "/usr/libexec/PlistBuddy";
-const COPY_COMMAND = "cp";
 const CODESIGN_COMMAND = "codesign";
 
 export function projectRoot(): string {
   return decodeURIComponent(new URL("../", import.meta.url).pathname);
-}
-
-function decode(bytes: Uint8Array): string {
-  return new TextDecoder().decode(bytes);
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -37,28 +44,27 @@ async function runTool(
   const output = await new Deno.Command(executable, {
     args,
     cwd,
-    stdout: "piped",
-    stderr: "piped",
+    ...pipedProcessOutput(),
   }).output();
-  if (output.success) return;
-  throw new Error(`${executable} mislukt: ${decode(output.stderr).trim()}`);
+  assert(
+    output.success,
+    `${executable} mislukt: ${decodeProcessOutput(output.stderr).trim()}`,
+  );
 }
 
 export async function denoCacheDir(): Promise<string> {
   const output = await new Deno.Command(Deno.execPath(), {
-    args: ["info", "--json"],
-    stdout: "piped",
-    stderr: "piped",
+    args: ["info", CLI_FLAG.json],
+    ...pipedProcessOutput(),
   }).output();
-  if (!output.success) {
-    throw new Error(`deno info mislukt: ${decode(output.stderr).trim()}`);
-  }
-  const info: unknown = JSON.parse(decode(output.stdout));
-  if (!isRecord(info)) throw new Error("deno info gaf geen cachemap terug.");
+  assert(
+    output.success,
+    `deno info mislukt: ${decodeProcessOutput(output.stderr).trim()}`,
+  );
+  const info: unknown = JSON.parse(decodeProcessOutput(output.stdout));
+  assert(isRecord(info), "deno info gaf geen cachemap terug.");
   const denoDir = info.denoDir;
-  if (typeof denoDir !== "string") {
-    throw new Error("deno info gaf geen cachemap terug.");
-  }
+  assert(typeof denoDir === "string", "deno info gaf geen cachemap terug.");
   return denoDir;
 }
 
@@ -105,13 +111,11 @@ export async function findCachedWebviewApp(): Promise<string | null> {
 
 async function downloadWebviewBackend(): Promise<void> {
   await runTool(Deno.execPath(), [
-    "desktop",
-    "--allow-read",
-    "--allow-write",
-    "--allow-env",
-    "--include",
+    DESKTOP_COMMAND,
+    ...DESKTOP_PERMISSION_ARGS,
+    CLI_FLAG.include,
     "src/ui",
-    "main.ts",
+    APP_ENTRYPOINT,
   ], projectRoot());
 }
 
@@ -120,8 +124,11 @@ async function cachedWebviewApp(): Promise<string> {
   if (isPresent(existing)) return existing;
   await downloadWebviewBackend();
   const downloaded = await findCachedWebviewApp();
-  if (isPresent(downloaded)) return downloaded;
-  throw new Error("Het laufey-webview-backend ontbreekt in de Deno-cache.");
+  assert(
+    isPresent(downloaded),
+    "Het laufey-webview-backend ontbreekt in de Deno-cache.",
+  );
+  return downloaded;
 }
 
 function developmentRoot(): string {
@@ -136,24 +143,14 @@ export function developmentAppPath(root: string): string {
   return joinPath(developmentBuildPath(root), APP_BUNDLE_FILE);
 }
 
-async function removeExistingPath(path: string): Promise<void> {
-  try {
-    await Deno.lstat(path);
-  } catch (error) {
-    if (error instanceof Deno.errors.NotFound) return;
-    throw error;
-  }
-  await Deno.remove(path, { recursive: true });
-}
-
 async function copyBackend(source: string, target: string): Promise<void> {
-  await removeExistingPath(target);
-  await runTool(COPY_COMMAND, ["-R", source, target]);
+  await removePathIfExists(target, true);
+  await copyDirectory(source, target);
 }
 
 export async function linkDevelopmentBackend(root: string): Promise<void> {
   const alias = joinPath(developmentBuildPath(root), DESKTOP_BACKEND.appFile);
-  await removeExistingPath(alias);
+  await removePathIfExists(alias, true);
   await Deno.symlink(APP_BUNDLE_FILE, alias);
 }
 
@@ -165,9 +162,8 @@ exec "$DIR/${APP_NAME}" "$@"
 }
 
 async function brandBinary(appPath: string): Promise<void> {
-  const macosDir = joinPath(appPath, "Contents", "MacOS");
-  const launcher = joinPath(macosDir, DESKTOP_BACKEND.binaryFile);
-  const branded = joinPath(macosDir, APP_NAME);
+  const launcher = macBundleExecutablePath(appPath, DESKTOP_BACKEND.binaryFile);
+  const branded = macBundleExecutablePath(appPath, APP_NAME);
   await Deno.rename(launcher, branded);
   await runTool(CODESIGN_COMMAND, [
     "-s",
@@ -194,7 +190,7 @@ async function ensureDisplayName(plist: string): Promise<void> {
 }
 
 async function brandPlist(appPath: string): Promise<void> {
-  const plist = joinPath(appPath, "Contents", "Info.plist");
+  const plist = macBundleInfoPlistPath(appPath);
   await plistCommand(`Set :CFBundleExecutable ${APP_NAME}`, plist);
   await plistCommand(`Set :CFBundleName ${APP_NAME}`, plist);
   await plistCommand(`Set :CFBundleIdentifier ${APP_IDENTIFIER}`, plist);

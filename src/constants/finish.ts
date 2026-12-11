@@ -1,9 +1,10 @@
+import { CANCEL_LABEL } from "./ui.ts";
 export const FINISH_COPY = {
   confirmTitle: "Gegevens wissen?",
   confirmMessage:
     "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen PDF op. Een PDF die je eerder hebt opgeslagen blijft staan. Die kun je later opnieuw openen om verder te bewerken.",
   confirmLabel: "Ja, afronden",
-  cancelLabel: "Annuleren",
+  cancelLabel: CANCEL_LABEL,
   failedPrefix: "Afronden mislukt: ",
   exportRequiredHint:
     "Sla eerst je CV op als PDF. Daarna kun je afronden en je gegevens wissen.",

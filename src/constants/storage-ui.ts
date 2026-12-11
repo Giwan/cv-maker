@@ -1,3 +1,4 @@
+import { CANCEL_LABEL } from "./ui.ts";
 import { PERSISTENCE_KIND } from "./browser-storage.ts";
 import type { PersistenceKind } from "../types/browser-storage.ts";
 
@@ -15,5 +16,5 @@ export const STORAGE_CONTROL_COPY = {
   withdrawMessage:
     "De opgeslagen kopie wordt van dit apparaat verwijderd. Het concept in dit venster blijft bestaan.",
   withdrawConfirmLabel: "Ja, verwijderen",
-  withdrawCancelLabel: "Annuleren",
+  withdrawCancelLabel: CANCEL_LABEL,
 } as const;

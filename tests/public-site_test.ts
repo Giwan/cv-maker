@@ -1,7 +1,13 @@
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import { hasExternalResourceReference } from "../scripts/html-resources.ts";
+import {
+  ARTIFACT_FILE,
+  PAGES_APP_PREFIX,
+  PAGES_PROJECT_BASE,
+} from "../src/constants/artifacts.ts";
+import { PUBLIC_SITE_PAGES } from "../src/constants/public-site.ts";
 
-const PAGE_FILES = [
+const EXPECTED_PAGE_FILES = [
   "home.html",
   "hoe-het-werkt.html",
   "privacy-en-gegevens.html",
@@ -10,6 +16,8 @@ const PAGE_FILES = [
   "bronnen-en-bewijs.html",
   "faq-contact.html",
 ];
+
+const PAGE_FILES = PUBLIC_SITE_PAGES.map((page) => page.bodyFile);
 
 async function text(path: string): Promise<string> {
   return await Deno.readTextFile(path);
@@ -49,7 +57,7 @@ Deno.test("public site pages mark every visible cv abbreviation", async () => {
 });
 
 Deno.test("public site pages cover the agreed information architecture", async () => {
-  const builder = await text("scripts/build-public-site.ts");
+  assertEquals(PAGE_FILES, EXPECTED_PAGE_FILES);
   for (const file of PAGE_FILES) {
     const page = await text(`site/pages/${file}`);
     assertIncludes(page, "<h1>");
@@ -57,7 +65,6 @@ Deno.test("public site pages cover the agreed information architecture", async (
     assert(!page.includes("<form"));
     assert(!hasExternalResourceReference(page));
   }
-  for (const file of PAGE_FILES) assertIncludes(builder, `"${file}"`);
 });
 
 Deno.test("external resource detection allows outbound links but rejects external assets", () => {
@@ -126,9 +133,12 @@ Deno.test("pages tasks build and validate the combined site and app artifact", a
   assertIncludes(tasks, '"site:build"');
   assertIncludes(tasks, '"pages:build"');
   assertIncludes(tasks, '"pages:check"');
-  assertIncludes(composer, "SHA256SUMS.txt");
-  assertIncludes(composer, 'new URL("app/", OUTPUT_ROOT)');
-  assertIncludes(checker, 'const PROJECT_BASE = "/cv-maker/"');
+  assertEquals(ARTIFACT_FILE.checksum, "SHA256SUMS.txt");
+  assertEquals(PAGES_APP_PREFIX, "app/");
+  assertEquals(PAGES_PROJECT_BASE, "/cv-maker/");
+  assertIncludes(composer, "ARTIFACT_FILE.checksum");
+  assertIncludes(composer, "PAGES_APP_PREFIX");
+  assertIncludes(checker, "PAGES_PROJECT_BASE");
   assertIncludes(checker, "assertChecksums()");
   assertIncludes(checker, "assertSiteHtml(files)");
   assertIncludes(checker, "hasExternalResourceReference");
@@ -142,8 +152,10 @@ Deno.test("pages artifact builder cleans the combined artifact before copying", 
   const source = await Deno.readTextFile("scripts/build-pages-artifact.ts");
 
   assertIncludes(source, "Deno.remove(OUTPUT_ROOT, { recursive: true })");
+  const builder = source.slice(
+    source.indexOf("async function buildPagesArtifact"),
+  );
   assert(
-    source.indexOf("Deno.remove(OUTPUT_ROOT") <
-      source.indexOf("copyTree(APP_ROOT"),
+    builder.indexOf("Deno.remove(OUTPUT_ROOT") < builder.indexOf("copyTree("),
   );
 });

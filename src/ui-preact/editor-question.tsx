@@ -1,6 +1,9 @@
-import { hasContent } from "../guards.ts";
+import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/icons.ts";
+import { isRequiredQuestion } from "../application/step-validation.ts";
+import { allowsCustomAnswers, allowsRepetition } from "../question-defaults.ts";
+import { contentLines, joinLines } from "../text-lines.ts";
 import { EDITOR_COPY } from "../constants/editor.ts";
-import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/fields.ts";
+
 import { QUESTION_TYPES, TRANSFORM } from "../constants/questions.ts";
 import {
   isGroup,
@@ -16,6 +19,8 @@ import type {
 import { CvText } from "./cv-text.tsx";
 import {
   EditorCheckbox,
+  EditorGrid,
+  EditorMeta,
   EditorSelect,
   EditorTextArea,
   EditorTextInput,
@@ -88,7 +93,7 @@ function typeSpecificFields(props: EditorQuestionProps) {
         />
         <EditorCheckbox
           label="Herhaalbaar (meerdere items)"
-          checked={question.repeatable !== false}
+          checked={allowsRepetition(question)}
           onChange={(checked) =>
             update(props, (current) => {
               current.repeatable = checked;
@@ -102,18 +107,17 @@ function typeSpecificFields(props: EditorQuestionProps) {
       <>
         <EditorTextArea
           label="Opties (één per regel)"
-          value={(question.options ?? []).join("\n")}
+          value={joinLines(question.options ?? [])}
           onInput={(value) =>
             update(props, (current) => {
-              current.options = value.split("\n").map((line) => line.trim())
-                .filter(hasContent);
+              current.options = contentLines(value);
             })}
         />
         {isPicklist(question.type)
           ? (
             <EditorCheckbox
               label="Eigen toevoeging toestaan"
-              checked={question.allowCustom !== false}
+              checked={allowsCustomAnswers(question)}
               onChange={(checked) =>
                 update(props, (current) => {
                   current.allowCustom = checked;
@@ -167,7 +171,7 @@ export function EditorQuestion(props: EditorQuestionProps) {
           <strong>
             <CvText text={question.label || "(geen label)"} />
           </strong>
-          <span class="editor-qid">{question.qid} · {question.type}</span>
+          <EditorMeta>{question.qid} · {question.type}</EditorMeta>
           <TextButton
             label={EDITOR_COPY.removeQuestion}
             ariaLabel="Vraag verwijderen"
@@ -176,7 +180,7 @@ export function EditorQuestion(props: EditorQuestionProps) {
           />
         </div>
       </summary>
-      <div class="editor-grid">
+      <EditorGrid>
         <EditorTextInput
           label="Label (de vraagtekst)"
           value={question.label}
@@ -216,13 +220,13 @@ export function EditorQuestion(props: EditorQuestionProps) {
         {typeSpecificFields(props)}
         <EditorCheckbox
           label="Verplicht"
-          checked={question.required === true}
+          checked={isRequiredQuestion(question)}
           onChange={(checked) =>
             update(props, (current) => {
               current.required = checked;
             })}
         />
-      </div>
+      </EditorGrid>
       {isGroup(question.type)
         ? (
           <div class="editor-children">

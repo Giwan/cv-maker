@@ -157,18 +157,20 @@ checkbox “Nog bezig (heden)”.
 
 ### 4.2 Answer forms
 
-| Question type                                         | Stored form                                                          |
-| ----------------------------------------------------- | -------------------------------------------------------------------- |
-| `text`, `textarea`, `radio`, `select`, `year`, `date` | `string`                                                             |
-| `picklist`                                            | `string[]`                                                           |
-| `rating`                                              | `string` (the option label; the level follows from the option order) |
-| `period`                                              | `{ "van": "YYYY-MM-DD", "tot": "YYYY-MM-DD" \| "heden" }`            |
-| `photo`                                               | `{ "file": "<file name>", "mime": "image/jpeg" }`                    |
-| `group`                                               | `Array<Record<childQid, AnswerValue>>`                               |
+| Question type                                         | Stored form                                                             |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| `text`, `textarea`, `radio`, `select`, `year`, `date` | `string`                                                                |
+| `picklist`                                            | `string[]`                                                              |
+| `rating`                                              | `string` (the option label; the level follows from the option order)    |
+| `period`                                              | `{ "van": "YYYY-MM" \| "YYYY", "tot": "YYYY-MM" \| "YYYY" \| "heden" }` |
+| `photo`                                               | `{ "file": "<file name>", "mime": "image/jpeg" }`                       |
+| `group`                                               | `Array<Record<childQid, AnswerValue>>`                                  |
 
 - Not filled in = `null` or omitted. An empty string counts as empty.
 - `tot: "heden"` means “still ongoing”; building the CV omits `endDate` (JSON
   Resume: current position).
+- Older drafts may hold full dates (`YYYY-MM-DD`); the wizard and the PDF both
+  reduce them to month and year.
 - Photo intake re-encodes the image to a JPEG of at most `MAX_PHOTO_DIMENSION`
   (512 px) on the longest side, so the stored photo and every exported PDF stay
   small; the picked file itself is not kept.

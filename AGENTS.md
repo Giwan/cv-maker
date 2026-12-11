@@ -12,7 +12,9 @@ Read this file before adding or changing code. The full rules are in
    inline in another `.ts` file. Derive unions that follow from constants there:
    `export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];`
 4. **Strings you compare against belong in `src/constants/`.** Use
-   `QUESTION_TYPE.group`, not `"group"`.
+   `QUESTION_TYPE.group`, not `"group"`. Constants files are organised by topic,
+   not by first consumer: a reusable category (icons, events) gets its own file
+   even for the first constant.
 5. **Classifications and emptiness checks through predicates.** Write
    `isGroup(question.type)`, never `question.type === QUESTION_TYPE.group`; this
    also applies when there is only one use. The same applies to `isPresent`,
@@ -38,7 +40,16 @@ Read this file before adding or changing code. The full rules are in
     membership with `includes` over a derived array, never with
     `x === a || x === b`. Derive whatever follows from an existing source - a
     list, a type, an accept string - instead of writing it out again. Lookup
-    keys for external libraries are constants too.
+    keys for external libraries are constants too. Dynamic import specifiers are
+    dependency knowledge: use one named loader for each module boundary.
+
+## Required skills for code changes
+
+Before writing or refactoring JavaScript or TypeScript, invoke
+`clean-code-js-ts`, `narrative-code` and `helper-first`. Before finishing,
+invoke `assess-clean-code`. Apply their functional core: pure decision logic,
+side effects at the boundaries, and small factory or loader functions for
+configured behaviour and repeated module dependencies.
 
 ## Exceptions are reusable functions
 
@@ -57,9 +68,10 @@ deno task verify
 ```
 
 That runs `deno fmt --check`, `deno lint`, `deno task check` and
-`deno task test`. `tests/conventions_test.ts` automatically checks rules 3 and
-4: types outside `src/types/` and loose string comparisons fail the test with
-the file and line number.
+`deno task test`. `tests/conventions_test.ts` automatically checks type
+placement, comments, loose string comparisons, bare emptiness checks, repeated
+dynamic import specifiers and repeated technical literals in scripts; violations
+fail with the file and line number.
 
 ## Platform fact: the webview is WKWebView
 

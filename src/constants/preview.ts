@@ -1,6 +1,3 @@
-export const WARNING_ICON_PATH =
-  "M12 2 1 21h22L12 2Zm-1 7h2v6h-2V9Zm0 8h2v2h-2v-2Z";
-
 export const PREVIEW_STATE = {
   idle: "idle",
   rendering: "rendering",

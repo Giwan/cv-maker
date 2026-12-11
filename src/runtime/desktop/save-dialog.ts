@@ -5,10 +5,12 @@ import {
   SAVE_DIALOG_ENV,
   SAVE_DIALOG_PROMPT,
 } from "../../constants/save-dialog.ts";
+import { POWERSHELL_FLAG } from "../../constants/command.ts";
 import { PDF_FILE_EXTENSION } from "../../constants/pdf.ts";
-import { hasContent } from "../../guards.ts";
+import { assert, hasContent } from "../../guards.ts";
 import { downloadsDir } from "../../paths.ts";
 import { isMacOs, isWindows } from "../../platform.ts";
+import { decodeProcessOutput, pipedProcessOutput } from "../../process-io.ts";
 import type {
   CommandOutput,
   CommandRunner,
@@ -64,10 +66,10 @@ export function windowsSaveDialogSpec(suggestedFileName: string): CommandSpec {
   return {
     command: SAVE_DIALOG_COMMAND.windows,
     args: [
-      "-NoProfile",
-      "-NonInteractive",
-      "-Sta",
-      "-Command",
+      POWERSHELL_FLAG.noProfile,
+      POWERSHELL_FLAG.nonInteractive,
+      POWERSHELL_FLAG.sta,
+      POWERSHELL_FLAG.command,
       windowsScript(),
     ],
     env: dialogEnvironment(suggestedFileName),
@@ -86,14 +88,12 @@ export const denoCommandRunner: CommandRunner = async (spec) => {
   const output = await new Deno.Command(spec.command, {
     args: spec.args,
     env: spec.env,
-    stdout: "piped",
-    stderr: "piped",
+    ...pipedProcessOutput(),
   }).output();
-  const decoder = new TextDecoder();
   return {
     code: output.code,
-    stdout: decoder.decode(output.stdout),
-    stderr: decoder.decode(output.stderr),
+    stdout: decodeProcessOutput(output.stdout),
+    stderr: decodeProcessOutput(output.stderr),
   };
 };
 
@@ -125,9 +125,10 @@ export async function chooseNativePdfSavePath(
   if (output.code !== 0) throw commandFailure(output);
   const chosen = finalOutputLine(output.stdout);
   if (Object.is(chosen, SAVE_DIALOG_CANCELLED)) return null;
-  if (!hasContent(chosen)) {
-    throw new Error("Het opslaan-dialoogvenster gaf geen locatie terug.");
-  }
+  assert(
+    hasContent(chosen),
+    "Het opslaan-dialoogvenster gaf geen locatie terug.",
+  );
   return withPdfExtension(chosen);
 }
 

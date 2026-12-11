@@ -1,12 +1,16 @@
+import { DOM_EVENT } from "./constants/dom-events.ts";
 import { isError } from "./guards.ts";
 import { clearConcept, loadConcept } from "./session.ts";
 import { QID } from "./constants/qids.ts";
+import { MIME_PNG } from "./constants/media.ts";
 import type { BrowserWindow } from "./types/desktop.ts";
 import type { JsRunner, Recorder } from "./types/selftest.ts";
 
 const SELFTEST_NAME = "Selftest Persoon";
 const WIZARD_TIMEOUT_TRIES = 60;
 const STEP_RETRY_LIMIT = 8;
+const EDUCATION_YEAR_SELECTOR = "#veld-education-0-year";
+const STEP_RAIL_SELECTOR = ".step-rail";
 
 const TINY_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -66,7 +70,9 @@ async function fillName(js: JsRunner, name: string): Promise<void> {
     const veld = document.querySelector("#veld-basics-name");
     if (!veld) return false;
     veld.value = ${JSON.stringify(name)};
-    veld.dispatchEvent(new Event("input", { bubbles: true }));
+    veld.dispatchEvent(new Event(${
+    JSON.stringify(DOM_EVENT.input)
+  }, { bubbles: true }));
     return true;
   })()`);
 }
@@ -76,13 +82,17 @@ async function uploadPhoto(js: JsRunner): Promise<void> {
     const bin = atob(${JSON.stringify(TINY_PNG_BASE64)});
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const file = new File([bytes], "selftest.png", { type: "image/png" });
+    const file = new File([bytes], "selftest.png", { type: ${
+    JSON.stringify(MIME_PNG)
+  } });
     const dt = new DataTransfer();
     dt.items.add(file);
     const input = document.querySelector("#foto-basics-photo");
     if (!input) return false;
     input.files = dt.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
+    input.dispatchEvent(new Event(${
+    JSON.stringify(DOM_EVENT.change)
+  }, { bubbles: true }));
     return true;
   })()`);
 }
@@ -151,8 +161,8 @@ async function checkLayout(js: JsRunner, record: Recorder): Promise<void> {
   record(
     "layout: rail links",
     await js(`JSON.stringify({
-      richting: getComputedStyle(document.querySelector(".step-rail")).flexDirection,
-      positie: getComputedStyle(document.querySelector(".step-rail")).position,
+      richting: getComputedStyle(document.querySelector("${STEP_RAIL_SELECTOR}")).flexDirection,
+      positie: getComputedStyle(document.querySelector("${STEP_RAIL_SELECTOR}")).position,
       kolommen: getComputedStyle(document.querySelector(".shell")).gridTemplateColumns,
     })`),
   );
@@ -180,16 +190,16 @@ async function checkEducationFields(
     await js(`JSON.stringify([
       Boolean(document.querySelector("#veld-education-0-institution")),
       Boolean(document.querySelector("#veld-education-0-studyType")),
-      Boolean(document.querySelector("#veld-education-0-year")),
+      Boolean(document.querySelector("${EDUCATION_YEAR_SELECTOR}")),
       Boolean(document.querySelector("input[name='radio-education-0-diploma']")),
     ])`),
   );
   record(
     "jaarveld",
     await js(`JSON.stringify({
-      type: document.querySelector("#veld-education-0-year")?.getAttribute("type"),
-      inputmode: document.querySelector("#veld-education-0-year")?.getAttribute("inputmode"),
-      maxlength: document.querySelector("#veld-education-0-year")?.getAttribute("maxlength"),
+      type: document.querySelector("${EDUCATION_YEAR_SELECTOR}")?.getAttribute("type"),
+      inputmode: document.querySelector("${EDUCATION_YEAR_SELECTOR}")?.getAttribute("inputmode"),
+      maxlength: document.querySelector("${EDUCATION_YEAR_SELECTOR}")?.getAttribute("maxlength"),
     })`),
   );
 }
@@ -201,7 +211,7 @@ async function checkRects(js: JsRunner, record: Recorder): Promise<void> {
       const q = (sel) => document.querySelector(sel);
       const r = (el) => el ? { x: Math.round(el.getBoundingClientRect().left), y: Math.round(el.getBoundingClientRect().top), w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) } : null;
       return {
-        rail: r(q(".step-rail")),
+        rail: r(q("${STEP_RAIL_SELECTOR}")),
         content: r(q(".content")),
         cards: r(q(".cards")),
         card: r(q(".card")),

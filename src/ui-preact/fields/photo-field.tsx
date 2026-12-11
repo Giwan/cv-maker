@@ -1,3 +1,4 @@
+import { CLOSE_ICON_PATH, PHOTO_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   photoMimeError,
@@ -7,7 +8,6 @@ import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "../../constants/media.ts";
 import {
   PHOTO_CHOOSE_LABEL,
   PHOTO_CHOOSE_SUFFIX,
-  PHOTO_ICON_PATH,
   PHOTO_INPUT_PREFIX,
   PHOTO_LOAD_FAILED,
   PHOTO_PREVIEW_ALT,
@@ -15,11 +15,14 @@ import {
   PHOTO_REMOVE_LABEL,
   photoSaveFailedText,
 } from "../../constants/photo.ts";
-import { CLOSE_ICON_PATH } from "../../constants/ui.ts";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import { errorMessage } from "../../error-message.ts";
 import { isPresent, isRecord } from "../../guards.ts";
 import { mimeForFile, photoFileName } from "../../media.ts";
 import type { ChosenFile, PhotoFieldProps } from "../../types/ui/fields.ts";
+import { FieldError } from "../primitives/field-error.tsx";
+import { Icon } from "../primitives/icon.tsx";
+import { HiddenFileInput } from "../primitives/hidden-file-input.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import {
   cardTitleId,
@@ -39,20 +42,6 @@ function focusById(id: string): void {
 function chosenFile(input: HTMLInputElement): ChosenFile | null {
   const files = (input as unknown as { files?: ChosenFile[] }).files;
   return isPresent(files?.[0]) ? files[0] : null;
-}
-
-function PhotoPlaceholderIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="28"
-      height="28"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={PHOTO_ICON_PATH} fill="currentColor" />
-    </svg>
-  );
 }
 
 export function PhotoField(
@@ -154,13 +143,13 @@ export function PhotoField(
   return (
     <div
       class="photo"
-      role="group"
+      role={ARIA_ROLE.group}
       aria-labelledby={cardTitleId(scope, question.qid)}
     >
       <div class="photo-preview">
         {isPresent(shownUrl)
           ? <img src={shownUrl} alt={PHOTO_PREVIEW_ALT} />
-          : <PhotoPlaceholderIcon />}
+          : <Icon path={PHOTO_ICON_PATH} size={28} />}
       </div>
       <div class="photo-actions">
         <TextButton
@@ -182,28 +171,20 @@ export function PhotoField(
           )
           : null}
       </div>
-      <input
-        ref={inputRef}
+      <HiddenFileInput
+        inputRef={inputRef}
         id={inputId}
-        type="file"
         accept={(question.accept ?? PHOTO_MIME_TYPES).join(",")}
-        class="visually-hidden"
-        tabindex={-1}
-        aria-hidden="true"
-        aria-describedby={isPresent(error) || loadFailed
+        ariaDescribedBy={isPresent(error) || loadFailed
           ? fieldErrorId(scope, question.qid)
           : undefined}
-        onChange={(event) => void chooseFile(event.currentTarget)}
+        onChange={(input) => void chooseFile(input)}
       />
       {isPresent(error) || loadFailed
         ? (
-          <p
-            class="field-error"
-            role="alert"
-            id={fieldErrorId(scope, question.qid)}
-          >
+          <FieldError id={fieldErrorId(scope, question.qid)}>
             {error ?? PHOTO_LOAD_FAILED}
-          </p>
+          </FieldError>
         )
         : null}
     </div>

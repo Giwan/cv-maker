@@ -1,3 +1,4 @@
+import type { BUTTON_CLASS, BUTTON_TYPE } from "../../constants/ui.ts";
 import type { ComponentChildren, RefObject } from "preact";
 import type {
   CONDITIONAL_VISIBILITY_RULES,
@@ -39,7 +40,7 @@ export interface FieldCardProps {
 }
 
 export interface ChoiceInputProps {
-  id: string;
+  id?: string;
   name?: string;
   value?: string;
   checked: boolean;
@@ -50,15 +51,15 @@ export interface ChoiceInputProps {
   onClickToggle?: () => void;
 }
 
-export interface ButtonIconProps {
-  path: string;
-  size: number;
-}
+export type TextButtonVariant = keyof typeof BUTTON_CLASS;
+
+export type TextButtonVariantProps = Omit<TextButtonProps, "className">;
 
 export interface TextButtonProps {
-  type?: "button" | "submit";
+  type?: (typeof BUTTON_TYPE)[keyof typeof BUTTON_TYPE];
   id?: string;
   className?: string;
+  variant?: TextButtonVariant;
   iconPath?: string;
   iconSize?: number;
   label: string;
@@ -70,10 +71,24 @@ export interface TextButtonProps {
   onClick?: () => void;
 }
 
+export interface PeriodEndpointDraft {
+  month: string;
+  year: string;
+}
+
 export interface PeriodDraft {
-  van: string;
-  tot: string;
+  van: PeriodEndpointDraft;
+  tot: PeriodEndpointDraft;
   heden: boolean;
+}
+
+export interface PeriodEndpointFieldProps {
+  baseId: string;
+  titleId: string;
+  label: string;
+  endpoint: PeriodEndpointDraft;
+  disabled?: boolean;
+  onChange: (next: PeriodEndpointDraft) => void;
 }
 
 export interface LocalMirror<T> {

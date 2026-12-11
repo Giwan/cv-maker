@@ -1,9 +1,11 @@
 import { isPresentMarker } from "./answers.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
+import { RESUME_FIELD } from "./constants/resume.ts";
 import { isGroup } from "./question-type.ts";
 import { hasContent, isEmpty, isNonNullObject } from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { portablePhotoReference } from "./photo-reference.ts";
+import { contentLines } from "./text-lines.ts";
 import type { Concept, Question, QuestionSet } from "./types/questions.ts";
 import type {
   PhotoReferenceResolver,
@@ -30,18 +32,11 @@ function setPath(
   current[parts[parts.length - 1]] = value;
 }
 
-function splitLines(value: string): string[] {
-  return value
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(hasContent);
-}
-
 const mapPeriod: ResumeMapper = (target, _question, value) => {
   const period = value as { van?: string; tot?: string };
-  if (period.van) setPath(target, "startDate", period.van);
+  if (period.van) setPath(target, RESUME_FIELD.startDate, period.van);
   if (period.tot && !isPresentMarker(period.tot)) {
-    setPath(target, "endDate", period.tot);
+    setPath(target, RESUME_FIELD.endDate, period.tot);
   }
   return true;
 };
@@ -106,14 +101,14 @@ const isSkillsTransform = (transform: unknown): boolean =>
 const mapByTransform: ResumeVoidMapper = (target, question, value) => {
   if (!question.map) return;
   if (isLinesTransform(question.transform) && typeof value === "string") {
-    setPath(target, question.map, splitLines(value));
+    setPath(target, question.map, contentLines(value));
     return;
   }
   if (isSkillsTransform(question.transform) && typeof value === "string") {
     setPath(
       target,
       question.map,
-      splitLines(value).map((name) => ({ name })),
+      contentLines(value).map((name) => ({ name })),
     );
     return;
   }

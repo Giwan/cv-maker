@@ -1,3 +1,4 @@
+import { DIST_DIRECTORY } from "../src/constants/artifacts.ts";
 import {
   APP_BUNDLE_FILE,
   APP_IDENTIFIER,
@@ -5,8 +6,10 @@ import {
   TESTED_DENO_VERSION,
 } from "../src/constants/app.ts";
 import { DESKTOP_CHECK, DIAGNOSTIC_STATUS } from "../src/constants/desktop.ts";
-import { hasContent, isRecord } from "../src/guards.ts";
+import { assert, hasContent, isRecord } from "../src/guards.ts";
+import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
+import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
 import type {
   ApplicationSnapshot,
   BundleSnapshot,
@@ -14,6 +17,7 @@ import type {
   Diagnostic,
 } from "../src/types/desktop-diagnostics.d.ts";
 import { projectRoot } from "./laufey-dev-backend.ts";
+import { splitLines } from "../src/text-lines.ts";
 
 const BUNDLE_FIELDS = [
   "path",
@@ -38,17 +42,18 @@ function isApplication(value: unknown): value is ApplicationSnapshot {
     Number.isSafeInteger(value.windowCount) && Number(value.windowCount) >= 0;
 }
 
+function isSnapshotData(data: unknown): data is DesktopSnapshot {
+  return isRecord(data) && Array.isArray(data.bundles) &&
+    Array.isArray(data.applications) && data.bundles.every(isBundle) &&
+    data.applications.every(isApplication);
+}
+
 export function parseSnapshot(text: string): DesktopSnapshot {
   const data: unknown = JSON.parse(text);
-  if (
-    !isRecord(data) || !Array.isArray(data.bundles) ||
-    !Array.isArray(data.applications) || !data.bundles.every(isBundle) ||
-    !data.applications.every(isApplication)
-  ) {
-    throw new Error(
-      "Ongeldig inspectierapport: bundel- of procesvelden ontbreken.",
-    );
-  }
+  assert(
+    isSnapshotData(data),
+    "Ongeldig inspectierapport: bundel- of procesvelden ontbreken.",
+  );
   return { bundles: data.bundles, applications: data.applications };
 }
 
@@ -98,7 +103,7 @@ export function evaluateApplication(
     compare(
       "Executablepad",
       app.executablePath,
-      joinPath(expectedPath, "Contents", "MacOS", executableName),
+      macBundleExecutablePath(expectedPath, executableName),
     ),
   ];
 }
@@ -181,8 +186,7 @@ export async function inspectDesktop(
         ...bundles,
       ],
       signal: AbortSignal.timeout(DESKTOP_CHECK.toolTimeoutMs),
-      stdout: "piped",
-      stderr: "piped",
+      ...pipedProcessOutput(),
     }).output();
   } catch (error) {
     throw new Error(
@@ -190,18 +194,17 @@ export async function inspectDesktop(
       { cause: error },
     );
   }
-  if (!output.success) {
-    throw new Error(
-      `Swift-inspectie mislukt. Controleer Xcode Command Line Tools:\n${
-        new TextDecoder().decode(output.stderr)
-      }`,
-    );
-  }
-  return parseSnapshot(new TextDecoder().decode(output.stdout));
+  assert(
+    output.success,
+    `Swift-inspectie mislukt. Controleer Xcode Command Line Tools:\n${
+      decodeProcessOutput(output.stderr)
+    }`,
+  );
+  return parseSnapshot(decodeProcessOutput(output.stdout));
 }
 
 export function parseOwnedProcessIds(text: string, root: string): number[] {
-  return text.split("\n").flatMap((line) => {
+  return splitLines(text).flatMap((line) => {
     const match = /^\s*(\d+)\s+(.+)$/.exec(line);
     return match && match[2].startsWith(`${root}/`) ? [Number(match[1])] : [];
   });
@@ -211,17 +214,15 @@ export async function ownedProcessIds(root: string): Promise<number[]> {
   const output = await new Deno.Command("/bin/ps", {
     args: ["-axww", "-o", "pid=,comm="],
     signal: AbortSignal.timeout(DESKTOP_CHECK.toolTimeoutMs),
-    stdout: "piped",
-    stderr: "piped",
+    ...pipedProcessOutput(),
   }).output();
-  if (!output.success) {
-    throw new Error(
-      "Procescontrole mislukt; tijdelijke bestanden blijven behouden.",
-    );
-  }
-  return parseOwnedProcessIds(new TextDecoder().decode(output.stdout), root);
+  assert(
+    output.success,
+    "Procescontrole mislukt; tijdelijke bestanden blijven behouden.",
+  );
+  return parseOwnedProcessIds(decodeProcessOutput(output.stdout), root);
 }
 
 export function productionAppPath(root: string): string {
-  return joinPath(root, "dist", APP_BUNDLE_FILE);
+  return joinPath(root, DIST_DIRECTORY, APP_BUNDLE_FILE);
 }

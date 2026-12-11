@@ -1,15 +1,16 @@
-import { hasContent, isEmpty } from "../guards.ts";
+import { assert, isEmpty } from "../guards.ts";
 import { questionsPath } from "../paths.ts";
 import { defaultQuestions } from "../questions.ts";
 import { readJson, writeJsonAtomic } from "../storage.ts";
 import type { QuestionSet } from "../types/questions.ts";
-import { validateQuestionSet } from "../validate.ts";
+import { firstValidationMessage, validateQuestionSet } from "../validate.ts";
 
 function assertValidQuestionSet(questions: QuestionSet): void {
   const errors = validateQuestionSet(questions);
-  if (hasContent(errors)) {
-    throw new Error(`Ongeldig vragenbestand: ${errors[0].message}`);
-  }
+  assert(
+    isEmpty(errors),
+    `Ongeldig vragenbestand: ${firstValidationMessage(errors)}`,
+  );
 }
 
 export async function loadQuestions(): Promise<QuestionSet> {

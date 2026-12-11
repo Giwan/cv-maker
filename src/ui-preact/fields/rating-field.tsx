@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import {
   RATING_CLEAR_LABEL,
   RATING_ID_PREFIX,
@@ -37,7 +38,7 @@ export function RatingField(
     <>
       <div
         class="rating"
-        role="radiogroup"
+        role={ARIA_ROLE.radiogroup}
         aria-labelledby={cardTitleId(scope, question.qid)}
       >
         {(question.options ?? []).map((option, index) => {

@@ -52,3 +52,30 @@ export interface EditorFieldProps {
   label: string;
   children: ComponentChildren;
 }
+
+export type EditorGridProps = {
+  children: ComponentChildren;
+};
+
+export interface EditorInputProps {
+  label: string;
+  value: string;
+  onInput(value: string): void;
+}
+
+export interface EditorCheckboxProps {
+  label: string;
+  checked: boolean;
+  onChange(checked: boolean): void;
+}
+
+export interface EditorSelectInputProps {
+  label: string;
+  value: string;
+  options: EditorSelectOption[];
+  onChange(value: string): void;
+}
+
+export type EditorMetaProps = {
+  children: ComponentChildren;
+};

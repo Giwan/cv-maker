@@ -1,3 +1,4 @@
+import { DENO_CONFIG_FILE } from "../src/constants/files.ts";
 import { DESKTOP_BACKEND } from "../src/constants/app.ts";
 import { DIAGNOSTIC_STATUS } from "../src/constants/desktop.ts";
 import { isMacOs } from "../src/platform.ts";
@@ -83,7 +84,7 @@ async function diagnoseNative(root: string): Promise<boolean> {
 async function diagnose(): Promise<boolean> {
   const root = await Deno.realPath(projectRoot());
   const config = JSON.parse(
-    await Deno.readTextFile(joinPath(root, "deno.json")),
+    await Deno.readTextFile(joinPath(root, DENO_CONFIG_FILE)),
   );
   const rows = [...configDiagnostics(config), versionDiagnostic()];
   printDiagnostics(rows);

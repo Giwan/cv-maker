@@ -1,15 +1,6 @@
-import { CHECK_ICON_PATH } from "../../constants/fields.ts";
+import { CHECK_ICON_PATH } from "../../constants/icons.ts";
+import { Icon } from "../primitives/icon.tsx";
 
 export function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d={CHECK_ICON_PATH} fill="currentColor" />
-    </svg>
-  );
+  return <Icon path={CHECK_ICON_PATH} size={20} />;
 }

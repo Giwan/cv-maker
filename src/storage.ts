@@ -67,3 +67,14 @@ export async function removeFile(path: string): Promise<void> {
     if (!isNotFound(error)) throw error;
   }
 }
+
+export async function removePathIfExists(
+  path: string,
+  recursive = false,
+): Promise<void> {
+  try {
+    await Deno.remove(path, { recursive });
+  } catch (error) {
+    if (!isNotFound(error)) throw error;
+  }
+}

@@ -1,5 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { systemClock } from "./clock.ts";
+import { APP_NAME } from "./constants/app.ts";
 import { CV_EXPANSION_CAPITALIZED } from "./constants/cv.ts";
 import { HEADER_STYLE } from "./constants/pdf.ts";
 import { hasContent } from "./guards.ts";
@@ -53,7 +54,7 @@ function setDocumentInfo(doc: Ctx["doc"], resume: Resume): void {
   const name = text(resume.basics.name);
   doc.setTitle(documentTitle(name));
   if (hasContent(name)) doc.setAuthor(name);
-  doc.setCreator("CV-Maker");
+  doc.setCreator(APP_NAME);
 }
 
 export async function renderPdf(

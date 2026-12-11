@@ -1,5 +1,14 @@
 import { assert, assertEquals } from "./assert.ts";
+import { PAGES_PROJECT_BASE } from "../src/constants/artifacts.ts";
 import { PWA_SKIP_WAITING_MESSAGE } from "../src/constants/pwa.ts";
+import {
+  APP_BUNDLE_CONTENT_TYPES,
+  INDEX_HTML_FILE,
+} from "../src/constants/static-assets.ts";
+import {
+  APP_BUNDLE_DIRECTORY_PREFIXES,
+  APP_BUNDLE_ROOT_FILES,
+} from "../src/constants/app-bundle.ts";
 import { flushBeforePwaUpdate } from "../src/application/pwa-update-preparation.ts";
 import { registerServiceWorkerUpdate } from "../src/ui-preact/register-service-worker.ts";
 import type {
@@ -54,14 +63,17 @@ Deno.test("pwa build: the service worker precaches the real hashed output", asyn
 });
 
 Deno.test("pwa server: root worker, manifest and binary icons are bundle assets", async () => {
-  const constants = await text("src/constants/app-bundle.ts");
   const main = await text("main.ts");
 
-  assert(constants.includes('"/sw.js"'));
-  assert(constants.includes('"/manifest.webmanifest"'));
-  assert(constants.includes('"/index.html"'));
-  assert(constants.includes('"/icons/"'));
-  assert(main.includes('".png": "image/png"'));
+  assertEquals([...APP_BUNDLE_ROOT_FILES], [
+    `/${INDEX_HTML_FILE}`,
+    "/manifest.webmanifest",
+    "/sw.js",
+  ]);
+  assertEquals([...APP_BUNDLE_DIRECTORY_PREFIXES], ["/assets/", "/icons/"]);
+  assertEquals(APP_BUNDLE_CONTENT_TYPES[".png"], "image/png");
+  assert(main.includes("APP_BUNDLE_CONTENT_TYPES"));
+  assert(main.includes("contentTypeForPath"));
   assert(main.includes("readAppAssetBytes"));
 });
 
@@ -168,6 +180,7 @@ Deno.test("pwa artifact check: the repeatable root/subpath task is wired", async
   const script = await text("scripts/check-static-pwa.ts");
 
   assert(config.tasks["pwa:check"]?.includes("check-static-pwa.ts"));
-  assert(script.includes('const PROJECT_BASE = "/cv-maker/"'));
+  assertEquals(PAGES_PROJECT_BASE, "/cv-maker/");
+  assert(script.includes("PAGES_PROJECT_BASE"));
   assert(script.includes("assertNoProductionApi"));
 });

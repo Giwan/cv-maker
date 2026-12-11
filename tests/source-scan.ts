@@ -1,7 +1,9 @@
 import type {
   ImportReference,
+  LiteralReference,
   ScanState,
   SourceFile,
+  SourceLine,
   Violation,
 } from "../src/types/conventions.ts";
 
@@ -9,6 +11,7 @@ const ROOT = new URL("../", import.meta.url);
 const SCAN_DIRS = ["src", "scripts"];
 const SCAN_FILES = ["main.ts", "web/vite.config.js"];
 const TYPES_DIR = "src/types/";
+const ICONS_CONSTANTS_FILE = "src/constants/icons.ts";
 const ALLOWED_LITERALS: Record<string, string[]> = {
   "src/platform.ts": ["isWindows", "isMacOs"],
 };
@@ -48,6 +51,7 @@ const DOM_FRAMEWORK_MODULES = [
   "vue",
 ];
 
+const ICON_PATH_CONSTANT = /^export const [A-Z0-9_]*ICON_PATH\s*=/;
 const TYPE_DECLARATION = /^(?:export\s+)?(?:type|interface)\s+\w+/;
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|\{\s*\/\*)/;
 const IMPORT_START = /^\s*import\s/;
@@ -55,7 +59,8 @@ const IMPORT_COMPLETE = /(?:\bfrom\s*|^\s*import\s*)["'][^"']+["']\s*;?\s*$/;
 const MODULE_START = /^\s*import\s|^\s*export\s+(?:type\s*)?[\{*]/;
 const FROM_MODULE = /\bfrom\s*["']([^"']+)["']/;
 const SIDE_EFFECT_MODULE = /^\s*import\s*["']([^"']+)["']/;
-const DYNAMIC_MODULE = /\bimport\(\s*["']([^"']+)["']\s*\)/;
+const DYNAMIC_MODULE = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
+const QUOTED_LITERAL = /(["'])((?:\\.|(?!\1).){2,120})\1/g;
 const STATEMENT_END = /;\s*$/;
 const STRING_COMPARISON = /(?:===|!==)\s*["']/;
 const RAW_EMPTY_CHECK =
@@ -137,6 +142,16 @@ export function findMisplacedTypes(files: SourceFile[]): Violation[] {
     );
 }
 
+export function findMisplacedIconPaths(files: SourceFile[]): Violation[] {
+  return files
+    .filter((file) =>
+      isTypeScriptFile(file.path) && file.path !== ICONS_CONSTANTS_FILE
+    )
+    .flatMap((file) =>
+      violationsOf(file, (line) => ICON_PATH_CONSTANT.test(line))
+    );
+}
+
 export function findRawStringComparisons(files: SourceFile[]): Violation[] {
   return files.flatMap((file) =>
     violationsOf(file, (line, _previous, state) => {
@@ -189,12 +204,21 @@ function specifierOnModuleLine(line: string): string | null {
     null;
 }
 
-export function importReferences(file: SourceFile): ImportReference[] {
+function lineNumberAt(text: string, index: number): number {
+  return text.slice(0, index).split("\n").length;
+}
+
+function dynamicImportReferences(file: SourceFile): ImportReference[] {
+  return [...file.text.matchAll(DYNAMIC_MODULE)].map((match) => ({
+    specifier: match[1],
+    line: lineNumberAt(file.text, match.index ?? 0),
+  }));
+}
+
+function staticImportReferences(file: SourceFile): ImportReference[] {
   const references: ImportReference[] = [];
   let inModuleImport = false;
   file.text.split("\n").forEach((line, index) => {
-    const dynamic = DYNAMIC_MODULE.exec(line);
-    if (dynamic) references.push({ specifier: dynamic[1], line: index + 1 });
     const startsModuleImport = MODULE_START.test(line);
     if (!inModuleImport && !startsModuleImport) return;
     const specifier = specifierOnModuleLine(line);
@@ -204,6 +228,44 @@ export function importReferences(file: SourceFile): ImportReference[] {
     if (!specifier && STATEMENT_END.test(line)) inModuleImport = false;
   });
   return references;
+}
+
+export function importReferences(file: SourceFile): ImportReference[] {
+  return [...staticImportReferences(file), ...dynamicImportReferences(file)];
+}
+
+function specifierCounts(references: ImportReference[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  references.forEach((reference) => {
+    const count = counts.get(reference.specifier) ?? 0;
+    counts.set(reference.specifier, count + 1);
+  });
+  return counts;
+}
+
+function isRepeatedReference(counts: Map<string, number>) {
+  return (reference: ImportReference): boolean =>
+    (counts.get(reference.specifier) ?? 0) > 1;
+}
+
+function violationForReference(file: SourceFile) {
+  const lines = file.text.split("\n");
+  return (reference: ImportReference): Violation => ({
+    path: file.path,
+    line: reference.line,
+    text: lines[reference.line - 1].trim(),
+  });
+}
+
+function repeatedDynamicImportViolations(file: SourceFile): Violation[] {
+  const references = dynamicImportReferences(file);
+  return references
+    .filter(isRepeatedReference(specifierCounts(references)))
+    .map(violationForReference(file));
+}
+
+export function findRepeatedDynamicImports(files: SourceFile[]): Violation[] {
+  return files.flatMap(repeatedDynamicImportViolations);
 }
 
 function isRelativeSpecifier(specifier: string): boolean {
@@ -225,6 +287,67 @@ export function resolveImportPath(
     }
   }
   return parts.join("/");
+}
+
+function isTechnicalScanFile(path: string): boolean {
+  return path === "main.ts" ||
+    (path.startsWith("scripts/") && path.endsWith(".ts"));
+}
+
+function linesOutsideImports(file: SourceFile): SourceLine[] {
+  const state: ScanState = { inImport: false, function: "" };
+  const lines: SourceLine[] = [];
+  file.text.split("\n").forEach((text, index) => {
+    const importing = IMPORT_START.test(text) || state.inImport;
+    trackImportBlock(text, state);
+    if (!importing) lines.push({ line: index + 1, text });
+  });
+  return lines;
+}
+
+function literalReferences(file: SourceFile): LiteralReference[] {
+  return linesOutsideImports(file).flatMap(({ line, text }) => {
+    if (text.includes("typeof ")) return [];
+    return [...text.matchAll(QUOTED_LITERAL)].map((match) => ({
+      literal: match[2],
+      line,
+    }));
+  });
+}
+
+function literalFileCounts(
+  references: Array<LiteralReference & { path: string }>,
+): Map<string, Set<string>> {
+  const counts = new Map<string, Set<string>>();
+  references.forEach((reference) => {
+    const paths = counts.get(reference.literal) ?? new Set<string>();
+    paths.add(reference.path);
+    counts.set(reference.literal, paths);
+  });
+  return counts;
+}
+
+function isRepeatedTechnicalLiteral(counts: Map<string, Set<string>>) {
+  return (reference: LiteralReference): boolean =>
+    (counts.get(reference.literal)?.size ?? 0) >= 3;
+}
+
+export function findRepeatedTechnicalLiterals(
+  files: SourceFile[],
+): Violation[] {
+  const technicalFiles = files.filter((file) => isTechnicalScanFile(file.path));
+  const references = technicalFiles.flatMap((file) =>
+    literalReferences(file).map((reference) => ({
+      ...reference,
+      path: file.path,
+    }))
+  );
+  const repeated = isRepeatedTechnicalLiteral(literalFileCounts(references));
+  return references.filter(repeated).map((reference) => ({
+    path: reference.path,
+    line: reference.line,
+    text: reference.literal,
+  }));
 }
 
 export function dependencyClosure(

@@ -1,18 +1,18 @@
+import { ARTIFACT_FILE } from "../src/constants/artifacts.ts";
+import { CLI_FLAG } from "../src/constants/command.ts";
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
+import {
+  hasPlatformMetadataSuffix,
+  isReleaseMetadataFile,
+  writeChecksums,
+} from "./artifact-files.ts";
+import { optionValue } from "./arguments.ts";
 import type {
   ReleaseArtifactsMetadata,
   ReleaseInputFile,
   ReleaseMetadata,
   ReleasePlatformArtifact,
 } from "../src/types/release.ts";
-
-const CHECKSUM_FILE = "SHA256SUMS.txt";
-const METADATA_FILE = "release-metadata.json";
-
-function optionValue(name: string): string | null {
-  const index = Deno.args.indexOf(name);
-  return index >= 0 ? Deno.args[index + 1] ?? null : null;
-}
 
 function requiredOption(name: string): string {
   const value = optionValue(name);
@@ -21,11 +21,14 @@ function requiredOption(name: string): string {
 }
 
 function inputRoot(): URL {
-  return new URL(`${requiredOption("--input")}/`, `file://${Deno.cwd()}/`);
+  return new URL(`${requiredOption(CLI_FLAG.input)}/`, `file://${Deno.cwd()}/`);
 }
 
 function outputRoot(): URL {
-  return new URL(`${requiredOption("--output")}/`, `file://${Deno.cwd()}/`);
+  return new URL(
+    `${requiredOption(CLI_FLAG.output)}/`,
+    `file://${Deno.cwd()}/`,
+  );
 }
 
 function directoryUrl(root: URL, name: string): URL {
@@ -60,8 +63,8 @@ async function collectFiles(
 }
 
 function isPlatformMetadata(file: ReleaseInputFile): boolean {
-  return file.relativePath.endsWith("-metadata.json") &&
-    file.relativePath !== METADATA_FILE;
+  return hasPlatformMetadataSuffix(file.relativePath) &&
+    !isReleaseMetadataFile(file.relativePath);
 }
 
 async function readPlatformMetadata(
@@ -136,40 +139,15 @@ async function writeAggregateMetadata(
     artifacts,
   };
   await Deno.writeTextFile(
-    fileUrl(output, METADATA_FILE),
+    fileUrl(output, ARTIFACT_FILE.releaseMetadata),
     `${JSON.stringify(metadata, null, 2)}\n`,
   );
   return version;
 }
 
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    bytes.buffer as ArrayBuffer,
-  );
-  return [...new Uint8Array(digest)].map((byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("");
-}
-
 function packagePaths(artifacts: ReleasePlatformArtifact[]): string[] {
   return artifacts.flatMap((artifact) =>
     artifact.packages.map((file) => file.path)
-  );
-}
-
-async function writeChecksums(
-  files: string[],
-  output: URL,
-): Promise<void> {
-  const lines: string[] = [];
-  for (const file of files) {
-    const bytes = await Deno.readFile(fileUrl(output, file));
-    lines.push(`${await sha256Hex(bytes)}  ${file}`);
-  }
-  await Deno.writeTextFile(
-    fileUrl(output, CHECKSUM_FILE),
-    `${lines.join("\n")}\n`,
   );
 }
 
@@ -185,8 +163,8 @@ async function assembleReleaseArtifacts(): Promise<void> {
   );
   await writeAggregateMetadata(artifacts, output);
   await writeChecksums(
-    [...packagePaths(artifacts), METADATA_FILE].sort(),
     output,
+    [...packagePaths(artifacts), ARTIFACT_FILE.releaseMetadata].sort(),
   );
   console.log(
     `Releaseartefacten verzameld in ${decodeURIComponent(output.pathname)}`,

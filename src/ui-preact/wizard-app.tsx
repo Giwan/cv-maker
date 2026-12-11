@@ -70,6 +70,7 @@ import { usePdfImport } from "./use-pdf-import.ts";
 import { registerUnloadGuard } from "./unload-guard.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
+import { FieldError } from "./primitives/field-error.tsx";
 
 function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
@@ -546,7 +547,7 @@ export function WizardApp() {
         )
         : null}
       {saveFailed
-        ? <p class="field-error" role="alert">{WIZARD_COPY.saveFailedNotice}</p>
+        ? <FieldError>{WIZARD_COPY.saveFailedNotice}</FieldError>
         : null}
       {isReadOnlyBrowserTabStatus(browserTabState?.status)
         ? (

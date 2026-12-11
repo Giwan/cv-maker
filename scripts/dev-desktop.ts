@@ -1,4 +1,5 @@
 import { isMacOs } from "../src/platform.ts";
+import { inheritedProcessIo } from "../src/process-io.ts";
 import { desktopArgs } from "./desktop-launch.ts";
 import { prepareLaufeyDevDir, projectRoot } from "./laufey-dev-backend.ts";
 
@@ -11,9 +12,7 @@ const child = new Deno.Command(Deno.execPath(), {
   args: desktopArgs(),
   cwd: projectRoot(),
   env: await developmentEnvironment(),
-  stdin: "inherit",
-  stdout: "inherit",
-  stderr: "inherit",
+  ...inheritedProcessIo(),
 }).spawn();
 
 const status = await child.status;

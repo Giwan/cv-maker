@@ -1,9 +1,13 @@
 import { APP_NAME, DESKTOP_BACKEND } from "../src/constants/app.ts";
 import { DESKTOP_CHECK } from "../src/constants/desktop.ts";
+import { CLI_FLAG, PROCESS_SIGNAL } from "../src/constants/command.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
-import { hasContent } from "../src/guards.ts";
+import { assert, hasContent, isPresent } from "../src/guards.ts";
+import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
+import { loopbackTcpAddress } from "../src/network.ts";
 import { joinPath } from "../src/paths.ts";
 import { isMacOs } from "../src/platform.ts";
+import { inheritedProcessOutput } from "../src/process-io.ts";
 import {
   configDiagnostics,
   diagnosticsPassed,
@@ -23,11 +27,14 @@ import {
   prepareLaufeyDevDir,
   projectRoot,
 } from "./laufey-dev-backend.ts";
+import { copyDirectory } from "./copy-directory.ts";
 import type { ApplicationSnapshot } from "../src/types/desktop-diagnostics.d.ts";
 
 const abort = new AbortController();
 const stop = () => abort.abort(new Error("Desktopcontrole onderbroken."));
-const signals: Deno.Signal[] = isMacOs() ? ["SIGINT", "SIGTERM"] : [];
+const signals: Deno.Signal[] = isMacOs()
+  ? [PROCESS_SIGNAL.interrupt, PROCESS_SIGNAL.terminate]
+  : [];
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,7 +47,7 @@ function testEnvironment(root: string): Record<string, string> {
     [ENV_VAR.dataDir]: joinPath(root, "data"),
     [ENV_VAR.exportDir]: joinPath(root, "exports"),
     [ENV_VAR.selftest]: "",
-    [ENV_VAR.serveAddress]: "tcp:127.0.0.1:0",
+    [ENV_VAR.serveAddress]: loopbackTcpAddress(0),
   };
 }
 
@@ -61,7 +68,7 @@ export async function waitForApplication(
     }
     await sleep(DESKTOP_CHECK.pollMs);
   }
-  throw new Error("Geen testinstantie geregistreerd binnen de opstarttimeout.");
+  assert(false, "Geen testinstantie geregistreerd binnen de opstarttimeout.");
 }
 
 function signalChild(child: Deno.ChildProcess, signal: Deno.Signal): void {
@@ -75,13 +82,13 @@ function signalChild(child: Deno.ChildProcess, signal: Deno.Signal): void {
 }
 
 async function stopChild(child: Deno.ChildProcess): Promise<void> {
-  signalChild(child, "SIGTERM");
+  signalChild(child, PROCESS_SIGNAL.terminate);
   const stopped = await Promise.race([
     child.status.then(() => true),
     sleep(DESKTOP_CHECK.stopTimeoutMs).then(() => false),
   ]);
   if (!stopped) {
-    signalChild(child, "SIGKILL");
+    signalChild(child, PROCESS_SIGNAL.kill);
     await child.status;
   }
 }
@@ -93,14 +100,15 @@ async function stopOwnedProcesses(root: string): Promise<void> {
     if (!hasContent(pids)) return;
     for (const pid of pids) {
       try {
-        Deno.kill(pid, "SIGTERM");
+        Deno.kill(pid, PROCESS_SIGNAL.terminate);
       } catch (error) {
         if (!(error instanceof Deno.errors.NotFound)) throw error;
       }
     }
     await sleep(DESKTOP_CHECK.pollMs);
   }
-  throw new Error(
+  assert(
+    false,
     `Testproces bleef actief; tijdelijke bestanden bewaard: ${root}`,
   );
 }
@@ -109,23 +117,7 @@ async function copyCachedDirectory(
   source: string,
   target: string,
 ): Promise<void> {
-  const clone = await new Deno.Command("cp", { args: ["-cR", source, target] })
-    .output();
-  if (clone.success) return;
-  try {
-    await Deno.remove(target, { recursive: true });
-  } catch (error) {
-    if (!(error instanceof Deno.errors.NotFound)) throw error;
-  }
-  const copy = await new Deno.Command("cp", { args: ["-R", source, target] })
-    .output();
-  if (!copy.success) {
-    throw new Error(
-      `Dependency-cache kopiëren mislukt: ${
-        new TextDecoder().decode(copy.stderr)
-      }`,
-    );
-  }
+  await copyDirectory(source, target);
 }
 
 async function seedDependencyCache(root: string): Promise<void> {
@@ -147,10 +139,8 @@ async function seedDependencyCache(root: string): Promise<void> {
 async function prepareTestBackend(root: string, source: string): Promise<void> {
   await prepareLaufeyDevDir(root, source);
   if (!Deno.args.includes(DESKTOP_CHECK.negativeFlag)) return;
-  const launcher = joinPath(
+  const launcher = macBundleExecutablePath(
     developmentAppPath(root),
-    "Contents",
-    "MacOS",
     DESKTOP_BACKEND.binaryFile,
   );
   await Deno.writeTextFile(launcher, launcherScript().replace("pwd -P", "pwd"));
@@ -164,11 +154,12 @@ async function runIsolatedCheck(
   await seedDependencyCache(root);
   abort.signal.throwIfAborted();
   const child = new Deno.Command(Deno.execPath(), {
-    args: desktopArgs(joinPath(root, "output", APP_NAME), ["--cached-only"]),
+    args: desktopArgs(joinPath(root, "output", APP_NAME), [
+      CLI_FLAG.cachedOnly,
+    ]),
     cwd: projectRoot(),
     env: testEnvironment(root),
-    stdout: "inherit",
-    stderr: "inherit",
+    ...inheritedProcessOutput(),
   }).spawn();
   void child.status.then((status) =>
     abort.abort(
@@ -188,9 +179,10 @@ async function runIsolatedCheck(
 }
 
 async function checkDesktop(): Promise<boolean> {
-  if (!isMacOs()) {
-    throw new Error("desktop:check vereist macOS met een grafische sessie.");
-  }
+  assert(
+    isMacOs(),
+    "desktop:check vereist macOS met een grafische sessie.",
+  );
   const config = JSON.parse(
     await Deno.readTextFile(new URL("../deno.json", import.meta.url)),
   );
@@ -199,11 +191,10 @@ async function checkDesktop(): Promise<boolean> {
   if (!diagnosticsPassed(rows)) return false;
   await inspectDesktop(projectRoot());
   const source = await findCachedWebviewApp();
-  if (!source) {
-    throw new Error(
-      "Backend niet gecachet. Voer eerst deno task dev uit; deze controle bouwt of downloadt niet als voorbereiding.",
-    );
-  }
+  assert(
+    isPresent(source),
+    "Backend niet gecachet. Voer eerst deno task dev uit; deze controle bouwt of downloadt niet als voorbereiding.",
+  );
   console.log(`Gekozen backendbron: ${source}`);
   const root = await Deno.realPath(
     await Deno.makeTempDir({ prefix: "cv-desktop-check-" }),

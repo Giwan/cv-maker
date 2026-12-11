@@ -1,14 +1,14 @@
 import { QUESTION_EXPORT_KIND } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { isGroup } from "./question-type.ts";
-import { hasContent } from "./guards.ts";
+import { assert, isEmpty } from "./guards.ts";
 import { timestamp } from "./naming.ts";
 import { exportDir } from "./paths.ts";
 import { uniquePath } from "./storage.ts";
 import { loadQuestions, saveQuestions } from "./store/questions.ts";
 import type { Question, QuestionSet } from "./types/questions.ts";
 import type { ImportSummary, QuestionExport } from "./types/session.ts";
-import { validateQuestionSet } from "./validate.ts";
+import { firstValidationMessage, validateQuestionSet } from "./validate.ts";
 import { APP_NAME, APP_VERSION } from "./version.ts";
 
 export async function exportQuestions(): Promise<{ path: string }> {
@@ -82,9 +82,10 @@ function unwrapQuestionSet(parsed: unknown): unknown {
 
 function asValidQuestionSet(candidate: unknown): QuestionSet {
   const errors = validateQuestionSet(candidate);
-  if (hasContent(errors)) {
-    throw new Error(`Deze vragenlijst klopt niet: ${errors[0].message}`);
-  }
+  assert(
+    isEmpty(errors),
+    `Deze vragenlijst klopt niet: ${firstValidationMessage(errors)}`,
+  );
   return candidate as QuestionSet;
 }
 

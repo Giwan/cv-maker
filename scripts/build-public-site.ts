@@ -1,70 +1,11 @@
+import { PUBLIC_SITE_PAGES } from "../src/constants/public-site.ts";
+import { INDEX_HTML_FILE } from "../src/constants/static-assets.ts";
 import { assert, isEmpty } from "../src/guards.ts";
 import type { PublicSitePageDefinition } from "../src/types/public-site.ts";
 
 const SITE_ROOT = new URL("../site/", import.meta.url);
 const OUTPUT_ROOT = new URL("../dist/site/", import.meta.url);
 const FAVICON_SOURCE = new URL("../src/ui/favicon.svg", import.meta.url);
-
-const PAGES: PublicSitePageDefinition[] = [
-  {
-    id: "home",
-    title: "Makkelijk een curriculum vitae maken met PDF-opslag",
-    description:
-      "Een app voor je curriculum vitae op je eigen apparaat. Geen account, geen database, geen upload.",
-    bodyFile: "home.html",
-    href: "",
-    label: "Home",
-  },
-  {
-    id: "hoe-het-werkt",
-    title: "Hoe het werkt",
-    description: "Van antwoorden naar PDF: in korte stappen.",
-    bodyFile: "hoe-het-werkt.html",
-    href: "hoe-het-werkt/",
-    label: "Hoe het werkt",
-  },
-  {
-    id: "privacy-en-gegevens",
-    title: "Privacy en gegevens",
-    description: "Wat op je eigen apparaat blijft en waar de grenzen liggen.",
-    bodyFile: "privacy-en-gegevens.html",
-    href: "privacy-en-gegevens/",
-    label: "Privacy",
-  },
-  {
-    id: "download",
-    title: "Download",
-    description:
-      "De app werkt direct in je browser, zonder installatie. Desktop volgt na tests op echte computers.",
-    bodyFile: "download.html",
-    href: "download/",
-    label: "Download",
-  },
-  {
-    id: "voor-organisaties",
-    title: "Voor organisaties",
-    description: "Voor bibliotheken en gemeenten: wat er is, wat niet.",
-    bodyFile: "voor-organisaties.html",
-    href: "voor-organisaties/",
-    label: "Organisaties",
-  },
-  {
-    id: "bronnen-en-bewijs",
-    title: "Bronnen en bewijs",
-    description: "Bewijs, status en open risico's. Kort en eerlijk.",
-    bodyFile: "bronnen-en-bewijs.html",
-    href: "bronnen-en-bewijs/",
-    label: "Bewijs",
-  },
-  {
-    id: "faq-contact",
-    title: "FAQ en contact",
-    description: "Privacy, opslag, downloads en hoe je een probleem meldt.",
-    bodyFile: "faq-contact.html",
-    href: "faq-contact/",
-    label: "FAQ",
-  },
-];
 
 function pageOutputDirectory(page: PublicSitePageDefinition): URL {
   return new URL(page.href, OUTPUT_ROOT);
@@ -78,7 +19,7 @@ function navigationFor(
   page: PublicSitePageDefinition,
   prefix: string,
 ): string {
-  return PAGES.map((candidate) => {
+  return PUBLIC_SITE_PAGES.map((candidate) => {
     const current = candidate === page ? ' aria-current="page"' : "";
     return `<a href="${prefix}${candidate.href}"${current}>${candidate.label}</a>`;
   }).join("\n      ");
@@ -124,7 +65,7 @@ async function writePage(
     !html.includes("%%"),
     `Niet alle tokens zijn vervangen voor ${page.id}.`,
   );
-  await Deno.writeTextFile(new URL("index.html", directory), html);
+  await Deno.writeTextFile(new URL(INDEX_HTML_FILE, directory), html);
 }
 
 async function copyDirectory(source: URL, target: URL): Promise<void> {
@@ -161,7 +102,7 @@ export async function buildPublicSite(): Promise<void> {
     new URL("template.html", SITE_ROOT),
   );
   await copyStaticFiles();
-  for (const page of PAGES) await writePage(template, page);
+  for (const page of PUBLIC_SITE_PAGES) await writePage(template, page);
 }
 
 if (import.meta.main) await buildPublicSite();

@@ -1,6 +1,8 @@
 import { PWA_UPDATE_COPY } from "../constants/pwa.ts";
 import type { PwaUpdateNoticeProps } from "../types/pwa.ts";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton } from "./primitives/text-button.tsx";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { CardTitle } from "./primitives/card.tsx";
 
 export function PwaUpdateNotice(
   { controller, busy = false }: PwaUpdateNoticeProps,
@@ -8,11 +10,10 @@ export function PwaUpdateNotice(
   return (
     <aside class="pwa-update" aria-live="polite">
       <div>
-        <h2 class="card-title">{PWA_UPDATE_COPY.title}</h2>
-        <p class="card-help">{PWA_UPDATE_COPY.body}</p>
+        <CardTitle>{PWA_UPDATE_COPY.title}</CardTitle>
+        <CardHelp>{PWA_UPDATE_COPY.body}</CardHelp>
       </div>
-      <TextButton
-        className="filled-button"
+      <FilledButton
         label={busy ? PWA_UPDATE_COPY.pendingAction : PWA_UPDATE_COPY.action}
         disabled={busy}
         onClick={() => controller.applyUpdate()}

@@ -1,4 +1,4 @@
-import { APP_BRAND_LABEL } from "../constants/ui.ts";
+import { APP_BRAND_LABEL, ARIA_ROLE } from "../constants/ui.ts";
 import { stepCountText, WIZARD_COPY } from "../constants/wizard.ts";
 import { isPresent } from "../guards.ts";
 import type {
@@ -16,7 +16,7 @@ function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
   return (
     <div
       class="topbar-progress"
-      role="progressbar"
+      role={ARIA_ROLE.progressbar}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}

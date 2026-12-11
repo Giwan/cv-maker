@@ -1,3 +1,4 @@
+import { CANCEL_LABEL } from "./ui.ts";
 export const STEP_DRAWER_ID = "step-drawer";
 
 export const WIZARD_COPY = {
@@ -19,7 +20,7 @@ export const WIZARD_COPY = {
   backToStartSaveLabel: "Opslaan",
   backToStartDiscardLabel: "Niet opslaan",
   backToStartConfirmLabel: "Ja, opnieuw beginnen",
-  backToStartCancelLabel: "Annuleren",
+  backToStartCancelLabel: CANCEL_LABEL,
   missingSummaryIntro: "Deze verplichte velden zijn nog niet ingevuld:",
   pdfOpenedNotice: "CV geopend. Je antwoorden zijn ingevuld.",
   questionSetUpdatedNotice:
@@ -28,7 +29,7 @@ export const WIZARD_COPY = {
   importConflictMessage:
     "Deze PDF is gemaakt met een andere set vragen. Antwoorden die nog passen, worden ingevuld. De rest blijft bewaard, maar je ziet ze niet.",
   importConflictContinueLabel: "Toch openen",
-  importConflictCancelLabel: "Annuleren",
+  importConflictCancelLabel: CANCEL_LABEL,
 } as const;
 
 export function stepCountText(stepIndex: number, totalSteps: number): string {

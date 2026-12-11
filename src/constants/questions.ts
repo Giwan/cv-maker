@@ -29,3 +29,10 @@ export const TRANSFORM = {
 export const TRANSFORM_TYPES = Object.values(TRANSFORM);
 
 export const QUESTION_EXPORT_KIND = "cv-maker-questions";
+
+export const INPUT_MODE = {
+  text: "text",
+  tel: "tel",
+  email: "email",
+  url: "url",
+} as const;

@@ -1,4 +1,7 @@
-export type BrowserIdbTransactionMode = "readonly" | "readwrite";
+import type { IDB_TRANSACTION_MODE } from "../constants/browser-storage.ts";
+
+export type BrowserIdbTransactionMode =
+  (typeof IDB_TRANSACTION_MODE)[keyof typeof IDB_TRANSACTION_MODE];
 
 export interface BrowserIdbRequest<T> {
   result: T;

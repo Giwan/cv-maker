@@ -1,20 +1,25 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { DONE_COPY } from "../constants/finish.ts";
 import { wipeFailedText } from "../constants/start.ts";
 import { errorMessage } from "../error-message.ts";
 import { isPresent } from "../guards.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { FieldError } from "./primitives/field-error.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import {
+  NarrowScreen,
+  ScreenHeader,
+  ScreenSubtitle,
+} from "./primitives/screen.tsx";
+import { Card, CardTitle } from "./primitives/card.tsx";
 
 export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   useDocumentTitle(DONE_COPY.title);
-  useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
 
   const startNew = async () => {
     setError(null);
@@ -25,30 +30,25 @@ export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
     }
   };
   return (
-    <div class="narrow">
-      <header class="app-header">
+    <NarrowScreen>
+      <ScreenHeader>
         <div>
-          <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-            {DONE_COPY.title}
-          </h1>
-          <p class="screen-subtitle">{DONE_COPY.subtitle}</p>
+          <ScreenTitle preventScroll={false}>{DONE_COPY.title}</ScreenTitle>
+          <ScreenSubtitle>{DONE_COPY.subtitle}</ScreenSubtitle>
         </div>
-      </header>
-      <div class="card">
-        <h2 class="card-title">{DONE_COPY.cardTitle}</h2>
+      </ScreenHeader>
+      <Card>
+        <CardTitle>{DONE_COPY.cardTitle}</CardTitle>
         <p>{DONE_COPY.fileNote}</p>
-        <div class="actions">
-          <TextButton
-            className="filled-button"
+        <Actions>
+          <FilledButton
             label={DONE_COPY.newLabel}
             onClick={() => void startNew()}
           />
           <PdfOpenButton label={DONE_COPY.openLabel} onOpenPdf={onOpenPdf} />
-        </div>
-        {isPresent(error)
-          ? <p class="field-error" role="alert">{error}</p>
-          : null}
-      </div>
-    </div>
+        </Actions>
+        {isPresent(error) ? <FieldError>{error}</FieldError> : null}
+      </Card>
+    </NarrowScreen>
   );
 }

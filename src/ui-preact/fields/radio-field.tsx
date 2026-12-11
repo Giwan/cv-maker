@@ -1,6 +1,8 @@
 import { RADIO_ID_PREFIX } from "../../constants/fields.ts";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { CvText } from "../cv-text.tsx";
+import { Choices } from "../primitives/choices.tsx";
 import { RadioInput } from "../primitives/radio-input.tsx";
 import { cardTitleId, prefixedFieldId, slug } from "./field-identity.ts";
 
@@ -20,10 +22,9 @@ export function RadioField(
   };
 
   return (
-    <div
-      class="choices"
-      role="radiogroup"
-      aria-labelledby={cardTitleId(scope, question.qid)}
+    <Choices
+      role={ARIA_ROLE.radiogroup}
+      labelledBy={cardTitleId(scope, question.qid)}
     >
       {(question.options ?? []).map((option) => {
         const id = `${name}-${slug(option)}`;
@@ -43,6 +44,6 @@ export function RadioField(
           </label>
         );
       })}
-    </div>
+    </Choices>
   );
 }

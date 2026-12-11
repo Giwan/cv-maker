@@ -84,6 +84,7 @@ function patchCreateElement(doc: Document): void {
         record.checked = false;
         record.disabled = false;
       }
+      if (tag === "select") record.disabled = false;
     }
     if (tag === "button") record.disabled = false;
     return element;

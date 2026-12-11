@@ -1,4 +1,7 @@
-import { DEFAULT_ANSWER_PLACEHOLDER } from "../../constants/fields.ts";
+import {
+  AUTOCOMPLETE_OFF,
+  DEFAULT_ANSWER_PLACEHOLDER,
+} from "../../constants/fields.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
 
@@ -18,7 +21,7 @@ export function TextField(
         placeholder={question.placeholder ?? DEFAULT_ANSWER_PLACEHOLDER}
         inputmode={question.inputMode ?? undefined}
         maxlength={question.maxLength ?? undefined}
-        autocomplete="off"
+        autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
         value={stringValue(value)}
         onInput={(event) => onAnswer(question.qid, event.currentTarget.value)}

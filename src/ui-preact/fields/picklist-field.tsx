@@ -1,23 +1,24 @@
+import { ADD_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useState } from "preact/hooks";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import {
-  ADD_ICON_PATH,
+  AUTOCOMPLETE_OFF,
   PICK_CUSTOM_ID_PREFIX,
   PICK_ID_PREFIX,
   PICKLIST_ADD_LABEL,
   PICKLIST_CUSTOM_ARIA_LABEL,
   PICKLIST_CUSTOM_PLACEHOLDER,
 } from "../../constants/fields.ts";
+import { BUTTON_TYPE } from "../../constants/ui.ts";
 import { hasContent } from "../../guards.ts";
+import { allowsCustomAnswers } from "../../question-defaults.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
 import { CvText } from "../cv-text.tsx";
 import { CheckboxInput } from "../primitives/checkbox-input.tsx";
+import { Choices } from "../primitives/choices.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
-
-function allowsCustom(question: Question): boolean {
-  return question.allowCustom !== false;
-}
 
 function selectedValues(value: unknown): string[] {
   return Array.isArray(value) ? value.filter(isText) : [];
@@ -84,10 +85,10 @@ export function PicklistField(
   return (
     <div
       class="picklist"
-      role="group"
+      role={ARIA_ROLE.group}
       aria-labelledby={cardTitleId(scope, question.qid)}
     >
-      <div class="choices">
+      <Choices>
         {mergedOptions(question, selected).map((option) => {
           const id = optionId(scope, question.qid, option);
           return (
@@ -104,8 +105,8 @@ export function PicklistField(
             </label>
           );
         })}
-      </div>
-      {allowsCustom(question)
+      </Choices>
+      {allowsCustomAnswers(question)
         ? (
           <form
             class="picklist-custom"
@@ -119,14 +120,14 @@ export function PicklistField(
                 id={customId}
                 type="text"
                 placeholder={PICKLIST_CUSTOM_PLACEHOLDER}
-                autocomplete="off"
+                autocomplete={AUTOCOMPLETE_OFF}
                 aria-label={PICKLIST_CUSTOM_ARIA_LABEL}
                 value={customText}
                 onInput={(event) => setCustomText(event.currentTarget.value)}
               />
             </label>
             <TextButton
-              type="submit"
+              type={BUTTON_TYPE.submit}
               iconPath={ADD_ICON_PATH}
               label={PICKLIST_ADD_LABEL}
             />

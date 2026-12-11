@@ -1,25 +1,27 @@
 import { useState } from "preact/hooks";
+import { ARIA_ROLE } from "../../constants/ui.ts";
 import { isYearInputValid } from "../../application/answer-validation.ts";
 import { systemClock } from "../../clock.ts";
 import {
+  AUTOCOMPLETE_OFF,
   DEFAULT_YEAR_PLACEHOLDER,
   EARLIEST_YEAR,
+  NUMERIC_INPUT_MODE,
   YEAR_INPUT_LENGTH,
+  YEAR_PATTERN,
   yearRangeErrorText,
   YEARS_AHEAD,
 } from "../../constants/fields.ts";
 import { hasContent } from "../../guards.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import type { Question } from "../../types/questions.ts";
+import { FieldError } from "../primitives/field-error.tsx";
 import { sameText, useLocalMirror } from "../use-local-mirror.ts";
+import { digitsOnly } from "./digits-only.ts";
 import { cardTitleId, fieldErrorId, fieldInputId } from "./field-identity.ts";
 
 function initialText(value: unknown): string {
   return typeof value === "string" ? value : "";
-}
-
-function digitsOnly(text: string): string {
-  return text.replace(/[^0-9]/g, "").slice(0, YEAR_INPUT_LENGTH);
 }
 
 function minYear(question: Question): number {
@@ -73,11 +75,11 @@ export function YearField(
       <input
         id={id}
         type="text"
-        inputmode="numeric"
-        pattern="[0-9]{4}"
+        inputmode={NUMERIC_INPUT_MODE}
+        pattern={YEAR_PATTERN}
         maxlength={YEAR_INPUT_LENGTH}
         placeholder={question.placeholder ?? DEFAULT_YEAR_PLACEHOLDER}
-        autocomplete="off"
+        autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
         aria-describedby={showError ? errorId : undefined}
         aria-invalid={showError ? "true" : "false"}
@@ -87,9 +89,9 @@ export function YearField(
       />
       {showError
         ? (
-          <p id={errorId} class="field-error" role="status">
+          <FieldError id={errorId} role={ARIA_ROLE.status}>
             {yearRangeErrorText(minYear(question), maxYear(question))}
-          </p>
+          </FieldError>
         )
         : null}
     </label>

@@ -1,27 +1,29 @@
-import { useEffect, useRef } from "preact/hooks";
 import { SHUTDOWN_COPY } from "../constants/shutdown.ts";
 import { isPresent } from "../guards.ts";
 import type { ShutdownScreenProps } from "../types/ui/shutdown.ts";
-import { TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { CardHelp } from "./primitives/card-help.tsx";
+import { FieldError } from "./primitives/field-error.tsx";
+import { Actions } from "./primitives/actions.tsx";
+import { ScreenTitle } from "./primitives/screen-title.tsx";
+import {
+  NarrowScreen,
+  ScreenHeader,
+  ScreenSubtitle,
+} from "./primitives/screen.tsx";
+import { Card, CardHead, CardTitle } from "./primitives/card.tsx";
 
 function ShutdownHeader() {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
   useDocumentTitle(SHUTDOWN_COPY.title);
 
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-  }, []);
-
   return (
-    <header class="app-header">
+    <ScreenHeader>
       <div>
-        <h1 ref={titleRef} class="screen-title" tabindex={-1}>
-          {SHUTDOWN_COPY.title}
-        </h1>
-        <p class="screen-subtitle">{SHUTDOWN_COPY.subtitle}</p>
+        <ScreenTitle>{SHUTDOWN_COPY.title}</ScreenTitle>
+        <ScreenSubtitle>{SHUTDOWN_COPY.subtitle}</ScreenSubtitle>
       </div>
-    </header>
+    </ScreenHeader>
   );
 }
 
@@ -30,18 +32,17 @@ export function ShutdownScreen(
 ) {
   const help = hasAnswers ? SHUTDOWN_COPY.wipeHelp : SHUTDOWN_COPY.emptyHelp;
   return (
-    <div class="narrow">
+    <NarrowScreen>
       <ShutdownHeader />
-      <div class="card">
-        <div class="card-head">
+      <Card>
+        <CardHead>
           <div>
-            <h2 class="card-title">{SHUTDOWN_COPY.cardTitle}</h2>
-            <p class="card-help">{help}</p>
+            <CardTitle>{SHUTDOWN_COPY.cardTitle}</CardTitle>
+            <CardHelp>{help}</CardHelp>
           </div>
-        </div>
-        <div class="actions actions--stack">
-          <TextButton
-            className="filled-button"
+        </CardHead>
+        <Actions stacked>
+          <FilledButton
             label={SHUTDOWN_COPY.wipeLabel}
             onClick={() => onClose(true)}
           />
@@ -53,11 +54,9 @@ export function ShutdownScreen(
             label={SHUTDOWN_COPY.backLabel}
             onClick={() => onBack()}
           />
-        </div>
-      </div>
-      {isPresent(error)
-        ? <p class="field-error" role="alert">{error}</p>
-        : null}
-    </div>
+        </Actions>
+      </Card>
+      {isPresent(error) ? <FieldError>{error}</FieldError> : null}
+    </NarrowScreen>
   );
 }

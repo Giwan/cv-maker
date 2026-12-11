@@ -1,10 +1,12 @@
+import { MENU_ICON_PATH, NEXT_STEP_ICON_PATH } from "../constants/icons.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import {
   PREVIEW_RAIL_ID,
   PREVIEW_RAIL_TOGGLE_LABEL,
 } from "../constants/preview.ts";
-import { MENU_ICON_PATH, NEXT_STEP_ICON_PATH } from "../constants/ui.ts";
+import { BUTTON_TYPE, UI_CLASS } from "../constants/ui.ts";
+import { cssClassSelector } from "../css-selectors.ts";
 import {
   nextStepText,
   STEP_DRAWER_ID,
@@ -18,14 +20,19 @@ import type {
   WizardNavigationProps,
 } from "../types/ui/wizard.ts";
 import { CvText } from "./cv-text.tsx";
-import { ButtonIcon, TextButton } from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
+import { Icon } from "./primitives/icon.tsx";
 
 function railClass(current: boolean): string {
-  return current ? "rail-step rail-step--current" : "rail-step";
+  return current
+    ? `${UI_CLASS.railStep} ${UI_CLASS.railStepCurrent}`
+    : UI_CLASS.railStep;
 }
 
 function scrollCurrentIntoView(nav: HTMLElement | null): void {
-  const current = nav?.querySelector(".rail-step--current");
+  const current = nav?.querySelector(
+    cssClassSelector(UI_CLASS.railStepCurrent),
+  );
   const scroll = (current as { scrollIntoView?: (options: unknown) => void })
     ?.scrollIntoView;
   scroll?.call(current, { block: "nearest", inline: "nearest" });
@@ -72,7 +79,7 @@ export function PreviewToggle(
 ) {
   return (
     <button
-      type="button"
+      type={BUTTON_TYPE.button}
       tabindex={WEBKIT_TABINDEX}
       class="text-button preview-toggle"
       aria-expanded={open}
@@ -90,7 +97,7 @@ export function StepDrawerToggle(
 ) {
   return (
     <button
-      type="button"
+      type={BUTTON_TYPE.button}
       tabindex={WEBKIT_TABINDEX}
       class="text-button drawer-toggle"
       aria-expanded={open}
@@ -99,7 +106,7 @@ export function StepDrawerToggle(
       ref={buttonRef}
       onClick={onToggle}
     >
-      <ButtonIcon path={MENU_ICON_PATH} size={18} />
+      <Icon path={MENU_ICON_PATH} size={18} />
     </button>
   );
 }
@@ -133,16 +140,15 @@ export function WizardNavigation(
         disabled={stepIndex === 0}
         onClick={() => onGoToStep(stepIndex - 1)}
       />
-      <TextButton
-        className="filled-button"
+      <FilledButton
         label={nextText}
         onClick={() => onGoToStep(stepIndex + 1)}
       >
         <span>
           <CvText text={nextText} />
         </span>
-        <ButtonIcon path={NEXT_STEP_ICON_PATH} size={16} />
-      </TextButton>
+        <Icon path={NEXT_STEP_ICON_PATH} size={16} />
+      </FilledButton>
     </div>
   );
 }

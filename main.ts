@@ -4,12 +4,22 @@ import { BINDING } from "./src/constants/bindings.ts";
 import { MENU_ID, PAGE, PREACT_PAGES } from "./src/constants/menu.ts";
 import { APP_BUNDLE_INDEX } from "./src/constants/app-bundle.ts";
 import { ENV_VAR, SELFTEST_ENABLED } from "./src/constants/environment.ts";
+import { HTTP_STATUS } from "./src/constants/http.ts";
+import {
+  APP_BUNDLE_CONTENT_TYPES,
+  CACHE_CONTROL,
+  CONTENT_TYPE,
+  HTTP_HEADER,
+} from "./src/constants/static-assets.ts";
 import { bridgeHandler } from "./src/transport/bridge.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
-import { hasContent } from "./src/guards.ts";
+import { hasContent, isPresent } from "./src/guards.ts";
+import { loopbackHttpUrl } from "./src/network.ts";
+import { hasPathTraversal } from "./src/paths.ts";
+import { contentTypeForPath } from "./src/static-assets.ts";
 import {
   isAppBundleAssetPath,
   isImmutableAppAsset,
@@ -25,29 +35,11 @@ import type {
 const handlers = createHandlers();
 const WindowCtor = browserWindowCtor();
 
-const CONTENT_TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".json": "application/json; charset=utf-8",
-  ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".png": "image/png",
-};
-
-const NO_STORE = "no-store";
-const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
-
-function extensionOf(path: string): string {
-  const index = path.lastIndexOf(".");
-  return index < 0 ? "" : path.slice(index);
-}
-
 function htmlResponse(body: string): Response {
   return new Response(body, {
     headers: {
-      "content-type": CONTENT_TYPES[".html"],
-      "cache-control": NO_STORE,
+      [HTTP_HEADER.contentType]: CONTENT_TYPE.html,
+      [HTTP_HEADER.cacheControl]: CACHE_CONTROL.noStore,
     },
   });
 }
@@ -55,22 +47,21 @@ function htmlResponse(body: string): Response {
 function assetResponse(
   body: string | Uint8Array,
   contentType: string,
-  cacheControl: string = NO_STORE,
+  cacheControl: string = CACHE_CONTROL.noStore,
 ): Response {
   return new Response(
     typeof body === "string" ? body : body.buffer as ArrayBuffer,
     {
-      headers: { "content-type": contentType, "cache-control": cacheControl },
+      headers: {
+        [HTTP_HEADER.contentType]: contentType,
+        [HTTP_HEADER.cacheControl]: cacheControl,
+      },
     },
   );
 }
 
 function notFound(): Response {
-  return new Response("Niet gevonden", { status: 404 });
-}
-
-function hasPathTraversal(name: string): boolean {
-  return name.includes("..");
+  return new Response("Niet gevonden", { status: HTTP_STATUS.notFound });
 }
 
 function bundleMissing(): Response {
@@ -94,14 +85,18 @@ function wizardAssetName(pathname: string): string {
 }
 
 function wizardCacheControl(name: string): string {
-  return isImmutableAppAsset(name) ? IMMUTABLE_CACHE : NO_STORE;
+  return isImmutableAppAsset(name)
+    ? CACHE_CONTROL.immutable
+    : CACHE_CONTROL.noStore;
 }
 
 async function serveWizardAsset(pathname: string): Promise<Response | null> {
   if (!isAppBundleAssetPath(pathname)) return null;
   const name = wizardAssetName(pathname);
-  const contentType = CONTENT_TYPES[extensionOf(name)];
-  if (!hasContent(name) || hasPathTraversal(name) || !contentType) return null;
+  const contentType = contentTypeForPath(name, APP_BUNDLE_CONTENT_TYPES);
+  if (!hasContent(name) || hasPathTraversal(name) || !isPresent(contentType)) {
+    return null;
+  }
   try {
     const body = await readAppAssetBytes(name);
     return assetResponse(body, contentType, wizardCacheControl(name));
@@ -116,7 +111,7 @@ let allowClose = false;
 function localUrl(pathname: string): string {
   const address = readEnv(ENV_VAR.serveAddress);
   const port = address.split(":").pop() ?? "";
-  return `http://127.0.0.1:${port}${pathname}`;
+  return loopbackHttpUrl(port, pathname);
 }
 
 async function closeApp(clear: boolean): Promise<void> {
