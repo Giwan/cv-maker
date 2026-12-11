@@ -164,10 +164,10 @@ customer can jump directly to a section from there.
 
 The start screen shares the same editorial language without the rail: a hero
 with a "Terug naar de website" link (web only) and a gold locality badge above
-the display-size heading, then two trace-paper launcher panels — new CV
-(cobalt top rule) and open PDF (gold top rule) — and a three-column reassurance
-strip that collapses on narrow screens. Stored-concept cards sit between the
-launcher and the strip, constrained to the same measure as the hero.
+the display-size heading, then two trace-paper launcher panels — new CV (cobalt
+top rule) and open PDF (gold top rule) — and a three-column reassurance strip
+that collapses on narrow screens. Stored-concept cards sit between the launcher
+and the strip, constrained to the same measure as the hero.
 
 Each wizard screen header shows the step title with a quiet **"N / 7" counter**
 on the right and a hairline rule below — matching the reference's in-content
