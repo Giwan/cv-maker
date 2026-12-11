@@ -23,6 +23,7 @@ import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
+import { SKIP_LINK_LABEL } from "../src/constants/ui.ts";
 import {
   EXPORT_FAILED_PREFIX,
   PREVIEW_UNAVAILABLE_NOTICE,
@@ -307,6 +308,14 @@ function navButtons(root: Element): Element[] {
   return [...root.querySelectorAll(".topbar-nav button")];
 }
 
+function footerNav(root: Element): Element | null {
+  return root.querySelector(".step-footer");
+}
+
+function footerNavButtons(root: Element): Element[] {
+  return [...root.querySelectorAll(".step-footer button")];
+}
+
 async function fillName(root: Element): Promise<void> {
   await typeIn(must(firstField(root), "naamveld"), "Giwan");
 }
@@ -380,6 +389,42 @@ Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgend
   assertEquals(disabledOf(previous), true);
   assertEquals(disabledOf(next), false);
   assertEquals(next.textContent, "Volgende: Profiel");
+});
+
+Deno.test("preact wizard shell: the step footer repeats previous and next for keyboard users", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  const footer = must(footerNav(root), "stapfooter");
+  assertEquals(footer.getAttribute("aria-label"), WIZARD_COPY.footerNavLabel);
+  const [previous, next] = footerNavButtons(root);
+  assertEquals(disabledOf(previous), true);
+  assertEquals(next.textContent, "Volgende: Profiel");
+  await clickIn(next);
+  assertEquals(controller.snapshot().stepIndex, 1);
+  const [back] = footerNavButtons(root);
+  assertEquals(disabledOf(back), false);
+  await clickIn(back);
+  assertEquals(controller.snapshot().stepIndex, 0);
+});
+
+Deno.test("preact wizard shell: the step footer is absent on the final step like the topbar nav", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  assertEquals(controller.snapshot().stepIndex, 6);
+  assertEquals(footerNav(root), null);
+});
+
+Deno.test("preact wizard shell: a skip link targets the main landmark for keyboard users", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const skip = must(root.querySelector(".skip-link"), "skiplink");
+  assertEquals(skip.getAttribute("href"), "#app-main");
+  assertEquals(skip.textContent, SKIP_LINK_LABEL);
+  const main = must(root.querySelector(".app-main"), "hoofdgebied");
+  assertEquals(main.getAttribute("id"), "app-main");
+  assertEquals(main.getAttribute("tabindex"), "-1");
 });
 
 Deno.test("preact wizard validation: forward navigation stays allowed with an empty required field and marks the step", async () => {
@@ -918,4 +963,43 @@ Deno.test("preact wizard shell: the drawer closes on scrim click and on step sel
   assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), true);
   await clickIn(railButtons(root)[2]);
   assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), false);
+});
+
+function keydownEvent(key: string, shiftKey = false): Event {
+  const event = new Event("keydown", { bubbles: true }) as Event & {
+    key: string;
+    shiftKey: boolean;
+  };
+  event.key = key;
+  event.shiftKey = shiftKey;
+  return event;
+}
+
+Deno.test("preact wizard shell: an open drawer traps Tab and shift+Tab inside the sidebar", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const sidebar = must(root.querySelector(".app-sidebar"), "zijbalk");
+  await clickIn(must(root.querySelector(".drawer-toggle"), "menuknop"));
+  const items = [...sidebar.querySelectorAll(
+    'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+  )] as Element[];
+  const first = must(items[0] ?? null, "eerste drawer-item");
+  const last = must(items[items.length - 1] ?? null, "laatste drawer-item");
+  focusIn(last);
+  sidebar.dispatchEvent(keydownEvent("Tab"));
+  assert(focusedInHarness() === first);
+  focusIn(first);
+  sidebar.dispatchEvent(keydownEvent("Tab", true));
+  assert(focusedInHarness() === last);
+});
+
+Deno.test("preact wizard shell: a closed drawer leaves Tab order untouched", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const sidebar = must(root.querySelector(".app-sidebar"), "zijbalk");
+  const items = [...sidebar.querySelectorAll("button")] as Element[];
+  const last = must(items[items.length - 1] ?? null, "laatste rail-item");
+  focusIn(last);
+  sidebar.dispatchEvent(keydownEvent("Tab"));
+  assert(focusedInHarness() === last);
 });

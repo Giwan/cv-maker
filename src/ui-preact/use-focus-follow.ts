@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "preact/hooks";
-import { isPresent } from "../guards.ts";
 import type { FocusFollowOptions, OpenTransition } from "../types/ui/panels.ts";
+import { focusIsOn, focusIsWithin } from "./dom-focus.ts";
 
 function becameOpen({ open, wasOpen }: OpenTransition): boolean {
   return open && !wasOpen;
@@ -8,15 +8,6 @@ function becameOpen({ open, wasOpen }: OpenTransition): boolean {
 
 function becameClosed({ open, wasOpen }: OpenTransition): boolean {
   return wasOpen && !open;
-}
-
-function focusIsOn(element: HTMLElement | null): boolean {
-  return isPresent(element) && document.activeElement === element;
-}
-
-function focusIsWithin(panel: HTMLElement | null): boolean {
-  const active = document.activeElement;
-  return isPresent(panel) && isPresent(active) && panel.contains(active);
 }
 
 export function useFocusFollow(

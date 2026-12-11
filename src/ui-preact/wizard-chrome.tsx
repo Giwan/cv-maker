@@ -128,13 +128,12 @@ function nextLabel(
   return isPresent(nextTitle) ? nextStepText(nextTitle) : WIZARD_COPY.nextLabel;
 }
 
-export function WizardNavigation(
+function StepNavActions(
   { stepIndex, totalSteps, nextTitle, onGoToStep }: WizardNavigationProps,
 ) {
-  if (isFinalStep(stepIndex, totalSteps)) return null;
   const nextText = nextLabel(stepIndex, totalSteps, nextTitle);
   return (
-    <div class="topbar-nav">
+    <>
       <TextButton
         label={WIZARD_COPY.previousLabel}
         disabled={stepIndex === 0}
@@ -149,6 +148,24 @@ export function WizardNavigation(
         </span>
         <Icon path={NEXT_STEP_ICON_PATH} size={16} />
       </FilledButton>
+    </>
+  );
+}
+
+export function WizardNavigation(props: WizardNavigationProps) {
+  if (isFinalStep(props.stepIndex, props.totalSteps)) return null;
+  return (
+    <div class="topbar-nav">
+      <StepNavActions {...props} />
     </div>
+  );
+}
+
+export function StepFooterNavigation(props: WizardNavigationProps) {
+  if (isFinalStep(props.stepIndex, props.totalSteps)) return null;
+  return (
+    <nav class="step-footer" aria-label={WIZARD_COPY.footerNavLabel}>
+      <StepNavActions {...props} />
+    </nav>
   );
 }

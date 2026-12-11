@@ -17,6 +17,7 @@ import type {
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
 import { CvText } from "./cv-text.tsx";
 import { PreviewScreen } from "./preview-screen.tsx";
+import { StepFooterNavigation } from "./wizard-chrome.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
 import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
@@ -143,6 +144,7 @@ export function WizardStep(
     step,
     stepIndex,
     totalSteps,
+    nextTitle,
     answers,
     concept,
     showRequiredErrors,
@@ -208,6 +210,12 @@ export function WizardStep(
           )
           : null}
       </div>
+      <StepFooterNavigation
+        stepIndex={stepIndex}
+        totalSteps={totalSteps}
+        nextTitle={nextTitle}
+        onGoToStep={onGoToStep}
+      />
     </>
   );
 }

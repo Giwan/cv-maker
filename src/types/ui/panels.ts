@@ -12,6 +12,16 @@ export interface OpenTransition {
   wasOpen: boolean;
 }
 
+export interface FocusBounds {
+  first: HTMLElement;
+  last: HTMLElement;
+}
+
+export interface TabWrapEdges {
+  exitEdge: HTMLElement;
+  entryEdge: HTMLElement;
+}
+
 export interface PreviewPanelVisibility {
   overlayOpen: boolean;
   hiddenOnWide: boolean;
@@ -52,6 +62,7 @@ export interface StepDrawer {
   toggle: () => void;
   close: () => void;
   goToStepAndClose: (stepIndex: number) => void;
+  panelKeyDown: (event: KeyboardEvent) => void;
   toggleRef: RefObject<HTMLButtonElement>;
   closeRef: RefObject<HTMLButtonElement>;
   panelRef: RefObject<HTMLElement>;

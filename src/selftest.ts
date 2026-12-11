@@ -40,13 +40,13 @@ async function screenTitle(js: JsRunner): Promise<unknown> {
 
 async function waitForWizard(js: JsRunner): Promise<void> {
   for (let poging = 0; poging < WIZARD_TIMEOUT_TRIES; poging++) {
-    if (await js(`!!document.querySelector(".wizard-nav")`) === true) return;
+    if (await js(`!!document.querySelector(".topbar-nav")`) === true) return;
     await sleep(200);
   }
 }
 
 async function clickFilledButton(js: JsRunner): Promise<void> {
-  await js(`document.querySelector(".wizard-nav .filled-button")?.click()`);
+  await js(`document.querySelector(".topbar-nav .filled-button")?.click()`);
 }
 
 async function clickButtonWithText(js: JsRunner, text: string): Promise<void> {
@@ -140,7 +140,7 @@ async function checkTabStops(js: JsRunner, record: Recorder): Promise<void> {
     "profiel focusbaar in webkit",
     await js(`JSON.stringify({
       textarea: document.querySelector("textarea")?.tagName ?? null,
-      vorige: [...document.querySelectorAll(".wizard-nav button")].map((b) => b.getAttribute("tabindex")),
+      vorige: [...document.querySelectorAll(".topbar-nav button, .step-footer button")].map((b) => b.getAttribute("tabindex")),
     })`),
   );
 }

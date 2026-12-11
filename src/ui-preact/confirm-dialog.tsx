@@ -1,39 +1,14 @@
 import { useEffect, useRef } from "preact/hooks";
 import { ARIA_ROLE, DIALOG_KEY } from "../constants/ui.ts";
-import { isEmpty, isPresent } from "../guards.ts";
+import { isPresent } from "../guards.ts";
 import type { ConfirmDialogProps } from "../types/ui/export.ts";
 import { CvText } from "./cv-text.tsx";
+import { trapTabKey } from "./focus-trap.ts";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 
-const FOCUSABLE_SELECTOR =
-  'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
 function isEscapeKey(event: KeyboardEvent): boolean {
   return event.key === DIALOG_KEY.escape;
-}
-
-function isTabKey(event: KeyboardEvent): boolean {
-  return event.key === DIALOG_KEY.tab;
-}
-
-function focusableIn(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-    (element) => !element.hasAttribute("disabled"),
-  );
-}
-
-function trapTabKey(event: KeyboardEvent, panel: HTMLElement): void {
-  if (!isTabKey(event)) return;
-  const items = focusableIn(panel);
-  if (isEmpty(items)) return;
-  const first = items[0];
-  const last = items[items.length - 1];
-  const backwards = event.shiftKey;
-  const edge = backwards ? first : last;
-  if (document.activeElement !== edge) return;
-  event.preventDefault();
-  (backwards ? last : first).focus();
 }
 
 function inertSiblingElements(element: Element, inerted: Element[]): void {
@@ -96,10 +71,14 @@ export function ConfirmDialog(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (isEscapeKey(event)) {
+      event.stopPropagation();
       if (!busy) onCancel();
       return;
     }
-    if (isPresent(panelRef.current)) trapTabKey(event, panelRef.current);
+    if (isPresent(panelRef.current)) {
+      trapTabKey(event, panelRef.current);
+      event.stopPropagation();
+    }
   };
 
   return (

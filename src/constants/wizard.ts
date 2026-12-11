@@ -8,6 +8,7 @@ export const WIZARD_COPY = {
   progressLabel: "Voortgang",
   previousLabel: "Vorige",
   nextLabel: "Volgende",
+  footerNavLabel: "Stapnavigatie",
   previewLabel: "Naar het voorbeeld",
   requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
   requiredFieldNotice: "Dit veld is verplicht.",

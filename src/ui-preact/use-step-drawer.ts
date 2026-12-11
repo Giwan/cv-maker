@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { StepDrawer, StepDrawerOptions } from "../types/ui/panels.ts";
+import { trapTabKey } from "./focus-trap.ts";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useFocusFollow } from "./use-focus-follow.ts";
+import { isPresent } from "../guards.ts";
 
 export function useStepDrawer(
   { narrow, onGoToStep }: StepDrawerOptions,
@@ -29,12 +31,17 @@ export function useStepDrawer(
     setOpen(false);
     onGoToStep(stepIndex);
   };
+  const panelKeyDown = (event: KeyboardEvent) => {
+    if (!open || !isPresent(panelRef.current)) return;
+    trapTabKey(event, panelRef.current);
+  };
 
   return {
     open,
     toggle,
     close,
     goToStepAndClose,
+    panelKeyDown,
     toggleRef,
     closeRef,
     panelRef,

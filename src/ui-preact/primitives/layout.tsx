@@ -4,9 +4,15 @@ import type {
   AppFrameProps,
   AppMainProps,
 } from "../../types/ui/primitives.ts";
+import { SkipLink } from "./skip-link.tsx";
 
 export function AppFrame({ children }: AppFrameProps) {
-  return <div class="app-frame">{children}</div>;
+  return (
+    <div class="app-frame">
+      <SkipLink />
+      {children}
+    </div>
+  );
 }
 
 export function AppBody({ children }: AppBodyProps) {
@@ -15,7 +21,7 @@ export function AppBody({ children }: AppBodyProps) {
 
 export function AppMain({ children }: AppMainProps) {
   return (
-    <main class="app-main" id={APP_MAIN_ID}>
+    <main class="app-main" id={APP_MAIN_ID} tabindex={-1}>
       {children}
     </main>
   );

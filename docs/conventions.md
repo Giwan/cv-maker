@@ -26,7 +26,10 @@ function drawPage(ctx: Ctx): void {
 
 Rules of thumb: at most ~20 lines, at most 3 parameters, prefer a guard
 (`if (!x) return`) over a deep `if` ladder. Booleans are named as a question
-(`isFilled`, `hasContent`).
+(`isFilled`, `hasContent`) — derived state included: `isGoingBackwards`, never a
+bare `backwards`. The mechanics that answer the question (`event.key`,
+`event.shiftKey`, `document.activeElement`) live inside the predicate; callers
+see the question, not the inspection.
 
 ## 2. One responsibility per file
 
@@ -199,12 +202,13 @@ language that the language itself already knows, and the scanner skips them.
 Before writing something inline, first check whether a helper already exists.
 The fixed locations:
 
-| Helper            | What for                                         |
-| ----------------- | ------------------------------------------------ |
-| `src/guards.ts`   | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
-| `src/platform.ts` | `isWindows`, `isMacOs`, `pathSeparator`          |
-| `src/media.ts`    | `extensionForMime`, `mimeForFile`                |
-| `src/guards.ts`   | `isEmpty`, `hasContent`, `isPresent`             |
+| Helper                       | What for                                         |
+| ---------------------------- | ------------------------------------------------ |
+| `src/guards.ts`              | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
+| `src/platform.ts`            | `isWindows`, `isMacOs`, `pathSeparator`          |
+| `src/media.ts`               | `extensionForMime`, `mimeForFile`                |
+| `src/guards.ts`              | `isEmpty`, `hasContent`, `isPresent`             |
+| `src/ui-preact/dom-focus.ts` | `focusIsOn`, `focusIsWithin`                     |
 
 If the same logic appears twice in the file, it becomes a named function. If it
 appears in two files, it moves to a shared location.

@@ -18,6 +18,7 @@ export interface WizardStepProps {
   step: Step;
   stepIndex: number;
   totalSteps: number;
+  nextTitle?: string;
   answers: Record<string, unknown>;
   concept: ConceptFile | null;
   showRequiredErrors: boolean;

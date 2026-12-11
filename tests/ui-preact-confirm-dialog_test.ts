@@ -222,3 +222,21 @@ Deno.test("dialog: the confirm action forwards the choice", async () => {
   await clickIn(dialogButtons(root)[1]);
   assertEquals(confirms, 1);
 });
+
+Deno.test("dialog: Escape and Tab stay inside the dialog and never reach ancestor handlers", async () => {
+  const doc = createPreactDocument();
+  let outerKeys = 0;
+  const root = renderInto(
+    doc,
+    h("div", {
+      onKeyDown: () => {
+        outerKeys += 1;
+      },
+    }, h(ConfirmDialog as never, dialogProps()) as never) as never,
+  );
+  await flushEffects();
+  pressOnPanel(root, DIALOG_KEY.escape);
+  pressOnPanel(root, DIALOG_KEY.tab);
+  await flushEffects();
+  assertEquals(outerKeys, 0);
+});

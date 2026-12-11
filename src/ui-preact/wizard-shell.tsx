@@ -158,6 +158,7 @@ function ShellSidebar(
         class={sidebarClass(drawer.open)}
         id={STEP_DRAWER_ID}
         ref={drawer.panelRef}
+        onKeyDown={drawer.panelKeyDown}
       >
         <DrawerHead closeRef={drawer.closeRef} onClose={drawer.close} />
         <StepRail
@@ -182,6 +183,10 @@ function ShellMainContent(props: WizardStepProps) {
       <WizardStep {...props} />
     </AppMain>
   );
+}
+
+function nextStepTitle(steps: Step[], stepIndex: number): string | undefined {
+  return steps[stepIndex + 1]?.title;
 }
 
 function ShellPreviewRail(
@@ -229,6 +234,7 @@ export function WizardShell(
   }: WizardShellProps,
 ) {
   const missingRequired = missingRequiredByStep(steps, answers);
+  const nextTitle = nextStepTitle(steps, stepIndex);
   const wide = useMediaQuery(PREVIEW_RAIL_WIDE_QUERY);
   const narrow = useMediaQuery(SHELL_NARROW_QUERY);
   const railPreview = availableRailPreview(step, preview);
@@ -243,7 +249,7 @@ export function WizardShell(
       <ShellTopbar
         stepIndex={stepIndex}
         totalSteps={steps.length}
-        nextTitle={steps[stepIndex + 1]?.title}
+        nextTitle={nextTitle}
         drawer={drawer}
         previewPanel={previewPanel}
         onGoToStep={onGoToStep}
@@ -262,6 +268,7 @@ export function WizardShell(
           step={step}
           stepIndex={stepIndex}
           totalSteps={steps.length}
+          nextTitle={nextTitle}
           answers={answers}
           concept={concept}
           showRequiredErrors={showRequiredErrors}
