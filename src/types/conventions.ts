@@ -14,6 +14,11 @@ export interface ScanState {
   function: string;
 }
 
+export interface CssColourScanState {
+  inRoot: boolean;
+  inCustomProperty: boolean;
+}
+
 export interface ImportReference {
   specifier: string;
   line: number;

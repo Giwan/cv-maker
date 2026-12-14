@@ -152,9 +152,17 @@ shares the same tokens and font pairing.
   close control and backdrop link; the example is labelled fictional. The
   example is right-aligned on desktop and centres below the editorial column
   when the hero collapses.
+- **Tokens**: shared colour, typography, spacing, icon, measure, motion, radius
+  and border values are `:root` custom properties; component rules consume those
+  tokens. Font sizes use scalable `rem` roles and media queries use `em`; local
+  optical corrections may remain component values. The colour invariant is
+  defined in [conventions.md](conventions.md).
 - **Shape/motion**: pill CTAs, sharp paper edges, quiet 120 ms transitions,
-  `prefers-reduced-motion` honoured; headings sentence case, eyebrows uppercase
-  tracked Inter.
+  `prefers-reduced-motion` honoured by disabling only spatial transitions;
+  headings sentence case, eyebrows uppercase tracked Inter.
+- **CTA states**: `.button` variants define surface and label tokens; one shared
+  hover/focus/press rule consumes them. Panel prose links use `a:not(.button)`,
+  so contextual link colours cannot overrule a button label.
 - **Icons**: SVG symbols are defined once in `template.html` and reused through
   `<use>`; page fragments never inline drawings. Icon paths derive from Material
   Symbols (Apache-2.0); fonts and the illustration are OFL/original.

@@ -14,7 +14,7 @@
           <h2>Start tijdelijk</h2>
           <p>
             Je nieuwe <abbr title="curriculum vitae">CV</abbr> blijft in het
-            geheugen van je browser. Er wordt niets bewaard.
+            geheugen van je browser. Er wordt niets extern bewaard.
           </p>
         </div>
       </li>
@@ -22,8 +22,8 @@
         <div>
           <h2>Vul het formulier in</h2>
           <p>
-            Kleine stappen voor je gegevens. Verplichte velden markeren we. Zo
-            weet je wat je nog moet invullen.
+            Kleine stappen voor je gegevens. Verplichte velden zijn gemarkeerd.
+            Zo weet je wat je nog moet invullen.
           </p>
         </div>
       </li>
@@ -56,9 +56,27 @@
         <div>
           <h2>Controleer de echte PDF</h2>
           <p>
-            De PDF die je ziet is de PDF die je downloadt. Je foto en je
-            antwoorden zitten erin. Daarom kun je de PDF later weer openen.
+            De PDF die je ziet, is de PDF die je downloadt. Je foto en je
+            antwoorden zitten erin. Later is de PDF
+            <abbr title="curriculum vitae">CV</abbr> ook makkelijk te bewerken
+            hier. Er is geen aparte applicatie nodig.
           </p>
+          <details class="detail">
+            <summary>
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-arrow-right" />
+              </svg>
+              Technisch
+            </summary>
+            <p>
+              Je gegevens die in de PDF zitten, worden weer makkelijk uitgelezen
+              om te bewerken. Dat komt omdat de PDF ook een JSON kopie van de
+              data heeft. Dat is dezelde data in JSON formaat. Wil je dat niet
+              niet opsturen naar anderen dan kun je de PDF opnieuw opslaan or
+              printen naar PDF. Dat nieuwe bestand mist dan de extra informatie.
+              Die is later dan niet meer te bewerken.
+            </p>
+          </details>
         </div>
       </li>
       <li>
@@ -93,8 +111,8 @@
       <a class="button primary" href="%%PREFIX%%app/"
       >Open app
         <svg class="icon" aria-hidden="true">
-          <use href="#icon-arrow-forward" />
-        </svg></a>
+          <use href="#icon-arrow-forward" /></svg
+      ></a>
     </div>
 
     <div class="panel privacy-note">
@@ -105,7 +123,9 @@
         <h3>Geen verborgen opslag</h3>
         <p>
           Alles draait op je eigen apparaat.
-          <a href="%%PREFIX%%privacy-en-gegevens/">Lees waar gegevens blijven.</a>
+          <a href="%%PREFIX%%privacy-en-gegevens/"
+            >Lees waar gegevens blijven.</a
+          >
         </p>
       </div>
     </div>
@@ -135,8 +155,8 @@
         <tr>
           <th>Opslaan</th>
           <td>
-            De browser vraagt waar je wil opslaan. Werkt dat niet, dan
-            downloadt hij gewoon.
+            De browser vraagt waar je wil opslaan. Werkt dat niet, dan downloadt
+            hij gewoon.
           </td>
           <td>De app vraagt waar je wil opslaan. Startpunt: Downloads.</td>
         </tr>

@@ -2,6 +2,7 @@ import { assert, assertEquals } from "./assert.ts";
 import {
   describeViolations,
   findComments,
+  findHardcodedCssColours,
   findMisplacedIconPaths,
   findMisplacedTypes,
   findRawEmptyChecks,
@@ -61,6 +62,44 @@ Deno.test("de scanner herkent commentaar", () => {
     { path: "src/probe.ts", text: "/** blok */\nconst x = 1;" },
   ]);
   assertEquals(violations.length, 2);
+});
+
+Deno.test("kleuren in site.css gaan via custom properties", async () => {
+  const css = await Deno.readTextFile("site/site.css");
+  const violations = findHardcodedCssColours([
+    { path: "site/site.css", text: css },
+  ]);
+  assert(
+    violations.length === 0,
+    `Zet kleuren in :root-custom-properties en gebruik var() in regels:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent hardcoded css-kleuren", () => {
+  const text = [
+    ":root {",
+    "  --brand: #ffffff;",
+    "  --surface:",
+    "    #ffffff;",
+    "}",
+    ".rule {",
+    "  color: #ffffff;",
+    "  background: rgb(1 2 3 / 50%);",
+    "  border-color: red;",
+    "  outline-color: transparent;",
+    "  fill: currentColor;",
+    "}",
+    ".outside {",
+    "  --label: #ffffff;",
+    "}",
+  ].join("\n");
+  const violations = findHardcodedCssColours([
+    { path: "site/probe.css", text },
+  ]);
+
+  assertEquals(violations.map((violation) => violation.line), [7, 8, 9, 14]);
 });
 
 Deno.test("geen losse stringvergelijkingen in de broncode", () => {

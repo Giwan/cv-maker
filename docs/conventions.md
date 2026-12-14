@@ -336,6 +336,24 @@ constants object is a manual copy.
 The test: if the source gains a value, every consumer follows without being
 edited. If anything has to be updated by hand, it was a copy.
 
+### Site CSS values are tokens
+
+In `site/site.css`, colour literals live only in `:root` custom properties.
+Rules and component-level custom properties consume them with `var(...)`; a
+hard-coded hex, colour function or named colour outside `:root` is a violation.
+`transparent` and `currentColor` remain control values rather than palette
+choices. Shared visual composites (site measure and gutter, pill radius, target
+size, uppercase tracking, motion, border and focus rules) are tokens for the
+same reason. Font sizes use semantic `rem` role tokens; pixel font sizes are a
+violation. Media-query thresholds use `em`, because custom properties do not
+apply inside media-query conditions. Shared spacing uses the numeric `--space-*`
+scale: `--space-1` is one 4 px base unit at the default root size. Icon sizes
+and repeated layout measures are tokens too. Local optical corrections may
+remain component values when they are not shared scale steps.
+`findHardcodedCssColours()` scans `site/site.css` in the conventions test;
+`tests/public-site_test.ts` pins scalable typography, breakpoints and reduced
+motion.
+
 ### Lookup keys are constants
 
 Strings passed to a library without being compared yourself
@@ -429,7 +447,8 @@ scanner has its own tests: a synthetic violation must always be found, otherwise
 nobody notices that the guard is broken.
 
 The scanner covers `src/`, `scripts/`, `main.ts` and `web/vite.config.js`,
-including the `.tsx` wizard files. `tests/` is deliberately exempted: a literal
-may appear in tests to pin down behaviour. The static inputs in `src/ui/` are
-scanned. `tests/boundary-scan_test.ts` separately guards the application/PDF
-import boundaries described in [architecture.md](architecture.md).
+including the `.tsx` wizard files. It also scans `site/site.css` for hard-coded
+colours outside `:root`. `tests/` is deliberately exempted: a literal may appear
+in tests to pin down behaviour. The static inputs in `src/ui/` are scanned.
+`tests/boundary-scan_test.ts` separately guards the application/PDF import
+boundaries described in [architecture.md](architecture.md).

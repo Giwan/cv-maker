@@ -23,6 +23,14 @@ async function text(path: string): Promise<string> {
   return await Deno.readTextFile(path);
 }
 
+function cssBlock(css: string, start: string): string {
+  const startIndex = css.indexOf(start);
+  assert(startIndex >= 0, `CSS-blok niet gevonden: ${start}`);
+  const endIndex = css.indexOf("\n}\n", startIndex);
+  assert(endIndex > startIndex, `CSS-blok niet afgesloten: ${start}`);
+  return css.slice(startIndex, endIndex);
+}
+
 Deno.test("public site template is a static Dutch page without scripts or forms", async () => {
   const template = await text("site/template.html");
 
@@ -122,7 +130,56 @@ Deno.test("home example preview opens a local no-script lightbox", async () => {
   assertIncludes(css, "--panel-trace");
   assertIncludes(css, "decimal-leading-zero");
   assertIncludes(css, ".lightbox:target");
-  assertIncludes(css, "@media (max-width: 560px)");
+  assertIncludes(css, "@media (max-width: 35em)");
+});
+
+Deno.test("public site buttons own their interactive foreground inside panels", async () => {
+  const css = await text("site/site.css");
+
+  assertIncludes(css, "--button-surface-hover");
+  assertIncludes(css, "--button-label");
+  assertIncludes(css, ".button:is(:hover, :focus-visible, :active)");
+  assertIncludes(css, "color: var(--button-label);");
+  assertIncludes(css, ".panel a:not(.button) {");
+  assertIncludes(css, ".panel a:not(.button):hover {");
+});
+
+Deno.test("public site typography uses scalable role tokens", async () => {
+  const css = await text("site/site.css");
+
+  assertIncludes(
+    css,
+    "--font-size-display: clamp(2.125rem, 0.25rem + 4.5vw, 3.25rem);",
+  );
+  assertIncludes(css, "--font-size-body-medium: 0.875rem;");
+  assertIncludes(css, "--font-size-label-large: 0.8125rem;");
+  assert(
+    !/font-size:\s*[^;]*px/i.test(css),
+    "Gebruik rem- of em-fontgroottes via de typografietokens",
+  );
+});
+
+Deno.test("public site layout uses shared scales and text-relative breakpoints", async () => {
+  const css = await text("site/site.css");
+
+  assertIncludes(css, "--space-4: 1rem;");
+  assertIncludes(css, "--icon-size-md: 1.125rem;");
+  assertIncludes(css, "--preview-column: 360px;");
+  assertIncludes(css, "minmax(0, var(--preview-column))");
+  assert(
+    !/@media[^{]*\dpx/i.test(css),
+    "Gebruik em-breakpoints zodat tekstschaling meebeweegt",
+  );
+});
+
+Deno.test("public site reduced motion disables only spatial transitions", async () => {
+  const css = await text("site/site.css");
+  const block = cssBlock(css, "@media (prefers-reduced-motion: reduce)");
+
+  assertIncludes(block, ".detail summary .icon");
+  assert(!block.includes(".site-nav a"));
+  assert(!block.includes(".button"));
+  assert(!block.includes(".step-list"));
 });
 
 Deno.test("pages tasks build and validate the combined site and app artifact", async () => {

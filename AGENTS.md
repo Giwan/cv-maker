@@ -41,7 +41,9 @@ Read this file before adding or changing code. The full rules are in
     `x === a || x === b`. Derive whatever follows from an existing source - a
     list, a type, an accept string - instead of writing it out again. Lookup
     keys for external libraries are constants too. Dynamic import specifiers are
-    dependency knowledge: use one named loader for each module boundary.
+    dependency knowledge: use one named loader for each module boundary. Colour
+    literals in `site/site.css` live only in `:root` custom properties; rules
+    use `var()`. Font sizes use `rem` role tokens and media queries use `em`.
 
 ## Required skills for code changes
 

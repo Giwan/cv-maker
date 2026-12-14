@@ -1,4 +1,5 @@
 import type {
+  CssColourScanState,
   ImportReference,
   LiteralReference,
   ScanState,
@@ -51,6 +52,33 @@ const DOM_FRAMEWORK_MODULES = [
   "vue",
 ];
 
+const CSS_NAMED_COLOUR_KEYWORDS = [
+  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue",
+  "blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson",
+  "cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen",
+  "darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet",
+  "deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro",
+  "ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred",
+  "indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan",
+  "lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey",
+  "lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid",
+  "mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin",
+  "navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen",
+  "paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple",
+  "red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver",
+  "skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle",
+  "tomato turquoise violet wheat white whitesmoke yellow yellowgreen",
+].join(" ").split(" ");
+const CSS_NAMED_COLOUR = new RegExp(
+  `(?:^|[^-\\w])(?:${CSS_NAMED_COLOUR_KEYWORDS.join("|")})(?![-\\w])`,
+  "i",
+);
+const CSS_CUSTOM_PROPERTY = /^\s*--[A-Za-z0-9-]+\s*:/;
+const CSS_ROOT_START = /^\s*:root\s*\{/;
+const CSS_HEX_COLOUR = /#[0-9a-f]{3,8}\b/i;
+const CSS_COLOUR_FUNCTION =
+  /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\s*\(/i;
+
 const ICON_PATH_CONSTANT = /^export const [A-Z0-9_]*ICON_PATH\s*=/;
 const TYPE_DECLARATION = /^(?:export\s+)?(?:type|interface)\s+\w+/;
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|\{\s*\/\*)/;
@@ -78,6 +106,72 @@ export function isScannableSourceFile(name: string): boolean {
 
 function isTypeScriptFile(path: string): boolean {
   return path.endsWith(".ts") || path.endsWith(".tsx");
+}
+
+function isCssFile(path: string): boolean {
+  return path.endsWith(".css");
+}
+
+function hasCssColourLiteral(line: string): boolean {
+  return CSS_HEX_COLOUR.test(line) || CSS_COLOUR_FUNCTION.test(line) ||
+    CSS_NAMED_COLOUR.test(line);
+}
+
+function isCssTokenDefinition(
+  line: string,
+  state: CssColourScanState,
+): boolean {
+  return state.inRoot &&
+    (state.inCustomProperty || CSS_CUSTOM_PROPERTY.test(line));
+}
+
+function continuesCssDeclaration(line: string): boolean {
+  return !line.includes(";");
+}
+
+function closeCssColourScan(state: CssColourScanState): void {
+  state.inRoot = false;
+  state.inCustomProperty = false;
+}
+
+function trackCssColourScan(
+  line: string,
+  state: CssColourScanState,
+): boolean {
+  if (CSS_ROOT_START.test(line)) state.inRoot = true;
+  const inTokenDefinition = isCssTokenDefinition(line, state);
+  if (inTokenDefinition) {
+    state.inCustomProperty = continuesCssDeclaration(line);
+  }
+  if (state.inRoot && BLOCK_END.test(line)) closeCssColourScan(state);
+  return inTokenDefinition;
+}
+
+function cssColourViolation(
+  file: SourceFile,
+  index: number,
+  text: string,
+): Violation {
+  return { path: file.path, line: index + 1, text: text.trim() };
+}
+
+function cssColourViolations(file: SourceFile): Violation[] {
+  const state: CssColourScanState = {
+    inRoot: false,
+    inCustomProperty: false,
+  };
+  return file.text.split("\n").flatMap((text, index) => {
+    const inTokenDefinition = trackCssColourScan(text, state);
+    return !inTokenDefinition && hasCssColourLiteral(text)
+      ? [cssColourViolation(file, index, text)]
+      : [];
+  });
+}
+
+export function findHardcodedCssColours(files: SourceFile[]): Violation[] {
+  return files.filter((file) => isCssFile(file.path)).flatMap(
+    cssColourViolations,
+  );
 }
 
 async function collect(directory: string): Promise<SourceFile[]> {
