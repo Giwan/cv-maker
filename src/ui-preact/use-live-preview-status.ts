@@ -13,6 +13,7 @@ import {
 } from "./live-preview-status.ts";
 import { scheduleLivePreviewRender } from "./live-preview-render.ts";
 import { releaseHeldObjectUrl } from "./object-urls.ts";
+import { useCurrent } from "./use-current.ts";
 
 function clearLivePreview(
   urls: ObjectUrls,
@@ -33,12 +34,13 @@ function useHeldObjectUrlRelease(
 }
 
 export function useLivePreviewStatus(
-  { active, concept, preview, scheduler }: LivePreviewStatusOptions,
+  { active, concept, preview, strings, scheduler }: LivePreviewStatusOptions,
 ): LivePreviewStatus {
   const [status, setStatus] = useState<LivePreviewStatus>(
     EMPTY_LIVE_PREVIEW_STATUS,
   );
   const objectUrlRef = useRef<string | null>(null);
+  const stringsRef = useCurrent(strings);
 
   useEffect(() => {
     const renderable = renderableConcept(active, concept);
@@ -49,11 +51,12 @@ export function useLivePreviewStatus(
     return scheduleLivePreviewRender({
       concept: renderable,
       preview,
+      strings: () => stringsRef.current,
       objectUrlRef,
       setStatus,
       scheduler,
     });
-  }, [active, concept, preview, scheduler]);
+  }, [active, concept, preview, stringsRef, scheduler]);
 
   useHeldObjectUrlRelease(preview.urls, objectUrlRef);
   return status;

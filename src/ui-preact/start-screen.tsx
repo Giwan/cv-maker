@@ -10,20 +10,12 @@ import {
   SAVE_ICON_PATH,
   UPLOAD_FILE_ICON_PATH,
 } from "../constants/icons.ts";
-import { PUBLIC_SITE_PRIVACY_HREF } from "../constants/public-site.ts";
-import {
-  START_COPY,
-  startBadgeLabel,
-  startStepsHint,
-  storedDraftSummaryText,
-  storedSummaryText,
-  wipeFailedText,
-} from "../constants/start.ts";
-import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
-import { SITE_LINK_LABEL } from "../constants/ui.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
+import { publicSitePrivacyHrefFromApp } from "../public-site.ts";
+import { useStrings, useUiLocale } from "./locale-context.ts";
 import { hasContent, isPresent } from "../guards.ts";
 import type { StoredDraftSummary } from "../types/browser-storage.ts";
+import type { Locale } from "../types/locale.ts";
 import type { StartScreenProps } from "../types/ui/start.ts";
 import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
@@ -42,6 +34,7 @@ import { Card, CardHead, CardTitle } from "./primitives/card.tsx";
 function StartMeta(
   { siteHref, webRuntime }: { siteHref?: string; webRuntime: boolean },
 ) {
+  const strings = useStrings();
   return (
     <div class="start-meta">
       {isPresent(siteHref)
@@ -49,13 +42,13 @@ function StartMeta(
           <>
             <a class="start-back" href={siteHref}>
               <Icon path={ARROW_BACK_ICON_PATH} size={16} />
-              {SITE_LINK_LABEL}
+              {strings.common.siteLink}
             </a>
             <span class="start-meta__sep" aria-hidden="true">/</span>
           </>
         )
         : null}
-      <span class="start-badge">{startBadgeLabel(webRuntime)}</span>
+      <span class="start-badge">{strings.start.badgeLabel(webRuntime)}</span>
     </div>
   );
 }
@@ -63,13 +56,14 @@ function StartMeta(
 function StartHeader(
   { siteHref, webRuntime }: { siteHref?: string; webRuntime: boolean },
 ) {
-  useDocumentTitle(START_COPY.heading);
+  const strings = useStrings();
+  useDocumentTitle(strings.start.heading);
   return (
     <header class="start-hero">
       <StartMeta siteHref={siteHref} webRuntime={webRuntime} />
-      <ScreenTitle>{START_COPY.heading}</ScreenTitle>
+      <ScreenTitle>{strings.start.heading}</ScreenTitle>
       <ScreenSubtitle>
-        <CvText text={START_COPY.subtitle} />
+        <CvText text={strings.start.subtitle} />
       </ScreenSubtitle>
     </header>
   );
@@ -107,27 +101,28 @@ function LauncherCard(
 function NewCvCard(
   { stepCount, onActivate }: { stepCount?: number; onActivate: () => void },
 ) {
+  const strings = useStrings();
   return (
     <LauncherCard
       tone="primary"
-      eyebrow={START_COPY.newCardEyebrow}
-      title={START_COPY.newCardTitle}
+      eyebrow={strings.start.newCardEyebrow}
+      title={strings.start.newCardTitle}
       iconPath={NOTE_ADD_ICON_PATH}
     >
       <p class="start-card__body">
-        <CvText text={START_COPY.newCardBody} />
+        <CvText text={strings.start.newCardBody} />
       </p>
       <div class="start-card__foot">
-        <FilledButton label={START_COPY.newCardTitle} onClick={onActivate}>
+        <FilledButton label={strings.start.newCardTitle} onClick={onActivate}>
           <span>
-            <CvText text={START_COPY.newCardTitle} />
+            <CvText text={strings.start.newCardTitle} />
           </span>
           <Icon path={ARROW_FORWARD_ICON_PATH} size={16} />
         </FilledButton>
         {isPresent(stepCount)
           ? (
             <span class="start-card__hint">
-              {startStepsHint(stepCount)}
+              {strings.start.stepsHint(stepCount)}
             </span>
           )
           : null}
@@ -139,24 +134,25 @@ function NewCvCard(
 function OpenPdfCard(
   { onOpenPdf }: { onOpenPdf: StartScreenProps["onOpenPdf"] },
 ) {
+  const strings = useStrings();
   return (
     <LauncherCard
       tone="gold"
-      eyebrow={START_COPY.openCardEyebrow}
-      title={START_COPY.openCardTitle}
+      eyebrow={strings.start.openCardEyebrow}
+      title={strings.start.openCardTitle}
       iconPath={UPLOAD_FILE_ICON_PATH}
     >
       <p class="start-card__body">
-        <CvText text={START_COPY.openCardBody} />
+        <CvText text={strings.start.openCardBody} />
       </p>
       <div class="start-card__foot">
         <PdfOpenButton
-          label={START_COPY.pdfPickerLabel}
+          label={strings.start.pdfPickerLabel}
           variant="outlined"
           iconPath={FOLDER_OPEN_ICON_PATH}
           onOpenPdf={onOpenPdf}
         />
-        <span class="start-card__hint">{START_COPY.openCardHint}</span>
+        <span class="start-card__hint">{strings.start.openCardHint}</span>
       </div>
     </LauncherCard>
   );
@@ -165,11 +161,12 @@ function OpenPdfCard(
 function ReadOnlyLauncher(
   { onTakeOver }: { onTakeOver?: StartScreenProps["onTakeOver"] },
 ) {
+  const strings = useStrings();
   return (
     <article class="start-card start-card--wide">
       {isPresent(onTakeOver)
         ? <BrowseOnlyNotice onTakeOver={onTakeOver} />
-        : <CardHelp>{BROWSER_TAB_COPY.browseNotice}</CardHelp>}
+        : <CardHelp>{strings.tabs.browseNotice}</CardHelp>}
     </article>
   );
 }
@@ -192,30 +189,33 @@ function FactItem(
   );
 }
 
-function privacyHrefOf(siteHref: string | undefined): string | undefined {
-  return isPresent(siteHref)
-    ? `${siteHref}${PUBLIC_SITE_PRIVACY_HREF}`
-    : undefined;
+function privacyHrefWhenSiteIsLinked(
+  siteIsLinked: boolean,
+  locale: Locale,
+): string | undefined {
+  return siteIsLinked ? publicSitePrivacyHrefFromApp(locale) : undefined;
 }
 
 function ReassuranceStrip({ siteHref }: { siteHref?: string }) {
-  const privacyHref = privacyHrefOf(siteHref);
+  const strings = useStrings();
+  const { locale } = useUiLocale();
+  const privacyHref = privacyHrefWhenSiteIsLinked(isPresent(siteHref), locale);
   return (
-    <section class="start-facts" aria-label={START_COPY.factsLabel}>
+    <section class="start-facts" aria-label={strings.start.factsLabel}>
       <FactItem
         iconPath={LOCK_ICON_PATH}
-        title={START_COPY.noAccountTitle}
+        title={strings.start.noAccountTitle}
       >
-        {START_COPY.noAccountBody}
+        {strings.start.noAccountBody}
       </FactItem>
       <FactItem
         iconPath={SAVE_ICON_PATH}
-        title={START_COPY.saveChoiceTitle}
+        title={strings.start.saveChoiceTitle}
       >
-        {START_COPY.saveChoiceBody} {isPresent(privacyHref)
+        {strings.start.saveChoiceBody} {isPresent(privacyHref)
           ? (
             <a class="start-facts__link" href={privacyHref}>
-              {START_COPY.readMoreLabel}
+              {strings.start.readMoreLabel}
             </a>
           )
           : null}
@@ -223,9 +223,9 @@ function ReassuranceStrip({ siteHref }: { siteHref?: string }) {
       </FactItem>
       <FactItem
         iconPath={PICTURE_AS_PDF_ICON_PATH}
-        title={START_COPY.pdfPreviewTitle}
+        title={strings.start.pdfPreviewTitle}
       >
-        {START_COPY.pdfPreviewBody}
+        {strings.start.pdfPreviewBody}
       </FactItem>
     </section>
   );
@@ -238,20 +238,23 @@ function LegacyResumeCard(
     onWipe: () => void;
   },
 ) {
+  const strings = useStrings();
   return (
     <Card>
       <CardHead>
         <div>
-          <CardTitle>{START_COPY.resumeTitle}</CardTitle>
-          <CardHelp>{storedSummaryText(storedConcept)}</CardHelp>
+          <CardTitle>{strings.start.resumeTitle}</CardTitle>
+          <CardHelp>
+            {strings.start.storedSummaryText(storedConcept.meta?.updatedAt)}
+          </CardHelp>
         </div>
       </CardHead>
       <Actions>
         <FilledButton
-          label={START_COPY.resumeLabel}
+          label={strings.start.resumeLabel}
           onClick={() => void onResume()}
         />
-        <TextButton label={START_COPY.wipeLabel} onClick={onWipe} />
+        <TextButton label={strings.start.wipeLabel} onClick={onWipe} />
       </Actions>
     </Card>
   );
@@ -265,22 +268,25 @@ function StoredDraftCard(
     onDiscard: (draftId: string) => void;
   },
 ) {
+  const strings = useStrings();
   return (
     <Card>
       <CardHead>
         <div>
-          <CardTitle>{START_COPY.resumeTitle}</CardTitle>
-          <CardHelp>{storedDraftSummaryText(draft.updatedAt)}</CardHelp>
+          <CardTitle>{strings.start.resumeTitle}</CardTitle>
+          <CardHelp>
+            {strings.start.storedDraftSummaryText(draft.updatedAt)}
+          </CardHelp>
         </div>
       </CardHead>
       {readOnly ? null : (
         <Actions>
           <FilledButton
-            label={START_COPY.resumeLabel}
+            label={strings.start.resumeLabel}
             onClick={() => void onResume(draft.draftId)}
           />
           <TextButton
-            label={START_COPY.deleteDraftLabel}
+            label={strings.start.deleteDraftLabel}
             onClick={() => onDiscard(draft.draftId)}
           />
         </Actions>
@@ -304,6 +310,7 @@ export function StartScreen(
     onOpenPdf,
   }: StartScreenProps,
 ) {
+  const strings = useStrings();
   const [error, setError] = useState<string | null>(null);
   const [confirmingWipe, setConfirmingWipe] = useState(false);
   const [confirmingNew, setConfirmingNew] = useState(false);
@@ -316,7 +323,7 @@ export function StartScreen(
     try {
       await onNew();
     } catch (cause) {
-      setError(wipeFailedText(errorMessage(cause)));
+      setError(strings.start.wipeFailedText(errorText(cause, strings)));
     }
   };
 
@@ -326,7 +333,7 @@ export function StartScreen(
     try {
       await onDiscardDraft?.(draftId);
     } catch (cause) {
-      setError(wipeFailedText(errorMessage(cause)));
+      setError(strings.start.wipeFailedText(errorText(cause, strings)));
     }
   };
 
@@ -344,7 +351,7 @@ export function StartScreen(
       {readOnly ? <ReadOnlyLauncher onTakeOver={onTakeOver} /> : (
         <section
           class="start-launcher"
-          aria-label={START_COPY.launcherLabel}
+          aria-label={strings.start.launcherLabel}
         >
           <NewCvCard stepCount={stepCount} onActivate={requestNew} />
           <OpenPdfCard onOpenPdf={onOpenPdf} />
@@ -385,10 +392,10 @@ export function StartScreen(
       {confirmingWipe
         ? (
           <ConfirmDialog
-            title={START_COPY.wipeConfirmTitle}
-            message={START_COPY.wipeConfirmMessage}
-            confirmLabel={START_COPY.wipeConfirmLabel}
-            cancelLabel={START_COPY.wipeCancelLabel}
+            title={strings.start.wipeConfirmTitle}
+            message={strings.start.wipeConfirmMessage}
+            confirmLabel={strings.start.wipeConfirmLabel}
+            cancelLabel={strings.start.wipeCancelLabel}
             onConfirm={() => {
               setConfirmingWipe(false);
               void startNew();
@@ -400,10 +407,10 @@ export function StartScreen(
       {confirmingNew
         ? (
           <ConfirmDialog
-            title={START_COPY.newConfirmTitle}
-            message={START_COPY.wipeConfirmMessage}
-            confirmLabel={START_COPY.newConfirmLabel}
-            cancelLabel={START_COPY.wipeCancelLabel}
+            title={strings.start.newConfirmTitle}
+            message={strings.start.wipeConfirmMessage}
+            confirmLabel={strings.start.newConfirmLabel}
+            cancelLabel={strings.start.wipeCancelLabel}
             onConfirm={() => {
               setConfirmingNew(false);
               void startNew();
@@ -415,10 +422,10 @@ export function StartScreen(
       {isPresent(discardingDraftId)
         ? (
           <ConfirmDialog
-            title={START_COPY.wipeConfirmTitle}
-            message={START_COPY.wipeConfirmMessage}
-            confirmLabel={START_COPY.wipeConfirmLabel}
-            cancelLabel={START_COPY.wipeCancelLabel}
+            title={strings.start.wipeConfirmTitle}
+            message={strings.start.wipeConfirmMessage}
+            confirmLabel={strings.start.wipeConfirmLabel}
+            cancelLabel={strings.start.wipeCancelLabel}
             onConfirm={() => void discardDraft(discardingDraftId)}
             onCancel={() => setDiscardingDraftId(null)}
           />

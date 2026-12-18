@@ -1,0 +1,29 @@
+import { LOCALE_LAUNCH_PARAM, SUPPORTED_LOCALES } from "../constants/locale.ts";
+import { isPresent } from "../guards.ts";
+import { pickLocale } from "../locales.ts";
+import type { BrowserLocaleNavigator, Locale } from "../types/locale.ts";
+
+function launchParamLocale(): string | null {
+  const search = (globalThis as { location?: { search?: string } }).location
+    ?.search;
+  if (typeof search !== "string") return null;
+  return new URLSearchParams(search).get(LOCALE_LAUNCH_PARAM);
+}
+
+function browserNavigator(): BrowserLocaleNavigator | undefined {
+  return (globalThis as { navigator?: BrowserLocaleNavigator }).navigator;
+}
+
+function browserLanguages(): string[] {
+  const navigator = browserNavigator();
+  return [...(navigator?.languages ?? []), navigator?.language].filter(
+    isPresent,
+  );
+}
+
+export function detectLocale(): Locale {
+  return pickLocale(
+    [launchParamLocale(), ...browserLanguages()],
+    SUPPORTED_LOCALES,
+  );
+}

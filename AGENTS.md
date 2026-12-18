@@ -29,8 +29,8 @@ Read this file before adding or changing code. The full rules are in
    create a small function with a clear name. File comments may be removed; the
    filename says what it contains. The scanner fails the test when it finds
    comments in `src/`, `scripts/` or `main.ts`.
-8. **English (UK)** in documentation, code and commit messages; UI text remains
-   Dutch until the later i18n phase.
+8. **English (UK)** in documentation, code and commit messages; UI text lives in
+   the locale dictionaries (`src/locales/`), never inline.
 9. **One level of abstraction per function.** Iteration mechanics, per-item
    logic and collection are separate named functions; the parent function is
    pure composition. See `embeddedAttachments` in `src/pdf/data.ts` as an
@@ -102,8 +102,8 @@ Task semantics, the Deno upgrade note and the naming checks live in
 
 Are you changing behaviour or files? Update `README.md` (status, tasks,
 outstanding items), `docs/architecture.md` (as-built) and the relevant document
-in `docs/`. The UI remains Dutch until the later i18n phase; documentation
-follows the language rule above.
+in `docs/`. UI text lives in `src/locales/` dictionaries; documentation follows
+the language rule above.
 
 Docs are quick overviews, not treatises: short sentences, bullets and small
 tables; no dense paragraphs. Keep only what a reader needs at a glance; move

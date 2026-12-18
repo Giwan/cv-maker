@@ -1,13 +1,11 @@
+import { UI_ERROR } from "../../constants/errors.ts";
 import {
-  ACTIVE_DRAFT_DISCARD_ERROR,
   BROWSER_STORAGE_SCHEMA_VERSION,
   PERSISTENCE_KIND,
-  STORAGE_CLEAR_FAILED,
   STORAGE_INTENT,
   STORAGE_MODE,
-  STORAGE_WRITE_FAILED,
-  WRITE_OWNERSHIP_LOST,
 } from "../../constants/browser-storage.ts";
+import { codedError } from "../../coded-error.ts";
 import { QID } from "../../constants/qids.ts";
 import { assert, isPresent } from "../../guards.ts";
 import { photoFileName } from "../../media.ts";
@@ -34,7 +32,7 @@ function idlePersistence(): PersistenceStatus {
 function writeFailure(): PersistenceStatus {
   return {
     kind: PERSISTENCE_KIND.saveFailed,
-    message: STORAGE_WRITE_FAILED,
+    code: UI_ERROR.storageWriteFailed,
     retriable: true,
   };
 }
@@ -42,7 +40,7 @@ function writeFailure(): PersistenceStatus {
 function clearFailure(): PersistenceStatus {
   return {
     kind: PERSISTENCE_KIND.clearFailed,
-    message: STORAGE_CLEAR_FAILED,
+    code: UI_ERROR.storageClearFailed,
   };
 }
 
@@ -132,7 +130,7 @@ export function createBrowserStorageCoordinator(
   function assertWriteOwnership(): void {
     assert(
       !isPresent(options.canWrite) || options.canWrite(),
-      WRITE_OWNERSHIP_LOST,
+      codedError(UI_ERROR.writeOwnershipLost),
     );
   }
 
@@ -265,7 +263,10 @@ export function createBrowserStorageCoordinator(
 
   async function discardStoredDraftInternal(draftId: string): Promise<void> {
     assertWriteOwnership();
-    assert(draftId !== activeDraftId, ACTIVE_DRAFT_DISCARD_ERROR);
+    assert(
+      draftId !== activeDraftId,
+      codedError(UI_ERROR.activeDraftDiscard),
+    );
     await options.store.clearDraft(draftId);
     await refreshStoredDrafts();
     publish();

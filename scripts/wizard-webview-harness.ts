@@ -2,10 +2,13 @@ import { DOM_EVENT } from "../src/constants/dom-events.ts";
 import { createHandlers, registerBindings } from "../src/bindings.ts";
 import { ENV_VAR } from "../src/constants/environment.ts";
 import { HARNESS_MARKER, HARNESS_TEXT } from "../src/constants/harness.ts";
-import { START_COPY } from "../src/constants/start.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
+import { urlWithLocale } from "../src/locales.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { browserWindowCtor } from "../src/desktop.ts";
 import { readEnv } from "../src/env.ts";
-import { assert, hasContent, isPresent, isRecord } from "../src/guards.ts";
+import { assert, hasContent, isPresent } from "../src/guards.ts";
+import { unwrappedExecutionResult } from "../src/runtime/desktop/execute-js.ts";
 import { WIZARD_HARNESS_NAME } from "../src/constants/harness.ts";
 import type { BrowserWindow } from "../src/types/desktop.ts";
 import type {
@@ -33,7 +36,7 @@ export function roundScript(): string {
     if (!area) {
       const startButton = root && Array.from(root.querySelectorAll("button"))
         .find((button) => button.textContent === ${
-    JSON.stringify(START_COPY.newCardTitle)
+    JSON.stringify(UI_NL_NL.start.newCardTitle)
   });
       if (startButton && !(window.__wizardHarness && window.__wizardHarness.started)) {
         window.__wizardHarness = { started: true };
@@ -64,20 +67,16 @@ export function roundScript(): string {
   })()`;
 }
 
+export function harnessUrl(url: string): string {
+  return urlWithLocale(url, DUTCH_LOCALE);
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function unwrapExecution(raw: unknown): unknown {
-  if (isRecord(raw) && "ok" in raw) {
-    const wrapped = raw as { ok: boolean; value?: unknown };
-    return wrapped.ok ? wrapped.value : null;
-  }
-  return raw;
-}
-
 function parseRound(raw: unknown): HarnessRound | null {
-  const value = unwrapExecution(raw);
+  const value = unwrappedExecutionResult(raw);
   if (typeof value !== "string" || !hasContent(value)) return null;
   try {
     return JSON.parse(value) as HarnessRound;
@@ -121,7 +120,7 @@ async function main(): Promise<void> {
   );
   const win = new ctor({ title: WIZARD_HARNESS_NAME, width: 800, height: 600 });
   registerBindings(win, createHandlers());
-  win.navigate(url);
+  win.navigate(harnessUrl(url));
   const outcome = await pollWizard(win);
   if (outcome.ok) await sleep(SAVE_SETTLE_MS);
   console.log(`${HARNESS_MARKER} ${JSON.stringify(outcome)}`);

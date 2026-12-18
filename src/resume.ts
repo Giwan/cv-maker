@@ -1,18 +1,38 @@
 import { isPresentMarker } from "./answers.ts";
 import { QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
-import { RESUME_FIELD } from "./constants/resume.ts";
-import { isGroup } from "./question-type.ts";
-import { hasContent, isEmpty, isNonNullObject } from "./guards.ts";
+import {
+  RESUME_CUSTOM_LEVEL_PATH,
+  RESUME_CUSTOM_PHOTO_PATH,
+  RESUME_FIELD,
+  RESUME_META_VERSION,
+} from "./constants/resume.ts";
+import { isGroup, isTransform } from "./question-type.ts";
+import { hasContent, isEmpty, isNonEmptyString, isRecord } from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { portablePhotoReference } from "./photo-reference.ts";
 import { contentLines } from "./text-lines.ts";
-import type { Concept, Question, QuestionSet } from "./types/questions.ts";
+import type {
+  ResolvedQuestion,
+  ResolvedQuestionSet,
+} from "./types/questions.ts";
+import type { ConceptFile } from "./types/session.ts";
 import type {
   PhotoReferenceResolver,
   Resume,
   ResumeMapper,
   ResumeVoidMapper,
 } from "./types/resume.ts";
+
+function recordAt(
+  target: Record<string, unknown>,
+  key: string,
+): Record<string, unknown> {
+  const existing = target[key];
+  if (isRecord(existing)) return existing;
+  const replacement: Record<string, unknown> = {};
+  target[key] = replacement;
+  return replacement;
+}
 
 function setPath(
   target: Record<string, unknown>,
@@ -22,32 +42,39 @@ function setPath(
   const parts = path.split(".");
   let current: Record<string, unknown> = target;
   for (let index = 0; index < parts.length - 1; index++) {
-    const key = parts[index];
-    const next = current[key];
-    if (!isNonNullObject(next) || Array.isArray(next)) {
-      current[key] = {};
-    }
-    current = current[key] as Record<string, unknown>;
+    current = recordAt(current, parts[index]);
   }
   current[parts[parts.length - 1]] = value;
 }
 
 const mapPeriod: ResumeMapper = (target, _question, value) => {
-  const period = value as { van?: string; tot?: string };
-  if (period.van) setPath(target, RESUME_FIELD.startDate, period.van);
-  if (period.tot && !isPresentMarker(period.tot)) {
-    setPath(target, RESUME_FIELD.endDate, period.tot);
+  if (!isRecord(value)) return true;
+  if (isNonEmptyString(value.van)) {
+    setPath(target, RESUME_FIELD.startDate, value.van);
+  }
+  if (isNonEmptyString(value.tot) && !isPresentMarker(value.tot)) {
+    setPath(target, RESUME_FIELD.endDate, value.tot);
   }
   return true;
 };
 
+function optionLabel(
+  question: ResolvedQuestion,
+  raw: string,
+): string | undefined {
+  return question.options?.find((option) => option.value === raw)?.label;
+}
+
 const mapRating: ResumeMapper = (target, question, value) => {
   const raw = String(value);
-  const index = question.options?.indexOf(raw) ?? -1;
+  const options = question.options ?? [];
+  const index = options.findIndex((option) => option.value === raw);
   const level = index >= 0 ? index + 1 : Number(raw);
-  const label = index >= 0 ? raw : (question.options?.[level - 1] ?? raw);
-  if (question.map) setPath(target, question.map, label);
-  setPath(target, "custom.level", level);
+  const label = index >= 0
+    ? options[index]?.label ?? raw
+    : options[level - 1]?.label ?? raw;
+  if (isNonEmptyString(question.map)) setPath(target, question.map, label);
+  setPath(target, RESUME_CUSTOM_LEVEL_PATH, level);
   return true;
 };
 
@@ -59,7 +86,7 @@ function setPhotoPath(
   const parent = map.includes(".") ? map.slice(0, map.lastIndexOf(".")) : "";
   setPath(
     target,
-    parent ? `${parent}.custom.photoPath` : "custom.photoPath",
+    parent ? `${parent}.${RESUME_CUSTOM_PHOTO_PATH}` : RESUME_CUSTOM_PHOTO_PATH,
     path,
   );
 }
@@ -71,7 +98,7 @@ const mapPhoto: ResumeMapper = (
   resolvePhotoReference,
 ) => {
   const file = photoFileName(value);
-  if (!file || !question.map) return true;
+  if (!isNonEmptyString(file) || !isNonEmptyString(question.map)) return true;
   const reference = resolvePhotoReference(file);
   setPath(target, question.map, reference.image);
   setPhotoPath(target, question.map, reference.path);
@@ -80,8 +107,10 @@ const mapPhoto: ResumeMapper = (
 
 const mapPicklist: ResumeMapper = (target, question, value) => {
   if (!Array.isArray(value)) return false;
-  const items = value.map((item) => ({ name: String(item) }));
-  if (question.map) setPath(target, question.map, items);
+  const items = value.map((item) => ({
+    name: optionLabel(question, String(item)) ?? String(item),
+  }));
+  if (isNonEmptyString(question.map)) setPath(target, question.map, items);
   return true;
 };
 
@@ -92,27 +121,27 @@ const TYPE_MAPPERS: Record<string, ResumeMapper> = {
   [QUESTION_TYPE.picklist]: mapPicklist,
 };
 
-const isLinesTransform = (transform: unknown): boolean =>
-  transform === TRANSFORM.lines;
+function skillEntries(value: string): Array<{ name: string }> {
+  return contentLines(value).map((name) => ({ name }));
+}
 
-const isSkillsTransform = (transform: unknown): boolean =>
-  transform === TRANSFORM.skills;
+const STRING_TRANSFORM_MAPPERS = {
+  [TRANSFORM.lines]: contentLines,
+  [TRANSFORM.skills]: skillEntries,
+};
+
+function stringTransformValue(
+  question: ResolvedQuestion,
+  value: unknown,
+): unknown {
+  const transform = question.transform;
+  if (typeof value !== "string" || !isTransform(transform)) return value;
+  return STRING_TRANSFORM_MAPPERS[transform](value);
+}
 
 const mapByTransform: ResumeVoidMapper = (target, question, value) => {
-  if (!question.map) return;
-  if (isLinesTransform(question.transform) && typeof value === "string") {
-    setPath(target, question.map, contentLines(value));
-    return;
-  }
-  if (isSkillsTransform(question.transform) && typeof value === "string") {
-    setPath(
-      target,
-      question.map,
-      contentLines(value).map((name) => ({ name })),
-    );
-    return;
-  }
-  setPath(target, question.map, value);
+  if (!isNonEmptyString(question.map)) return;
+  setPath(target, question.map, stringTransformValue(question, value));
 };
 
 const mapQuestion: ResumeVoidMapper = (
@@ -147,41 +176,40 @@ const mapGroup: ResumeVoidMapper = (
   const entries = value
     .map((entry) => mapGroupEntry(question, entry, resolvePhotoReference))
     .filter((entry) => !isEmpty(entry));
-  if (hasContent(entries) && question.map) {
+  if (hasContent(entries) && isNonEmptyString(question.map)) {
     setPath(target, question.map, entries);
   }
 };
 
 function mapGroupEntry(
-  group: Question,
+  group: ResolvedQuestion,
   entry: unknown,
   resolvePhotoReference: PhotoReferenceResolver,
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
-  if (!isNonNullObject(entry)) return result;
-  const record = entry as Record<string, unknown>;
+  if (!isRecord(entry)) return result;
   for (const child of group.questions ?? []) {
-    mapQuestion(result, child, record[child.qid], resolvePhotoReference);
+    mapQuestion(result, child, entry[child.qid], resolvePhotoReference);
   }
   return result;
 }
 
 export function toResume(
-  concept: Concept,
-  questions: QuestionSet,
+  concept: ConceptFile,
+  questions: ResolvedQuestionSet,
   resolvePhotoReference: PhotoReferenceResolver = portablePhotoReference,
 ): Resume {
   const resume: Resume = {
     basics: {},
     meta: {
-      version: "v1.0.0",
+      version: RESUME_META_VERSION,
       lastModified: new Date().toISOString(),
     },
   };
   for (const step of questions.steps) {
     for (const question of step.questions) {
       mapQuestion(
-        resume as unknown as Record<string, unknown>,
+        resume,
         question,
         concept.answers[question.qid],
         resolvePhotoReference,

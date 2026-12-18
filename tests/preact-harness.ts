@@ -168,7 +168,8 @@ export async function blurIn(element: Element | null): Promise<void> {
 }
 
 export function firstField(root: Element): Element | null {
-  return root.querySelector("input, select, textarea");
+  const scope = root.querySelector("main") ?? root;
+  return scope.querySelector("input, select, textarea");
 }
 
 export function checkedOf(element: Element): boolean {

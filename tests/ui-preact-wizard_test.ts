@@ -1,6 +1,7 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
 import { assert, assertEquals } from "./assert.ts";
+import { resolvedQuestion } from "./question-fixtures.ts";
 import {
   clickIn,
   createPreactDocument,
@@ -13,6 +14,7 @@ import {
   renderInto,
   typeIn,
 } from "./preact-harness.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import type {
   ObjectUrls,
@@ -22,36 +24,31 @@ import type {
 import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
+import { LICENCE_QID } from "../src/constants/fields.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
-import { SITE_LINK_LABEL, SKIP_LINK_LABEL } from "../src/constants/ui.ts";
-import {
-  EXPORT_FAILED_PREFIX,
-  PREVIEW_UNAVAILABLE_NOTICE,
-} from "../src/constants/preview.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
-import { WIZARD_COPY } from "../src/constants/wizard.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 
 function makeQuestion(
   type: string,
   extra: Record<string, unknown> = {},
-): Question {
-  return {
+): ResolvedQuestion {
+  return resolvedQuestion({
     qid: "test.vraag",
     type: type as Question["type"],
     label: "Testvraag",
     ...extra,
-  } as Question;
+  } as Question);
 }
 
 function renderCard(
-  question: Question,
+  question: ResolvedQuestion,
   filled: boolean,
   value: unknown = "",
 ): Element {
@@ -216,8 +213,12 @@ Deno.test("preact wizard slice: renders the real contact step with text inputs a
   assertEquals(nameInput.getAttribute("aria-labelledby"), "titel-basics-name");
   const card = must(root.querySelector(".card"), "kaart");
   assertEquals(card.getAttribute("data-qid"), "basics.name");
+  const licenceCard = must(
+    root.querySelector(`[data-qid="${LICENCE_QID}"]`),
+    "rijbewijskaart",
+  );
   const radioGroup = must(
-    root.querySelector('[role="radiogroup"]'),
+    licenceCard.querySelector('[role="radiogroup"]'),
     "rijbewijs-radiogroep",
   );
   const radios = [...radioGroup.querySelectorAll("input")];
@@ -395,7 +396,10 @@ Deno.test("preact wizard shell: the step footer repeats previous and next for ke
   const { controller, root } = renderWizard();
   await flushEffects();
   const footer = must(footerNav(root), "stapfooter");
-  assertEquals(footer.getAttribute("aria-label"), WIZARD_COPY.footerNavLabel);
+  assertEquals(
+    footer.getAttribute("aria-label"),
+    UI_NL_NL.wizard.footerNavLabel,
+  );
   const [previous, next] = footerNavButtons(root);
   assertEquals(disabledOf(previous), true);
   assertEquals(next.textContent, "Volgende: Profiel");
@@ -421,7 +425,7 @@ Deno.test("preact wizard shell: a skip link targets the main landmark for keyboa
   await flushEffects();
   const skip = must(root.querySelector(".skip-link"), "skiplink");
   assertEquals(skip.getAttribute("href"), "#app-main");
-  assertEquals(skip.textContent, SKIP_LINK_LABEL);
+  assertEquals(skip.textContent, UI_NL_NL.common.skipLink);
   const main = must(root.querySelector(".app-main"), "hoofdgebied");
   assertEquals(main.getAttribute("id"), "app-main");
   assertEquals(main.getAttribute("tabindex"), "-1");
@@ -551,7 +555,7 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
   await clickIn(railButtons(root)[6]);
   assertEquals(controller.snapshot().stepIndex, 6);
   assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
-  assert(root.textContent.includes(PREVIEW_UNAVAILABLE_NOTICE));
+  assert(root.textContent.includes(UI_NL_NL.preview.unavailableNotice));
   assertEquals(root.querySelector(".topbar-nav"), null);
 });
 
@@ -625,7 +629,7 @@ function buttonWithText(root: Element, text: string): Element {
 }
 
 function exitButton(root: Element): Element {
-  return buttonWithText(root, WIZARD_COPY.backToStartLabel);
+  return buttonWithText(root, UI_NL_NL.wizard.backToStartLabel);
 }
 
 function renderWizardWithExit(needsConfirmation: boolean) {
@@ -665,12 +669,14 @@ Deno.test("preact wizard exit: a memory-only runtime with answers warns before l
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 0);
   const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
-  assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmTitle));
-  assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmMessage));
+  assert(dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmTitle));
+  assert(
+    dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmMessage),
+  );
   await clickIn(
     must(
       [...dialog.querySelectorAll("button")].find((button) =>
-        button.textContent.trim() === WIZARD_COPY.backToStartCancelLabel
+        button.textContent.trim() === UI_NL_NL.wizard.backToStartCancelLabel
       ) ?? null,
       "annuleerknop",
     ),
@@ -681,7 +687,7 @@ Deno.test("preact wizard exit: a memory-only runtime with answers warns before l
   await clickIn(
     must(
       [...root.querySelectorAll('[role="dialog"] button')].find((button) =>
-        button.textContent.trim() === WIZARD_COPY.backToStartConfirmLabel
+        button.textContent.trim() === UI_NL_NL.wizard.backToStartConfirmLabel
       ) ?? null,
       "bevestigknop",
     ),
@@ -702,7 +708,7 @@ Deno.test("preact wizard exit: a web runtime offers a link back to the informati
   await flushEffects();
   const link = must(root.querySelector(".app-sidebar__foot a"), "sitelink");
   assertEquals(link.getAttribute("href"), "../");
-  assertEquals(link.textContent.trim(), SITE_LINK_LABEL);
+  assertEquals(link.textContent.trim(), UI_NL_NL.common.siteLink);
 });
 
 Deno.test("preact wizard exit: without a site href the sidebar foot offers no link", async () => {
@@ -758,12 +764,12 @@ Deno.test("preact wizard exit: an export-capable runtime offers to save before l
   const { root } = renderWizardWithSave("success");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  assert(dialog.textContent.includes(WIZARD_COPY.backToStartSaveHint));
-  buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel);
-  buttonWithText(dialog, WIZARD_COPY.backToStartDiscardLabel);
+  assert(dialog.textContent.includes(UI_NL_NL.wizard.backToStartSaveHint));
+  buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel);
+  buttonWithText(dialog, UI_NL_NL.wizard.backToStartDiscardLabel);
   assertEquals(
     [...dialog.querySelectorAll("button")].some((button) =>
-      button.textContent.trim() === WIZARD_COPY.backToStartConfirmLabel
+      button.textContent.trim() === UI_NL_NL.wizard.backToStartConfirmLabel
     ),
     false,
   );
@@ -773,7 +779,7 @@ Deno.test("preact wizard exit: saving in the dialog exports the concept and exit
   const { root, calls, exported } = renderWizardWithSave("success");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(exported.length, 1);
   assertEquals(calls.exits, 1);
   assertEquals(root.querySelector('[role="dialog"]'), null);
@@ -783,7 +789,7 @@ Deno.test("preact wizard exit: a cancelled save keeps the dialog open without ex
   const { root, calls, exported } = renderWizardWithSave("cancelled");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(exported.length, 1);
   assertEquals(calls.exits, 0);
   must(root.querySelector('[role="dialog"]'), "dialoog");
@@ -793,10 +799,14 @@ Deno.test("preact wizard exit: a failing save shows the honest error inside the 
   const { root, calls } = renderWizardWithSave("failure");
   await flushEffects();
   const dialog = await openExitDialog(root);
-  await clickIn(buttonWithText(dialog, WIZARD_COPY.backToStartSaveLabel));
+  await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(calls.exits, 0);
   const dialogAfter = must(root.querySelector('[role="dialog"]'), "dialoog");
-  assert(dialogAfter.textContent.includes(EXPORT_FAILED_PREFIX));
+  assert(
+    dialogAfter.textContent.includes(
+      UI_NL_NL.preview.exportFailedText("schijf vol"),
+    ),
+  );
   assertEquals(
     dialogAfter.querySelector('[role="alert"]') === null,
     false,
@@ -813,7 +823,7 @@ Deno.test("preact wizard completion: the final step lists missing required quest
   await jumpToFinalStep(root);
   const notices = [...root.querySelectorAll(".notice")];
   const summary = notices.find((notice) =>
-    notice.textContent.includes(WIZARD_COPY.missingSummaryIntro)
+    notice.textContent.includes(UI_NL_NL.wizard.missingSummaryIntro)
   );
   const notice = must(summary ?? null, "ontbrekende-velden-melding");
   assert(notice.textContent.includes("Wat is je volledige naam?"));
@@ -836,7 +846,7 @@ Deno.test("preact wizard completion: the summary disappears once every required 
   await fillName(root);
   await jumpToFinalStep(root);
   assertEquals(
-    root.textContent.includes(WIZARD_COPY.missingSummaryIntro),
+    root.textContent.includes(UI_NL_NL.wizard.missingSummaryIntro),
     false,
   );
 });
@@ -845,21 +855,21 @@ Deno.test("preact wizard completion: non-final steps never show the completion s
   const { root } = renderWizard();
   await flushEffects();
   assertEquals(
-    root.textContent.includes(WIZARD_COPY.missingSummaryIntro),
+    root.textContent.includes(UI_NL_NL.wizard.missingSummaryIntro),
     false,
   );
 });
 
 Deno.test("preact wizard arrival: the pdf-opened notice shows once and disappears after navigation", async () => {
   const { root } = renderWizard(undefined, {}, {
-    arrivalNotice: WIZARD_COPY.pdfOpenedNotice,
+    arrivalNotice: UI_NL_NL.wizard.pdfOpenedNotice,
   });
   await flushEffects();
   const notice = must(
     root.querySelector(".notice--ok"),
     "geopend-melding",
   );
-  assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+  assert(notice.textContent.includes(UI_NL_NL.wizard.pdfOpenedNotice));
   assertEquals(notice.getAttribute("role"), "status");
   await clickIn(navButtons(root)[1]);
   assertEquals(root.querySelector(".notice--ok"), null);
@@ -947,7 +957,7 @@ Deno.test("preact wizard shell: the step drawer opens with the toggle, closes wi
   const toggle = must(root.querySelector(".drawer-toggle"), "menuknop");
   assertEquals(toggle.getAttribute("aria-expanded"), "false");
   assertEquals(toggle.getAttribute("aria-controls"), "step-drawer");
-  assertEquals(toggle.getAttribute("aria-label"), WIZARD_COPY.drawerLabel);
+  assertEquals(toggle.getAttribute("aria-label"), UI_NL_NL.wizard.drawerLabel);
   focusIn(toggle);
   await clickIn(toggle);
   assertEquals(sidebar.classList.contains("app-sidebar--drawer-open"), true);

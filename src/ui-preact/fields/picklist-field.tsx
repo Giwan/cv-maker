@@ -5,15 +5,14 @@ import {
   AUTOCOMPLETE_OFF,
   PICK_CUSTOM_ID_PREFIX,
   PICK_ID_PREFIX,
-  PICKLIST_ADD_LABEL,
-  PICKLIST_CUSTOM_ARIA_LABEL,
-  PICKLIST_CUSTOM_PLACEHOLDER,
 } from "../../constants/fields.ts";
 import { BUTTON_TYPE } from "../../constants/ui.ts";
 import { hasContent } from "../../guards.ts";
 import { allowsCustomAnswers } from "../../question-defaults.ts";
+import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
-import type { Question } from "../../types/questions.ts";
+import type { ResolvedOption } from "../../types/locale.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 import { CvText } from "../cv-text.tsx";
 import { CheckboxInput } from "../primitives/checkbox-input.tsx";
 import { Choices } from "../primitives/choices.tsx";
@@ -28,10 +27,14 @@ function isText(entry: unknown): entry is string {
   return typeof entry === "string";
 }
 
-function mergedOptions(question: Question, selected: string[]): string[] {
+function mergedOptions(
+  question: ResolvedQuestion,
+  selected: string[],
+): ResolvedOption[] {
   const options = [...(question.options ?? [])];
+  const known = new Set(options.map((option) => option.value));
   for (const item of selected) {
-    if (!options.includes(item)) options.push(item);
+    if (!known.has(item)) options.push({ value: item, label: item });
   }
   return options;
 }
@@ -58,6 +61,7 @@ function toggled(
 export function PicklistField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const selected = selectedValues(value);
   const [customText, setCustomText] = useState("");
   const [pendingFocus, setPendingFocus] = useState("");
@@ -68,8 +72,8 @@ export function PicklistField(
     setPendingFocus("");
   }, [pendingFocus]);
 
-  const choose = (option: string, checked: boolean) =>
-    onAnswer(question.qid, reportable(toggled(selected, option, checked)));
+  const choose = (optionValue: string, checked: boolean) =>
+    onAnswer(question.qid, reportable(toggled(selected, optionValue, checked)));
 
   const submitCustom = () => {
     const name = customText.trim();
@@ -90,17 +94,17 @@ export function PicklistField(
     >
       <Choices>
         {mergedOptions(question, selected).map((option) => {
-          const id = optionId(scope, question.qid, option);
+          const id = optionId(scope, question.qid, option.value);
           return (
             <label key={id} class="choice" for={id}>
               <CheckboxInput
                 id={id}
-                value={option}
-                checked={selected.includes(option)}
-                onToggle={(checked) => choose(option, checked)}
+                value={option.value}
+                checked={selected.includes(option.value)}
+                onToggle={(checked) => choose(option.value, checked)}
               />
               <span>
-                <CvText text={option} />
+                <CvText text={option.label} />
               </span>
             </label>
           );
@@ -119,9 +123,9 @@ export function PicklistField(
               <input
                 id={customId}
                 type="text"
-                placeholder={PICKLIST_CUSTOM_PLACEHOLDER}
+                placeholder={strings.fields.picklistCustomPlaceholder}
                 autocomplete={AUTOCOMPLETE_OFF}
-                aria-label={PICKLIST_CUSTOM_ARIA_LABEL}
+                aria-label={strings.fields.picklistCustomAriaLabel}
                 value={customText}
                 onInput={(event) => setCustomText(event.currentTarget.value)}
               />
@@ -129,7 +133,7 @@ export function PicklistField(
             <TextButton
               type={BUTTON_TYPE.submit}
               iconPath={ADD_ICON_PATH}
-              label={PICKLIST_ADD_LABEL}
+              label={strings.fields.picklistAddLabel}
             />
           </form>
         )

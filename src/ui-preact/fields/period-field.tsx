@@ -1,10 +1,6 @@
 import { ARIA_ROLE } from "../../constants/ui.ts";
-import {
-  PERIOD_HEDEN_LABEL,
-  PERIOD_ID_PREFIX,
-  PERIOD_TOT_LABEL,
-  PERIOD_VAN_LABEL,
-} from "../../constants/fields.ts";
+import { PERIOD_ID_PREFIX } from "../../constants/fields.ts";
+import { useStrings } from "../locale-context.ts";
 import type {
   AnswerFieldProps,
   PeriodDraft,
@@ -23,6 +19,7 @@ import {
 export function PeriodField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const base = prefixedFieldId(PERIOD_ID_PREFIX, scope, question.qid);
   const titleId = cardTitleId(scope, question.qid);
   const mirror = useLocalMirror(periodShapeFromValue(value), samePeriodDraft);
@@ -48,14 +45,14 @@ export function PeriodField(
       <PeriodEndpointField
         baseId={`${base}-van`}
         titleId={titleId}
-        label={PERIOD_VAN_LABEL}
+        label={strings.fields.periodVanLabel}
         endpoint={draft.van}
         onChange={(endpoint) => applyEndpoint("van", endpoint)}
       />
       <PeriodEndpointField
         baseId={`${base}-tot`}
         titleId={titleId}
-        label={PERIOD_TOT_LABEL}
+        label={strings.fields.periodTotLabel}
         endpoint={draft.tot}
         disabled={draft.heden}
         onChange={(endpoint) => applyEndpoint("tot", endpoint)}
@@ -67,7 +64,9 @@ export function PeriodField(
           ariaLabelledby={`${titleId} ${hedenId}-label`}
           onToggle={(checked) => apply({ ...draft, heden: checked })}
         />
-        <span id={`${hedenId}-label`}>{PERIOD_HEDEN_LABEL}</span>
+        <span id={`${hedenId}-label`}>
+          {strings.fields.periodHedenLabel}
+        </span>
       </label>
     </div>
   );

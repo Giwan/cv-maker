@@ -22,7 +22,8 @@ import { createSessionController } from "../src/application/session-controller.t
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { groupStepIndex } from "../src/ui-preact/wizard-state.ts";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
+import { resolvedQuestion } from "./question-fixtures.ts";
 
 const CHILDREN = [
   { qid: "functie", type: "text", label: "Functie" },
@@ -31,14 +32,14 @@ const CHILDREN = [
 
 function makeGroupQuestion(
   extra: Record<string, unknown> = {},
-): Question {
-  return {
+): ResolvedQuestion {
+  return resolvedQuestion({
     qid: "werk",
     type: QUESTION_TYPE.group,
     label: "Werkervaring",
     questions: CHILDREN.map((child) => ({ ...child })),
     ...extra,
-  } as Question;
+  } as Question);
 }
 
 function must(element: Element | null, what = "element"): Element {
@@ -313,8 +314,8 @@ Deno.test("preact group field: instance blocks carry the column count as a custo
   assertEquals(style["--group-columns"], "3");
 });
 
-function megaGroup(): Question {
-  return {
+function megaGroup(): ResolvedQuestion {
+  const raw = {
     qid: "pakket",
     type: QUESTION_TYPE.group,
     label: "Pakket",
@@ -335,6 +336,7 @@ function megaGroup(): Question {
       { qid: "periode", type: "period", label: "Periode" },
     ],
   } as Question;
+  return resolvedQuestion(raw);
 }
 
 Deno.test("preact group field: all nine migrated field types dispatch inside entries with scoped ids", () => {

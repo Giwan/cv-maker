@@ -1,22 +1,18 @@
 import { useEffect, useState } from "preact/hooks";
 import { ARIA_ROLE } from "../../constants/ui.ts";
-import {
-  RATING_CLEAR_LABEL,
-  RATING_ID_PREFIX,
-} from "../../constants/fields.ts";
+import { RATING_ID_PREFIX } from "../../constants/fields.ts";
 import { hasContent } from "../../guards.ts";
+import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { RadioInput } from "../primitives/radio-input.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+import { stringValue } from "./string-value.ts";
 
 export function RatingField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const name = prefixedFieldId(RATING_ID_PREFIX, scope, question.qid);
   const current = stringValue(value);
   const [pendingFocus, setPendingFocus] = useState("");
@@ -27,7 +23,7 @@ export function RatingField(
     setPendingFocus("");
   }, [pendingFocus]);
 
-  const choose = (option: string) => onAnswer(question.qid, option);
+  const choose = (optionValue: string) => onAnswer(question.qid, optionValue);
 
   const clear = () => {
     onAnswer(question.qid, null);
@@ -48,17 +44,17 @@ export function RatingField(
               <RadioInput
                 id={id}
                 name={name}
-                value={option}
-                checked={current === option}
-                onSelect={() => choose(option)}
+                value={option.value}
+                checked={current === option.value}
+                onSelect={() => choose(option.value)}
               />
-              <span>{option}</span>
+              <span>{option.label}</span>
             </label>
           );
         })}
       </div>
       {hasContent(current)
-        ? <TextButton label={RATING_CLEAR_LABEL} onClick={clear} />
+        ? <TextButton label={strings.fields.ratingClearLabel} onClick={clear} />
         : null}
     </>
   );

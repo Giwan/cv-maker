@@ -8,6 +8,7 @@ import type {
   TimeoutScheduler,
 } from "../application.ts";
 import type { ConceptFile } from "../session.ts";
+import type { UiStrings } from "../locale.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
 
 export interface PreviewServices {
@@ -62,12 +63,14 @@ export interface LivePreviewStatusOptions {
   active: boolean;
   concept: ConceptFile | null;
   preview: PreviewServices;
+  strings: UiStrings;
   scheduler?: TimeoutScheduler;
 }
 
 export interface LivePreviewRenderContext {
   concept: ConceptFile;
   preview: PreviewServices;
+  strings: () => UiStrings;
   objectUrlRef: RefObject<string>;
   setStatus: LivePreviewStatusSetter;
   scheduler?: TimeoutScheduler;

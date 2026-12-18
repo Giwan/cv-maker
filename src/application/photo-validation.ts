@@ -1,9 +1,6 @@
-import {
-  MAX_PHOTO_BYTES,
-  PHOTO_MIME_ERROR,
-  PHOTO_MIME_TYPES,
-  PHOTO_SIZE_ERROR,
-} from "../constants/media.ts";
+import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "../constants/media.ts";
+import { UI_ERROR } from "../constants/errors.ts";
+import type { UiErrorCode } from "../types/errors.ts";
 
 export function isAllowedPhotoMime(
   mime: string,
@@ -19,16 +16,16 @@ export function isWithinPhotoSize(
   return byteSize <= maxBytes;
 }
 
-export function photoMimeError(
+export function photoMimeErrorCode(
   mime: string,
   accept: readonly string[] = PHOTO_MIME_TYPES,
-): string | null {
-  return isAllowedPhotoMime(mime, accept) ? null : PHOTO_MIME_ERROR;
+): UiErrorCode | null {
+  return isAllowedPhotoMime(mime, accept) ? null : UI_ERROR.photoMimeNotAllowed;
 }
 
-export function photoSizeError(
+export function photoSizeErrorCode(
   byteSize: number,
   maxBytes: number = MAX_PHOTO_BYTES,
-): string | null {
-  return isWithinPhotoSize(byteSize, maxBytes) ? null : PHOTO_SIZE_ERROR;
+): UiErrorCode | null {
+  return isWithinPhotoSize(byteSize, maxBytes) ? null : UI_ERROR.photoTooLarge;
 }

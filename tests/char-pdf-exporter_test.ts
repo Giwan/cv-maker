@@ -31,7 +31,9 @@ async function firstPageText(
 Deno.test("renderSession maps answers, renders their text and embeds the untouched concept", async () => {
   await withTempDirs(async () => {
     const concept = fixtureConceptWithoutPhoto();
-    const rendered = await renderSession(concept, fixtureQuestions());
+    const rendered = await renderSession(concept, {
+      questions: fixtureQuestions(),
+    });
     const { envelope } = await loadCvPdf(rendered.bytes);
     const positions = await firstPageText(rendered.bytes);
 
@@ -46,7 +48,9 @@ Deno.test("renderSession maps answers, renders their text and embeds the untouch
 
 Deno.test("renderSession silently renders without a photo when the referenced file is missing", async () => {
   await withTempDirs(async () => {
-    const rendered = await renderSession(fixtureConcept(), fixtureQuestions());
+    const rendered = await renderSession(fixtureConcept(), {
+      questions: fixtureQuestions(),
+    });
     const { doc } = await loadCvPdf(rendered.bytes);
 
     assertEquals(rendered.pageCount, 1);
@@ -57,7 +61,9 @@ Deno.test("renderSession silently renders without a photo when the referenced fi
 Deno.test("renderSession retrieves the referenced photo file and embeds its bytes", async () => {
   await withTempDirs(async () => {
     await Deno.writeFile(photoPath(FIXTURE_PHOTO_FILE), TINY_PNG);
-    const rendered = await renderSession(fixtureConcept(), fixtureQuestions());
+    const rendered = await renderSession(fixtureConcept(), {
+      questions: fixtureQuestions(),
+    });
     const { doc } = await loadCvPdf(rendered.bytes);
     const photo = extractPhoto(doc);
 
@@ -70,12 +76,9 @@ Deno.test("exportSessionWithSaveDialog writes a real PDF only to the chosen targ
   await withTempDirs(async ({ exportDir }) => {
     const concept = fixtureConceptWithoutPhoto();
     const chosen = joinPath(exportDir, "bewuste-export.pdf");
-    const result = await exportSessionWithSaveDialog(
-      concept,
-      undefined,
-      undefined,
-      () => Promise.resolve(chosen),
-    );
+    const result = await exportSessionWithSaveDialog(concept, {
+      chooseTarget: () => Promise.resolve(chosen),
+    });
     if (!result) throw new Error("de export is onverwacht afgebroken");
     const written = await Deno.readFile(result.path);
     const { envelope } = await loadCvPdf(written);
@@ -92,12 +95,9 @@ Deno.test("finishSessionWithSaveDialog writes the export and then removes the dr
     await saveConcept(concept);
 
     const chosen = joinPath(exportDir, "afgeronde-export.pdf");
-    const result = await finishSessionWithSaveDialog(
-      concept,
-      undefined,
-      undefined,
-      () => Promise.resolve(chosen),
-    );
+    const result = await finishSessionWithSaveDialog(concept, {
+      chooseTarget: () => Promise.resolve(chosen),
+    });
     if (!result) throw new Error("de export is onverwacht afgebroken");
     const written = await Deno.readFile(result.path);
     const { envelope } = await loadCvPdf(written);

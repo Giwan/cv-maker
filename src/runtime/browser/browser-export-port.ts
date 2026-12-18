@@ -21,6 +21,7 @@ import type {
   SavePickerFileHandle,
   ShowSaveFilePicker,
 } from "../../types/ui/export.ts";
+import { installedDocumentWithBody } from "./browser-document.ts";
 import { conceptPhotoInput } from "./concept-photo-input.ts";
 
 const PICKER_START_IN_DOWNLOADS = "downloads";
@@ -34,13 +35,6 @@ function installedSavePicker(): ShowSaveFilePicker | null {
   const picker = scope.showSaveFilePicker;
   if (!isPresent(picker)) return null;
   return (options) => picker.call(scope, options);
-}
-
-function installedDocument(): Document | null {
-  const candidate = (globalThis as { document?: Document }).document;
-  return isPresent(candidate?.createElement) && isPresent(candidate.body)
-    ? candidate
-    : null;
 }
 
 function downloadFileName(input: PdfExportInput, clock: Clock): string {
@@ -138,7 +132,9 @@ export function createSavePickerDestination(
 }
 
 function exportDocument(options: BrowserExportPortOptions): Document | null {
-  return isPresent(options.document) ? options.document : installedDocument();
+  return isPresent(options.document)
+    ? options.document
+    : installedDocumentWithBody();
 }
 
 function uiExportResult(
@@ -160,9 +156,11 @@ async function exportInBrowser(
     import("../../application/export-concept-pdf.ts"),
     conceptPhotoInput(concept, options.photoPort),
   ]);
+  const view = options.view();
   const exported = await useCase.exportConceptPdf({
     concept,
-    questions: options.questions,
+    questions: view.questions,
+    locale: view.locale,
     photo,
     clock,
     resolvePhotoReference: portablePhotoReference,

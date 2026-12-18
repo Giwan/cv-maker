@@ -16,13 +16,14 @@ export async function exportConceptPdf(
   input: ExportConceptPdfInput,
 ): Promise<ExportedConceptPdf | null> {
   const clock = input.clock ?? systemClock;
-  const rendered = await renderConceptPdf(
-    input.concept,
-    input.questions,
-    input.photo,
+  const rendered = await renderConceptPdf({
+    concept: input.concept,
+    questions: input.questions,
+    photo: input.photo,
     clock,
-    input.resolvePhotoReference,
-  );
+    resolvePhotoReference: input.resolvePhotoReference,
+    locale: input.locale,
+  });
   const destination = await input.destination.exportPdf({
     suggestedBaseName: suggestedBaseName(input),
     bytes: rendered.bytes,

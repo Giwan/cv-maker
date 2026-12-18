@@ -1,10 +1,11 @@
 import { assert, assertEquals } from "./assert.ts";
 import {
   fixtureConceptWithoutPhoto,
-  fixtureQuestions,
+  resolvedFixtureQuestions,
   withTempDirs,
 } from "./char-pdf-fixtures.ts";
 import { exportConceptPdf } from "../src/application/export-concept-pdf.ts";
+import { DEFAULT_LOCALE } from "../src/constants/locale.ts";
 import { timestamp } from "../src/naming.ts";
 import { joinPath } from "../src/paths.ts";
 import { createDesktopPdfExportPort } from "../src/runtime/desktop/pdf-export.ts";
@@ -38,7 +39,8 @@ Deno.test("exportConceptPdf passes bytes, page count and a suggested base name t
   const memory = memoryExportPort({ fileName: "memory.pdf" });
   const result = await exportConceptPdf({
     concept: fixtureConceptWithoutPhoto(),
-    questions: fixtureQuestions(),
+    questions: resolvedFixtureQuestions(),
+    locale: DEFAULT_LOCALE,
     destination: memory.port,
     clock: fixedClock,
   });
@@ -54,7 +56,8 @@ Deno.test("exportConceptPdf maps a missing destination to a cancelled export", a
   const memory = memoryExportPort(null);
   const result = await exportConceptPdf({
     concept: fixtureConceptWithoutPhoto(),
-    questions: fixtureQuestions(),
+    questions: resolvedFixtureQuestions(),
+    locale: DEFAULT_LOCALE,
     destination: memory.port,
     clock: fixedClock,
   });

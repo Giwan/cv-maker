@@ -13,18 +13,19 @@ import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { PhotoField } from "../src/ui-preact/fields/photo-field.tsx";
 import type { ObjectUrls, PhotoPort } from "../src/types/application.ts";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
+import { resolvedQuestion } from "./question-fixtures.ts";
 import type { PhotoServices } from "../src/types/ui/fields.ts";
 
 function makeQuestion(
   extra: Record<string, unknown> = {},
-): Question {
-  return {
+): ResolvedQuestion {
+  return resolvedQuestion({
     qid: "basics.photo",
     type: QUESTION_TYPE.photo,
     label: "Foto",
     ...extra,
-  } as Question;
+  } as Question);
 }
 
 interface PhotoHarness {
@@ -65,7 +66,7 @@ function photoHarness(
   _initialValue: unknown,
   handler: (name: string, payload: unknown) => Promise<unknown> = () =>
     Promise.resolve(null),
-  question: Question = makeQuestion(),
+  question: ResolvedQuestion = makeQuestion(),
 ): PhotoHarness {
   const calls: { name: string; payload: unknown }[] = [];
   const port: PhotoPort = {

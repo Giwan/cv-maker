@@ -11,7 +11,3 @@ export const SAVE_DIALOG_ENV = {
 } as const;
 
 export const SAVE_DIALOG_CANCELLED = "__CV_SAVE_CANCELLED__";
-
-export const SAVE_DIALOG_PROMPT = "Sla de PDF van je curriculum vitae op";
-
-export const PDF_SAVE_FILTER = "PDF-bestanden (*.pdf)|*.pdf";

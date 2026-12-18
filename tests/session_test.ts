@@ -12,8 +12,9 @@ import {
   savePhoto,
 } from "../src/session.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
 import type { ConceptFile } from "../src/types/session.ts";
-import { conceptPath, photoPath } from "../src/paths.ts";
+import { conceptPath, fileNameOf, photoPath } from "../src/paths.ts";
 import { ensureDir } from "../src/storage.ts";
 
 const dataDir = await Deno.makeTempDir({ prefix: "cv-maker-data-" });
@@ -101,6 +102,12 @@ Deno.test("exportQuestions schrijft een envelope", async () => {
   assertEquals(parsed.kind, "cv-maker-questions");
   assertEquals(parsed.questions.id, "nl-standaard");
   assertEquals(parsed.questions.schemaVersion, 1);
+  assert(fileNameOf(path).startsWith("cv-vragen - "));
+});
+
+Deno.test("exportQuestions uses the active locale in the export filename", async () => {
+  const { path } = await exportQuestions(BRITISH_ENGLISH_LOCALE);
+  assert(fileNameOf(path).startsWith("cv-questions - "));
 });
 
 Deno.test("importQuestions hergebruikt antwoorden op qid", async () => {
@@ -150,6 +157,36 @@ Deno.test("diffQuestions vergelijkt op qid", () => {
   assertEquals(diff.changed, ["basics.name"]);
   assertEquals(diff.removed, ["basics.photo"]);
   assertEquals(diff.added, []);
+});
+
+Deno.test("diffQuestions ignores localised-text key order", () => {
+  const current = defaultQuestions();
+  const next = defaultQuestions();
+  const label = next.steps[0].questions[0].label;
+  if (typeof label === "object") {
+    next.steps[0].questions[0].label = Object.fromEntries(
+      Object.entries(label).reverse(),
+    );
+  }
+
+  const diff = diffQuestions(current, next);
+
+  assertEquals(diff.changed, []);
+  assertEquals(diff.added, []);
+  assertEquals(diff.removed, []);
+});
+
+Deno.test("diffQuestions still reports a semantic localised-text change", () => {
+  const current = defaultQuestions();
+  const next = defaultQuestions();
+  const label = next.steps[0].questions[0].label;
+  if (typeof label === "object") {
+    label[BRITISH_ENGLISH_LOCALE] = "A changed label";
+  }
+
+  const diff = diffQuestions(current, next);
+
+  assertEquals(diff.changed, ["basics.name"]);
 });
 
 Deno.test("conceptpad staat in de datamap", () => {

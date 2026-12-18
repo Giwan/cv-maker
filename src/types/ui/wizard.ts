@@ -1,7 +1,7 @@
 import type { ComponentChildren, RefObject } from "preact";
 import type { SessionController } from "../application.ts";
 import type { BrowserStorageState } from "../browser-storage.ts";
-import type { Question, Step } from "../questions.ts";
+import type { ResolvedQuestion, ResolvedStep } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
@@ -15,7 +15,7 @@ export interface StorageControlProps {
 }
 
 export interface WizardStepProps {
-  step: Step;
+  step: ResolvedStep;
   stepIndex: number;
   totalSteps: number;
   nextTitle?: string;
@@ -33,7 +33,7 @@ export interface WizardStepProps {
 }
 
 export interface QuestionCardProps {
-  question: Question;
+  question: ResolvedQuestion;
   answers: Record<string, unknown>;
   showRequiredErrors: boolean;
   photo?: PhotoServices;
@@ -64,7 +64,7 @@ export interface WizardProgressProps {
 }
 
 export interface StepRailProps {
-  steps: Step[];
+  steps: ResolvedStep[];
   stepIndex: number;
   onGoToStep: (stepIndex: number) => void;
 }
@@ -115,7 +115,7 @@ export interface ShellTopbarProps {
 }
 
 export interface ShellSidebarProps {
-  steps: Step[];
+  steps: ResolvedStep[];
   stepIndex: number;
   drawer: StepDrawer;
   storage?: StorageControlProps;
@@ -136,9 +136,9 @@ export interface ShellPreviewRailProps {
 }
 
 export interface MissingRequiredGroup {
-  step: Step;
+  step: ResolvedStep;
   stepIndex: number;
-  missing: Question[];
+  missing: ResolvedQuestion[];
 }
 
 export interface MissingSummaryProps {
@@ -154,8 +154,8 @@ export interface BackToStartProps {
 }
 
 export interface WizardShellProps {
-  step: Step;
-  steps: Step[];
+  step: ResolvedStep;
+  steps: ResolvedStep[];
   stepIndex: number;
   answers: Record<string, unknown>;
   concept: ConceptFile | null;

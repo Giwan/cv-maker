@@ -1,0 +1,32 @@
+export const UI_ERROR = {
+  invalidConcept: "invalid-concept",
+  invalidUiLocale: "invalid-ui-locale",
+  missingConcept: "missing-concept",
+  invalidQuestionsJson: "invalid-questions-json",
+  invalidStoredQuestionSet: "invalid-stored-question-set",
+  invalidImportedQuestionSet: "invalid-imported-question-set",
+  pdfDamagedData: "pdf-damaged-data",
+  pdfNotCvMaker: "pdf-not-cv-maker",
+  pdfDifferentVersion: "pdf-different-version",
+  pdfTooLarge: "pdf-too-large",
+  pdfInvalidFile: "pdf-invalid-file",
+  pdfMissingCvData: "pdf-missing-cv-data",
+  photoMimeNotAllowed: "photo-mime-not-allowed",
+  photoTooLarge: "photo-too-large",
+  photoCanvasUnavailable: "photo-canvas-unavailable",
+  photoEncodeFailed: "photo-encode-failed",
+  indexedDbUnavailable: "indexeddb-unavailable",
+  storageWriteFailed: "storage-write-failed",
+  storageClearFailed: "storage-clear-failed",
+  writeOwnershipLost: "write-ownership-lost",
+  activeDraftDiscard: "active-draft-discard",
+  saveDialogUnavailable: "save-dialog-unavailable",
+  saveDialogFailed: "save-dialog-failed",
+  saveDialogNoLocation: "save-dialog-no-location",
+  exportMissingPath: "export-missing-path",
+} as const;
+
+export const PHOTO_TRANSCODE_FALLBACK_ERRORS: readonly string[] = [
+  UI_ERROR.photoCanvasUnavailable,
+  UI_ERROR.photoEncodeFailed,
+];

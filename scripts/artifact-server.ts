@@ -1,3 +1,4 @@
+import { arrayBufferFromBytes } from "../src/binary.ts";
 import { HTTP_RESPONSE_TEXT, HTTP_STATUS } from "../src/constants/http.ts";
 import { LOOPBACK_HOST } from "../src/constants/network.ts";
 import {
@@ -15,7 +16,7 @@ export function artifactPath(pathname: string, projectBase: string): string {
   const target = isEmpty(withoutProjectBase) || withoutProjectBase.endsWith("/")
     ? `${withoutProjectBase}${INDEX_HTML_FILE}`
     : withoutProjectBase;
-  assert(!hasPathTraversal(target), "Onveilig artifactpad.");
+  assert(!hasPathTraversal(target), "Unsafe artifact path.");
   return target;
 }
 
@@ -27,7 +28,7 @@ export async function serveArtifact(
   const path = artifactPath(new URL(request.url).pathname, projectBase);
   try {
     const bytes = await Deno.readFile(new URL(path, root));
-    return new Response(bytes.buffer as ArrayBuffer, {
+    return new Response(arrayBufferFromBytes(bytes), {
       headers: { [HTTP_HEADER.contentType]: staticContentTypeForPath(path) },
     });
   } catch {
@@ -41,7 +42,7 @@ export async function assertOk(url: string): Promise<void> {
   const response = await fetch(url);
   assert(
     Object.is(response.status, HTTP_STATUS.ok),
-    `${url} gaf status ${response.status} in plaats van ${HTTP_STATUS.ok}.`,
+    `${url} returned status ${response.status} instead of ${HTTP_STATUS.ok}.`,
   );
   await response.arrayBuffer();
 }
@@ -58,7 +59,7 @@ export async function withArtifactServer(
   const address = server.addr;
   assert(
     isPresent(address) && "port" in address,
-    "De testserver heeft geen poort.",
+    "The test server did not receive a port.",
   );
   try {
     await usePort(address.port);

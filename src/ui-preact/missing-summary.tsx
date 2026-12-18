@@ -1,6 +1,6 @@
 import { WARNING_ICON_PATH } from "../constants/icons.ts";
-import { WIZARD_COPY } from "../constants/wizard.ts";
 import { joinList } from "../text-list.ts";
+import { useStrings } from "./locale-context.ts";
 import type {
   MissingRequiredGroup,
   MissingSummaryProps,
@@ -31,9 +31,10 @@ function MissingGroupLine(
 }
 
 export function MissingSummary({ groups, onGoToStep }: MissingSummaryProps) {
+  const strings = useStrings();
   return (
     <Notice iconPath={WARNING_ICON_PATH}>
-      <p>{WIZARD_COPY.missingSummaryIntro}</p>
+      <p>{strings.wizard.missingSummaryIntro}</p>
       <ul>
         {groups.map((group) => (
           <MissingGroupLine

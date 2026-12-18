@@ -4,17 +4,16 @@ import { isYearInputValid } from "../../application/answer-validation.ts";
 import { systemClock } from "../../clock.ts";
 import {
   AUTOCOMPLETE_OFF,
-  DEFAULT_YEAR_PLACEHOLDER,
   EARLIEST_YEAR,
   NUMERIC_INPUT_MODE,
   YEAR_INPUT_LENGTH,
   YEAR_PATTERN,
-  yearRangeErrorText,
   YEARS_AHEAD,
 } from "../../constants/fields.ts";
 import { hasContent } from "../../guards.ts";
+import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
-import type { Question } from "../../types/questions.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 import { FieldError } from "../primitives/field-error.tsx";
 import { sameText, useLocalMirror } from "../use-local-mirror.ts";
 import { digitsOnly } from "./digits-only.ts";
@@ -24,15 +23,15 @@ function initialText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function minYear(question: Question): number {
+function minYear(question: ResolvedQuestion): number {
   return question.min ?? EARLIEST_YEAR;
 }
 
-function maxYear(question: Question): number {
+function maxYear(question: ResolvedQuestion): number {
   return question.max ?? systemClock.now().getFullYear() + YEARS_AHEAD;
 }
 
-function reportableValue(question: Question, text: string): string {
+function reportableValue(question: ResolvedQuestion, text: string): string {
   return isYearInputValid(question, text) ? text : "";
 }
 
@@ -40,12 +39,12 @@ function isCompleteYear(text: string): boolean {
   return text.length === YEAR_INPUT_LENGTH;
 }
 
-function isInvalidYear(question: Question, text: string): boolean {
+function isInvalidYear(question: ResolvedQuestion, text: string): boolean {
   return hasContent(text) && !isYearInputValid(question, text);
 }
 
 function errorVisible(
-  question: Question,
+  question: ResolvedQuestion,
   text: string,
   touched: boolean,
 ): boolean {
@@ -56,6 +55,7 @@ function errorVisible(
 export function YearField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const id = fieldInputId(scope, question.qid);
   const errorId = fieldErrorId(scope, question.qid);
   const mirror = useLocalMirror(initialText(value), sameText);
@@ -78,7 +78,7 @@ export function YearField(
         inputmode={NUMERIC_INPUT_MODE}
         pattern={YEAR_PATTERN}
         maxlength={YEAR_INPUT_LENGTH}
-        placeholder={question.placeholder ?? DEFAULT_YEAR_PLACEHOLDER}
+        placeholder={question.placeholder ?? strings.fields.yearPlaceholder}
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
         aria-describedby={showError ? errorId : undefined}
@@ -90,7 +90,10 @@ export function YearField(
       {showError
         ? (
           <FieldError id={errorId} role={ARIA_ROLE.status}>
-            {yearRangeErrorText(minYear(question), maxYear(question))}
+            {strings.fields.yearRangeErrorText(
+              minYear(question),
+              maxYear(question),
+            )}
           </FieldError>
         )
         : null}

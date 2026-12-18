@@ -7,13 +7,14 @@ export interface ShutdownCloseDeps {
   clearStoredConcept: () => Promise<void>;
   saveNow?: () => Promise<void>;
   confirmWipe?: (question: string) => boolean;
+  confirmQuestion: string;
 }
 
 export interface ShutdownCloseResult {
   closed: boolean;
   clear: boolean;
   usedFallback: boolean;
-  error: string | null;
+  cause: unknown;
 }
 
 export interface ShutdownScreenProps {

@@ -36,12 +36,3 @@ export const PERSISTENCE_FAILURE_KINDS = [
   PERSISTENCE_KIND.saveFailed,
   PERSISTENCE_KIND.clearFailed,
 ] as const;
-
-export const INDEXEDDB_UNAVAILABLE =
-  "Deze browser kan je gegevens niet bewaren.";
-export const STORAGE_WRITE_FAILED = "Opslaan op dit apparaat is niet gelukt.";
-export const STORAGE_CLEAR_FAILED =
-  "Het wissen van je bewaarde gegevens is niet gelukt.";
-export const WRITE_OWNERSHIP_LOST = "Dit tabblad mag nu alleen meekijken.";
-export const ACTIVE_DRAFT_DISCARD_ERROR =
-  "Het open concept kun je hier niet verwijderen.";

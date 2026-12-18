@@ -1,8 +1,22 @@
 import { QUESTION_TYPES } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
+import { VALIDATION_ERROR } from "./constants/validation.ts";
+import { canonicalLocale } from "./locales.ts";
 import { isGroup, isOptionQuestion } from "./question-type.ts";
-import { isEmpty, isRecord } from "./guards.ts";
-import type { QuestionContext, ValidationError } from "./types/validation.ts";
+import {
+  hasContent,
+  isEmpty,
+  isNonEmptyString,
+  isPresent,
+  isRecord,
+} from "./guards.ts";
+import type { Locale } from "./types/locale.ts";
+import type {
+  QuestionContext,
+  ValidationError,
+  ValidationErrorCode,
+  ValidationErrorParams,
+} from "./types/validation.ts";
 
 const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
 const YEAR_PATTERN = /^\d{4}$/;
@@ -15,12 +29,57 @@ export function yearNumber(value: unknown): number {
   return Number(String(value ?? "").trim());
 }
 
+function validationError(
+  path: string,
+  code: ValidationErrorCode,
+  params?: ValidationErrorParams,
+): ValidationError {
+  return isPresent(params) ? { path, code, params } : { path, code };
+}
+
 function addError(
   errors: ValidationError[],
   path: string,
-  message: string,
+  code: ValidationErrorCode,
+  params?: ValidationErrorParams,
 ): void {
-  errors.push({ path, message });
+  errors.push(validationError(path, code, params));
+}
+
+function canonicalLocaleOf(value: Record<string, unknown>): Locale {
+  return canonicalLocale(value.locale);
+}
+
+function validLocalisedText(
+  text: unknown,
+  canonical: Locale,
+): boolean {
+  if (typeof text === "string") return hasContent(text);
+  if (!isRecord(text)) return false;
+  const entries = Object.entries(text);
+  if (!entries.every(([, value]) => typeof value === "string")) return false;
+  return isNonEmptyString(text[canonical]);
+}
+
+function validateLocalisedText(
+  text: unknown,
+  path: string,
+  errors: ValidationError[],
+  canonical: Locale,
+): void {
+  if (!validLocalisedText(text, canonical)) {
+    addError(errors, path, VALIDATION_ERROR.translationMissing);
+  }
+}
+
+function validateOptionalLocalisedText(
+  text: unknown,
+  path: string,
+  errors: ValidationError[],
+  canonical: Locale,
+): void {
+  if (text === undefined) return;
+  validateLocalisedText(text, path, errors, canonical);
 }
 
 function validateSchemaVersion(
@@ -28,11 +87,9 @@ function validateSchemaVersion(
   errors: ValidationError[],
 ): void {
   if (value.schemaVersion !== SCHEMA_VERSION) {
-    addError(
-      errors,
-      "schemaVersion",
-      `Verwacht schemaVersion ${SCHEMA_VERSION}.`,
-    );
+    addError(errors, "schemaVersion", VALIDATION_ERROR.schemaVersion, {
+      expected: SCHEMA_VERSION,
+    });
   }
 }
 
@@ -42,9 +99,9 @@ function validateQid(
 ): void {
   const qid = question.qid;
   if (typeof qid !== "string" || isEmpty(qid)) {
-    addError(errors, `${path}.qid`, "qid is verplicht.");
+    addError(errors, `${path}.qid`, VALIDATION_ERROR.qidRequired);
   } else if (seen.has(qid)) {
-    addError(errors, `${path}.qid`, `qid "${qid}" is niet uniek.`);
+    addError(errors, `${path}.qid`, VALIDATION_ERROR.qidNotUnique, { qid });
   } else {
     seen.add(qid);
   }
@@ -54,50 +111,90 @@ function validateQuestionType(
   { question, path, errors }: QuestionContext,
 ): void {
   if (typeof question.type !== "string" || !KNOWN_TYPES.has(question.type)) {
-    addError(
-      errors,
-      `${path}.type`,
-      `Onbekend vraagtype: ${String(question.type)}.`,
-    );
+    addError(errors, `${path}.type`, VALIDATION_ERROR.unknownQuestionType, {
+      type: String(question.type),
+    });
   }
 }
 
 function validateQuestionLabel(
-  { question, path, errors }: QuestionContext,
+  { question, path, errors, canonical }: QuestionContext,
 ): void {
-  if (typeof question.label !== "string" || isEmpty(question.label)) {
-    addError(errors, `${path}.label`, "label is verplicht.");
-  }
+  validateLocalisedText(question.label, `${path}.label`, errors, canonical);
+}
+
+function validateQuestionTexts(
+  { question, path, errors, canonical }: QuestionContext,
+): void {
+  validateOptionalLocalisedText(
+    question.help,
+    `${path}.help`,
+    errors,
+    canonical,
+  );
+  validateOptionalLocalisedText(
+    question.placeholder,
+    `${path}.placeholder`,
+    errors,
+    canonical,
+  );
+  validateOptionalLocalisedText(
+    question.addLabel,
+    `${path}.addLabel`,
+    errors,
+    canonical,
+  );
 }
 
 function validateMap({ question, path, errors }: QuestionContext): void {
   if (isGroup(question.type)) return;
   if (typeof question.map !== "string" || isEmpty(question.map)) {
-    addError(errors, `${path}.map`, "map is verplicht voor een niet-groep.");
+    addError(errors, `${path}.map`, VALIDATION_ERROR.mapRequired);
   }
 }
 
-function validateOptions({ question, path, errors }: QuestionContext): void {
+function validateOption(
+  option: unknown,
+  path: string,
+  errors: ValidationError[],
+  canonical: Locale,
+): void {
+  validateLocalisedText(option, path, errors, canonical);
+}
+
+function validateOptions(
+  { question, path, errors, canonical }: QuestionContext,
+): void {
   if (!isOptionQuestion(question.type)) return;
   if (!Array.isArray(question.options) || isEmpty(question.options)) {
-    addError(errors, `${path}.options`, "Dit vraagtype heeft opties nodig.");
+    addError(errors, `${path}.options`, VALIDATION_ERROR.optionsRequired);
+    return;
   }
+  question.options.forEach((option, index) => {
+    validateOption(option, `${path}.options[${index}]`, errors, canonical);
+  });
 }
 
 function validateGroupChildren(
-  { question, path, errors }: QuestionContext,
+  { question, path, errors, canonical }: QuestionContext,
 ): void {
   if (!Array.isArray(question.questions) || isEmpty(question.questions)) {
     addError(
       errors,
       `${path}.questions`,
-      "Een groep heeft minstens één vraag.",
+      VALIDATION_ERROR.groupQuestionRequired,
     );
     return;
   }
   const childSeen = new Set<string>();
   question.questions.forEach((child, index) => {
-    validateQuestion(child, `${path}.questions[${index}]`, childSeen, errors);
+    validateQuestion(
+      child,
+      `${path}.questions[${index}]`,
+      childSeen,
+      errors,
+      canonical,
+    );
   });
 }
 
@@ -106,15 +203,17 @@ function validateQuestion(
   path: string,
   seen: Set<string>,
   errors: ValidationError[],
+  canonical: Locale,
 ): void {
   if (!isRecord(question)) {
-    addError(errors, path, "Vraag moet een object zijn.");
+    addError(errors, path, VALIDATION_ERROR.questionObject);
     return;
   }
-  const context: QuestionContext = { question, path, errors };
+  const context: QuestionContext = { question, path, errors, canonical };
   validateQid(context, seen);
   validateQuestionType(context);
   validateQuestionLabel(context);
+  validateQuestionTexts(context);
   if (isGroup(question.type)) {
     validateGroupChildren(context);
   } else {
@@ -127,13 +226,13 @@ function validateStepMeta(
   step: Record<string, unknown>,
   path: string,
   errors: ValidationError[],
+  canonical: Locale,
 ): void {
   if (typeof step.id !== "string" || isEmpty(step.id)) {
-    addError(errors, `${path}.id`, "id is verplicht.");
+    addError(errors, `${path}.id`, VALIDATION_ERROR.idRequired);
   }
-  if (typeof step.title !== "string" || isEmpty(step.title)) {
-    addError(errors, `${path}.title`, "title is verplicht.");
-  }
+  validateLocalisedText(step.title, `${path}.title`, errors, canonical);
+  validateOptionalLocalisedText(step.intro, `${path}.intro`, errors, canonical);
 }
 
 function validateStep(
@@ -141,70 +240,80 @@ function validateStep(
   stepIndex: number,
   seen: Set<string>,
   errors: ValidationError[],
+  canonical: Locale,
 ): void {
   const path = `steps[${stepIndex}]`;
   if (!isRecord(step)) {
-    addError(errors, path, "Stap moet een object zijn.");
+    addError(errors, path, VALIDATION_ERROR.stepObject);
     return;
   }
-  validateStepMeta(step, path, errors);
+  validateStepMeta(step, path, errors, canonical);
   if (!Array.isArray(step.questions)) {
-    addError(errors, `${path}.questions`, "questions moet een lijst zijn.");
+    addError(errors, `${path}.questions`, VALIDATION_ERROR.questionsList);
     return;
   }
   step.questions.forEach((question, index) => {
-    validateQuestion(question, `${path}.questions[${index}]`, seen, errors);
+    validateQuestion(
+      question,
+      `${path}.questions[${index}]`,
+      seen,
+      errors,
+      canonical,
+    );
   });
 }
 
 function validateQuestionSetMeta(
   value: Record<string, unknown>,
   errors: ValidationError[],
+  canonical: Locale,
 ): void {
   validateSchemaVersion(value, errors);
   if (typeof value.id !== "string" || isEmpty(value.id)) {
-    addError(errors, "id", "id is verplicht.");
+    addError(errors, "id", VALIDATION_ERROR.idRequired);
   }
   if (typeof value.version !== "number" || !Number.isInteger(value.version)) {
-    addError(errors, "version", "version moet een geheel getal zijn.");
+    addError(errors, "version", VALIDATION_ERROR.versionInteger);
   }
-}
-
-export function firstValidationMessage(errors: ValidationError[]): string {
-  return errors[0]?.message ?? "Onbekende validatiefout.";
+  validateLocalisedText(value.title, "title", errors, canonical);
 }
 
 export function validateQuestionSet(value: unknown): ValidationError[] {
   if (!isRecord(value)) {
-    return [{ path: "", message: "Het vragenbestand moet een object zijn." }];
+    return [validationError("", VALIDATION_ERROR.questionSetObject)];
   }
+  const canonical = canonicalLocaleOf(value);
   const errors: ValidationError[] = [];
-  validateQuestionSetMeta(value, errors);
+  validateQuestionSetMeta(value, errors, canonical);
   if (!Array.isArray(value.steps) || isEmpty(value.steps)) {
-    addError(errors, "steps", "steps moet een niet-lege lijst zijn.");
+    addError(errors, "steps", VALIDATION_ERROR.stepsNonEmptyList);
     return errors;
   }
   const seen = new Set<string>();
   value.steps.forEach((step, index) => {
-    validateStep(step, index, seen, errors);
+    validateStep(step, index, seen, errors, canonical);
   });
   return errors;
 }
 
 export function validateConcept(value: unknown): ValidationError[] {
   if (!isRecord(value)) {
-    return [{ path: "", message: "Het concept moet een object zijn." }];
+    return [validationError("", VALIDATION_ERROR.conceptObject)];
   }
   const errors: ValidationError[] = [];
   validateSchemaVersion(value, errors);
   if (typeof value.questionsId !== "string") {
-    addError(errors, "questionsId", "questionsId is verplicht.");
+    addError(errors, "questionsId", VALIDATION_ERROR.questionsIdRequired);
   }
   if (typeof value.questionsVersion !== "number") {
-    addError(errors, "questionsVersion", "questionsVersion is verplicht.");
+    addError(
+      errors,
+      "questionsVersion",
+      VALIDATION_ERROR.questionsVersionRequired,
+    );
   }
   if (!isRecord(value.answers)) {
-    addError(errors, "answers", "answers moet een object zijn.");
+    addError(errors, "answers", VALIDATION_ERROR.answersObject);
   }
   return errors;
 }

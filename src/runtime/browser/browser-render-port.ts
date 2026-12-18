@@ -10,17 +10,19 @@ async function renderInBrowser(
   options: BrowserRenderPortOptions,
 ): Promise<RenderedPdf> {
   const clock = options.clock ?? systemClock;
+  const view = options.view();
   const [useCase, photo] = await Promise.all([
     import("../../application/render-concept-pdf.ts"),
     conceptPhotoInput(concept, options.photoPort),
   ]);
-  return await useCase.renderConceptPdf(
+  return await useCase.renderConceptPdf({
     concept,
-    options.questions,
+    questions: view.questions,
     photo,
     clock,
-    portablePhotoReference,
-  );
+    resolvePhotoReference: portablePhotoReference,
+    locale: view.locale,
+  });
 }
 
 export function createBrowserRenderPort(

@@ -1,18 +1,14 @@
 import { ARROW_FORWARD_ICON_PATH, MENU_ICON_PATH } from "../constants/icons.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
-import {
-  PREVIEW_RAIL_ID,
-  PREVIEW_RAIL_TOGGLE_LABEL,
-} from "../constants/preview.ts";
+import { PREVIEW_RAIL_ID } from "../constants/preview.ts";
+import { STEP_DRAWER_ID } from "../constants/wizard.ts";
 import { BUTTON_TYPE, UI_CLASS } from "../constants/ui.ts";
 import { cssClassSelector } from "../css-selectors.ts";
-import {
-  nextStepText,
-  STEP_DRAWER_ID,
-  WIZARD_COPY,
-} from "../constants/wizard.ts";
 import { isPresent } from "../guards.ts";
+import type { UiStrings } from "../types/locale.ts";
+import { useStrings } from "./locale-context.ts";
+import { isFinalStep } from "./wizard-progress.ts";
 import type {
   PreviewToggleProps,
   StepDrawerToggleProps,
@@ -39,12 +35,13 @@ function scrollCurrentIntoView(nav: HTMLElement | null): void {
 }
 
 export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
+  const strings = useStrings();
   const navRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     scrollCurrentIntoView(navRef.current);
   }, [stepIndex]);
   return (
-    <nav aria-label={WIZARD_COPY.stepsLabel} ref={navRef}>
+    <nav aria-label={strings.wizard.stepsLabel} ref={navRef}>
       <ol class="step-rail">
         {steps.map((step, index) => {
           const current = index === stepIndex;
@@ -77,6 +74,7 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
 export function PreviewToggle(
   { open, onToggle, buttonRef }: PreviewToggleProps,
 ) {
+  const strings = useStrings();
   return (
     <button
       type={BUTTON_TYPE.button}
@@ -87,7 +85,7 @@ export function PreviewToggle(
       ref={buttonRef}
       onClick={onToggle}
     >
-      {PREVIEW_RAIL_TOGGLE_LABEL}
+      {strings.preview.railToggleLabel}
     </button>
   );
 }
@@ -95,6 +93,7 @@ export function PreviewToggle(
 export function StepDrawerToggle(
   { open, onToggle, buttonRef }: StepDrawerToggleProps,
 ) {
+  const strings = useStrings();
   return (
     <button
       type={BUTTON_TYPE.button}
@@ -102,7 +101,7 @@ export function StepDrawerToggle(
       class="text-button drawer-toggle"
       aria-expanded={open}
       aria-controls={STEP_DRAWER_ID}
-      aria-label={WIZARD_COPY.drawerLabel}
+      aria-label={strings.wizard.drawerLabel}
       ref={buttonRef}
       onClick={onToggle}
     >
@@ -111,31 +110,33 @@ export function StepDrawerToggle(
   );
 }
 
-function isFinalStep(stepIndex: number, totalSteps: number): boolean {
-  return stepIndex === totalSteps - 1;
-}
-
 function beforeFinalStep(stepIndex: number, totalSteps: number): boolean {
   return stepIndex === totalSteps - 2;
 }
 
 function nextLabel(
+  strings: UiStrings,
   stepIndex: number,
   totalSteps: number,
   nextTitle: string | undefined,
 ): string {
-  if (beforeFinalStep(stepIndex, totalSteps)) return WIZARD_COPY.previewLabel;
-  return isPresent(nextTitle) ? nextStepText(nextTitle) : WIZARD_COPY.nextLabel;
+  if (beforeFinalStep(stepIndex, totalSteps)) {
+    return strings.wizard.previewLabel;
+  }
+  return isPresent(nextTitle)
+    ? strings.wizard.nextStepText(nextTitle)
+    : strings.wizard.nextLabel;
 }
 
 function StepNavActions(
   { stepIndex, totalSteps, nextTitle, onGoToStep }: WizardNavigationProps,
 ) {
-  const nextText = nextLabel(stepIndex, totalSteps, nextTitle);
+  const strings = useStrings();
+  const nextText = nextLabel(strings, stepIndex, totalSteps, nextTitle);
   return (
     <>
       <TextButton
-        label={WIZARD_COPY.previousLabel}
+        label={strings.wizard.previousLabel}
         disabled={stepIndex === 0}
         onClick={() => onGoToStep(stepIndex - 1)}
       />
@@ -162,9 +163,10 @@ export function WizardNavigation(props: WizardNavigationProps) {
 }
 
 export function StepFooterNavigation(props: WizardNavigationProps) {
+  const strings = useStrings();
   if (isFinalStep(props.stepIndex, props.totalSteps)) return null;
   return (
-    <nav class="step-footer" aria-label={WIZARD_COPY.footerNavLabel}>
+    <nav class="step-footer" aria-label={strings.wizard.footerNavLabel}>
       <StepNavActions {...props} />
     </nav>
   );

@@ -8,6 +8,7 @@ import type {
   PersistenceStatus,
   StorageMode,
 } from "../types/browser-storage.ts";
+import type { UiErrorCode } from "../types/errors.ts";
 
 const failureKinds: readonly PersistenceKind[] = PERSISTENCE_FAILURE_KINDS;
 
@@ -23,8 +24,8 @@ export function isFailedPersistence(
   return failureKinds.includes(status.kind);
 }
 
-export function persistenceFailureMessage(
+export function persistenceFailureCode(
   status: PersistenceStatus,
-): string | null {
-  return isFailedPersistence(status) ? status.message : null;
+): UiErrorCode | null {
+  return isFailedPersistence(status) ? status.code : null;
 }

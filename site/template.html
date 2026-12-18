@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="%%LANG%%">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,7 @@
     <meta http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'">
     <meta name="description" content="%%DESCRIPTION%%">
+    %%ALTERNATE_LINKS%%
     <title>%%TITLE%% — CV-Maker</title>
     <link rel="icon" href="%%PREFIX%%favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="%%PREFIX%%site.css">
@@ -117,23 +118,27 @@
           d="M286.88-717q-20.88 0-35.38 14.62-14.5 14.62-14.5 35.5 0 20.88 14.62 35.38 14.62 14.5 35.5 14.5 20.88 0 35.38-14.62 14.5-14.62 14.5-35.5 0-20.88-14.62-35.38-14.62-14.5-35.5-14.5Zm0 414q-20.88 0-35.38 14.62-14.5 14.62-14.5 35.5 0 20.88 14.62 35.38 14.62 14.5 35.5 14.5 20.88 0 35.38-14.62 14.5-14.62 14.5-35.5 0-20.88-14.62-35.38-14.62-14.5-35.5-14.5ZM154-839h651q16 0 25.5 9.5t9.5 25.81V-535q0 17.42-9.5 29.21T805-494H154q-15 0-24.5-11.79T120-535v-268.69q0-16.31 9.5-25.81T154-839Zm26 60v225h600v-225H180Zm-26 353h647q15 0 27 12.5t12 28.53V-121q0 20-12 30.5T801-80H159q-16 0-27.5-10.5T120-121v-263.97q0-16.03 9.5-28.53T154-426Zm26 60v226h600v-226H180Zm0-413v225-225Zm0 413v226-226Z" />
       </symbol>
     </svg>
-    <a class="skip-link" href="#inhoud">Direct naar de inhoud</a>
+    <a class="skip-link" href="#content">%%SKIP_LINK%%</a>
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="brand" href="%%PREFIX%%"
-          aria-label="CV-Maker home">CV-Maker</a>
-        <nav class="site-nav" aria-label="Hoofdnavigatie">
-        %%NAVIGATION%%
-        </nav>
+        <a class="brand" href="%%HOME_HREF%%">CV-Maker</a>
+        <div class="site-navigation">
+          <nav class="site-nav" aria-label="%%PRIMARY_NAVIGATION_LABEL%%">
+          %%NAVIGATION%%
+          </nav>
+          <nav class="language-nav" aria-label="%%LANGUAGE_NAVIGATION_LABEL%%">
+          %%LANGUAGE_NAVIGATION%%
+          </nav>
+        </div>
       </div>
     </header>
-    <main id="inhoud">
+    <main id="content">
     %%BODY%%
     </main>
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <p><strong>CV-Maker</strong> verwerkt je <abbr title="curriculum vitae">CV</abbr>-gegevens op je eigen apparaat. Geen formulieren, cookies of meettools.</p>
-        <p>Statussen veranderen per versie. Controleer de bewijzen zelf.</p>
+        <p><strong>CV-Maker</strong> %%FOOTER_PRIVACY_HTML%%</p>
+        <p>%%FOOTER_STATUS%%</p>
       </div>
     </footer>
   </body>

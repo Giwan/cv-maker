@@ -28,18 +28,25 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
 
 ## What it does
 
-- Seven-step Dutch wizard: contact, profile, work experience, education, skills
-  and languages, certificates, finishing. Groups are repeatable; answers survive
-  question-set updates by stable `qid`.
+- Seven-step wizard in Dutch or British English (one-tap switcher in the topbar;
+  the PDF follows the same language): contact, profile, work experience,
+  education, skills and languages, certificates, finishing. Groups are
+  repeatable; answers survive question-set updates and language switches by
+  stable `qid`.
 - The preview is a real PDF from the same code as the export, shown in a live
   preview rail while filling in the steps. Every PDF embeds the draft and photo;
   reopening one on the start screen restores the answers.
+- Errors, validation feedback, native menus, save dialogs and shell fallback
+  text follow the active interface language instead of exposing fixed Dutch
+  fallback text.
 - Browser drafts are temporary by default; remembering on the device is an
   explicit opt-in per draft. Finishing is deliberately separate from export:
   enabled only after a successful export, confirms explicitly, then erases the
   draft.
 - One bundle serves both runtimes: the wizard on `/`, the question editor on
   `/beheer` (desktop only, it needs file bindings).
+- The public information site is static and bilingual: Dutch at the root,
+  British English under `/en/`, with language-aware links into the app.
 
 Depth: [docs/data-model.md](docs/data-model.md),
 [docs/design.md](docs/design.md),
@@ -85,6 +92,8 @@ Web bundle, release and checks:
 | `deno task release:package`  | Versioned zip/dmg plus checksums in `dist/release` |
 | `deno task release:assemble` | Combine release inputs into the publish artefact   |
 | `deno task test`             | `deno test` (domain, UI, storage, PWA, release)    |
+| `deno task i18n:check`       | Read-only locale dictionary/question parity check  |
+| `deno task i18n:stub`        | Write a translation review stub file               |
 | `deno task check`            | `deno check` on `main.ts`, `src`, scripts, tests   |
 | `deno task lint`             | `deno lint`                                        |
 | `deno task fmt`              | `deno fmt`                                         |
@@ -123,18 +132,20 @@ Targets, manual per-target builds, permissions and platform acceptance:
 
 ## Documentation
 
-| Document                      | Content                                      |
-| ----------------------------- | -------------------------------------------- |
-| `docs/architecture.md`        | layers, transports, data flow                |
-| `docs/roadmap.md`             | progress and follow-up roadmap               |
-| `docs/data-model.md`          | files, `qid`s, mapping                       |
-| `docs/design.md`              | design and styling                           |
-| `docs/pwa-architecture.md`    | browser/desktop runtime architecture         |
-| `docs/privacy-and-storage.md` | privacy and storage contract                 |
-| `docs/pwa-contracts.md`       | session/runtime contracts                    |
-| `docs/pwa-verification.md`    | evidence per claim and open release evidence |
-| `docs/public-site.md`         | public-site requirements/status              |
-| `docs/distribution.md`        | Pages/release requirements/status            |
-| `docs/conventions.md`         | code conventions and enforcement             |
-| `CHANGELOG.md`                | history of changes                           |
-| `schema.json`                 | JSON Resume schema                           |
+| Document                             | Content                                      |
+| ------------------------------------ | -------------------------------------------- |
+| `docs/architecture.md`               | layers, transports, data flow                |
+| `docs/roadmap.md`                    | progress and follow-up roadmap               |
+| `docs/data-model.md`                 | files, `qid`s, mapping                       |
+| `docs/design.md`                     | design and styling                           |
+| `docs/pwa-architecture.md`           | browser/desktop runtime architecture         |
+| `docs/privacy-and-storage.md`        | privacy and storage contract                 |
+| `docs/pwa-contracts.md`              | session/runtime contracts                    |
+| `docs/pwa-verification.md`           | evidence per claim and open release evidence |
+| `docs/public-site.md`                | public-site requirements/status              |
+| `docs/distribution.md`               | Pages/release requirements/status            |
+| `docs/institutional-distribution.md` | institutional distribution exploration       |
+| `docs/localisation.md`               | multilingual app, PDF, editor and site       |
+| `docs/conventions.md`                | code conventions and enforcement             |
+| `CHANGELOG.md`                       | history of changes                           |
+| `schema.json`                        | JSON Resume schema                           |

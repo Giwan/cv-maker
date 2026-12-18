@@ -1,5 +1,5 @@
-import { SHUTDOWN_COPY } from "../constants/shutdown.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
 import type { ShutdownScreenProps } from "../types/ui/shutdown.ts";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -15,13 +15,14 @@ import {
 import { Card, CardHead, CardTitle } from "./primitives/card.tsx";
 
 function ShutdownHeader() {
-  useDocumentTitle(SHUTDOWN_COPY.title);
+  const strings = useStrings();
+  useDocumentTitle(strings.shutdown.title);
 
   return (
     <ScreenHeader>
       <div>
-        <ScreenTitle>{SHUTDOWN_COPY.title}</ScreenTitle>
-        <ScreenSubtitle>{SHUTDOWN_COPY.subtitle}</ScreenSubtitle>
+        <ScreenTitle>{strings.shutdown.title}</ScreenTitle>
+        <ScreenSubtitle>{strings.shutdown.subtitle}</ScreenSubtitle>
       </div>
     </ScreenHeader>
   );
@@ -30,28 +31,31 @@ function ShutdownHeader() {
 export function ShutdownScreen(
   { hasAnswers, error, onClose, onBack }: ShutdownScreenProps,
 ) {
-  const help = hasAnswers ? SHUTDOWN_COPY.wipeHelp : SHUTDOWN_COPY.emptyHelp;
+  const strings = useStrings();
+  const help = hasAnswers
+    ? strings.shutdown.wipeHelp
+    : strings.shutdown.emptyHelp;
   return (
     <NarrowScreen>
       <ShutdownHeader />
       <Card>
         <CardHead>
           <div>
-            <CardTitle>{SHUTDOWN_COPY.cardTitle}</CardTitle>
+            <CardTitle>{strings.shutdown.cardTitle}</CardTitle>
             <CardHelp>{help}</CardHelp>
           </div>
         </CardHead>
         <Actions stacked>
           <FilledButton
-            label={SHUTDOWN_COPY.wipeLabel}
+            label={strings.shutdown.wipeLabel}
             onClick={() => onClose(true)}
           />
           <TextButton
-            label={SHUTDOWN_COPY.keepLabel}
+            label={strings.shutdown.keepLabel}
             onClick={() => onClose(false)}
           />
           <TextButton
-            label={SHUTDOWN_COPY.backLabel}
+            label={strings.shutdown.backLabel}
             onClick={() => onBack()}
           />
         </Actions>

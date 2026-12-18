@@ -4,9 +4,8 @@ import {
   hasMissingRequiredQuestions,
   isRequiredQuestion,
 } from "../application/step-validation.ts";
-import { UNMIGRATED_FIELD_NOTICE } from "../constants/fields.ts";
-import { PREVIEW_UNAVAILABLE_NOTICE } from "../constants/preview.ts";
-import { WIZARD_COPY } from "../constants/wizard.ts";
+import { useStrings } from "./locale-context.ts";
+import { isFinalStep } from "./wizard-progress.ts";
 import { hasContent, isEmpty, isPresent } from "../guards.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type {
@@ -45,6 +44,7 @@ function requiredErrorVisible(
 function QuestionCard(
   { question, answers, showRequiredErrors, photo, onAnswer }: QuestionCardProps,
 ) {
+  const strings = useStrings();
   const value = answerValue(answers, question.qid);
   const filled = isAnswerFilled(question, value);
   const requiredError = requiredErrorVisible(
@@ -68,7 +68,7 @@ function QuestionCard(
             onAnswer={onAnswer}
           />
         )
-        : <CardHelp>{UNMIGRATED_FIELD_NOTICE}</CardHelp>}
+        : <CardHelp>{strings.fields.unmigratedFieldNotice}</CardHelp>}
     </FieldCard>
   );
 }
@@ -106,6 +106,7 @@ function EmptyStepContent(
     onBack: () => void;
   },
 ) {
+  const strings = useStrings();
   if (isPresent(concept) && isPresent(preview)) {
     return (
       <PreviewScreen
@@ -120,13 +121,9 @@ function EmptyStepContent(
   }
   return (
     <div class="card card--full">
-      <CardHelp>{PREVIEW_UNAVAILABLE_NOTICE}</CardHelp>
+      <CardHelp>{strings.preview.unavailableNotice}</CardHelp>
     </div>
   );
-}
-
-function isFinalStep(stepIndex: number, totalSteps: number): boolean {
-  return stepIndex === totalSteps - 1;
 }
 
 function ArrivalNotice({ text }: { text: string }) {
@@ -158,6 +155,7 @@ export function WizardStep(
     onGoToStep,
   }: WizardStepProps,
 ) {
+  const strings = useStrings();
   const validationVisible = showRequiredErrors &&
     hasMissingRequiredQuestions(step, answers);
   const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
@@ -174,7 +172,7 @@ export function WizardStep(
       {validationVisible
         ? (
           <FieldError>
-            {WIZARD_COPY.requiredStepNotice}
+            {strings.wizard.requiredStepNotice}
           </FieldError>
         )
         : null}

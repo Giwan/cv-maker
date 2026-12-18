@@ -89,11 +89,11 @@ Deno.test("savePhoto rejects unsupported mime types before writing anything", as
 
 Deno.test("renderPdf treats any non-png mime as jpeg and stores the attachment as jpg", async () => {
   const photo = { bytes: TINY_JPEG, mime: "image/webp" };
-  const rendered = await renderPdf(
-    { basics: { name: "Mime Example" } },
+  const rendered = await renderPdf({
+    resume: { basics: { name: "Mime Example" } },
     photo,
-    fixtureConceptWithoutPhoto(),
-  );
+    concept: fixtureConceptWithoutPhoto(),
+  });
   const { doc } = await loadCvPdf(rendered.bytes);
   const extracted = extractPhoto(doc);
 
@@ -103,15 +103,15 @@ Deno.test("renderPdf treats any non-png mime as jpeg and stores the attachment a
 
 Deno.test("invalid png bytes throw a string while invalid jpeg bytes throw an Error", async () => {
   const renderPng = () =>
-    renderPdf(
-      { basics: { name: "Bad Png" } },
-      { bytes: new Uint8Array([1, 2, 3]), mime: MIME_PNG },
-    );
+    renderPdf({
+      resume: { basics: { name: "Bad Png" } },
+      photo: { bytes: new Uint8Array([1, 2, 3]), mime: MIME_PNG },
+    });
   const renderJpeg = () =>
-    renderPdf(
-      { basics: { name: "Bad Jpeg" } },
-      { bytes: new Uint8Array([1, 2, 3]), mime: MIME_JPEG },
-    );
+    renderPdf({
+      resume: { basics: { name: "Bad Jpeg" } },
+      photo: { bytes: new Uint8Array([1, 2, 3]), mime: MIME_JPEG },
+    });
 
   assertEquals(await thrownKind(renderPng), "string");
   assertEquals(await errorMessage(renderPng), "The input is not a PNG file!");
@@ -178,11 +178,11 @@ Deno.test("readPhotoFor silently returns undefined when the photo file is missin
 
 Deno.test("the jpeg photo bytes survive rendering and attachment extraction unchanged", async () => {
   const photo = jpegPhoto();
-  const rendered = await renderPdf(
-    { basics: { name: "Jpeg Example" } },
+  const rendered = await renderPdf({
+    resume: { basics: { name: "Jpeg Example" } },
     photo,
-    fixtureConceptWithoutPhoto(),
-  );
+    concept: fixtureConceptWithoutPhoto(),
+  });
   const { doc } = await loadCvPdf(rendered.bytes);
   const extracted = extractPhoto(doc);
 

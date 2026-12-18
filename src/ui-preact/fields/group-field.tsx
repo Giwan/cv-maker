@@ -2,21 +2,14 @@ import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { isAnswerFilled } from "../../application/answer-validation.ts";
 import {
-  GROUP_ADD_LABEL,
   GROUP_DEFAULT_COLUMNS,
   GROUP_DEFAULT_MAX,
   GROUP_FOCUS,
-  GROUP_REMOVE_CANCEL_LABEL,
-  GROUP_REMOVE_CONFIRM_MESSAGE,
-  GROUP_REMOVE_LABEL,
-  groupInstanceTitle,
-  groupItemLabel,
-  groupRemoveAriaLabel,
-  groupRemoveConfirmTitle,
-  UNMIGRATED_FIELD_NOTICE,
 } from "../../constants/fields.ts";
 import { UI_CLASS } from "../../constants/ui.ts";
 import { hasContent, isPresent, isRecord } from "../../guards.ts";
+import { useStrings } from "../locale-context.ts";
+import type { UiStrings } from "../../types/locale.ts";
 import type {
   AnswerFieldProps,
   GroupChildCardProps,
@@ -24,7 +17,7 @@ import type {
   GroupFocusRequest,
   GroupInstanceProps,
 } from "../../types/ui/fields.ts";
-import type { Question } from "../../types/questions.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
 import { CvText } from "../cv-text.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
@@ -44,22 +37,23 @@ import {
 } from "./group-shape.ts";
 import { CardHelp } from "../primitives/card-help.tsx";
 
-function entryValue(entry: unknown, child: Question): unknown {
+function entryValue(entry: unknown, child: ResolvedQuestion): unknown {
   return isRecord(entry) ? entry[child.qid] : undefined;
 }
 
-function entryLabel(question: Question): string {
-  return groupItemLabel(question.qid, question.label);
+function entryLabel(question: ResolvedQuestion, strings: UiStrings): string {
+  return strings.fields.groupItemLabels[question.qid] ?? question.label;
 }
 
 function GroupChildCard(
   { child, entry, index, scope, onWrite }: GroupChildCardProps,
 ) {
+  const strings = useStrings();
   const childValue = entryValue(entry, child);
   if (!isAnswerFieldType(child.type)) {
     return (
       <FieldCard question={child} filled={false} scope={scope}>
-        <CardHelp>{UNMIGRATED_FIELD_NOTICE}</CardHelp>
+        <CardHelp>{strings.fields.unmigratedFieldNotice}</CardHelp>
       </FieldCard>
     );
   }
@@ -82,8 +76,9 @@ function GroupChildCard(
 function GroupInstance(
   { question, entry, index, scope, onWrite, onRemove }: GroupInstanceProps,
 ) {
+  const strings = useStrings();
   const position = index + 1;
-  const itemLabel = entryLabel(question);
+  const itemLabel = entryLabel(question, strings);
   const instanceScope = childScopeFor(scope, question.qid, index);
   const columns = question.columns ?? GROUP_DEFAULT_COLUMNS;
   return (
@@ -93,13 +88,15 @@ function GroupInstance(
     >
       <div class={UI_CLASS.groupInstanceHead}>
         <h3 class="group-instance-title">
-          <CvText text={groupInstanceTitle(itemLabel, position)} />
+          <CvText
+            text={strings.fields.groupInstanceTitle(itemLabel, position)}
+          />
         </h3>
         <TextButton
           iconPath={TRASH_ICON_PATH}
           iconSize={18}
-          label={GROUP_REMOVE_LABEL}
-          ariaLabel={groupRemoveAriaLabel(itemLabel, position)}
+          label={strings.fields.groupRemoveLabel}
+          ariaLabel={strings.fields.groupRemoveAriaLabel(itemLabel, position)}
           onClick={() => onRemove(index)}
         />
       </div>
@@ -120,6 +117,7 @@ function GroupInstance(
 export function GroupField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const mirror = useLocalMirror<unknown>(value, sameGroupValue);
   const entries = entriesFromValue(mirror.local);
   const [pendingFocus, setPendingFocus] = useState<GroupFocusRequest | null>(
@@ -139,7 +137,11 @@ export function GroupField(
     onAnswer(question.qid, nextReport);
   };
 
-  const write = (index: number, child: Question, childValue: unknown) => {
+  const write = (
+    index: number,
+    child: ResolvedQuestion,
+    childValue: unknown,
+  ) => {
     const next = withChildValue(entries, index, child.qid, childValue);
     report(next, writeReport(next));
   };
@@ -180,6 +182,7 @@ export function GroupField(
   };
 
   const max = question.max ?? GROUP_DEFAULT_MAX;
+  const itemLabel = entryLabel(question, strings);
   return (
     <div class="group" ref={rootRef}>
       {entries.map((entry, index) => (
@@ -199,7 +202,7 @@ export function GroupField(
             className={`text-button ${UI_CLASS.groupAdd}`}
             iconPath={ADD_ICON_PATH}
             iconSize={18}
-            label={question.addLabel ?? GROUP_ADD_LABEL}
+            label={question.addLabel ?? strings.fields.groupAddLabel}
             onClick={add}
           />
         )
@@ -207,13 +210,13 @@ export function GroupField(
       {isPresent(pendingRemoval)
         ? (
           <ConfirmDialog
-            title={groupRemoveConfirmTitle(
-              entryLabel(question),
+            title={strings.fields.groupRemoveConfirmTitle(
+              itemLabel,
               pendingRemoval + 1,
             )}
-            message={GROUP_REMOVE_CONFIRM_MESSAGE}
-            confirmLabel={GROUP_REMOVE_LABEL}
-            cancelLabel={GROUP_REMOVE_CANCEL_LABEL}
+            message={strings.fields.groupRemoveConfirmMessage}
+            confirmLabel={strings.fields.groupRemoveLabel}
+            cancelLabel={strings.common.cancel}
             onConfirm={confirmRemoval}
             onCancel={cancelRemoval}
           />

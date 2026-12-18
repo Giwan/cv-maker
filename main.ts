@@ -1,3 +1,4 @@
+import { arrayBufferFromBytes } from "./src/binary.ts";
 import { createHandlers, registerBindings } from "./src/bindings.ts";
 import { APP_NAME } from "./src/constants/app.ts";
 import { BINDING } from "./src/constants/bindings.ts";
@@ -12,11 +13,17 @@ import {
   HTTP_HEADER,
 } from "./src/constants/static-assets.ts";
 import { bridgeHandler } from "./src/transport/bridge.ts";
+import {
+  DEFAULT_LOCALE,
+  DUTCH_LOCALE,
+  LOCALE_LAUNCH_PARAM,
+} from "./src/constants/locale.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
-import { hasContent, isPresent } from "./src/guards.ts";
+import { canonicalLocale, stringsFor, urlWithLocale } from "./src/locales.ts";
+import { hasContent, isPresent, isRecord } from "./src/guards.ts";
 import { loopbackHttpUrl } from "./src/network.ts";
 import { hasPathTraversal } from "./src/paths.ts";
 import { contentTypeForPath } from "./src/static-assets.ts";
@@ -26,11 +33,14 @@ import {
   readAppAsset,
   readAppAssetBytes,
 } from "./src/app-assets.ts";
-import type {
-  BrowserWindow,
-  MenuClickEvent,
-  MenuItem,
-} from "./src/types/desktop.ts";
+import { applicationMenu } from "./src/runtime/desktop/application-menu.ts";
+import {
+  menuClickId,
+  navigateWithWindowLocale,
+} from "./src/runtime/desktop/menu-navigation.ts";
+import { uiLocaleFromBindingInput } from "./src/runtime/desktop/ui-locale-binding.ts";
+import type { BrowserWindow, MenuItem } from "./src/types/desktop.ts";
+import type { Locale } from "./src/types/locale.ts";
 
 const handlers = createHandlers();
 const WindowCtor = browserWindowCtor();
@@ -50,7 +60,7 @@ function assetResponse(
   cacheControl: string = CACHE_CONTROL.noStore,
 ): Response {
   return new Response(
-    typeof body === "string" ? body : body.buffer as ArrayBuffer,
+    typeof body === "string" ? body : arrayBufferFromBytes(body),
     {
       headers: {
         [HTTP_HEADER.contentType]: contentType,
@@ -60,23 +70,28 @@ function assetResponse(
   );
 }
 
-function notFound(): Response {
-  return new Response("Niet gevonden", { status: HTTP_STATUS.notFound });
+function notFound(locale: Locale): Response {
+  return new Response(stringsFor(locale).server.notFound, {
+    status: HTTP_STATUS.notFound,
+  });
 }
 
-function bundleMissing(): Response {
+function bundleMissing(locale: Locale): Response {
   return new Response(
-    "De wizardbundle ontbreekt. Draai eerst deno task build:web.",
+    stringsFor(locale).server.bundleMissing,
     { status: 503 },
   );
 }
 
-async function serveWizard(pathname: string): Promise<Response | null> {
+async function serveWizard(
+  pathname: string,
+  locale: Locale,
+): Promise<Response | null> {
   if (!(PREACT_PAGES as readonly string[]).includes(pathname)) return null;
   try {
     return htmlResponse(await readAppAsset(APP_BUNDLE_INDEX));
   } catch {
-    return bundleMissing();
+    return bundleMissing(locale);
   }
 }
 
@@ -107,6 +122,7 @@ async function serveWizardAsset(pathname: string): Promise<Response | null> {
 
 let win: BrowserWindow | null = null;
 let allowClose = false;
+let activeUiLocale: Locale = DEFAULT_LOCALE;
 
 function localUrl(pathname: string): string {
   const address = readEnv(ENV_VAR.serveAddress);
@@ -129,61 +145,54 @@ async function requestShutdown(): Promise<void> {
     await win.executeJs("window.cvShutdown && window.cvShutdown()");
   } catch {
     const clear = confirm(
-      "Gegevens wissen en afsluiten?\n\nOK = wissen en sluiten, Annuleren = bewaren en sluiten.",
+      stringsFor(activeUiLocale).shutdown.confirmFallbackQuestion,
     );
     await closeApp(clear);
   }
 }
 
+function navigateMenuPage(target: BrowserWindow, pathname: string): void {
+  void navigateWithWindowLocale(target, localUrl(pathname)).catch((error) => {
+    console.warn("Menu navigation failed:", error);
+  });
+}
+
 function menuActions(): Record<string, (target: BrowserWindow) => void> {
   return {
-    [MENU_ID.beheer]: (target) => target.navigate(localUrl(PAGE.beheer)),
-    [MENU_ID.wizard]: (target) => target.navigate(localUrl(PAGE.wizard)),
+    [MENU_ID.beheer]: (target) => navigateMenuPage(target, PAGE.beheer),
+    [MENU_ID.wizard]: (target) => navigateMenuPage(target, PAGE.wizard),
     [MENU_ID.quit]: () => void requestShutdown(),
   };
 }
 
-function menuItem(label: string, id: string, accelerator: string): MenuItem {
-  return { item: { label, id, accelerator, enabled: true } };
-}
-
-function appMenu(): MenuItem {
-  return {
-    submenu: {
-      label: APP_NAME,
-      items: [menuItem("Afsluiten", MENU_ID.quit, "CmdOrCtrl+Q")],
-    },
-  };
-}
-
-function questionsMenu(): MenuItem {
-  return {
-    submenu: {
-      label: "Vragen",
-      items: [
-        menuItem("Vragen beheren…", MENU_ID.beheer, "CmdOrCtrl+Shift+E"),
-        menuItem("Terug naar de wizard", MENU_ID.wizard, "CmdOrCtrl+1"),
-      ],
-    },
-  };
-}
-
-function buildApplicationMenu(): MenuItem[] {
-  return [appMenu(), questionsMenu()];
+function activeApplicationMenu(): MenuItem[] {
+  return applicationMenu(stringsFor(activeUiLocale).menu);
 }
 
 function installMenu(target: BrowserWindow): void {
   try {
-    target.setApplicationMenu(buildApplicationMenu());
+    target.setApplicationMenu(activeApplicationMenu());
   } catch (error) {
-    console.warn("Applicatiemenu niet beschikbaar:", error);
+    console.warn("Application menu unavailable:", error);
     return;
   }
   const actions = menuActions();
   target.addEventListener("menuclick", (event: Event) => {
-    const id = (event as MenuClickEvent).detail?.id;
+    const id = menuClickId(event);
+    if (!isPresent(id)) return;
     actions[id]?.(target);
   });
+}
+
+function installLocaleBinding(target: BrowserWindow): void {
+  target.bind(
+    BINDING.setUiLocale,
+    bridgeHandler((input: unknown) => {
+      activeUiLocale = uiLocaleFromBindingInput(input);
+      target.setApplicationMenu(activeApplicationMenu());
+      return { ok: true as const };
+    }),
+  );
 }
 
 function installCloseGuard(target: BrowserWindow): void {
@@ -197,10 +206,16 @@ function installCloseGuard(target: BrowserWindow): void {
 function maybeRunSelftest(target: BrowserWindow): void {
   if (readEnv(ENV_VAR.selftest) !== SELFTEST_ENABLED) return;
   setTimeout(async () => {
+    target.navigate(urlWithLocale(localUrl(PAGE.wizard), DUTCH_LOCALE));
     await runSmokeTest(target);
     allowClose = true;
     target.close();
   }, 3000);
+}
+
+function requestsClear(input: unknown): boolean {
+  const clear = isRecord(input) ? input.clear : false;
+  return typeof clear === "boolean" ? clear : false;
 }
 
 function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
@@ -208,10 +223,11 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
   registerBindings(win, handlers);
   installCloseGuard(win);
   installMenu(win);
+  installLocaleBinding(win);
   win.bind(
     BINDING.closeApp,
     bridgeHandler(async (input: unknown) => {
-      const clear = Boolean((input as { clear?: boolean } | undefined)?.clear);
+      const clear = requestsClear(input);
       await closeApp(clear);
       return { ok: true as const };
     }),
@@ -220,10 +236,11 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
 }
 
 async function handle(request: Request): Promise<Response> {
-  const { pathname } = new URL(request.url);
-  return await serveWizard(pathname) ??
-    await serveWizardAsset(pathname) ??
-    notFound();
+  const url = new URL(request.url);
+  const locale = canonicalLocale(url.searchParams.get(LOCALE_LAUNCH_PARAM));
+  return await serveWizard(url.pathname, locale) ??
+    await serveWizardAsset(url.pathname) ??
+    notFound(locale);
 }
 
 if (WindowCtor) setupWindow(WindowCtor);

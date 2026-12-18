@@ -1,9 +1,6 @@
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+import { stringValue } from "./string-value.ts";
 
 export function SelectField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
@@ -21,7 +18,9 @@ export function SelectField(
           ? <option value="">{question.placeholder}</option>
           : null}
         {(question.options ?? []).map((option) => (
-          <option key={option} value={option}>{option}</option>
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
         ))}
       </select>
     </label>

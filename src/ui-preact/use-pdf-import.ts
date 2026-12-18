@@ -5,9 +5,9 @@ import {
   isUnknownSetCompatibility,
   questionCompatibility,
 } from "../application/question-compatibility.ts";
-import { WIZARD_COPY } from "../constants/wizard.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
 import type { DecodedCvPdf } from "../types/session.ts";
 import type {
   PdfImportFlow,
@@ -18,6 +18,7 @@ import type { PendingPdfImport } from "../types/ui/start.ts";
 const loadPdfImportModule = () => import("../application/pdf-import.ts");
 
 export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
+  const strings = useStrings();
   const [pendingImport, setPendingImport] = useState<PendingPdfImport | null>(
     null,
   );
@@ -65,8 +66,8 @@ export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
       return;
     }
     const notice = isSameSetDifferentVersionCompatibility(compatibility)
-      ? WIZARD_COPY.questionSetUpdatedNotice
-      : WIZARD_COPY.pdfOpenedNotice;
+      ? strings.wizard.questionSetUpdatedNotice
+      : strings.wizard.pdfOpenedNotice;
     await openDecodedPdf(decoded, notice);
   };
 
@@ -75,10 +76,13 @@ export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
     setPendingImportBusy(true);
     setPendingImportError(null);
     try {
-      await openDecodedPdf(pendingImport.decoded, WIZARD_COPY.pdfOpenedNotice);
+      await openDecodedPdf(
+        pendingImport.decoded,
+        strings.wizard.pdfOpenedNotice,
+      );
       setPendingImport(null);
     } catch (cause) {
-      setPendingImportError(errorMessage(cause));
+      setPendingImportError(errorText(cause, strings));
     } finally {
       setPendingImportBusy(false);
     }

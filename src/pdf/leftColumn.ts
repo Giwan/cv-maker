@@ -1,5 +1,4 @@
 import { ANSWER_YES } from "../constants/answers.ts";
-import { CV_SECTION } from "../constants/sections.ts";
 import { hasContent, isEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
 import {
@@ -18,30 +17,34 @@ const { x: LEFT_X, width: LEFT_WIDTH } = LEFT_COLUMN;
 
 const isYes = (value: unknown): boolean => value === ANSWER_YES;
 
-function driversLicenseLine(basics: Record<string, unknown>): string | null {
+function driversLicenseLine(ctx: Ctx): string | null {
+  const basics = ctx.resume.basics;
   const custom = basics.custom as Record<string, unknown> | undefined;
   if (!isYes(custom?.driversLicense)) return null;
   const details = text(custom?.driversLicenseDetails).trim();
-  return hasContent(details) ? `Rijbewijs: ${details}` : "Rijbewijs";
+  return hasContent(details)
+    ? ctx.strings.driversLicenseDetails(details)
+    : ctx.strings.driversLicense;
 }
 
-function contactLines(basics: Record<string, unknown>): string[] {
+function contactLines(ctx: Ctx): string[] {
+  const basics = ctx.resume.basics;
   const location = basics.location as Record<string, unknown> | undefined;
   return [
     basics.phone,
     basics.email,
     location?.city,
     basics.url,
-    driversLicenseLine(basics),
+    driversLicenseLine(ctx),
   ]
     .filter(hasContent)
     .map(text);
 }
 
 function drawContactSection(ctx: Ctx): void {
-  const lines = contactLines(ctx.resume.basics);
+  const lines = contactLines(ctx);
   if (isEmpty(lines)) return;
-  drawSectionTitle(ctx, CV_SECTION.contact, LEFT_X, LEFT_WIDTH, {
+  drawSectionTitle(ctx, ctx.strings.sections.contact, LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
   for (const [index, line] of lines.entries()) {
@@ -54,7 +57,7 @@ function drawContactSection(ctx: Ctx): void {
 function drawSkillsSection(ctx: Ctx): void {
   const skills = ctx.resume.skills ?? [];
   if (isEmpty(skills)) return;
-  drawSectionTitle(ctx, CV_SECTION.skills, LEFT_X, LEFT_WIDTH, {
+  drawSectionTitle(ctx, ctx.strings.sections.skills, LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
   for (const [index, skill] of skills.entries()) {
@@ -87,7 +90,7 @@ function drawLanguage(ctx: Ctx, language: Record<string, unknown>): void {
 function drawLanguagesSection(ctx: Ctx): void {
   const languages = ctx.resume.languages ?? [];
   if (isEmpty(languages)) return;
-  drawSectionTitle(ctx, CV_SECTION.languages, LEFT_X, LEFT_WIDTH, {
+  drawSectionTitle(ctx, ctx.strings.sections.languages, LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
   });
   for (const [index, language] of languages.entries()) {
@@ -114,9 +117,13 @@ function drawCertificate(ctx: Ctx, certificate: Record<string, unknown>): void {
 function drawCertificatesSection(ctx: Ctx): void {
   const certificates = ctx.resume.certificates ?? [];
   if (isEmpty(certificates)) return;
-  drawSectionTitle(ctx, CV_SECTION.certificates, LEFT_X, LEFT_WIDTH, {
-    ruleColor: SIDEBAR_RULE,
-  });
+  drawSectionTitle(
+    ctx,
+    ctx.strings.sections.certificates,
+    LEFT_X,
+    LEFT_WIDTH,
+    { ruleColor: SIDEBAR_RULE },
+  );
   for (const [index, certificate] of certificates.entries()) {
     drawCertificate(ctx, certificate);
     gapToNext(ctx, index, certificates.length, CERTIFICATE_ITEM_GAP);

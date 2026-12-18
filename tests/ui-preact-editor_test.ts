@@ -10,11 +10,19 @@ import {
   typeIn,
 } from "./preact-harness.ts";
 import { PAGE, PREACT_PAGES } from "../src/constants/menu.ts";
-import { EDITOR_COPY } from "../src/constants/editor.ts";
+import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
+import { EDITOR_IMPORT_INPUT_ID } from "../src/constants/editor.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
+import { stringsFor } from "../src/locales.ts";
+import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
 import type { QuestionSet } from "../src/types/questions.ts";
+import type { Locale } from "../src/types/locale.ts";
+import type { UiLocale } from "../src/types/ui/locale.ts";
 import type { ImportSummary } from "../src/types/session.ts";
 import type { QuestionEditorPort } from "../src/types/ui/editor.ts";
 import { EditorApp } from "../src/ui-preact/editor-app.tsx";
+
+const EDITOR_COPY = UI_NL_NL.editor;
 
 function questionsFixture(): QuestionSet {
   return {
@@ -59,7 +67,12 @@ function buttonWithText(root: Element, text: string): Element {
 }
 
 function portFixture() {
-  const calls = { saves: [] as QuestionSet[], exports: 0, imports: 0 };
+  const calls = {
+    saves: [] as QuestionSet[],
+    exports: 0,
+    exportLocales: [] as Locale[],
+    imports: 0,
+  };
   const questions = questionsFixture();
   const port: QuestionEditorPort = {
     loadQuestions: () => Promise.resolve(questions),
@@ -67,8 +80,9 @@ function portFixture() {
       calls.saves.push(next);
       return Promise.resolve();
     },
-    exportQuestions: () => {
+    exportQuestions: (locale) => {
       calls.exports += 1;
+      calls.exportLocales.push(locale);
       return Promise.resolve({ path: "/tmp/vragen.json" });
     },
     importQuestions: () => {
@@ -99,6 +113,43 @@ async function renderEditor() {
   return { root, ...fixture };
 }
 
+async function renderEnglishEditor() {
+  const fixture = portFixture();
+  fixture.questions.title = {
+    "nl-NL": "Nederlandse vragen",
+    "en-GB": "English questions",
+  };
+  const locale: UiLocale = {
+    locale: BRITISH_ENGLISH_LOCALE,
+    strings: stringsFor(BRITISH_ENGLISH_LOCALE),
+    setLocale: () => {},
+  };
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(UiLocaleContext.Provider as never, { value: locale }, [
+      h(EditorApp as never, { port: fixture.port }) as never,
+    ]) as never,
+  );
+  await flushEffects();
+  await flushEffects();
+  return { root, ...fixture };
+}
+
+Deno.test("preact editor: the question set title follows the active UI locale", async () => {
+  const { root } = await renderEnglishEditor();
+  assertIncludes(root.textContent, 'Set "English questions"');
+});
+
+Deno.test("preact editor: export passes the active UI locale to the editor port", async () => {
+  const { root, calls } = await renderEnglishEditor();
+  const copy = stringsFor(BRITISH_ENGLISH_LOCALE).editor;
+
+  await clickIn(buttonWithText(root, copy.export));
+
+  assertEquals(calls.exportLocales, [BRITISH_ENGLISH_LOCALE]);
+});
+
 Deno.test("preact editor: boot renders the steps, metadata, toolbar and wizard link", async () => {
   const { root } = await renderEditor();
   const steps = [...root.querySelectorAll(".editor-step")];
@@ -106,12 +157,15 @@ Deno.test("preact editor: boot renders the steps, metadata, toolbar and wizard l
   assertIncludes(root.textContent, "Verzameling");
   assertIncludes(root.textContent, "versie 3");
   assertIncludes(steps[0].textContent, "Stap 1: Basisgegevens");
-  assertIncludes(steps[0].textContent, "1 vragen");
+  assertIncludes(steps[0].textContent, "1 vraag");
   assertEquals(
     must(root.querySelector('a[href="/"]'), "wizardlink").textContent,
     EDITOR_COPY.wizard,
   );
-  const input = must(root.querySelector("#import-bestand"), "importinvoer");
+  const input = must(
+    root.querySelector(`#${EDITOR_IMPORT_INPUT_ID}`),
+    "importinvoer",
+  );
   assertEquals(input.getAttribute("accept"), "application/json,.json");
   assertEquals(input.getAttribute("tabindex"), "-1");
 });
@@ -147,7 +201,10 @@ Deno.test("preact editor: export and import use the editor port and report hones
   assertEquals(calls.exports, 1);
   assertIncludes(root.textContent, "/tmp/vragen.json");
 
-  const input = must(root.querySelector("#import-bestand"), "importinvoer");
+  const input = must(
+    root.querySelector(`#${EDITOR_IMPORT_INPUT_ID}`),
+    "importinvoer",
+  );
   (input as unknown as { files: unknown[] }).files = [{
     text: () => Promise.resolve("{}"),
   }];
@@ -161,6 +218,7 @@ Deno.test("preact editor: adding a step and a question edits the draft structura
   const { root } = await renderEditor();
   await clickIn(buttonWithText(root, EDITOR_COPY.addStep));
   assertEquals(root.querySelectorAll(".editor-step").length, 3);
+  assertIncludes(root.textContent, EDITOR_COPY.newStepTitle);
   await clickIn(buttonWithText(root, EDITOR_COPY.addQuestion));
   const editorQuestions = [...root.querySelectorAll(".editor-question")];
   assertEquals(editorQuestions.length, 2);

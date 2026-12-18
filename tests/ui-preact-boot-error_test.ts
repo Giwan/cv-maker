@@ -5,8 +5,8 @@ import {
   flushEffects,
   renderInto,
 } from "./preact-harness.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { APP_NAME } from "../src/constants/app.ts";
-import { BOOT_COPY } from "../src/constants/finish.ts";
 import { BootErrorScreen } from "../src/ui-preact/boot-error-screen.tsx";
 
 Deno.test("boot error screen: the document title names the screen and the app", async () => {
@@ -19,5 +19,5 @@ Deno.test("boot error screen: the document title names the screen and the app", 
     }) as never,
   );
   await flushEffects();
-  assertEquals(document.title, `${BOOT_COPY.title} — ${APP_NAME}`);
+  assertEquals(document.title, `${UI_NL_NL.boot.title} — ${APP_NAME}`);
 });

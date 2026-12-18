@@ -67,12 +67,11 @@ Deno.test("exportSessionWithSaveDialog writes through the PdfWriter port and use
       exportDir,
       `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
     );
-    const result = await exportSessionWithSaveDialog(
-      concept,
-      fixedClock,
+    const result = await exportSessionWithSaveDialog(concept, {
+      clock: fixedClock,
       writer,
-      () => Promise.resolve(expectedPath),
-    );
+      chooseTarget: () => Promise.resolve(expectedPath),
+    });
     if (!result) throw new Error("de export is onverwacht afgebroken");
 
     assertEquals(result.path, expectedPath);

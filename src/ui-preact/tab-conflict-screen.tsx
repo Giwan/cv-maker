@@ -1,4 +1,4 @@
-import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
+import { useStrings } from "./locale-context.ts";
 import type { TabConflictScreenProps } from "../types/ui/tabs.ts";
 import { CvText } from "./cv-text.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
@@ -17,18 +17,19 @@ import {
 export function TabConflictScreen(
   { onTakeOver, onBrowseOnly }: TabConflictScreenProps,
 ) {
+  const strings = useStrings();
   const takeover = useTabTakeover(onTakeOver);
-  useDocumentTitle(BROWSER_TAB_COPY.conflictTitle);
+  useDocumentTitle(strings.tabs.conflictTitle);
 
   return (
     <NarrowScreen>
       <ScreenHeader>
         <div>
           <ScreenTitle>
-            <CvText text={BROWSER_TAB_COPY.conflictTitle} />
+            <CvText text={strings.tabs.conflictTitle} />
           </ScreenTitle>
           <ScreenSubtitle>
-            <CvText text={BROWSER_TAB_COPY.conflictBody} />
+            <CvText text={strings.tabs.conflictBody} />
           </ScreenSubtitle>
         </div>
       </ScreenHeader>
@@ -36,13 +37,13 @@ export function TabConflictScreen(
         <Actions>
           <FilledButton
             label={takeover.busy
-              ? BROWSER_TAB_COPY.busyLabel
-              : BROWSER_TAB_COPY.takeoverLabel}
+              ? strings.tabs.busyLabel
+              : strings.tabs.takeoverLabel}
             disabled={takeover.busy}
             onClick={() => void takeover.attemptTakeover()}
           />
           <TextButton
-            label={BROWSER_TAB_COPY.browseLabel}
+            label={strings.tabs.browseLabel}
             disabled={takeover.busy}
             onClick={onBrowseOnly}
           />
@@ -50,7 +51,7 @@ export function TabConflictScreen(
         {takeover.failed
           ? (
             <FieldError>
-              {BROWSER_TAB_COPY.takeoverFailed}
+              {strings.tabs.takeoverFailed}
             </FieldError>
           )
           : null}

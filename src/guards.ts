@@ -1,5 +1,8 @@
-export function assert(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new Error(message);
+export function assert(
+  condition: unknown,
+  message: string | Error,
+): asserts condition {
+  if (!condition) throw isError(message) ? message : new Error(message);
 }
 
 export function isPresent<T>(value: T | null | undefined): value is T {
@@ -22,8 +25,12 @@ export function hasContent(value: unknown): boolean {
   if (value === undefined || value === null) return false;
   if (typeof value === "string") return value.trim().length > 0;
   if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === "object") return Object.keys(value as object).length > 0;
+  if (typeof value === "object") return Object.keys(value).length > 0;
   return true;
+}
+
+export function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && hasContent(value);
 }
 
 export function hasMessage(value: string | null | undefined): value is string {

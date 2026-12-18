@@ -234,8 +234,8 @@ context object:
   remember/withdraw actions.
 
 Desktop and browser can omit unsupported services without pretending the
-capability exists. Dialog props are explicit and controlled; UI copy stays Dutch
-and grouped in constants files for later extraction.
+capability exists. Dialog props are explicit and controlled; UI copy comes from
+the active locale dictionary.
 
 ## 9. Version and compatibility contracts
 

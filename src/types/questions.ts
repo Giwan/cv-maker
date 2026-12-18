@@ -1,30 +1,31 @@
-import type {
-  INPUT_MODE,
-  QUESTION_TYPE,
-  TRANSFORM,
-} from "../constants/questions.ts";
 import type { SCHEMA_VERSION } from "../constants/schema.ts";
+import type { Locale, LocalisedText, ResolvedOption } from "./locale.ts";
+import type {
+  QuestionInputMode,
+  QuestionType,
+  Transform,
+} from "./question-types.ts";
 
-export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];
-
-export type Transform = (typeof TRANSFORM)[keyof typeof TRANSFORM];
-
-export type QuestionInputMode = (typeof INPUT_MODE)[keyof typeof INPUT_MODE];
+export type {
+  QuestionInputMode,
+  QuestionType,
+  Transform,
+} from "./question-types.ts";
 
 export interface Question {
   qid: string;
   type: QuestionType;
-  label: string;
-  help?: string;
-  placeholder?: string;
+  label: LocalisedText;
+  help?: LocalisedText;
+  placeholder?: LocalisedText;
   required?: boolean;
   map?: string;
-  options?: string[];
+  options?: LocalisedText[];
   allowCustom?: boolean;
   repeatable?: boolean;
   min?: number;
   max?: number;
-  addLabel?: string;
+  addLabel?: LocalisedText;
   columns?: number;
   inputMode?: QuestionInputMode;
   maxLength?: number;
@@ -35,11 +36,24 @@ export interface Question {
   questions?: Question[];
 }
 
+export interface ResolvedQuestion extends
+  Omit<
+    Question,
+    "label" | "help" | "placeholder" | "addLabel" | "options" | "questions"
+  > {
+  label: string;
+  help?: string;
+  placeholder?: string;
+  addLabel?: string;
+  options?: ResolvedOption[];
+  questions?: ResolvedQuestion[];
+}
+
 export interface GroupQuestionOptions {
   qid: string;
-  label: string;
+  label: LocalisedText;
   map: string;
-  addLabel: string;
+  addLabel: LocalisedText;
   max: number;
   questions: Question[];
   columns?: number;
@@ -49,19 +63,42 @@ export type QuestionSpec = Omit<Question, "map"> & { map?: string };
 
 export interface Step {
   id: string;
+  title: LocalisedText;
+  intro?: LocalisedText;
+  questions: Question[];
+}
+
+export interface ResolvedStep
+  extends Omit<Step, "title" | "intro" | "questions"> {
   title: string;
   intro?: string;
-  questions: Question[];
+  questions: ResolvedQuestion[];
+}
+
+export interface AnswerCheckQuestion {
+  qid: string;
+  type: QuestionType;
+  required?: boolean;
+  min?: number;
+  max?: number;
+  questions?: AnswerCheckQuestion[];
 }
 
 export interface QuestionSet {
   schemaVersion: typeof SCHEMA_VERSION;
   id: string;
   version: number;
-  title: string;
+  title: LocalisedText;
   locale: string;
+  locales?: Locale[];
   updatedAt: string;
   steps: Step[];
+}
+
+export interface ResolvedQuestionSet
+  extends Omit<QuestionSet, "title" | "steps"> {
+  title: string;
+  steps: ResolvedStep[];
 }
 
 export interface Concept {

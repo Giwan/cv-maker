@@ -3,13 +3,12 @@ import {
   BUTTON_CLASS,
   BUTTON_TYPE,
   SHELL_NARROW_QUERY,
-  SITE_LINK_LABEL,
 } from "../constants/ui.ts";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
-import { STEP_DRAWER_ID, WIZARD_COPY } from "../constants/wizard.ts";
+import { STEP_DRAWER_ID } from "../constants/wizard.ts";
 import { hasContent, isPresent } from "../guards.ts";
-import type { Step } from "../types/questions.ts";
+import type { ResolvedStep } from "../types/questions.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
 import type {
   DrawerHeadProps,
@@ -22,6 +21,7 @@ import type {
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AppTopbar } from "./app-topbar.tsx";
+import { useStrings } from "./locale-context.ts";
 import { BackToStart } from "./back-to-start.tsx";
 import { LivePreviewRail } from "./live-preview-rail.tsx";
 import { missingRequiredByStep } from "./missing-required.ts";
@@ -43,12 +43,12 @@ function sidebarClass(drawerOpen: boolean): string {
   return drawerOpen ? "app-sidebar app-sidebar--drawer-open" : "app-sidebar";
 }
 
-function stepHasQuestions(step: Step): boolean {
+function stepHasQuestions(step: ResolvedStep): boolean {
   return hasContent(step.questions);
 }
 
 function availableRailPreview(
-  step: Step,
+  step: ResolvedStep,
   preview: PreviewServices | undefined,
 ): PreviewServices | null {
   if (!stepHasQuestions(step)) return null;
@@ -60,13 +60,14 @@ function DrawerScrim({ onClose }: DrawerScrimProps) {
 }
 
 function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
+  const strings = useStrings();
   return (
     <div class="app-sidebar__drawer-head">
       <button
         type={BUTTON_TYPE.button}
         tabindex={WEBKIT_TABINDEX}
         class="text-button app-sidebar__close"
-        aria-label={WIZARD_COPY.drawerCloseLabel}
+        aria-label={strings.wizard.drawerCloseLabel}
         ref={closeRef}
         onClick={onClose}
       >
@@ -82,6 +83,7 @@ function hasSidebarFooterContent(props: SidebarFootProps): boolean {
 }
 
 function SidebarFoot(props: SidebarFootProps) {
+  const strings = useStrings();
   if (!hasSidebarFooterContent(props)) return null;
   const { storage, backToStart, siteHref, concept, exportServices } = props;
   return (
@@ -100,7 +102,7 @@ function SidebarFoot(props: SidebarFootProps) {
       {isPresent(siteHref)
         ? (
           <a class={BUTTON_CLASS.text} href={siteHref}>
-            {SITE_LINK_LABEL}
+            {strings.common.siteLink}
           </a>
         )
         : null}
@@ -200,7 +202,10 @@ function ShellMainContent(props: WizardStepProps) {
   );
 }
 
-function nextStepTitle(steps: Step[], stepIndex: number): string | undefined {
+function nextStepTitle(
+  steps: ResolvedStep[],
+  stepIndex: number,
+): string | undefined {
   return steps[stepIndex + 1]?.title;
 }
 

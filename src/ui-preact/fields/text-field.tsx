@@ -1,24 +1,20 @@
-import {
-  AUTOCOMPLETE_OFF,
-  DEFAULT_ANSWER_PLACEHOLDER,
-} from "../../constants/fields.ts";
+import { AUTOCOMPLETE_OFF } from "../../constants/fields.ts";
+import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+import { stringValue } from "./string-value.ts";
 
 export function TextField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
+  const strings = useStrings();
   const id = fieldInputId(scope, question.qid);
   return (
     <label class="field" for={id}>
       <input
         id={id}
         type="text"
-        placeholder={question.placeholder ?? DEFAULT_ANSWER_PLACEHOLDER}
+        placeholder={question.placeholder ?? strings.fields.answerPlaceholder}
         inputmode={question.inputMode ?? undefined}
         maxlength={question.maxLength ?? undefined}
         autocomplete={AUTOCOMPLETE_OFF}

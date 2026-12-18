@@ -1,7 +1,7 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { closeApplication } from "../src/application/shutdown-close.ts";
-import { SHUTDOWN_COPY } from "../src/constants/shutdown.ts";
 import {
   createBindingsShutdownPort,
 } from "../src/runtime/desktop/bindings-shutdown-port.ts";
@@ -33,6 +33,7 @@ function depsFixture(overrides: Partial<ShutdownCloseDeps> = {}) {
       calls.push({ kind: "close", clear });
       return Promise.resolve();
     },
+    confirmQuestion: UI_NL_NL.shutdown.confirmQuestion,
     ...overrides,
   };
   return { calls, deps };
@@ -51,7 +52,7 @@ Deno.test("shutdown flow: wiping saves first, clears through the port and closes
     closed: true,
     clear: true,
     usedFallback: false,
-    error: null,
+    cause: null,
   });
 });
 
@@ -78,7 +79,7 @@ Deno.test("shutdown flow: a failing close reports the error without a fallback",
   const result = await closeApplication(deps, true);
   assertEquals(result.closed, false);
   assertEquals(result.usedFallback, false);
-  assertEquals(result.error, "venster weg");
+  assertEquals((result.cause as Error).message, "venster weg");
 });
 
 Deno.test("shutdown flow: a failing close asks the native fallback and retries with the confirmed wipe", async () => {
@@ -96,13 +97,13 @@ Deno.test("shutdown flow: a failing close asks the native fallback and retries w
     },
   });
   const result = await closeApplication(deps, false);
-  assertEquals(questions, [SHUTDOWN_COPY.confirmQuestion]);
+  assertEquals(questions, [UI_NL_NL.shutdown.confirmQuestion]);
   assertEquals(closes, [false, true]);
   assertEquals(result, {
     closed: true,
     clear: true,
     usedFallback: true,
-    error: null,
+    cause: null,
   });
 });
 
@@ -148,7 +149,7 @@ Deno.test("shutdown flow: a failing fallback close never claims completion", asy
   const result = await closeApplication(deps, true);
   assertEquals(result.closed, false);
   assertEquals(result.usedFallback, true);
-  assertEquals(result.error, "blijft mislukken");
+  assertEquals((result.cause as Error).message, "blijft mislukken");
 });
 
 function must(element: Element | null, what: string): Element {
@@ -188,36 +189,36 @@ Deno.test("shutdown screen: renders the legacy narrow page structure and copy", 
   must(root.querySelector("header.app-header"), "app-header");
   must(root.querySelector("h1.screen-title"), "screen-title");
   const subtitle = must(root.querySelector("p.screen-subtitle"), "subtitle");
-  assertIncludes(subtitle.textContent, SHUTDOWN_COPY.subtitle);
+  assertIncludes(subtitle.textContent, UI_NL_NL.shutdown.subtitle);
   must(root.querySelector("div.card div.card-head"), "card-head");
   const title = must(root.querySelector("h2.card-title"), "card-title");
-  assertIncludes(title.textContent, SHUTDOWN_COPY.cardTitle);
+  assertIncludes(title.textContent, UI_NL_NL.shutdown.cardTitle);
   const help = must(root.querySelector("p.card-help"), "card-help");
-  assertIncludes(help.textContent, SHUTDOWN_COPY.wipeHelp);
+  assertIncludes(help.textContent, UI_NL_NL.shutdown.wipeHelp);
   must(root.querySelector("div.actions.actions--stack"), "stacked actions");
-  const wipe = buttonWithText(root, SHUTDOWN_COPY.wipeLabel);
+  const wipe = buttonWithText(root, UI_NL_NL.shutdown.wipeLabel);
   assertEquals(wipe.getAttribute("class"), "filled-button");
-  const keep = buttonWithText(root, SHUTDOWN_COPY.keepLabel);
+  const keep = buttonWithText(root, UI_NL_NL.shutdown.keepLabel);
   assertEquals(keep.getAttribute("class"), "text-button");
-  buttonWithText(root, SHUTDOWN_COPY.backLabel);
+  buttonWithText(root, UI_NL_NL.shutdown.backLabel);
 });
 
 Deno.test("shutdown screen: without answers the help honestly says closing is safe", () => {
   const { root } = screenHarness(false);
   const help = must(root.querySelector("p.card-help"), "card-help");
-  assertIncludes(help.textContent, SHUTDOWN_COPY.emptyHelp);
+  assertIncludes(help.textContent, UI_NL_NL.shutdown.emptyHelp);
 });
 
 Deno.test("shutdown screen: the wipe and keep buttons report their choice", async () => {
   const { root, calls } = screenHarness(true);
-  await clickIn(buttonWithText(root, SHUTDOWN_COPY.wipeLabel));
-  await clickIn(buttonWithText(root, SHUTDOWN_COPY.keepLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.shutdown.wipeLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.shutdown.keepLabel));
   assertEquals(calls.closes, [true, false]);
 });
 
 Deno.test("shutdown screen: the back button returns without closing", async () => {
   const { root, calls } = screenHarness(true);
-  await clickIn(buttonWithText(root, SHUTDOWN_COPY.backLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.shutdown.backLabel));
   assertEquals(calls.backs, 1);
   assertEquals(calls.closes, []);
 });
@@ -243,13 +244,13 @@ Deno.test("shutdown screen: the screen title receives focus on mount", async () 
 Deno.test("shutdown screen: the document title names the screen and the app", async () => {
   screenHarness(true);
   await flushEffects();
-  assertEquals(document.title, `${SHUTDOWN_COPY.title} — CV-Maker`);
+  assertEquals(document.title, `${UI_NL_NL.shutdown.title} — CV-Maker`);
 });
 
 Deno.test("shutdown screen: interactive primitives carry the WKWebView tabindex", () => {
   const { root } = screenHarness(true);
   const buttons = [...root.querySelectorAll("button")] as Element[];
-  assert(buttons.length === 3, "drie knoppen aanwezig");
+  assert(buttons.length === 3, "three buttons present");
   for (const button of buttons) {
     assertEquals(button.getAttribute("tabindex"), "0");
   }
@@ -262,7 +263,7 @@ Deno.test("bindings shutdown port: close forwards the wipe choice to the closeAp
     return Promise.resolve({ ok: true as const });
   });
   assert(port);
-  if (!port) throw new Error("port ontbreekt");
+  if (!port) throw new Error("port missing");
   await port.close(true);
   await port.close(false);
   assertEquals(inputs, [{ clear: true }, { clear: false }]);
@@ -278,7 +279,7 @@ Deno.test("native wiring: main.ts keeps the close guard, the cvShutdown intent a
   assertIncludes(source, "event.preventDefault()");
   assertIncludes(source, "window.cvShutdown && window.cvShutdown()");
   assertIncludes(source, "BINDING.closeApp");
-  assertIncludes(source, "Gegevens wissen en afsluiten?");
+  assertIncludes(source, "confirmFallbackQuestion");
   const appSource = await Deno.readTextFile("src/ui-preact/wizard-app.tsx");
   assertIncludes(appSource, "CV_SHUTDOWN_GLOBAL");
   assertIncludes(appSource, "createBindingsShutdownPort");

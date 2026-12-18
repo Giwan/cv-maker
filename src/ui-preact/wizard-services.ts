@@ -10,10 +10,10 @@ import { createBindingsRenderPort } from "../runtime/desktop/bindings-render-por
 import type {
   ObjectUrls,
   PdfRenderPort,
+  PdfRenderViewProvider,
   PhotoPort,
 } from "../types/application.ts";
 import type { Clock } from "../types/clock.ts";
-import type { QuestionSet } from "../types/questions.ts";
 import type { PhotoServices } from "../types/ui/fields.ts";
 import type { ExportServices, PdfExportPort } from "../types/ui/export.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
@@ -42,17 +42,17 @@ function exportServices(port: PdfExportPort | null): ExportServices | null {
 }
 
 export function createWizardRuntimeServices(
-  questions: QuestionSet,
+  view: PdfRenderViewProvider,
   clock: Clock = systemClock,
 ): WizardRuntimeServices {
   const urls = browserObjectUrls();
   const photoPort = createTranscodedPhotoPort(
     createBindingsPhotoPort() ?? createMemoryPhotoPort(clock),
   );
-  const renderPort = createBindingsRenderPort() ??
-    createBrowserRenderPort({ questions, photoPort, clock });
-  const exportPort = createBindingsExportPort() ??
-    createBrowserExportPort({ questions, photoPort, urls, clock });
+  const renderPort = createBindingsRenderPort(undefined, view) ??
+    createBrowserRenderPort({ view, photoPort, clock });
+  const exportPort = createBindingsExportPort(undefined, view) ??
+    createBrowserExportPort({ view, photoPort, urls, clock });
   return {
     photo: photoServices(photoPort, urls),
     preview: previewServices(renderPort, urls),

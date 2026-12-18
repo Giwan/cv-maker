@@ -1,12 +1,17 @@
 import { ADD_ICON_PATH } from "../constants/icons.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createQuestionEditorController } from "../application/question-editor-controller.ts";
-import { EDITOR_COPY } from "../constants/editor.ts";
-
+import {
+  addableLocales,
+  localeCompletenessGaps,
+  scaffoldSetLocale,
+  setCanonicalLocale,
+  setDeclaredLocales,
+} from "../application/question-locales.ts";
 import { ARIA_ROLE, TOAST_KIND } from "../constants/ui.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText, localeName, localisedGet } from "../locales.ts";
 import { hasContent, isPresent } from "../guards.ts";
-import { joinList } from "../text-list.ts";
+import type { LocaleTextGap } from "../types/locale.ts";
 import type { QuestionSet } from "../types/questions.ts";
 import type {
   EditorAppProps,
@@ -14,8 +19,11 @@ import type {
   QuestionEditorController,
 } from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
+import { questionEditorControllerOptions } from "./editor-controller-options.ts";
+import { EditorLocaleContext } from "./editor-locale-context.ts";
 import { EditorStep } from "./editor-step.tsx";
 import { EditorToolbar } from "./editor-toolbar.tsx";
+import { useStrings, useUiLocale } from "./locale-context.ts";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
@@ -26,24 +34,81 @@ import {
   ScreenHeader,
   ScreenSubtitle,
 } from "./primitives/screen.tsx";
+import { useCurrent } from "./use-current.ts";
 import { useDocumentTitle } from "./use-document-title.ts";
 
-function importSummaryText(summary: {
-  added: string[];
-  changed: string[];
-  removed: string[];
-}): string {
-  const parts = [];
-  if (hasContent(summary.added)) parts.push(`${summary.added.length} nieuw`);
-  if (hasContent(summary.changed)) {
-    parts.push(`${summary.changed.length} gewijzigd`);
-  }
-  if (hasContent(summary.removed)) {
-    parts.push(`${summary.removed.length} verwijderd`);
-  }
-  return hasContent(parts)
-    ? `Geïmporteerd (${joinList(parts)}). Bestaande antwoorden blijven bewaard.`
-    : "Geïmporteerd. Bestaande antwoorden blijven bewaard.";
+const MAX_GAP_PATHS = 5;
+
+function gapsWarningText(
+  gaps: LocaleTextGap[],
+  warning: string,
+): string | null {
+  if (!hasContent(gaps)) return null;
+  const paths = gaps.slice(0, MAX_GAP_PATHS).map((gap) =>
+    `${gap.path} (${gap.locale})`
+  );
+  const suffix = gaps.length > MAX_GAP_PATHS
+    ? ` … (+${gaps.length - MAX_GAP_PATHS})`
+    : "";
+  return `${warning} ${paths.join(", ")}${suffix}`;
+}
+
+function completenessToast(
+  questions: QuestionSet,
+  warning: string,
+): EditorToast | null {
+  const text = gapsWarningText(localeCompletenessGaps(questions), warning);
+  return isPresent(text) ? { kind: TOAST_KIND.info, message: text } : null;
+}
+
+function EditorLocaleBar(
+  { questions, controller }: {
+    questions: QuestionSet;
+    controller: QuestionEditorController;
+  },
+) {
+  const strings = useStrings();
+  const declared = setDeclaredLocales(questions);
+  const addable = addableLocales(questions);
+  const addLocale = (raw: string) => {
+    const locale = addable.find((candidate) => candidate === raw);
+    if (!isPresent(locale)) return;
+    controller.updateSet((set) => scaffoldSetLocale(set, locale));
+  };
+  return (
+    <div class="editor-locales">
+      <span class="editor-locales__label">
+        {strings.editor.localeLabel}:
+      </span>
+      {declared.map((locale) => (
+        <span class="editor-locale-chip" key={locale}>
+          {localeName(locale)}
+          {locale === setCanonicalLocale(questions)
+            ? ` (${strings.editor.canonicalLocaleTag})`
+            : ""}
+        </span>
+      ))}
+      {hasContent(addable)
+        ? (
+          <select
+            aria-label={strings.editor.localeLabel}
+            value=""
+            onChange={(event) => addLocale(event.currentTarget.value)}
+          >
+            <option value="" disabled>
+              {strings.editor.addLocaleLabel}
+            </option>
+            {addable.map((locale) => (
+              <option key={locale} value={locale}>
+                {localeName(locale)}
+              </option>
+            ))}
+          </select>
+        )
+        : null}
+      <span class="editor-hint">{strings.editor.localeEditHint}</span>
+    </div>
+  );
 }
 
 function toastClass(toast: EditorToast): string {
@@ -51,6 +116,8 @@ function toastClass(toast: EditorToast): string {
 }
 
 export function EditorApp({ port }: EditorAppProps) {
+  const { locale, strings } = useUiLocale();
+  const stringsRef = useCurrent(strings);
   const [questions, setQuestions] = useState<QuestionSet | null>(null);
   const [controller, setController] = useState<QuestionEditorController | null>(
     null,
@@ -58,7 +125,7 @@ export function EditorApp({ port }: EditorAppProps) {
   const [busy, setBusy] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
   const [toast, setToast] = useState<EditorToast | null>(null);
-  useDocumentTitle(EDITOR_COPY.title);
+  useDocumentTitle(strings.editor.title);
 
   useEffect(() => {
     if (!isPresent(port)) return;
@@ -66,46 +133,58 @@ export function EditorApp({ port }: EditorAppProps) {
     setQuestions(null);
     setBootError(null);
     void port.loadQuestions().then((loaded) => {
-      const next = createQuestionEditorController(loaded);
+      const next = createQuestionEditorController(
+        loaded,
+        questionEditorControllerOptions(),
+      );
       cleanup = next.subscribe(() => setQuestions(next.snapshot()));
       setController(next);
       setQuestions(next.snapshot());
-    }).catch((cause) => setBootError(errorMessage(cause)));
+    }).catch((cause) => setBootError(errorText(cause, stringsRef.current)));
     return () => cleanup?.();
   }, [port]);
 
   const showError = (prefix: string, cause: unknown) => {
     setToast({
       kind: TOAST_KIND.error,
-      message: `${prefix}${errorMessage(cause)}`,
+      message: `${prefix}${errorText(cause, strings)}`,
     });
   };
+
+  const warnIncomplete = (set: QuestionSet): EditorToast | null =>
+    completenessToast(set, strings.editor.completenessWarning);
 
   const save = async () => {
     if (!isPresent(port) || !isPresent(controller) || busy) return;
     setBusy(true);
     try {
+      const warning = warnIncomplete(controller.snapshot());
       controller.prepareSave(new Date());
       await port.saveQuestions(controller.snapshot());
-      setToast({ kind: TOAST_KIND.ok, message: EDITOR_COPY.saved });
+      setToast(
+        warning ?? { kind: TOAST_KIND.ok, message: strings.editor.saved },
+      );
     } catch (cause) {
-      showError(EDITOR_COPY.saveFailedPrefix, cause);
+      showError(strings.editor.saveFailedPrefix, cause);
     } finally {
       setBusy(false);
     }
   };
 
   const exportQuestions = async () => {
-    if (!isPresent(port) || busy) return;
+    if (!isPresent(port) || !isPresent(controller) || busy) return;
     setBusy(true);
     try {
-      const result = await port.exportQuestions();
-      setToast({
-        kind: TOAST_KIND.ok,
-        message: `${EDITOR_COPY.exportPrefix}${result.path}`,
-      });
+      const warning = warnIncomplete(controller.snapshot());
+      const result = await port.exportQuestions(locale);
+      setToast(
+        warning ?? {
+          kind: TOAST_KIND.ok,
+          message: `${strings.editor.exportPrefix}${result.path}`,
+        },
+      );
     } catch (cause) {
-      showError(EDITOR_COPY.exportFailedPrefix, cause);
+      showError(strings.editor.exportFailedPrefix, cause);
     } finally {
       setBusy(false);
     }
@@ -117,9 +196,12 @@ export function EditorApp({ port }: EditorAppProps) {
     try {
       const summary = await port.importQuestions(await file.text());
       controller?.replace(summary.questions);
-      setToast({ kind: TOAST_KIND.ok, message: importSummaryText(summary) });
+      setToast({
+        kind: TOAST_KIND.ok,
+        message: strings.editor.importSummaryText(summary),
+      });
     } catch (cause) {
-      showError(EDITOR_COPY.importFailedPrefix, cause);
+      showError(strings.editor.importFailedPrefix, cause);
     } finally {
       setBusy(false);
     }
@@ -129,8 +211,8 @@ export function EditorApp({ port }: EditorAppProps) {
     return (
       <NarrowScreen>
         <ScreenHeader>
-          <ScreenTitle>{EDITOR_COPY.unavailableTitle}</ScreenTitle>
-          <ScreenSubtitle>{EDITOR_COPY.unavailableBody}</ScreenSubtitle>
+          <ScreenTitle>{strings.editor.unavailableTitle}</ScreenTitle>
+          <ScreenSubtitle>{strings.editor.unavailableBody}</ScreenSubtitle>
         </ScreenHeader>
       </NarrowScreen>
     );
@@ -139,10 +221,10 @@ export function EditorApp({ port }: EditorAppProps) {
   if (isPresent(bootError)) {
     return (
       <>
-        <ScreenTitle>{EDITOR_COPY.title}</ScreenTitle>
+        <ScreenTitle>{strings.editor.title}</ScreenTitle>
         <ErrorCard>
           <p>
-            {EDITOR_COPY.loadFailedPrefix}
+            {strings.editor.loadFailedPrefix}
             {bootError}
           </p>
         </ErrorCard>
@@ -151,23 +233,33 @@ export function EditorApp({ port }: EditorAppProps) {
   }
 
   if (!isPresent(questions) || !isPresent(controller)) {
-    return <Loading>{EDITOR_COPY.loading}</Loading>;
+    return <Loading>{strings.editor.loading}</Loading>;
   }
 
+  const canonical = setCanonicalLocale(questions);
+  const setTitle = localisedGet(questions.title, locale, canonical);
   return (
-    <>
+    <EditorLocaleContext.Provider
+      value={{ locales: setDeclaredLocales(questions), canonical }}
+    >
       <ScreenHeader>
         <div>
-          <ScreenTitle>{EDITOR_COPY.title}</ScreenTitle>
+          <ScreenTitle>{strings.editor.title}</ScreenTitle>
           <ScreenSubtitle>
-            <CvText text={EDITOR_COPY.subtitle} />
+            <CvText text={strings.editor.subtitle} />
           </ScreenSubtitle>
         </div>
       </ScreenHeader>
       <p class="editor-meta">
-        Verzameling "{questions.title}" ({questions.id}), versie{" "}
-        {questions.version}.
+        <CvText
+          text={strings.editor.setMetaText(
+            setTitle,
+            questions.id,
+            questions.version,
+          )}
+        />
       </p>
+      <EditorLocaleBar questions={questions} controller={controller} />
       <EditorToolbar
         busy={busy}
         onSave={() => void save()}
@@ -186,7 +278,7 @@ export function EditorApp({ port }: EditorAppProps) {
       </div>
       <Actions>
         <TextButton
-          label={EDITOR_COPY.addStep}
+          label={strings.editor.addStep}
           iconPath={ADD_ICON_PATH}
           onClick={() => controller.addStep()}
         />
@@ -202,6 +294,6 @@ export function EditorApp({ port }: EditorAppProps) {
           </div>
         )
         : null}
-    </>
+    </EditorLocaleContext.Provider>
   );
 }

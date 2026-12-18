@@ -1,6 +1,7 @@
 import { APP_BRAND_LABEL, ARIA_ROLE } from "../constants/ui.ts";
-import { stepCountText, WIZARD_COPY } from "../constants/wizard.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
+import { LocaleSwitcher } from "./locale-switcher.tsx";
 import type {
   AppTopbarProps,
   WizardProgressProps,
@@ -11,8 +12,9 @@ function progressPercent(stepIndex: number, totalSteps: number): number {
 }
 
 function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
+  const strings = useStrings();
   const percent = progressPercent(stepIndex, totalSteps);
-  const stepText = stepCountText(stepIndex, totalSteps);
+  const stepText = strings.wizard.stepCountText(stepIndex, totalSteps);
   return (
     <div
       class="topbar-progress"
@@ -21,7 +23,7 @@ function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
       aria-valuemax={100}
       aria-valuenow={percent}
       aria-valuetext={stepText}
-      aria-label={WIZARD_COPY.progressLabel}
+      aria-label={strings.wizard.progressLabel}
     >
       <div class="topbar-progress-bar" style={{ width: `${percent}%` }} />
     </div>
@@ -36,9 +38,10 @@ function wizardStepOf(
 }
 
 export function AppTopbar(props: AppTopbarProps) {
+  const strings = useStrings();
   const step = wizardStepOf(props);
   const stepText = isPresent(step)
-    ? stepCountText(step.stepIndex, step.totalSteps)
+    ? strings.wizard.stepCountText(step.stepIndex, step.totalSteps)
     : null;
   return (
     <header class="app-topbar">
@@ -54,7 +57,10 @@ export function AppTopbar(props: AppTopbarProps) {
           )
           : null}
       </div>
-      <div class="app-topbar__actions">{props.children}</div>
+      <div class="app-topbar__actions">
+        <LocaleSwitcher />
+        {props.children}
+      </div>
       {isPresent(step)
         ? (
           <TopbarProgress

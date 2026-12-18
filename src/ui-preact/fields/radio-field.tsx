@@ -5,10 +5,7 @@ import { CvText } from "../cv-text.tsx";
 import { Choices } from "../primitives/choices.tsx";
 import { RadioInput } from "../primitives/radio-input.tsx";
 import { cardTitleId, prefixedFieldId, slug } from "./field-identity.ts";
-
-function stringValue(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
+import { stringValue } from "./string-value.ts";
 
 export function RadioField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
@@ -16,9 +13,9 @@ export function RadioField(
   const name = prefixedFieldId(RADIO_ID_PREFIX, scope, question.qid);
   const current = stringValue(value);
 
-  const choose = (option: string) => onAnswer(question.qid, option);
-  const toggle = (option: string) => {
-    if (option === current) onAnswer(question.qid, null);
+  const choose = (optionValue: string) => onAnswer(question.qid, optionValue);
+  const toggle = (optionValue: string) => {
+    if (optionValue === current) onAnswer(question.qid, null);
   };
 
   return (
@@ -27,19 +24,19 @@ export function RadioField(
       labelledBy={cardTitleId(scope, question.qid)}
     >
       {(question.options ?? []).map((option) => {
-        const id = `${name}-${slug(option)}`;
+        const id = `${name}-${slug(option.value)}`;
         return (
           <label key={id} class="choice" for={id}>
             <RadioInput
               id={id}
               name={name}
-              value={option}
-              checked={current === option}
-              onSelect={() => choose(option)}
-              onClickToggle={() => toggle(option)}
+              value={option.value}
+              checked={current === option.value}
+              onSelect={() => choose(option.value)}
+              onClickToggle={() => toggle(option.value)}
             />
             <span>
-              <CvText text={option} />
+              <CvText text={option.label} />
             </span>
           </label>
         );

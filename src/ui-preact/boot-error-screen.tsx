@@ -1,4 +1,4 @@
-import { BOOT_COPY } from "../constants/finish.ts";
+import { useStrings } from "./locale-context.ts";
 import type { BootErrorScreenProps } from "../types/ui/start.ts";
 import { FilledButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -9,12 +9,13 @@ import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { NarrowScreen, ScreenHeader } from "./primitives/screen.tsx";
 
 export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
-  useDocumentTitle(BOOT_COPY.title);
+  const strings = useStrings();
+  useDocumentTitle(strings.boot.title);
   return (
     <NarrowScreen>
       <ScreenHeader>
         <div>
-          <ScreenTitle>{BOOT_COPY.title}</ScreenTitle>
+          <ScreenTitle>{strings.boot.title}</ScreenTitle>
         </div>
       </ScreenHeader>
       <ErrorCard>
@@ -22,7 +23,7 @@ export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
       </ErrorCard>
       <Actions>
         <FilledButton
-          label={BOOT_COPY.retryLabel}
+          label={strings.boot.retryLabel}
           onClick={() => onRetry()}
         />
       </Actions>
@@ -31,5 +32,6 @@ export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
 }
 
 export function BootLoading() {
-  return <Loading>{BOOT_COPY.loadingText}</Loading>;
+  const strings = useStrings();
+  return <Loading>{strings.boot.loadingText}</Loading>;
 }

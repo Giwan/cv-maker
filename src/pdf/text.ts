@@ -14,13 +14,11 @@ export function formatDate(value: unknown): string {
   return match ? `${match[1]}-${match[2]}` : raw;
 }
 
-import { PRESENT } from "../constants/answers.ts";
-
-export function periodText(start: unknown, end: unknown): string {
+export function periodText(ctx: Ctx, start: unknown, end: unknown): string {
   const from = formatDate(start);
   const to = formatDate(end);
   if (isEmpty(from)) return to;
-  if (isEmpty(to)) return `${from} – ${PRESENT}`;
+  if (isEmpty(to)) return `${from} – ${ctx.strings.present}`;
   return `${from} – ${to}`;
 }
 

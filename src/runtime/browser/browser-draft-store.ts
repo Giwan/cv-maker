@@ -1,8 +1,9 @@
 import {
   BROWSER_STORAGE_DATABASE,
   IDB_TRANSACTION_MODE,
-  INDEXEDDB_UNAVAILABLE,
 } from "../../constants/browser-storage.ts";
+import { UI_ERROR } from "../../constants/errors.ts";
+import { codedError } from "../../coded-error.ts";
 import { assert, isPresent } from "../../guards.ts";
 import type {
   BrowserDraftStore,
@@ -54,7 +55,10 @@ function upgradeDatabase(request: BrowserIdbOpenRequest): void {
 
 function installedIndexedDb(): BrowserIndexedDb {
   const candidate = (globalThis as { indexedDB?: BrowserIndexedDb }).indexedDB;
-  assert(isPresent(candidate), INDEXEDDB_UNAVAILABLE);
+  assert(
+    isPresent(candidate),
+    codedError(UI_ERROR.indexedDbUnavailable),
+  );
   return candidate;
 }
 

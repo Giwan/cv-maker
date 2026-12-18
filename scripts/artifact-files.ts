@@ -3,6 +3,7 @@ import {
   DIGEST_ALGORITHM_SHA256,
   PLATFORM_METADATA_SUFFIX,
 } from "../src/constants/artifacts.ts";
+import { arrayBufferFromBytes } from "../src/binary.ts";
 import { isEmpty } from "../src/guards.ts";
 import { newlineTerminatedText } from "../src/text-lines.ts";
 
@@ -21,7 +22,7 @@ export function hasPlatformMetadataSuffix(file: string): boolean {
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest(
     DIGEST_ALGORITHM_SHA256,
-    bytes.buffer as ArrayBuffer,
+    arrayBufferFromBytes(bytes),
   );
   return [...new Uint8Array(digest)].map((byte) =>
     byte.toString(16).padStart(2, "0")

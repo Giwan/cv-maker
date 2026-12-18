@@ -1,18 +1,32 @@
+import { codedError } from "./coded-error.ts";
+import { UI_ERROR } from "./constants/errors.ts";
+import { DEFAULT_LOCALE } from "./constants/locale.ts";
 import { QUESTION_EXPORT_KIND } from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { isGroup } from "./question-type.ts";
-import { assert, isEmpty } from "./guards.ts";
+import { assert, isEmpty, isRecord } from "./guards.ts";
+import { stringsFor } from "./locales.ts";
+import { stableJson } from "./stable-json.ts";
 import { timestamp } from "./naming.ts";
 import { exportDir } from "./paths.ts";
 import { uniquePath } from "./storage.ts";
 import { loadQuestions, saveQuestions } from "./store/questions.ts";
+import type { Locale } from "./types/locale.ts";
 import type { Question, QuestionSet } from "./types/questions.ts";
-import type { ImportSummary, QuestionExport } from "./types/session.ts";
-import { firstValidationMessage, validateQuestionSet } from "./validate.ts";
+import type {
+  ImportSummary,
+  QuestionDiff,
+  QuestionExport,
+} from "./types/session.ts";
+import { validationFailureError } from "./validation-error.ts";
+import { validateQuestionSet } from "./validate.ts";
 import { APP_NAME, APP_VERSION } from "./version.ts";
 
-export async function exportQuestions(): Promise<{ path: string }> {
+export async function exportQuestions(
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{ path: string }> {
   const questions = await loadQuestions();
+  const baseName = stringsFor(locale).editor.exportFileBaseName;
   const envelope: QuestionExport = {
     kind: QUESTION_EXPORT_KIND,
     schemaVersion: SCHEMA_VERSION,
@@ -22,7 +36,7 @@ export async function exportQuestions(): Promise<{ path: string }> {
   };
   const path = await uniquePath(
     exportDir(),
-    `cv-vragen - ${timestamp()}`,
+    `${baseName} - ${timestamp()}`,
     "json",
   );
   await Deno.writeTextFile(path, JSON.stringify(envelope, null, 2));
@@ -47,7 +61,7 @@ function collectQuestionIds(set: QuestionSet): Map<string, Question> {
 export function diffQuestions(
   current: QuestionSet,
   next: QuestionSet,
-): { added: string[]; removed: string[]; changed: string[] } {
+): QuestionDiff {
   const before = collectQuestionIds(current);
   const after = collectQuestionIds(next);
   const added: string[] = [];
@@ -57,7 +71,7 @@ export function diffQuestions(
     const previous = before.get(qid);
     if (!previous) {
       added.push(qid);
-    } else if (JSON.stringify(previous) !== JSON.stringify(question)) {
+    } else if (stableJson(previous) !== stableJson(question)) {
       changed.push(qid);
     }
   }
@@ -71,20 +85,20 @@ function parseImportPayload(json: string): unknown {
   try {
     return JSON.parse(json);
   } catch {
-    throw new Error("Dit bestand is geen geldige vragenlijst.");
+    throw codedError(UI_ERROR.invalidQuestionsJson);
   }
 }
 
 function unwrapQuestionSet(parsed: unknown): unknown {
-  const envelope = parsed as { kind?: string; questions?: unknown };
-  return envelope?.kind === QUESTION_EXPORT_KIND ? envelope.questions : parsed;
+  if (!isRecord(parsed)) return parsed;
+  return parsed.kind === QUESTION_EXPORT_KIND ? parsed.questions : parsed;
 }
 
 function asValidQuestionSet(candidate: unknown): QuestionSet {
   const errors = validateQuestionSet(candidate);
   assert(
     isEmpty(errors),
-    `Deze vragenlijst klopt niet: ${firstValidationMessage(errors)}`,
+    validationFailureError(UI_ERROR.invalidImportedQuestionSet, errors),
   );
   return candidate as QuestionSet;
 }

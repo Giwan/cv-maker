@@ -10,6 +10,8 @@ import {
   PDF_ATTACHMENT,
 } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
+import { errorText } from "../src/locales.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { loadPhoto } from "../src/store/photos.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import { PDFDocument } from "pdf-lib";
@@ -39,7 +41,11 @@ async function roundTrip(
   source: ConceptFile,
   photo?: { bytes: Uint8Array; mime: string },
 ) {
-  const { bytes } = await renderPdf(sampleResume, photo, source);
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    photo,
+    concept: source,
+  });
   return await loadCvPdf(bytes);
 }
 
@@ -66,7 +72,7 @@ async function loadError(bytes: Uint8Array): Promise<string> {
     await loadCvPdf(bytes);
     return "";
   } catch (error) {
-    return (error as Error).message;
+    return errorText(error, UI_NL_NL);
   }
 }
 
@@ -80,7 +86,11 @@ Deno.test("geëxporteerde pdf bevat de conceptgegevens als bijlage", async () =>
 
 Deno.test("de foto komt byte-identiek terug uit de pdf", async () => {
   const photo = { bytes: TINY_PNG, mime: MIME_PNG };
-  const { bytes } = await renderPdf(sampleResume, photo, concept({}));
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    photo,
+    concept: concept({}),
+  });
   const { doc } = await loadCvPdf(bytes);
   const extracted = extractPhoto(doc);
   if (!extracted) throw new Error("verwacht een fotobijlage");
@@ -92,13 +102,10 @@ Deno.test("een pdf zonder bijlage geeft een Nederlandse fout", async () => {
   const doc = await PDFDocument.create();
   doc.addPage([100, 100]);
   const bytes = await doc.save();
-  let message = "";
-  try {
-    await loadCvPdf(bytes);
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  assertEquals(message, "Deze pdf bevat geen CV-gegevens van CV-Maker.");
+  assertEquals(
+    await loadError(bytes),
+    "Deze pdf bevat geen CV-gegevens van CV-Maker.",
+  );
 });
 
 Deno.test("beschadigde cv-gegevens geven een Nederlandse fout", async () => {
@@ -109,13 +116,10 @@ Deno.test("beschadigde cv-gegevens geven een Nederlandse fout", async () => {
     PDF_ATTACHMENT.data,
   );
   const bytes = await doc.save();
-  let message = "";
-  try {
-    await loadCvPdf(bytes);
-  } catch (error) {
-    message = (error as Error).message;
-  }
-  assertEquals(message, "De CV-gegevens in deze pdf zijn beschadigd.");
+  assertEquals(
+    await loadError(bytes),
+    "De CV-gegevens in deze pdf zijn beschadigd.",
+  );
 });
 
 Deno.test("een pdf van een andere maker geeft een Nederlandse fout", async () => {
@@ -142,7 +146,11 @@ Deno.test("een te grote pdf geeft een Nederlandse fout", async () => {
 Deno.test("importCvPdf herstelt antwoorden en foto", async () => {
   const photo = { bytes: TINY_PNG, mime: MIME_PNG };
   const source = concept({ "basics.name": "Ada" });
-  const { bytes } = await renderPdf(sampleResume, photo, source);
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    photo,
+    concept: source,
+  });
   const imported = await importCvPdf(bytes);
   assertEquals(imported.concept.answers["basics.name"], "Ada");
   const answer = imported.concept.answers[QID.photo] as
@@ -154,7 +162,11 @@ Deno.test("importCvPdf herstelt antwoorden en foto", async () => {
 
 Deno.test("importCvPdf slaat de foto byte-identiek op in de datamap", async () => {
   const photo = { bytes: TINY_PNG, mime: MIME_PNG };
-  const { bytes } = await renderPdf(sampleResume, photo, concept({}));
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    photo,
+    concept: concept({}),
+  });
   const imported = await importCvPdf(bytes);
   const answer = imported.concept.answers[QID.photo] as
     | { file: string; mime: string }
@@ -166,7 +178,7 @@ Deno.test("importCvPdf slaat de foto byte-identiek op in de datamap", async () =
 });
 
 Deno.test("findAttachment geeft null voor een ontbrekende bijlage", async () => {
-  const { bytes } = await renderPdf(sampleResume);
+  const { bytes } = await renderPdf({ resume: sampleResume });
   const doc = await PDFDocument.load(bytes);
   assertEquals(findAttachment(doc, PDF_ATTACHMENT.data), null);
 });

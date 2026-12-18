@@ -10,8 +10,9 @@ export interface MenuItem {
   submenu?: { label: string; items: MenuItem[] };
 }
 
-export interface MenuClickEvent extends Event {
-  detail: { id: string };
+export interface JsExecutionEnvelope {
+  ok: boolean;
+  value?: unknown;
 }
 
 export interface BrowserWindow extends EventTarget {

@@ -1,3 +1,5 @@
+import { codedError } from "../coded-error.ts";
+import { UI_ERROR } from "../constants/errors.ts";
 import { QID } from "../constants/qids.ts";
 import { assert, isNonNullObject } from "../guards.ts";
 import { conceptPath } from "../paths.ts";
@@ -12,7 +14,7 @@ export async function loadConcept(): Promise<ConceptFile | null> {
 }
 
 export async function saveConcept(concept: ConceptFile): Promise<void> {
-  assert(isNonNullObject(concept), "Ongeldig concept.");
+  assert(isNonNullObject(concept), codedError(UI_ERROR.invalidConcept));
   await writeJsonAtomic(conceptPath(), concept);
 }
 

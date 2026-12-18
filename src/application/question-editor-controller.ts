@@ -1,9 +1,50 @@
+import {
+  EDITOR_QUESTION_ID_PREFIX,
+  EDITOR_STEP_ID_PREFIX,
+} from "../constants/editor.ts";
 import { QUESTION_TYPE } from "../constants/questions.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import { isGroup, isOptionQuestion } from "../question-type.ts";
 import { copyValue, freezeDeep } from "./immutable.ts";
+import { setCanonicalLocale } from "./question-locales.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
-import type { QuestionLocation } from "../types/editor.ts";
+import type {
+  QuestionEditorControllerOptions,
+  QuestionLocation,
+} from "../types/editor.ts";
+
+function collectQuestionIds(questions: Question[], taken: Set<string>): void {
+  for (const question of questions) {
+    taken.add(question.qid);
+    collectQuestionIds(question.questions ?? [], taken);
+  }
+}
+
+function usedQuestionIds(set: QuestionSet): Set<string> {
+  const taken = new Set<string>();
+  for (const step of set.steps) collectQuestionIds(step.questions, taken);
+  return taken;
+}
+
+function usedStepIds(set: QuestionSet): Set<string> {
+  return new Set(set.steps.map((step) => step.id));
+}
+
+function numericIdSuffix(id: string, prefix: string): number {
+  const start = `${prefix}-`;
+  if (!id.startsWith(start)) return 0;
+  const suffix = id.slice(start.length);
+  const value = Number(suffix);
+  return hasContent(suffix) && Number.isSafeInteger(value) ? value : 0;
+}
+
+function generatedId(prefix: string, taken: Set<string>): string {
+  let highest = 0;
+  for (const id of taken) {
+    highest = Math.max(highest, numericIdSuffix(id, prefix));
+  }
+  return `${prefix}-${highest + 1}`;
+}
 
 function emptyQuestion(qid: string): Question {
   return { qid, type: QUESTION_TYPE.text, label: "", map: `custom.${qid}` };
@@ -19,7 +60,10 @@ function normaliseQuestionType(question: Question): void {
   question.map ??= "";
 }
 
-export function createQuestionEditorController(initial: QuestionSet) {
+export function createQuestionEditorController(
+  initial: QuestionSet,
+  options: QuestionEditorControllerOptions,
+) {
   let draft = copyValue(initial);
   let revision = 0;
   const listeners = new Set<() => void>();
@@ -31,7 +75,7 @@ export function createQuestionEditorController(initial: QuestionSet) {
 
   function step(index: number) {
     const value = draft.steps[index];
-    assert(isPresent(value), "De stap bestaat niet.");
+    assert(isPresent(value), "The step does not exist.");
     return value;
   }
 
@@ -39,7 +83,7 @@ export function createQuestionEditorController(initial: QuestionSet) {
     let questions = step(location.stepIndex).questions;
     for (const index of location.questionPath.slice(0, -1)) {
       const parent = questions[index];
-      assert(isPresent(parent), "De vraag bestaat niet.");
+      assert(isPresent(parent), "The question does not exist.");
       parent.questions ??= [];
       questions = parent.questions;
     }
@@ -49,7 +93,7 @@ export function createQuestionEditorController(initial: QuestionSet) {
   function questionAt(location: QuestionLocation): Question {
     const index = location.questionPath[location.questionPath.length - 1];
     const question = questionContainer(location)[index];
-    assert(isPresent(question), "De vraag bestaat niet.");
+    assert(isPresent(question), "The question does not exist.");
     return question;
   }
 
@@ -69,6 +113,11 @@ export function createQuestionEditorController(initial: QuestionSet) {
     emit();
   }
 
+  function updateSet(update: (set: QuestionSet) => void): void {
+    update(draft);
+    emit();
+  }
+
   return {
     snapshot: () => freezeDeep(copyValue(draft)),
     revision: () => revision,
@@ -82,6 +131,7 @@ export function createQuestionEditorController(initial: QuestionSet) {
     },
     updateQuestion,
     updateStep,
+    updateSet,
     changeQuestionType(
       location: QuestionLocation,
       type: Question["type"],
@@ -93,8 +143,8 @@ export function createQuestionEditorController(initial: QuestionSet) {
     },
     addStep(): void {
       draft.steps.push({
-        id: `stap-${draft.steps.length + 1}`,
-        title: "Nieuwe stap",
+        id: generatedId(EDITOR_STEP_ID_PREFIX, usedStepIds(draft)),
+        title: options.newStepTitle(setCanonicalLocale(draft)),
         questions: [],
       });
       emit();
@@ -110,7 +160,11 @@ export function createQuestionEditorController(initial: QuestionSet) {
           questionPath: parentPath,
         }).questions ??= []
         : step(stepIndex).questions;
-      questions.push(emptyQuestion(`vraag-${questions.length + 1}`));
+      questions.push(
+        emptyQuestion(
+          generatedId(EDITOR_QUESTION_ID_PREFIX, usedQuestionIds(draft)),
+        ),
+      );
       emit();
     },
     removeQuestion(location: QuestionLocation): void {

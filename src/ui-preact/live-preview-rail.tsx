@@ -1,16 +1,8 @@
 import { CLOSE_ICON_PATH } from "../constants/icons.ts";
-import {
-  PREVIEW_FRAME_TITLE,
-  PREVIEW_LOADING_TEXT,
-  PREVIEW_RAIL_CLOSE_LABEL,
-  PREVIEW_RAIL_EMPTY_TEXT,
-  PREVIEW_RAIL_ID,
-  PREVIEW_RAIL_LABEL,
-  PREVIEW_RAIL_SIZE_LABEL,
-  previewErrorText,
-} from "../constants/preview.ts";
+import { PREVIEW_RAIL_ID } from "../constants/preview.ts";
 import { ARIA_ROLE, BUTTON_CLASS } from "../constants/ui.ts";
 import { hasMessage, isPresent } from "../guards.ts";
+import type { UiStrings } from "../types/locale.ts";
 import type {
   LivePreviewRailProps,
   LivePreviewStatus,
@@ -26,11 +18,17 @@ import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useLivePreviewStatus } from "./use-live-preview-status.ts";
+import { useStrings } from "./locale-context.ts";
 
-function stageHintText(status: LivePreviewStatus): string {
-  if (status.pending) return PREVIEW_LOADING_TEXT;
-  if (hasMessage(status.error)) return previewErrorText(status.error);
-  return PREVIEW_RAIL_EMPTY_TEXT;
+function stageHintText(
+  status: LivePreviewStatus,
+  strings: UiStrings,
+): string {
+  if (status.pending) return strings.preview.loadingText;
+  if (hasMessage(status.error)) {
+    return strings.preview.errorText(status.error);
+  }
+  return strings.preview.railEmptyText;
 }
 
 function stageHintRole(status: LivePreviewStatus): AriaAlertStatusRole {
@@ -44,6 +42,7 @@ function railClass(open: boolean): string {
 }
 
 function PreviewStage({ status }: LivePreviewStatusProps) {
+  const strings = useStrings();
   return (
     <div class="preview-rail__stage">
       {isPresent(status.objectUrl)
@@ -51,12 +50,12 @@ function PreviewStage({ status }: LivePreviewStatusProps) {
           <iframe
             class="preview-rail__frame"
             src={status.objectUrl}
-            title={PREVIEW_FRAME_TITLE}
+            title={strings.preview.frameTitle}
           />
         )
         : (
           <p class="preview-rail__hint" role={stageHintRole(status)}>
-            <CvText text={stageHintText(status)} />
+            <CvText text={stageHintText(status, strings)} />
           </p>
         )}
     </div>
@@ -64,10 +63,11 @@ function PreviewStage({ status }: LivePreviewStatusProps) {
 }
 
 function PreviewRailError({ status }: LivePreviewStatusProps) {
+  const strings = useStrings();
   if (!hasPreviewWithError(status)) return null;
   return (
     <p class="preview-rail__error" role={ARIA_ROLE.alert}>
-      <CvText text={previewErrorText(status.error)} />
+      <CvText text={strings.preview.errorText(status.error)} />
     </p>
   );
 }
@@ -87,7 +87,13 @@ export function LivePreviewRail(
     onRequestClose,
   }: LivePreviewRailProps,
 ) {
-  const status = useLivePreviewStatus({ active: open, concept, preview });
+  const strings = useStrings();
+  const status = useLivePreviewStatus({
+    active: open,
+    concept,
+    preview,
+    strings,
+  });
   useEscapeClose({
     active: isOverlayPreviewOpen({ open, wide }),
     onClose: onRequestClose,
@@ -97,18 +103,18 @@ export function LivePreviewRail(
     <aside
       id={PREVIEW_RAIL_ID}
       class={railClass(open)}
-      aria-label={PREVIEW_RAIL_LABEL}
+      aria-label={strings.preview.railLabel}
       ref={panelRef}
     >
       <div class="preview-rail__head">
-        <h2 class="preview-rail__title">{PREVIEW_RAIL_LABEL}</h2>
-        <span class="preview-rail__size">{PREVIEW_RAIL_SIZE_LABEL}</span>
+        <h2 class="preview-rail__title">{strings.preview.railLabel}</h2>
+        <span class="preview-rail__size">{strings.preview.railSizeLabel}</span>
         <TextButton
           className={`${BUTTON_CLASS.text} preview-rail__close`}
           iconPath={CLOSE_ICON_PATH}
           iconSize={18}
           label=""
-          ariaLabel={PREVIEW_RAIL_CLOSE_LABEL}
+          ariaLabel={strings.preview.railCloseLabel}
           buttonRef={closeRef}
           onClick={onRequestClose}
         />

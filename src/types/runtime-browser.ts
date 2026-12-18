@@ -1,8 +1,11 @@
-import type { ObjectUrls, PhotoPort } from "./application.ts";
+import type {
+  ObjectUrls,
+  PdfRenderViewProvider,
+  PhotoPort,
+} from "./application.ts";
 import type { Clock } from "./clock.ts";
-import type { QuestionSet } from "./questions.ts";
 export interface BrowserRenderPortOptions {
-  questions: QuestionSet;
+  view: PdfRenderViewProvider;
   photoPort: PhotoPort | null;
   clock?: Clock;
 }

@@ -1,22 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { ARIA_ROLE } from "../constants/ui.ts";
 import { MIME_PDF } from "../constants/media.ts";
-import {
-  PREVIEW_BACK_LABEL,
-  PREVIEW_ERROR_BACK_LABEL,
-  PREVIEW_EXPORT_LABEL,
-  PREVIEW_FINISH_LABEL,
-  PREVIEW_FRAME_TITLE,
-  PREVIEW_LOADING_TEXT,
-  PREVIEW_PHOTO_MISSING_NOTICE,
-  PREVIEW_STATE,
-  previewErrorText,
-} from "../constants/preview.ts";
-import { FINISH_COPY, finishFailedText } from "../constants/finish.ts";
+import { PREVIEW_STATE } from "../constants/preview.ts";
 import { QID } from "../constants/qids.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
+import type { UiStrings } from "../types/locale.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { ExportServices, FinishServices } from "../types/ui/export.ts";
@@ -38,6 +28,8 @@ import { CardHelp } from "./primitives/card-help.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ErrorCard } from "./primitives/card.tsx";
 import { Loading } from "./primitives/loading.tsx";
+import { useStrings } from "./locale-context.ts";
+import { useCurrent } from "./use-current.ts";
 
 function isReady(
   state: PreviewRenderState,
@@ -52,21 +44,23 @@ function isFailed(
 }
 
 function PreviewLoading() {
-  return <Loading>{PREVIEW_LOADING_TEXT}</Loading>;
+  const strings = useStrings();
+  return <Loading>{strings.preview.loadingText}</Loading>;
 }
 
 function PreviewError(
   { message, onBack }: { message: string; onBack: () => void },
 ) {
+  const strings = useStrings();
   return (
     <>
       <ErrorCard>
         <p>
-          <CvText text={previewErrorText(message)} />
+          <CvText text={strings.preview.errorText(message)} />
         </p>
       </ErrorCard>
       <Actions>
-        <TextButton label={PREVIEW_ERROR_BACK_LABEL} onClick={onBack} />
+        <TextButton label={strings.preview.errorBackLabel} onClick={onBack} />
       </Actions>
     </>
   );
@@ -95,9 +89,10 @@ function usePhotoMissing(
 }
 
 function PhotoMissingNotice() {
+  const strings = useStrings();
   return (
     <Notice>
-      <p>{PREVIEW_PHOTO_MISSING_NOTICE}</p>
+      <p>{strings.preview.photoMissingNotice}</p>
     </Notice>
   );
 }
@@ -105,13 +100,14 @@ function PhotoMissingNotice() {
 function ExportStatus(
   { status, succeeded }: { status: string; succeeded: boolean },
 ) {
+  const strings = useStrings();
   return (
     <div class="preview-feedback" role={ARIA_ROLE.status}>
       <p>
         <CvText text={status} />
       </p>
       {succeeded
-        ? <CardHelp>{FINISH_COPY.checkBeforeFinishHint}</CardHelp>
+        ? <CardHelp>{strings.finish.checkBeforeFinishHint}</CardHelp>
         : null}
     </div>
   );
@@ -120,12 +116,13 @@ function ExportStatus(
 function finishGateHint(
   concept: ConceptFile,
   exportAvailable: boolean,
+  strings: UiStrings,
 ): string | null {
   if (!exportAvailable) return null;
   if (hasCurrentExportForDraft(concept)) return null;
   return hasExportForDraft(concept)
-    ? FINISH_COPY.exportStaleHint
-    : FINISH_COPY.exportRequiredHint;
+    ? strings.finish.exportStaleHint
+    : strings.finish.exportRequiredHint;
 }
 
 function FinishControl(
@@ -135,10 +132,11 @@ function FinishControl(
     exportAvailable: boolean;
   },
 ) {
+  const strings = useStrings();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const hint = finishGateHint(concept, exportAvailable);
+  const hint = finishGateHint(concept, exportAvailable, strings);
 
   const confirmFinish = async () => {
     setBusy(true);
@@ -148,7 +146,7 @@ function FinishControl(
       setConfirming(false);
       finish.onFinished();
     } catch (cause) {
-      setError(finishFailedText(errorMessage(cause)));
+      setError(strings.finish.failedText(errorText(cause, strings)));
       setConfirming(false);
     } finally {
       setBusy(false);
@@ -158,7 +156,7 @@ function FinishControl(
   return (
     <>
       <FilledButton
-        label={PREVIEW_FINISH_LABEL}
+        label={strings.preview.finishLabel}
         disabled={busy || isPresent(hint)}
         onClick={() => setConfirming(true)}
       />
@@ -179,10 +177,10 @@ function FinishControl(
       {confirming
         ? (
           <ConfirmDialog
-            title={FINISH_COPY.confirmTitle}
-            message={FINISH_COPY.confirmMessage}
-            confirmLabel={FINISH_COPY.confirmLabel}
-            cancelLabel={FINISH_COPY.cancelLabel}
+            title={strings.finish.confirmTitle}
+            message={strings.finish.confirmMessage}
+            confirmLabel={strings.finish.confirmLabel}
+            cancelLabel={strings.finish.cancelLabel}
             onConfirm={() => void confirmFinish()}
             onCancel={() => setConfirming(false)}
           />
@@ -201,13 +199,14 @@ function PreviewActionBar(
     onBack: () => void;
   },
 ) {
+  const strings = useStrings();
   return (
     <div class="actions preview-actions">
-      <TextButton label={PREVIEW_BACK_LABEL} onClick={onBack} />
+      <TextButton label={strings.preview.backLabel} onClick={onBack} />
       {isPresent(exportServices)
         ? (
           <TextButton
-            label={PREVIEW_EXPORT_LABEL}
+            label={strings.preview.exportLabel}
             disabled={exportRun.busy}
             onClick={() => void exportRun.startExport()}
           />
@@ -260,6 +259,7 @@ function PreviewReady(
     onBack: () => void;
   },
 ) {
+  const strings = useStrings();
   const exportRun = usePdfExport(concept, exportServices);
   return (
     <div class="preview">
@@ -275,7 +275,7 @@ function PreviewReady(
       <iframe
         class="preview-frame"
         src={objectUrl}
-        title={PREVIEW_FRAME_TITLE}
+        title={strings.preview.frameTitle}
       />
     </div>
   );
@@ -285,6 +285,8 @@ export function PreviewScreen(
   { concept, preview, exportServices, finish, photoPort, onBack }:
     PreviewScreenProps,
 ) {
+  const strings = useStrings();
+  const stringsRef = useCurrent(strings);
   const [state, setState] = useState<PreviewRenderState>({
     kind: PREVIEW_STATE.rendering,
   });
@@ -306,7 +308,7 @@ export function PreviewScreen(
       if (!cancelled) {
         setState({
           kind: PREVIEW_STATE.failed,
-          message: errorMessage(cause),
+          message: errorText(cause, stringsRef.current),
         });
       }
     });
@@ -314,7 +316,7 @@ export function PreviewScreen(
       cancelled = true;
       if (isPresent(created)) preview.urls.revoke(created);
     };
-  }, [concept, preview]);
+  }, [concept, preview, stringsRef]);
 
   if (isReady(state)) {
     return (

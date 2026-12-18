@@ -3,26 +3,24 @@ import {
   MIME_JPEG,
   PHOTO_JPEG_QUALITY,
 } from "../../constants/media.ts";
+import { blobFromBytes } from "../../binary.ts";
+import { installedDocument } from "./browser-document.ts";
+import { codedError, codedErrorDetail } from "../../coded-error.ts";
+import { UI_ERROR } from "../../constants/errors.ts";
 import { isPresent } from "../../guards.ts";
+import type {
+  ImageBitmapDecoder,
+  ImageBitmapDecoderHost,
+} from "../../types/application.ts";
+import type { PhotoCanvasTarget } from "../../types/ui/photo-transcode.ts";
 import type { PhotoInput } from "../../types/pdf.ts";
 
 const CANVAS_TAG = "canvas";
 const CONTEXT_2D = "2d";
 const FLATTEN_BACKGROUND = "#ffffff";
 
-function installedDocument(): Document | null {
-  const candidate = (globalThis as { document?: Document }).document;
-  return isPresent(candidate?.createElement) ? candidate : null;
-}
-
-function installedImageBitmapDecoder():
-  | ((
-    blob: Blob,
-  ) => Promise<ImageBitmap>)
-  | null {
-  const candidate = (globalThis as {
-    createImageBitmap?: (blob: Blob) => Promise<ImageBitmap>;
-  }).createImageBitmap;
+function installedImageBitmapDecoder(): ImageBitmapDecoder | null {
+  const candidate = (globalThis as ImageBitmapDecoderHost).createImageBitmap;
   return isPresent(candidate) ? candidate : null;
 }
 
@@ -34,16 +32,31 @@ function scaledDimensions(width: number, height: number): [number, number] {
   ];
 }
 
+function supportsCanvasContext(canvas: HTMLCanvasElement): boolean {
+  return typeof canvas.getContext === "function";
+}
+
+function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+  try {
+    return canvas.getContext(CONTEXT_2D);
+  } catch {
+    return null;
+  }
+}
+
 function photoCanvas(
   doc: Document,
   width: number,
   height: number,
-): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } {
+): PhotoCanvasTarget {
   const canvas = doc.createElement(CANVAS_TAG) as HTMLCanvasElement;
+  if (!supportsCanvasContext(canvas)) {
+    throw codedError(UI_ERROR.photoCanvasUnavailable);
+  }
   canvas.width = width;
   canvas.height = height;
-  const context = canvas.getContext(CONTEXT_2D);
-  if (!isPresent(context)) throw new Error("Canvas 2D context unavailable");
+  const context = context2d(canvas);
+  if (!isPresent(context)) throw codedError(UI_ERROR.photoCanvasUnavailable);
   return { canvas, context };
 }
 
@@ -66,7 +79,7 @@ function jpegBlob(canvas: HTMLCanvasElement): Promise<Blob> {
           resolve(blob);
           return;
         }
-        reject(new Error("JPEG encoding failed"));
+        reject(codedError(UI_ERROR.photoEncodeFailed));
       },
       MIME_JPEG,
       PHOTO_JPEG_QUALITY,
@@ -80,30 +93,42 @@ async function encodeJpeg(
   width: number,
   height: number,
 ): Promise<Uint8Array> {
-  const { canvas, context } = photoCanvas(doc, width, height);
-  flattenPhoto(context, bitmap, width, height);
-  const blob = await jpegBlob(canvas);
-  return new Uint8Array(await blob.arrayBuffer());
+  const target = photoCanvas(doc, width, height);
+  try {
+    flattenPhoto(target.context, bitmap, width, height);
+    const blob = await jpegBlob(target.canvas);
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch (cause) {
+    if (isPresent(codedErrorDetail(cause))) throw cause;
+    throw codedError(UI_ERROR.photoEncodeFailed);
+  }
+}
+
+async function decodePhoto(
+  input: PhotoInput,
+  decode: ImageBitmapDecoder,
+): Promise<ImageBitmap | null> {
+  try {
+    return await decode(blobFromBytes(input.bytes, input.mime));
+  } catch {
+    return null;
+  }
 }
 
 export async function transcodePhotoInput(
   input: PhotoInput,
 ): Promise<PhotoInput> {
+  const doc = installedDocument();
+  const decode = installedImageBitmapDecoder();
+  if (!isPresent(doc)) return input;
+  if (!isPresent(decode)) return input;
+  const bitmap = await decodePhoto(input, decode);
+  if (!isPresent(bitmap)) return input;
   try {
-    const doc = installedDocument();
-    const decode = installedImageBitmapDecoder();
-    if (!isPresent(doc) || !isPresent(decode)) return input;
-    const bitmap = await decode(
-      new Blob([input.bytes as unknown as BlobPart]),
-    );
-    try {
-      const [width, height] = scaledDimensions(bitmap.width, bitmap.height);
-      const bytes = await encodeJpeg(doc, bitmap, width, height);
-      return { bytes, mime: MIME_JPEG };
-    } finally {
-      bitmap.close();
-    }
-  } catch {
-    return input;
+    const [width, height] = scaledDimensions(bitmap.width, bitmap.height);
+    const bytes = await encodeJpeg(doc, bitmap, width, height);
+    return { bytes, mime: MIME_JPEG };
+  } finally {
+    bitmap.close();
   }
 }

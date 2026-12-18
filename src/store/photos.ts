@@ -2,8 +2,9 @@ import {
   isAllowedPhotoMime,
   isWithinPhotoSize,
 } from "../application/photo-validation.ts";
+import { codedError } from "../coded-error.ts";
 import { systemClock } from "../clock.ts";
-import { PHOTO_MIME_ERROR, PHOTO_SIZE_ERROR } from "../constants/media.ts";
+import { UI_ERROR } from "../constants/errors.ts";
 import { QID } from "../constants/qids.ts";
 import { assert } from "../guards.ts";
 import { extensionForMime, mimeForFile, photoFileName } from "../media.ts";
@@ -25,8 +26,11 @@ export async function savePhoto(
   mime: string,
   clock: Clock = systemClock,
 ): Promise<StoredPhotoReference> {
-  assert(isAllowedPhotoMime(mime), PHOTO_MIME_ERROR);
-  assert(isWithinPhotoSize(bytes.byteLength), PHOTO_SIZE_ERROR);
+  assert(isAllowedPhotoMime(mime), codedError(UI_ERROR.photoMimeNotAllowed));
+  assert(
+    isWithinPhotoSize(bytes.byteLength),
+    codedError(UI_ERROR.photoTooLarge),
+  );
   const extension = extensionForMime(mime);
   const file = uniquePhotoFileName(extension, clock);
   await ensureDir(appDataDir());

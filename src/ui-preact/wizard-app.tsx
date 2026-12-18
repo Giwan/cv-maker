@@ -11,15 +11,10 @@ import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
 import { flushBeforePwaUpdate } from "../application/pwa-update-preparation.ts";
-import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
-import { PUBLIC_SITE_HOME_HREF } from "../constants/public-site.ts";
 import { SCREEN } from "../constants/screens.ts";
-import {
-  CV_SHUTDOWN_GLOBAL,
-  shutdownFailedText,
-} from "../constants/shutdown.ts";
-import { WIZARD_COPY } from "../constants/wizard.ts";
-import { errorMessage } from "../error-message.ts";
+import { CV_SHUTDOWN_GLOBAL } from "../constants/shutdown.ts";
+import { errorText } from "../locales.ts";
+import { publicSiteHomeHrefFromApp } from "../public-site.ts";
 import { hasContent, isPresent } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
 import {
@@ -50,6 +45,7 @@ import type {
   BrowserStorageState,
   StoredDraftSummary,
 } from "../types/browser-storage.ts";
+import type { Locale } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
@@ -69,6 +65,8 @@ import { TabTakenOverNotice } from "./tab-taken-over-notice.tsx";
 import { useBrowserTabOwnership } from "./use-browser-tab-ownership.ts";
 import { usePdfImport } from "./use-pdf-import.ts";
 import { registerUnloadGuard } from "./unload-guard.ts";
+import { useStrings, useUiLocale } from "./locale-context.ts";
+import { useCurrent } from "./use-current.ts";
 import { Wizard } from "./wizard.tsx";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
 import { FieldError } from "./primitives/field-error.tsx";
@@ -101,8 +99,11 @@ function reloadPage(): void {
   (globalThis as { location?: PwaReloadLocation }).location?.reload();
 }
 
-function siteHrefFor(persistentByDefault: boolean): string | undefined {
-  return persistentByDefault ? undefined : PUBLIC_SITE_HOME_HREF;
+function siteHrefFor(
+  persistentByDefault: boolean,
+  locale: Locale,
+): string | undefined {
+  return persistentByDefault ? undefined : publicSiteHomeHrefFromApp(locale);
 }
 
 function browserPhotoPortOf(
@@ -133,6 +134,9 @@ function createBrowserStorage(
 }
 
 export function WizardApp() {
+  const { locale } = useUiLocale();
+  const strings = useStrings();
+  const stringsRef = useCurrent(strings);
   const [saveFailed, setSaveFailed] = useState(false);
   const [screen, setScreen] = useState<WizardScreen>(SCREEN.loading);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -154,10 +158,15 @@ export function WizardApp() {
     const controller: SessionController = createSessionController({
       questions,
       appVersion: APP_VERSION,
+      locale,
     });
     const desktopSavePort = createBindingsSavePort();
     const persistentByDefault = isPresent(desktopSavePort);
-    const runtimeServices = createWizardRuntimeServices(questions);
+    const view = () => {
+      const snapshot = controller.snapshot();
+      return { questions: snapshot.questions, locale: snapshot.locale };
+    };
+    const runtimeServices = createWizardRuntimeServices(view);
     let saveCoordinator: SaveCoordinator | null = null;
     const tabChannel = persistentByDefault ? null : createBrowserTabChannel();
     const tabCoordinator = isPresent(tabChannel)
@@ -200,8 +209,12 @@ export function WizardApp() {
     };
   });
 
+  useEffect(() => {
+    session.controller.setLocale(locale);
+  }, [locale, session]);
+
   const showUnsupportedTabs = () => {
-    setBootError(BROWSER_TAB_COPY.unsupported);
+    setBootError(stringsRef.current.tabs.unsupported);
     setScreen(SCREEN.bootError);
   };
 
@@ -265,11 +278,11 @@ export function WizardApp() {
     try {
       if (!session.persistentByDefault) {
         if (!isPresent(session.tabCoordinator)) {
-          throw new Error(BROWSER_TAB_COPY.unsupported);
+          throw new Error(stringsRef.current.tabs.unsupported);
         }
         const tabStatus = await tabOwnership.detectConflict();
         if (isUnsupportedBrowserTabStatus(tabStatus)) {
-          throw new Error(BROWSER_TAB_COPY.unsupported);
+          throw new Error(stringsRef.current.tabs.unsupported);
         }
       }
       if (isPresent(session.browserStorage)) {
@@ -289,7 +302,7 @@ export function WizardApp() {
       setStoredConcept(loaded);
       setScreen(SCREEN.start);
     } catch (cause) {
-      setBootError(errorMessage(cause));
+      setBootError(errorText(cause, stringsRef.current));
       setScreen(SCREEN.bootError);
     }
   };
@@ -362,9 +375,12 @@ export function WizardApp() {
       },
       saveNow: session.saveCoordinator?.saveNow,
       confirmWipe: nativeConfirmWipe() ?? undefined,
+      confirmQuestion: strings.shutdown.confirmQuestion,
     }, clear);
     if (!result.closed) {
-      setShutdownError(shutdownFailedText(result.error ?? ""));
+      setShutdownError(
+        strings.shutdown.failedText(errorText(result.cause, strings)),
+      );
     }
   };
 
@@ -398,7 +414,7 @@ export function WizardApp() {
           );
           if (isPresent(concept)) setScreen(SCREEN.wizard);
         } catch (cause) {
-          setBootError(errorMessage(cause));
+          setBootError(errorText(cause, stringsRef.current));
           setScreen(SCREEN.bootError);
         }
         return;
@@ -528,7 +544,7 @@ export function WizardApp() {
             storedConcept={storedConcept}
             storedDrafts={storedDrafts}
             readOnly={isBrowseOnlyBrowserTabStatus(browserTabState?.status)}
-            siteHref={siteHrefFor(session.persistentByDefault)}
+            siteHref={siteHrefFor(session.persistentByDefault, locale)}
             webRuntime={!session.persistentByDefault}
             stepCount={session.controller.snapshot().questions.steps.length}
             onNew={startFresh}
@@ -555,7 +571,7 @@ export function WizardApp() {
         )
         : null}
       {saveFailed
-        ? <FieldError>{WIZARD_COPY.saveFailedNotice}</FieldError>
+        ? <FieldError>{strings.wizard.saveFailedNotice}</FieldError>
         : null}
       {isReadOnlyBrowserTabStatus(browserTabState?.status)
         ? (
@@ -580,7 +596,7 @@ export function WizardApp() {
             ),
             onExit: exitToStart,
           }}
-          siteHref={siteHrefFor(session.persistentByDefault)}
+          siteHref={siteHrefFor(session.persistentByDefault, locale)}
           arrivalNotice={entryNotice}
           photo={session.photo ?? undefined}
           preview={session.preview ?? undefined}

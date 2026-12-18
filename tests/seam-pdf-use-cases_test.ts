@@ -2,8 +2,8 @@ import { assertEquals } from "./assert.ts";
 import {
   fixtureConcept,
   fixtureConceptWithoutPhoto,
-  fixtureQuestions,
   pdfWithConcept,
+  resolvedFixtureQuestions,
   TINY_PNG,
   withTempDirs,
 } from "./char-pdf-fixtures.ts";
@@ -44,12 +44,11 @@ function memoryPhotoStore() {
 
 Deno.test("renderConceptPdf is a pure render use case with an injectable envelope clock", async () => {
   const concept = fixtureConceptWithoutPhoto();
-  const rendered = await renderConceptPdf(
+  const rendered = await renderConceptPdf({
     concept,
-    fixtureQuestions(),
-    undefined,
-    fixedClock,
-  );
+    questions: resolvedFixtureQuestions(),
+    clock: fixedClock,
+  });
   const { envelope } = await loadCvPdf(rendered.bytes);
 
   assertEquals(rendered.pageCount, 1);

@@ -2,8 +2,9 @@ import {
   isAllowedPhotoMime,
   isWithinPhotoSize,
 } from "../../application/photo-validation.ts";
+import { codedError } from "../../coded-error.ts";
 import { systemClock } from "../../clock.ts";
-import { PHOTO_MIME_ERROR, PHOTO_SIZE_ERROR } from "../../constants/media.ts";
+import { UI_ERROR } from "../../constants/errors.ts";
 import { assert } from "../../guards.ts";
 import { extensionForMime } from "../../media.ts";
 import type { BrowserPhotoPort } from "../../types/application.ts";
@@ -23,8 +24,14 @@ function memoryPhotoFileName(
 }
 
 function validatePhoto(input: PhotoInput): void {
-  assert(isAllowedPhotoMime(input.mime), PHOTO_MIME_ERROR);
-  assert(isWithinPhotoSize(input.bytes.byteLength), PHOTO_SIZE_ERROR);
+  assert(
+    isAllowedPhotoMime(input.mime),
+    codedError(UI_ERROR.photoMimeNotAllowed),
+  );
+  assert(
+    isWithinPhotoSize(input.bytes.byteLength),
+    codedError(UI_ERROR.photoTooLarge),
+  );
 }
 
 export function createMemoryPhotoPort(

@@ -1,4 +1,5 @@
 import type { RefObject } from "preact";
+import { blobFromBytes } from "../binary.ts";
 import { isPresent } from "../guards.ts";
 import type { ObjectUrls } from "../types/application.ts";
 
@@ -29,12 +30,7 @@ export function browserObjectUrls(): ObjectUrls | null {
   const url = objectUrlSupport();
   if (!isPresent(url)) return null;
   return {
-    create: (bytes, mime) =>
-      url.createObjectURL(
-        new Blob([bytes as unknown as BlobPart], {
-          type: mime,
-        }),
-      ),
+    create: (bytes, mime) => url.createObjectURL(blobFromBytes(bytes, mime)),
     revoke: (objectUrl) => url.revokeObjectURL(objectUrl),
   };
 }

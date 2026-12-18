@@ -1,6 +1,10 @@
 import { exportConceptPdf } from "./application/export-concept-pdf.ts";
 import { renderConceptPdf } from "./application/render-concept-pdf.ts";
+import { resolveQuestionSet } from "./application/resolve-questions.ts";
 import { systemClock } from "./clock.ts";
+import { DEFAULT_LOCALE } from "./constants/locale.ts";
+import { UI_ERROR } from "./constants/errors.ts";
+import { codedError } from "./coded-error.ts";
 import { assert, isPresent } from "./guards.ts";
 import {
   createDesktopPdfExportPort,
@@ -13,12 +17,12 @@ import { photoStore } from "./store/photos.ts";
 import { loadQuestions } from "./store/questions.ts";
 import type {
   DesktopExportedConceptPdf,
+  DesktopSessionOptions,
   ExportedConceptPdf,
+  RenderSessionOptions,
 } from "./types/application.ts";
-import type { Clock } from "./types/clock.ts";
-import type { QuestionSet } from "./types/questions.ts";
-import type { PdfSaveTargetChooser } from "./types/save-dialog.ts";
-import type { PdfWriter } from "./types/storage.ts";
+import type { Locale } from "./types/locale.ts";
+import type { ResolvedQuestionSet } from "./types/questions.ts";
 import type {
   ConceptFile,
   RenderedPdf,
@@ -27,20 +31,29 @@ import type {
 
 export { filePdfWriter } from "./runtime/desktop/pdf-export.ts";
 
+async function resolvedQuestions(
+  options: RenderSessionOptions,
+  locale: Locale,
+): Promise<ResolvedQuestionSet> {
+  const set = options.questions ?? (await loadQuestions());
+  return resolveQuestionSet(set, locale);
+}
+
 export async function renderSession(
   concept: ConceptFile,
-  questions?: QuestionSet,
-  clock: Clock = systemClock,
+  options: RenderSessionOptions = {},
 ): Promise<RenderedPdf> {
-  const set = questions ?? (await loadQuestions());
+  const clock = options.clock ?? systemClock;
+  const locale = options.locale ?? DEFAULT_LOCALE;
   const photo = await photoStore.readFor(concept);
-  return await renderConceptPdf(
+  return await renderConceptPdf({
     concept,
-    set,
+    questions: await resolvedQuestions(options, locale),
     photo,
     clock,
-    desktopPhotoReference,
-  );
+    resolvePhotoReference: desktopPhotoReference,
+    locale,
+  });
 }
 
 function hasExportPath(
@@ -51,22 +64,26 @@ function hasExportPath(
 
 async function exportToDesktop(
   concept: ConceptFile,
-  clock: Clock,
-  writer: PdfWriter,
-  chooseTarget: PdfSaveTargetChooser,
+  options: DesktopSessionOptions,
 ): Promise<DesktopExportedConceptPdf | null> {
-  const questions = await loadQuestions();
+  const clock = options.clock ?? systemClock;
+  const locale = options.locale ?? DEFAULT_LOCALE;
   const photo = await photoStore.readFor(concept);
   const exported = await exportConceptPdf({
     concept,
-    questions,
+    questions: await resolvedQuestions(options, locale),
+    locale,
     photo,
     clock,
     resolvePhotoReference: desktopPhotoReference,
-    destination: createDesktopPdfExportPort(clock, writer, chooseTarget),
+    destination: createDesktopPdfExportPort(
+      clock,
+      options.writer ?? filePdfWriter,
+      options.chooseTarget ?? nativePdfTargetChooser({ locale }),
+    ),
   });
   if (!isPresent(exported)) return null;
-  assert(hasExportPath(exported), "De desktop-export gaf geen pad terug.");
+  assert(hasExportPath(exported), codedError(UI_ERROR.exportMissingPath));
   return exported;
 }
 
@@ -76,26 +93,17 @@ function sessionResult(exported: DesktopExportedConceptPdf): SessionResult {
 
 export async function exportSessionWithSaveDialog(
   concept: ConceptFile,
-  clock: Clock = systemClock,
-  writer: PdfWriter = filePdfWriter,
-  chooseTarget: PdfSaveTargetChooser = nativePdfTargetChooser(),
+  options: DesktopSessionOptions = {},
 ): Promise<SessionResult | null> {
-  const exported = await exportToDesktop(concept, clock, writer, chooseTarget);
+  const exported = await exportToDesktop(concept, options);
   return isPresent(exported) ? sessionResult(exported) : null;
 }
 
 export async function finishSessionWithSaveDialog(
   concept: ConceptFile,
-  clock: Clock = systemClock,
-  writer: PdfWriter = filePdfWriter,
-  chooseTarget: PdfSaveTargetChooser = nativePdfTargetChooser(),
+  options: DesktopSessionOptions = {},
 ): Promise<SessionResult | null> {
-  const result = await exportSessionWithSaveDialog(
-    concept,
-    clock,
-    writer,
-    chooseTarget,
-  );
+  const result = await exportSessionWithSaveDialog(concept, options);
   if (!isPresent(result)) return null;
   await conceptStore.clear();
   return result;

@@ -2,7 +2,7 @@ import { assert, assertEquals } from "./assert.ts";
 import {
   FIXTURE_PHOTO_FILE,
   fixtureConcept,
-  fixtureQuestions,
+  resolvedFixtureQuestions,
   withTempDirs,
 } from "./char-pdf-fixtures.ts";
 import { PHOTO_REFERENCE_SCHEME } from "../src/constants/media.ts";
@@ -17,7 +17,7 @@ function customPhotoPath(resume: ReturnType<typeof toResume>): unknown {
 }
 
 Deno.test("the pure resume mapping emits a portable photo reference", () => {
-  const resume = toResume(fixtureConcept(), fixtureQuestions());
+  const resume = toResume(fixtureConcept(), resolvedFixtureQuestions());
   const expected = `${PHOTO_REFERENCE_SCHEME}${FIXTURE_PHOTO_FILE}`;
 
   assertEquals(resume.basics.image, expected);
@@ -32,7 +32,7 @@ Deno.test("the desktop adapter resolves the reference to the legacy path and fil
     const prefix = isWindows() ? "file:///" : "file://";
     const resume = toResume(
       fixtureConcept(),
-      fixtureQuestions(),
+      resolvedFixtureQuestions(),
       desktopPhotoReference,
     );
 

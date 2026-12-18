@@ -94,9 +94,12 @@ Deno.test("drawRoundPhoto tekent de ring alleen als daar om gevraagd is", async 
 });
 
 Deno.test("renderPdf zet de foto in de band rond uitgesneden", async () => {
-  const result = await renderPdf(sampleResume, {
-    bytes: TINY_PNG,
-    mime: "image/png",
+  const result = await renderPdf({
+    resume: sampleResume,
+    photo: {
+      bytes: TINY_PNG,
+      mime: "image/png",
+    },
   });
   const streams = await readContentStreams(result.bytes);
   const clipt = streams.filter((stream) =>

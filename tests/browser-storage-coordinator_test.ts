@@ -9,14 +9,15 @@ import {
 import { createSaveCoordinator } from "../src/application/save-coordinator.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import {
-  ACTIVE_DRAFT_DISCARD_ERROR,
   PERSISTENCE_KIND,
   STORAGE_INTENT,
   STORAGE_MODE,
 } from "../src/constants/browser-storage.ts";
+import { UI_ERROR } from "../src/constants/errors.ts";
 import { MIME_PNG } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { photoFileName } from "../src/media.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createBrowserStorageCoordinator } from "../src/runtime/browser/browser-storage-coordinator.ts";
 import { createMemoryDraftStore } from "../src/runtime/browser/memory-draft-store.ts";
 import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
@@ -365,7 +366,7 @@ Deno.test("browser storage coordinator: the active draft cannot be discarded thr
     coordinator.discardStoredDraft("draft-one")
   );
 
-  assertEquals(message, ACTIVE_DRAFT_DISCARD_ERROR);
+  assertEquals(message, UI_NL_NL.errors[UI_ERROR.activeDraftDiscard]());
 });
 
 Deno.test("browser storage coordinator: discarding another stored draft leaves the active draft untouched", async () => {

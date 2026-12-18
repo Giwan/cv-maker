@@ -1,6 +1,7 @@
 import type { SessionController } from "./application.ts";
 import type { Clock } from "./clock.ts";
 import type { BrowserPhotoPort } from "./application.ts";
+import type { UiErrorCode } from "./errors.ts";
 import type { ConceptFile } from "./session.ts";
 import type {
   PERSISTENCE_KIND,
@@ -69,15 +70,15 @@ export type PersistenceStatus =
   | { kind: typeof PERSISTENCE_KIND.saved; savedAt: string }
   | {
     kind: typeof PERSISTENCE_KIND.saveFailed;
-    message: string;
+    code: UiErrorCode;
     retriable: boolean;
   }
   | { kind: typeof PERSISTENCE_KIND.clearing }
-  | { kind: typeof PERSISTENCE_KIND.clearFailed; message: string };
+  | { kind: typeof PERSISTENCE_KIND.clearFailed; code: UiErrorCode };
 
 export type FailedPersistenceStatus = Extract<
   PersistenceStatus,
-  { message: string }
+  { code: UiErrorCode }
 >;
 
 export interface BrowserStorageState {

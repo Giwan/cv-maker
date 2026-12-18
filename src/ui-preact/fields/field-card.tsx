@@ -1,13 +1,9 @@
 import { isRequiredQuestion } from "../../application/step-validation.ts";
-import {
-  REQUIRED_MARKER,
-  REQUIRED_MARKER_TEXT,
-} from "../../constants/fields.ts";
 import { ARIA_ROLE } from "../../constants/ui.ts";
-import { WIZARD_COPY } from "../../constants/wizard.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
+import { useStrings } from "../locale-context.ts";
 import type { FieldCardProps } from "../../types/ui/fields.ts";
-import type { Question } from "../../types/questions.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 import { CvText } from "../cv-text.tsx";
 import { cardTitleId } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
@@ -17,13 +13,13 @@ import { CardHead, CardTitle } from "../primitives/card.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
 import { FieldError } from "../primitives/field-error.tsx";
 
-function isWide(question: Question): boolean {
+function isWide(question: ResolvedQuestion): boolean {
   return isTextarea(question.type) || isPeriod(question.type) ||
     isGroup(question.type);
 }
 
 function cardClass(
-  question: Question,
+  question: ResolvedQuestion,
   filled: boolean,
   requiredError: boolean,
 ): string {
@@ -43,12 +39,13 @@ export function cardDataQid(scope: string, qid: string): string {
 }
 
 function RequiredIndication() {
+  const strings = useStrings();
   return (
     <>
       <span aria-hidden="true" class="required-marker">
-        {` ${REQUIRED_MARKER}`}
+        {` ${strings.fields.requiredMarker}`}
       </span>
-      <VisuallyHidden>{` ${REQUIRED_MARKER_TEXT}`}</VisuallyHidden>
+      <VisuallyHidden>{` ${strings.fields.requiredMarkerText}`}</VisuallyHidden>
     </>
   );
 }
@@ -57,6 +54,7 @@ export function FieldCard(
   { question, filled, requiredError = false, scope = "", children }:
     FieldCardProps,
 ) {
+  const strings = useStrings();
   if (isConditionallyHidden(question.qid)) return null;
   const titleId = cardTitleId(scope, question.qid);
   const grouped = isGroup(question.type);
@@ -93,7 +91,7 @@ export function FieldCard(
       {requiredError
         ? (
           <FieldError>
-            {WIZARD_COPY.requiredFieldNotice}
+            {strings.wizard.requiredFieldNotice}
           </FieldError>
         )
         : null}

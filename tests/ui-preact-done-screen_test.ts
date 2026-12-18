@@ -8,8 +8,8 @@ import {
   focusedInHarness,
   renderInto,
 } from "./preact-harness.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { APP_NAME } from "../src/constants/app.ts";
-import { DONE_COPY } from "../src/constants/finish.ts";
 import { DoneScreen } from "../src/ui-preact/done-screen.tsx";
 
 function must(element: Element | null, what: string): Element {
@@ -33,7 +33,7 @@ function doneHarness(overrides: Record<string, unknown> = {}) {
 Deno.test("done screen: the document title names the finished state and the app", async () => {
   doneHarness();
   await flushEffects();
-  assertEquals(document.title, `${DONE_COPY.title} — ${APP_NAME}`);
+  assertEquals(document.title, `${UI_NL_NL.done.title} — ${APP_NAME}`);
 });
 
 Deno.test("done screen: the screen title receives focus on mount", async () => {
@@ -49,11 +49,11 @@ Deno.test("done screen: the copy confirms the wipe and offers both ways on", asy
   await flushEffects();
   assertEquals(
     root.querySelector("h1.screen-title")?.textContent,
-    DONE_COPY.title,
+    UI_NL_NL.done.title,
   );
-  assert(root.textContent.includes(DONE_COPY.subtitle));
-  assert(root.textContent.includes(DONE_COPY.newLabel));
-  assert(root.textContent.includes(DONE_COPY.openLabel));
+  assert(root.textContent.includes(UI_NL_NL.done.subtitle));
+  assert(root.textContent.includes(UI_NL_NL.done.newLabel));
+  assert(root.textContent.includes(UI_NL_NL.done.openLabel));
 });
 
 Deno.test("done screen: the new-cv action forwards the choice", async () => {
@@ -66,7 +66,7 @@ Deno.test("done screen: the new-cv action forwards the choice", async () => {
   await flushEffects();
   const buttons = [...root.querySelectorAll("button")] as Element[];
   const newButton = buttons.find((button) =>
-    button.textContent === DONE_COPY.newLabel
+    button.textContent === UI_NL_NL.done.newLabel
   );
   await clickIn(must(newButton ?? null, "nieuwe-cv-knop"));
   assertEquals(news, 1);
@@ -79,7 +79,7 @@ Deno.test("done screen: a failing new-cv action is shown instead of swallowed", 
   await flushEffects();
   const buttons = [...root.querySelectorAll("button")] as Element[];
   const newButton = buttons.find((button) =>
-    button.textContent === DONE_COPY.newLabel
+    button.textContent === UI_NL_NL.done.newLabel
   );
   await clickIn(must(newButton ?? null, "nieuwe-cv-knop"));
   await flushEffects();
@@ -100,7 +100,7 @@ Deno.test("done screen: a successful retry clears the earlier error", async () =
   await flushEffects();
   const buttons = [...root.querySelectorAll("button")] as Element[];
   const newButton = buttons.find((button) =>
-    button.textContent === DONE_COPY.newLabel
+    button.textContent === UI_NL_NL.done.newLabel
   );
   const target = must(newButton ?? null, "nieuwe-cv-knop");
   await clickIn(target);

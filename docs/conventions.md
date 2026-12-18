@@ -26,8 +26,8 @@ function drawPage(ctx: Ctx): void {
 
 Rules of thumb: at most ~20 lines, at most 3 parameters, prefer a guard
 (`if (!x) return`) over a deep `if` ladder. Booleans are named as a question
-(`isFilled`, `hasContent`) — derived state included: `isGoingBackwards`, never a
-bare `backwards`. The mechanics that answer the question (`event.key`,
+(`isFilled`, `hasContent`). Derived state is included: use `isGoingBackwards`,
+never a bare `backwards`. The mechanics that answer the question (`event.key`,
 `event.shiftKey`, `document.activeElement`) live inside the predicate; callers
 see the question, not the inspection.
 
@@ -193,6 +193,24 @@ Need a new exception? First add a helper with a clear name to `src/platform.ts`
 (or another file with one responsibility), put it on the list, and use it
 everywhere. A literal outside such a function fails the test, even in the same
 file.
+
+### User-facing text is dictionary data
+
+Text a person reads never lives inline in a component and never in
+`src/constants/`. UI strings are `UiStrings` sections and PDF strings are
+`PdfStrings`, declared once in `src/types/locale.ts` and filled per locale in
+`src/locales/ui-<locale>.ts` and `src/locales/pdf-<locale>.ts`. Components read
+them through `useStrings()` (`src/ui-preact/locale-context.ts`); non-UI code
+receives them as parameters. Question-set text is `LocalisedText` resolved by
+`src/application/resolve-questions.ts`, where option `value` is always the
+canonical stored token and `label` the active-locale display.
+
+The scanners treat dictionary files as data: `findRawStringComparisons` only
+fails literals inside `===`/`!==` comparisons, and
+`findRepeatedTechnicalLiterals` only scans `main.ts` and `scripts/*.ts`, so a
+locale file may hold many string literals but must never grow a comparison. When
+`scripts/i18n-scaffold.ts` adds repeated literals across scripts, give them one
+owner in `src/constants/` first.
 
 `typeof` checks are not an exception: they compare against a fact of the
 language that the language itself already knows, and the scanner skips them.

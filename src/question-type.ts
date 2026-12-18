@@ -1,4 +1,9 @@
-import { OPTION_QUESTION_TYPES, QUESTION_TYPE } from "./constants/questions.ts";
+import {
+  OPTION_QUESTION_TYPES,
+  QUESTION_TYPE,
+  TRANSFORM_TYPES,
+} from "./constants/questions.ts";
+import type { Transform } from "./types/question-types.ts";
 
 function isType(type: unknown, expected: string): boolean {
   return type === expected;
@@ -41,3 +46,8 @@ const OPTION_TYPES = new Set<string>(OPTION_QUESTION_TYPES);
 
 export const isOptionQuestion = (type: unknown): boolean =>
   typeof type === "string" && OPTION_TYPES.has(type);
+
+const TRANSFORM_TYPE_SET = new Set<string>(TRANSFORM_TYPES);
+
+export const isTransform = (value: unknown): value is Transform =>
+  typeof value === "string" && TRANSFORM_TYPE_SET.has(value);

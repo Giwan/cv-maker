@@ -41,3 +41,15 @@ Deno.test("the conventions scanner includes the vite build file", async () => {
 
   assert(paths.includes("web/vite.config.js"));
 });
+
+Deno.test("the locale parity check is read-only and stub writing is separate", async () => {
+  const denoJson = await readJson("deno.json");
+  const tasks = record(denoJson.tasks);
+  const check = String(tasks["i18n:check"]);
+  const stub = String(tasks["i18n:stub"]);
+
+  assert(check.includes("--allow-read"), "i18n:check needs read access");
+  assert(!check.includes("--allow-write"), "i18n:check must not write");
+  assert(stub.includes("--allow-write"), "i18n:stub needs write access");
+  assert(stub.includes("--stub"), "i18n:stub enables review output");
+});

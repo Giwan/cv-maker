@@ -13,8 +13,7 @@ import {
   renderInto,
   typeIn,
 } from "./preact-harness.ts";
-import { START_COPY } from "../src/constants/start.ts";
-import { WIZARD_COPY } from "../src/constants/wizard.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { WizardApp } from "../src/ui-preact/wizard-app.tsx";
 
@@ -106,7 +105,7 @@ function captureUnloadListeners() {
 }
 
 async function enterWizard(root: Element): Promise<void> {
-  await clickIn(buttonWithText(root, START_COPY.newCardTitle));
+  await clickIn(buttonWithText(root, UI_NL_NL.start.newCardTitle));
   assertEquals(onStartScreen(root), false);
 }
 
@@ -116,16 +115,20 @@ Deno.test("wizard app browser: the exit to start asks confirmation once answers 
     await flushEffects();
     assertEquals(onStartScreen(root), true);
     await enterWizard(root);
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartLabel));
+    await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
     assertEquals(root.querySelector('[role="dialog"]'), null);
     assertEquals(onStartScreen(root), true);
 
     await enterWizard(root);
     await typeIn(must(firstField(root), "naamveld"), "Giwan");
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartLabel));
+    await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
     const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
-    assert(dialog.textContent.includes(WIZARD_COPY.backToStartConfirmMessage));
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartDiscardLabel));
+    assert(
+      dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmMessage),
+    );
+    await clickIn(
+      buttonWithText(root, UI_NL_NL.wizard.backToStartDiscardLabel),
+    );
     assertEquals(onStartScreen(root), true);
   });
 });
@@ -142,7 +145,7 @@ Deno.test("wizard app desktop: the exit to start never asks confirmation because
       "volgende-knop",
     );
     await clickIn(next);
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartLabel));
+    await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
     assertEquals(root.querySelector('[role="dialog"]'), null);
     assertEquals(onStartScreen(root), true);
   });
@@ -159,9 +162,9 @@ Deno.test("wizard app desktop: the autosaved draft can be resumed after the exit
       "volgende-knop",
     );
     await clickIn(next);
-    await clickIn(buttonWithText(root, WIZARD_COPY.backToStartLabel));
+    await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
     await flushEffects();
-    const resume = buttonWithText(root, START_COPY.resumeLabel);
+    const resume = buttonWithText(root, UI_NL_NL.start.resumeLabel);
     await clickIn(resume);
     assertEquals(onStartScreen(root), false);
     await clickIn(
@@ -257,7 +260,7 @@ Deno.test("wizard app: opening a pdf lands in the wizard with a one-time success
     await choosePdf(root, bytes);
     assertEquals(onStartScreen(root), false);
     const notice = must(root.querySelector(".notice--ok"), "geopend-melding");
-    assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+    assert(notice.textContent.includes(UI_NL_NL.wizard.pdfOpenedNotice));
     assertEquals(notice.getAttribute("role"), "status");
   });
 });
@@ -274,10 +277,12 @@ Deno.test("wizard app: an unknown question set requires an explicit choice befor
       root.querySelector('[role="dialog"]'),
       "importconflict",
     );
-    assert(dialog.textContent.includes(WIZARD_COPY.importConflictTitle));
-    assert(dialog.textContent.includes(WIZARD_COPY.importConflictMessage));
+    assert(dialog.textContent.includes(UI_NL_NL.wizard.importConflictTitle));
+    assert(dialog.textContent.includes(UI_NL_NL.wizard.importConflictMessage));
 
-    await clickIn(buttonWithText(root, WIZARD_COPY.importConflictCancelLabel));
+    await clickIn(
+      buttonWithText(root, UI_NL_NL.wizard.importConflictCancelLabel),
+    );
     assertEquals(root.querySelector('[role="dialog"]'), null);
     assertEquals(onStartScreen(root), true);
     assertEquals(root.querySelector(".notice--ok"), null);
@@ -291,13 +296,13 @@ Deno.test("wizard app: continuing an unknown-set import opens matching qids with
     const bytes = await pdfWithConcept(fixtureConceptWithoutPhoto());
     await choosePdf(root, bytes);
     await clickIn(
-      buttonWithText(root, WIZARD_COPY.importConflictContinueLabel),
+      buttonWithText(root, UI_NL_NL.wizard.importConflictContinueLabel),
     );
 
     assertEquals(onStartScreen(root), false);
     assertEquals(root.querySelector('[role="dialog"]'), null);
     const notice = must(root.querySelector(".notice--ok"), "geopend-melding");
-    assert(notice.textContent.includes(WIZARD_COPY.pdfOpenedNotice));
+    assert(notice.textContent.includes(UI_NL_NL.wizard.pdfOpenedNotice));
     const nameField = must(
       root.querySelector("#veld-basics-name"),
       "naamveld",
@@ -319,6 +324,8 @@ Deno.test("wizard app: same set with another version opens directly with an info
     assertEquals(onStartScreen(root), false);
     assertEquals(root.querySelector('[role="dialog"]'), null);
     const notice = must(root.querySelector(".notice--ok"), "versiemelding");
-    assert(notice.textContent.includes(WIZARD_COPY.questionSetUpdatedNotice));
+    assert(
+      notice.textContent.includes(UI_NL_NL.wizard.questionSetUpdatedNotice),
+    );
   });
 });

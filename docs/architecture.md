@@ -5,6 +5,10 @@ _As-built overview, updated with every change. Data contracts:
 [pwa-architecture.md](pwa-architecture.md); code rules:
 [conventions.md](conventions.md)._
 
+Proposed institutional routing and its implementation gaps are recorded in
+[institutional-distribution.md](institutional-distribution.md), outside this
+as-built overview.
+
 ## 1. The big picture
 
 CV-maker has two runtime compositions around one shared application and domain.
@@ -55,11 +59,13 @@ knows no DOM. They communicate only through the handler contract in
 `main.ts` first determines whether a `BrowserWindow` constructor is available
 (`src/desktop.ts`). If so, it is a desktop build: the window is constructed,
 handlers registered, menu and close confirmation installed, and `CV_SELFTEST=1`
-attempts the smoke test (§7). If not, browser development mode.
+pins the wizard to `nl-NL` and attempts the smoke test (§7). If not, browser
+development mode.
 
 `Deno.serve(handle)` serves the built UI in both cases. The router tries the
 Preact pages `/` and `/beheer`, then immutable bundle assets below `/assets/`,
-then 404. Both pages receive the same built `index.html` from the Vite bundle in
+then 404. The 404 and 503 fallback bodies use the request's `lang` parameter.
+Both pages receive the same built `index.html` from the Vite bundle in
 `dist/web/`, read through `src/app-assets.ts` resolved against
 `import.meta.url`, so the same code path serves real files in development and
 embedded files in the packaged app. Without a built bundle those pages answer
@@ -74,6 +80,9 @@ Two special cases live in `main.ts` rather than in the handler set:
 
 - `closeApp` closes the window and toggles `allowClose` so the `close` listener
   does not ask for confirmation again.
+- `setUiLocale` validates and records the active webview locale, then rebuilds
+  the application menu in that language. Invalid input rejects with a coded
+  `invalid-ui-locale` error.
 - The close prompt first tries `window.cvShutdown()` in the webview (the in-app
   screen); only on failure does it fall back to `confirm()`.
 
@@ -111,12 +120,14 @@ names as the bindings:
 | `saveQuestions` / `exportQuestions` / `importQuestions` | Question management with `qid` reuse                     |
 
 `registerBindings()` applies `bridgeHandler` from `src/transport/bridge.ts` to
-each handler: it decodes arguments and encodes the result. The production wizard
-uses `exportSession` plus `clearConcept` as separate ports; the combined
-`finishSession` remains as a legacy compatibility handler but is not the
-production finish flow. The production browser composition does not use these
-desktop handlers - it runs the same application use cases locally. The
-development-only `POST /api` transport is removed with the legacy editor.
+each handler: it decodes arguments and encodes the result. `exportQuestions`
+receives the active UI locale, so the exported questions file uses that locale's
+dictionary base name. The production wizard uses `exportSession` plus
+`clearConcept` as separate ports; the combined `finishSession` remains as a
+legacy compatibility handler but is not the production finish flow. The
+production browser composition does not use these desktop handlers - it runs the
+same application use cases locally. The development-only `POST /api` transport
+is removed with the legacy editor.
 
 #### Binary data
 
@@ -129,7 +140,9 @@ bytes as `{ __bytes: "<base64>" }` (`__bytes` in `src/constants/transport.ts`):
   (`src/transport/encoding.ts`).
 
 Photo bytes for the preview and PDF bytes for the export therefore survive the
-JSON bridge.
+JSON bridge. `src/binary.ts` copies byte arrays into ordinary `ArrayBuffer` or
+`Blob` values at the browser, HTTP and digest boundaries, so those boundaries do
+not need type casts or shared mutable buffers.
 
 ### 2.3 Façade and domain
 
@@ -156,7 +169,19 @@ storage actually resides.
   **`src/application/answer-validation.ts`** holds the pure completion and
   year-input validation. **`src/application/session-controller.ts`** is the
   framework-independent controller publishing frozen snapshots with `revision`,
-  `questions`, `concept` and `stepIndex`.
+  `questions`, `concept`, `stepIndex`, `locale` and `questionLocale`.
+- **`src/application/resolve-questions.ts`** resolves a stored `QuestionSet`
+  into the active locale: text fields become strings and options become
+  `{ value, label }` pairs whose `value` is always the canonical stored token,
+  so answers and PDF predicates never depend on the display language.
+  **`src/locales.ts`** + **`src/locales/`** hold the `UiStrings`/`PdfStrings`
+  dictionaries per supported locale (`nl-NL`, `en-GB`);
+  **`src/application/question-locales.ts`** scaffolds and reports per-locale
+  completeness for the editor. User-facing failures are coded
+  (`src/coded-error.ts`, `UI_ERROR` in `src/constants/errors.ts`) and resolved
+  to dictionary text at the UI boundary. Validation failures carry structural
+  `path`, `code` and `params` data through `src/validation-error.ts` rather than
+  pre-translated sentences.
 - **`src/application/export-concept-pdf.ts`** renders and exports through the
   `PdfExportPort` destination port (bytes, page count, suggested base name;
   `null` = user cancelled).
@@ -165,7 +190,8 @@ storage actually resides.
   only the consciously chosen path; `null` is a neutral cancellation.
   **`src/runtime/desktop/save-dialog.ts`** supplies the native chooser: macOS
   `osascript` with OS Downloads; Windows PowerShell `SaveFileDialog` with
-  Downloads as initial directory. No fallback silently writes elsewhere.
+  Downloads as initial directory. Prompts and file-type labels follow the export
+  locale. No fallback silently writes elsewhere.
   **`src/runtime/desktop/photo-reference.ts`** resolves the portable photo
   reference to the app-data path and platform-specific `file:` URI.
 - **`src/exporter.ts`** is the desktop adapter: `renderSession()` loads the
@@ -185,8 +211,9 @@ storage actually resides.
 - **`src/cv-import.ts`** is the persistence adapter for a decoded PDF:
   `importCvPdf()` saves the photo again via the `PhotoStore` port and restores
   the photo answer. PDFs over `MAX_PDF_BYTES` (20 MB) and photos over
-  `MAX_PHOTO_BYTES` are rejected with a Dutch error; a deviating `kind` or
-  `schemaVersion` in the attachment gets its own message.
+  `MAX_PHOTO_BYTES` are rejected with coded errors; a deviating `kind` or
+  `schemaVersion` in the attachment gets its own code. The UI boundary resolves
+  those codes in the active locale.
 - **`src/types/storage.ts`** describes the narrow `ConceptStore`, `PhotoStore`,
   `PdfWriter` and `PdfExportPort` ports; `src/store/concept.ts`,
   `src/store/photos.ts` and `src/runtime/desktop/pdf-export.ts` implement them
@@ -219,15 +246,20 @@ per responsibility:
 Preview and export use the same `renderSession()` and therefore the same
 `pdf-lib` code; there is no second, simplified preview renderer.
 
-**Editable PDF.** Besides `Resume` and the photo, `renderPdf` also receives the
-`ConceptFile`. `src/pdf/data.ts` embeds both with `doc.attach()` as two
-attachments: `cv-data.json` (the draft in a `CvExport` envelope with `kind`
-`cv-maker/cv`, following the `QuestionExport` pattern) and `cv-foto.<ext>` with
-raw photo bytes - more efficient than base64 in JSON. Reading them back uses the
+**Editable PDF.** `renderPdf` receives one options object with the `Resume`,
+optional photo and concept, clock and locale. `src/pdf/data.ts` embeds both
+draft and photo with `doc.attach()` as two attachments: `cv-data.json` (the
+draft in a `CvExport` envelope with `kind` `cv-maker/cv`, following the
+`QuestionExport` pattern) and `cv-foto.<ext>` with raw photo bytes - more
+efficient than base64 in JSON. Reading them back uses the
 `Names`/`EmbeddedFiles` tree of the PDF catalogue; pdf-lib has no public API, so
 `findAttachment()` traverses the name array itself with `PDFDict`, `PDFArray`
 and `decodePDFRawStream`. Only the flat array that pdf-lib writes is supported;
-deviating or missing structures produce a Dutch error.
+deviating or missing structures produce a coded error (`pdf-not-cv-maker`,
+`pdf-damaged-data`, ...) resolved to `PdfStrings`/`UiStrings` at the UI
+boundary, never a hardcoded Dutch message. Section labels, the licence and
+diploma lines and the attachment description come from the `PdfStrings`
+dictionary of the active locale; stored answer tokens stay canonical.
 
 ### 2.5 The question editor - Preact management UI
 
@@ -242,15 +274,16 @@ handler.
 Editor components are small and recursive: `editor-step.tsx` renders a step,
 `editor-question.tsx` one question plus type-specific metadata,
 `editor-fields.tsx` the compact labelled inputs. Group questions render children
-through the same component - one code path for nested groups. UI strings live in
-`src/constants/editor.ts`; contracts in `src/types/editor.ts` and
+through the same component - one code path for nested groups. UI strings come
+from the active `UiStrings` dictionary; `src/constants/editor.ts` only keeps
+technical DOM constants. Contracts live in `src/types/editor.ts` and
 `src/types/ui/editor.ts`.
 
 In a plain browser there are deliberately no question-file bindings; `/beheer`
-shows the honest Dutch unavailable state and links back to the wizard - never a
-server API fallback. On desktop the application menu navigates the same window
-between `/` and `/beheer`, so wizard and editor never share a mounted
-application state.
+shows the honest unavailable state in the active locale and links back to the
+wizard - never a server API fallback. On desktop the application menu navigates
+the same window between `/` and `/beheer`, so wizard and editor never share a
+mounted application state.
 
 **WKWebView peculiarity.** Without the system setting “Toetsenbordnavigatie”,
 WebKit skips buttons, radio buttons, checkboxes and `summary` when tabbing. The
@@ -284,13 +317,24 @@ components live below `src/ui-preact/fields/` with `AnswerField` as the typed
 dispatch; every `QUESTION_TYPE` is covered, pinned in the conventions test.
 Forward navigation remains allowed with an incomplete required answer; the step
 is marked as validated and shows the missing required fields when the user
-returns. Prop types live in `src/types/ui/`; wizard copy is centralised in
-`src/constants/`.
+returns. Prop types live in `src/types/ui/`; UI text comes from the `UiStrings`
+dictionaries through `useStrings()` (`src/ui-preact/locale-context.ts`), never
+inline and never from `src/constants/`. `UiLocaleProvider` picks the locale
+ephemerally (`?lang=` → `navigator.languages` → `navigator.language` → `nl-NL`),
+syncs `document.documentElement.lang`, feeds `session.controller.setLocale()`,
+publishes the locale to the desktop shell and renders the topbar language
+switcher plus a fallback notice when the question set lacks the active locale.
+Desktop native chrome follows that active locale. Menu navigation reads
+`document.documentElement.lang` before navigating and pins the target URL with
+`?lang=`, so a menu change does not reset the webview locale. Preview rendering
+depends on the concept and render services, not on the dictionary object: error
+text reads the current locale through a stable reference, so a language switch
+does not regenerate an unchanged PDF.
 
 The card grid has two columns. Textarea, period and group cards span both
 columns because composite or long-form content needs the full measure; simple
 inputs stay half-width. The layout is a fixed **app shell**: the window never
-scrolls — a topbar (brand, step count, 2 px progress strip, Vorige/"Volgende:
+scrolls: a topbar (brand, step count, 2 px progress strip, Vorige/"Volgende:
 ‹title›", "Voorbeeld" toggle below 1280 px) and a 220 px sidebar rail (step list
 plus "Opnieuw" pinned to its bottom) stay fixed while only `.app-main` scrolls
 (`overflow-y: auto`; step changes scroll it back to the top). A `.app-host` flex
@@ -299,31 +343,31 @@ chain, and `.app-main` is `position: relative` so off-screen hidden inputs stay
 clipped inside the scroll region instead of growing the document. The app opens
 with a skip link that jumps focus to `.app-main`, so keyboard users bypass the
 rail and topbar in one Tab. Every form step repeats the topbar navigation as a
-`.step-footer` bar (Vorige/Volgende) at the bottom of the form — the topbar
+`.step-footer` bar (Vorige/Volgende) at the bottom of the form. The topbar
 buttons sit above the whole scroll region, so without the footer a long step
 would force a Shift+Tab back to them. At ≥ 1280 px a third 380 px column shows
-the **live preview rail** — the same real PDF render as the final preview step,
-debounced and revoked like it — while below that width the preview starts hidden
-behind the topbar "Voorbeeld" toggle that opens it as a fixed side panel closed
-by an × button or Escape. The × also closes the wide column: `wizard-shell`
-tracks the dismissal (`hiddenOnWide`) separately from the narrow overlay state,
-drops the `--open` class (the column collapses via `display: none`) and shows
-the toggle to reopen it. Losing preview availability resets the panel state, so
-the wide column reopens by default once the preview becomes available again.
-Focus follows the standard disclosure pattern for both the preview rail and the
-step drawer (`use-focus-follow.ts`): opening moves focus into the panel only
-when the toggle itself has focus — i.e. the user just activated it — and closing
-returns focus to the toggle only when focus is inside the closing panel.
-Availability- or navigation-driven transitions therefore never steal focus from
-the form. The rail renders only while it is visible — closed means no PDF
-rendering at all. Below 900 px the sidebar leaves the flow and becomes a fixed
-fly-out drawer (`position: fixed`, translated off-canvas until `--drawer-open`):
-a menu button at the left of the topbar opens it over a scrim, and it closes on
-step selection, topbar previous/next navigation, scrim click, Escape or its ×
-button. The drawer carries the whole sidebar, so the storage footnote and
-Opnieuw stay reachable on narrow screens. While the drawer is open it traps Tab
-inside the panel (`focus-trap.ts`, shared with `ConfirmDialog`), so keyboard
-users cannot Tab into the page behind the scrim.
+the **live preview rail**, the same real PDF render as the final preview step,
+debounced and revoked like it. Below that width the preview starts hidden behind
+the topbar "Voorbeeld" toggle that opens it as a fixed side panel closed by an ×
+button or Escape. The × also closes the wide column: `wizard-shell` tracks the
+dismissal (`hiddenOnWide`) separately from the narrow overlay state, drops the
+`--open` class (the column collapses via `display: none`) and shows the toggle
+to reopen it. Losing preview availability resets the panel state, so the wide
+column reopens by default once the preview becomes available again. Focus
+follows the standard disclosure pattern for both the preview rail and the step
+drawer (`use-focus-follow.ts`): opening moves focus into the panel only when the
+toggle itself has focus, meaning the user just activated it. Closing returns
+focus to the toggle only when focus is inside the closing panel. Availability-
+or navigation-driven transitions therefore never steal focus from the form. The
+rail renders only while it is visible; closed means no PDF rendering at all.
+Below 900 px the sidebar leaves the flow and becomes a fixed fly-out drawer
+(`position: fixed`, translated off-canvas until `--drawer-open`): a menu button
+at the left of the topbar opens it over a scrim, and it closes on step
+selection, topbar previous/next navigation, scrim click, Escape or its × button.
+The drawer carries the whole sidebar, so the storage footnote and Opnieuw stay
+reachable on narrow screens. While the drawer is open it traps Tab inside the
+panel (`focus-trap.ts`, shared with `ConfirmDialog`), so keyboard users cannot
+Tab into the page behind the scrim.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`
@@ -338,22 +382,26 @@ chooses those adapters first and otherwise composes the browser adapters from
 blob-download export port. Whichever photo port wins is wrapped by
 `createTranscodedPhotoPort` (`src/runtime/browser/transcoded-photo-port.ts`):
 every `save` re-encodes the image to a JPEG of at most `MAX_PHOTO_DIMENSION`
-pixels on the longest side, falling back to the original bytes when the platform
-cannot decode or encode images. When IndexedDB is available, `wizard-app.tsx`
-additionally composes the browser draft store and storage coordinator. The store
-keeps concepts and photo bytes in separate object stores inside one
-`cv-maker-storage` database and writes or clears them in one transaction. The
-coordinator keeps three facts separate: user intent, established storage mode
-and the result of the last write or clear. A draft is temporary by default; only
-the explicit **Bewaar op dit apparaat** action writes it. After the first
-successful write the app requests durable storage via
-`navigator.storage.persist()` where available, presented strictly as a request.
-Returning to temporary deletes the stored copy first and keeps the in-memory
-draft. Coordinator writes, clears and resumes pass through one operation queue
-so a late operation cannot interleave inside another storage mutation. Stored
-draft summaries expose metadata only, never names or other answers. Remembered
-records carry a random writer-session id and a monotonically increasing
-storage-write revision; they contain no personal data beyond the draft.
+pixels on the longest side when browser imaging is available. The original bytes
+pass through when imaging or decoding is unavailable and when a present canvas
+or JPEG encoder fails: transcoding is an optimisation and never rejects saving
+an otherwise valid photo. The transcoder still distinguishes canvas and encoder
+failures with coded errors, so the port boundary makes that fallback explicit.
+When IndexedDB is available, `wizard-app.tsx` additionally composes the browser
+draft store and storage coordinator. The store keeps concepts and photo bytes in
+separate object stores inside one `cv-maker-storage` database and writes or
+clears them in one transaction. The coordinator keeps three facts separate: user
+intent, established storage mode and the result of the last write or clear. A
+draft is temporary by default; only the explicit **Bewaar op dit apparaat**
+action writes it. After the first successful write the app requests durable
+storage via `navigator.storage.persist()` where available, presented strictly as
+a request. Returning to temporary deletes the stored copy first and keeps the
+in-memory draft. Coordinator writes, clears and resumes pass through one
+operation queue so a late operation cannot interleave inside another storage
+mutation. Stored draft summaries expose metadata only, never names or other
+answers. Remembered records carry a random writer-session id and a monotonically
+increasing storage-write revision; they contain no personal data beyond the
+draft.
 
 Browser write ownership uses an exclusive Web Lock named
 `cv-maker-active-session`, coordinated by
@@ -438,42 +486,46 @@ temporary working directory, and checks the wizard html and the hashed asset
 over HTTP including content types, cache policy and exact byte size - plus
 retired `/probe/` and `/app.js` routes answering 404. It then compiles
 `scripts/wizard-webview-harness.ts` into its own temporary bundle, navigates a
-real WKWebView window to the packaged server's `/`, registers the same desktop
-bindings against the temporary data directory, clicks _Nieuwe CV maken_ on the
-start screen, types a sentence character by character into `#veld-basics-name`
-through real `InputEvent` dispatches and asserts the value and focus. The
-harness keeps the window alive one second after the final keystroke so the 400
-ms debounce can settle; the check then waits for the isolated `.concept.json` so
-the debounced autosave through `saveConcept` is proven end to end. Only its own
-child processes are stopped; the temporary directory is removed and the rename
-reverted in `finally`.
+real WKWebView window to the packaged server's `/` with `?lang=nl-NL`, registers
+the same desktop bindings against the temporary data directory, clicks _Nieuwe
+CV maken_ on the start screen, types a sentence character by character into
+`#veld-basics-name` through real `InputEvent` dispatches and asserts the value
+and focus. The harness keeps the window alive one second after the final
+keystroke so the 400 ms debounce can settle; the check then waits for the
+isolated `.concept.json` so the debounced autosave through `saveConcept` is
+proven end to end. Only its own child processes are stopped; the temporary
+directory is removed and the rename reverted in `finally`.
 
 ### 2.8 Public information site and Pages artifact
 
 The public information site is separate static content under `site/`: one HTML
-template, seven Dutch page fragments declared once in
-`src/constants/public-site.ts`, one stylesheet, self-hosted Plus Jakarta
-Sans/Inter woff2 files under `site/fonts/` and local images under `site/assets/`
-(all copied into the artefact by the build). `deno task
-site:build` renders real
-HTML files into `dist/site` without JavaScript, forms, cookies, analytics,
-external fonts or third-party requests. The pages state privacy and release
-boundaries rather than repeating unverified marketing claims. Workflows validate
-the Pages artefact and assemble desktop release candidates; deployment and
-release publication remain protected environment actions.
+template, seven page fragments per locale under `site/pages/<locale>/`, one
+stylesheet, self-hosted Plus Jakarta Sans/Inter woff2 files under `site/fonts/`
+and local images under `site/assets/` (all copied into the artefact by the
+build). Routes live in `src/constants/public-site.ts`; navigation, metadata and
+footer copy live in `src/locales/site-*.ts`; `src/public-site.ts` derives
+relative links and locale-aware app launch/return URLs. Dutch remains at `/`,
+British English at `/en/`, and every page carries `lang`, `hreflang` alternates
+and visible language navigation. `deno task site:build` renders real HTML files
+into `dist/site` without JavaScript, forms, cookies, analytics, external fonts
+or third-party requests. The pages state privacy and release boundaries rather
+than repeating unverified marketing claims. Workflows validate the Pages
+artefact and assemble desktop release candidates; deployment and release
+publication remain protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an
 exact file manifest. The app prefix and project base are shared artifact
 constants; the checker derives served app routes from `APP_BUNDLE_ROOT_FILES`.
 `deno task pages:check` verifies the exact file set, checksums, internal links,
-absence of scripts and forms on information pages, and serves the artifact from
-both `/` and `/cv-maker/`. For manual design review, `deno task site:serve`
-builds, serves and rebuilds `dist/site` on port 8001 while watching `site/`, and
-`deno task pages:serve` builds and serves the combined artefact on port 8002;
-they use `scripts/site-dev.ts` and `scripts/serve-static.ts` respectively. This
-is local artifact evidence only; real Pages headers, DNS, deployment and
-installation evidence remain external release checks.
+language attributes and `hreflang` alternates, absence of scripts and forms on
+information pages, and serves the artifact from both `/` and `/cv-maker/`. For
+manual design review, `deno task site:serve` builds, serves and rebuilds
+`dist/site` on port 8001 while watching `site/`, and `deno task pages:serve`
+builds and serves the combined artefact on port 8002; they use
+`scripts/site-dev.ts` and `scripts/serve-static.ts` respectively. This is local
+artifact evidence only; real Pages headers, DNS, deployment and installation
+evidence remain external release checks.
 
 ## 3. The main flows
 
@@ -508,7 +560,7 @@ reports the failure honestly. Without export capability the dialog degrades to a
 plain confirm. With empty answers the exit is always immediate. In a plain
 browser the sidebar foot additionally offers **"Terug naar de website"**, a
 relative link (`../`) back to the information site that shares the Pages
-artefact — the browser-mode way to leave the app; the unload guard still warns
+artefact, the browser-mode way to leave the app. The unload guard still warns
 when unremembered answers would be lost. On desktop the link is absent because
 the window itself is the app boundary.
 
@@ -528,10 +580,10 @@ its unavailable state because those file bindings do not exist. The `qid` reuse
 rules on import are in [data-model.md](data-model.md).
 
 **Closing.** The window listener in `main.ts` blocks `close` and calls
-`window.cvShutdown()`. The shutdown screen offers “Gegevens wissen en sluiten”,
-“Bewaren en sluiten” and “Terug naar de wizard”; the first two save first and
-then call `closeApp` with `clear` true and false respectively. Without a webview
-or on error, the app falls back to `confirm()`.
+`window.cvShutdown()`. The shutdown screen offers wipe-and-close, save-and-close
+and back-to-the-wizard actions in the active locale; the first two save first
+and then call `closeApp` with `clear` true and false respectively. Without a
+webview or on error, the app falls back to a localised `confirm()` question.
 
 ## 4. Where the data lives
 
@@ -559,20 +611,27 @@ assets/icons/            generated app icons for macOS and Windows
 src/
 ├── application/         pure draft, validation, session and PDF use cases
 ├── bindings.ts          handler contract for both transports
+├── binary.ts            safe byte copies for Blob/Response/digest boundaries
 ├── clock.ts             production system clock
 ├── cv-import.ts         persistence adapter for an imported PDF
 ├── desktop.ts           accessor for Deno.BrowserWindow
 ├── exporter.ts          desktop adapter for rendering and exporting
 ├── answers.ts, env.ts, platform.ts, paths.ts, media.ts, naming.ts, version.ts
+├── public-site.ts       localised public-site route/link derivation
 ├── guards.ts            type and empty checks
+├── coded-error.ts       coded UI errors resolved to dictionary text
+├── locales.ts           locale pick/resolve helpers and error text
+├── locales/             ui-*/pdf-*/site-* string dictionaries per locale
 ├── question-type.ts     predicates for question types
-├── questions.ts         default set (7 steps)
+├── question-transform.ts predicate for transform values
+├── questions.ts         default set (7 steps, nl-NL + en-GB)
 ├── questions-io.ts      import/export of questions
 ├── resume.ts            answers → JSON Resume
 ├── photo-reference.ts   portable photo reference for the pure mapping
 ├── session.ts           façade: loadState + re-exports
 ├── storage.ts           atomic reads/writes and unique paths
 ├── validate.ts          validation of questions and draft
+├── validation-error.ts  structural validation details inside coded errors
 ├── selftest.ts          smoke test through the webview
 ├── constants/           values you compare (single source)
 ├── types/               all standalone type definitions per domain
@@ -633,8 +692,9 @@ Tasks and working method: `README.md`. Automation boundary: tests cover the pure
 logic (mapping, validation, storage, transport, PDF layout) and the conventions;
 PDF visual quality and real key presses are assessed manually. The
 `CV_SELFTEST=1` smoke test is a static import, so `deno desktop` includes it in
-the compiled runtime; broader start-screen interaction remains manual platform
-evidence.
+the compiled runtime. It navigates the wizard to `nl-NL` before driving it
+because its interaction fixtures use the Dutch labels; broader start-screen
+interaction remains manual platform evidence.
 
 ### Desktop identity
 

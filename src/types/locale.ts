@@ -1,0 +1,365 @@
+import type { SUPPORTED_LOCALES } from "../constants/locale.ts";
+import type { PersistenceKind } from "./browser-storage.ts";
+import type { UiErrorCode } from "./errors.ts";
+import type { ImportSummary } from "./session.ts";
+import type {
+  ValidationErrorCode,
+  ValidationErrorParams,
+} from "./validation.ts";
+import type { QuestionType } from "./question-types.ts";
+
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+export interface BrowserLocaleNavigator {
+  languages?: readonly string[];
+  language?: string;
+}
+
+export type LocalisedText = string | Partial<Record<Locale, string>>;
+
+export interface ResolvedOption {
+  value: string;
+  label: string;
+}
+
+export interface LocaleTextGap {
+  path: string;
+  locale: Locale;
+  field: string;
+}
+
+export interface ImportSummaryLabels {
+  added: string;
+  changed: string;
+  removed: string;
+}
+
+export interface UiErrorParams {
+  readonly detail?: string;
+}
+
+export type UiErrorText = (params?: UiErrorParams) => string;
+
+export interface ValidationTextParams extends ValidationErrorParams {
+  readonly path?: string;
+}
+
+export type ValidationErrorText = (
+  params?: ValidationTextParams,
+) => string;
+
+export interface UiStrings {
+  common: {
+    cancel: string;
+    skipLink: string;
+    siteLink: string;
+  };
+  start: {
+    heading: string;
+    subtitle: string;
+    localBrowserBadge: string;
+    localDeviceBadge: string;
+    launcherLabel: string;
+    factsLabel: string;
+    newCardEyebrow: string;
+    newCardTitle: string;
+    newCardBody: string;
+    openCardEyebrow: string;
+    openCardTitle: string;
+    openCardBody: string;
+    pdfPickerLabel: string;
+    openCardHint: string;
+    readMoreLabel: string;
+    noAccountTitle: string;
+    noAccountBody: string;
+    saveChoiceTitle: string;
+    saveChoiceBody: string;
+    pdfPreviewTitle: string;
+    pdfPreviewBody: string;
+    resumeTitle: string;
+    resumeLabel: string;
+    wipeLabel: string;
+    deleteDraftLabel: string;
+    wipeConfirmTitle: string;
+    wipeConfirmMessage: string;
+    wipeConfirmLabel: string;
+    wipeCancelLabel: string;
+    newConfirmTitle: string;
+    newConfirmLabel: string;
+    pdfTooLarge: string;
+    unknownDate: string;
+    importFailedText: (message: string) => string;
+    wipeFailedText: (message: string) => string;
+    badgeLabel: (webRuntime: boolean) => string;
+    stepsHint: (stepCount: number) => string;
+    storedSummaryText: (updatedAt: string | undefined) => string;
+    storedDraftSummaryText: (updatedAt: string) => string;
+  };
+  wizard: {
+    stepsLabel: string;
+    drawerLabel: string;
+    drawerCloseLabel: string;
+    progressLabel: string;
+    previousLabel: string;
+    nextLabel: string;
+    footerNavLabel: string;
+    previewLabel: string;
+    requiredStepNotice: string;
+    requiredFieldNotice: string;
+    saveFailedNotice: string;
+    backToStartLabel: string;
+    backToStartConfirmTitle: string;
+    backToStartConfirmMessage: string;
+    backToStartSaveHint: string;
+    backToStartSaveLabel: string;
+    backToStartDiscardLabel: string;
+    backToStartConfirmLabel: string;
+    backToStartCancelLabel: string;
+    missingSummaryIntro: string;
+    pdfOpenedNotice: string;
+    questionSetUpdatedNotice: string;
+    importConflictTitle: string;
+    importConflictMessage: string;
+    importConflictContinueLabel: string;
+    importConflictCancelLabel: string;
+    stepCountText: (stepIndex: number, totalSteps: number) => string;
+    nextStepText: (nextTitle: string) => string;
+    backToStartMessage: (withSave: boolean) => string;
+  };
+  fields: {
+    answerPlaceholder: string;
+    yearPlaceholder: string;
+    picklistCustomPlaceholder: string;
+    picklistCustomAriaLabel: string;
+    picklistAddLabel: string;
+    periodVanLabel: string;
+    periodTotLabel: string;
+    periodHedenLabel: string;
+    periodMonthLabel: string;
+    periodYearLabel: string;
+    monthOptions: readonly ResolvedOption[];
+    yearRangeErrorText: (min: number, max: number) => string;
+    unmigratedFieldNotice: string;
+    groupRemoveLabel: string;
+    groupRemoveConfirmMessage: string;
+    groupAddLabel: string;
+    groupItemLabels: Readonly<Record<string, string>>;
+    groupInstanceTitle: (label: string, position: number) => string;
+    groupRemoveAriaLabel: (label: string, position: number) => string;
+    groupRemoveConfirmTitle: (label: string, position: number) => string;
+    ratingClearLabel: string;
+    requiredMarker: string;
+    requiredMarkerText: string;
+  };
+  finish: {
+    confirmTitle: string;
+    confirmMessage: string;
+    confirmLabel: string;
+    cancelLabel: string;
+    failedPrefix: string;
+    exportRequiredHint: string;
+    exportStaleHint: string;
+    checkBeforeFinishHint: string;
+    exportCancelledText: string;
+    failedText: (message: string) => string;
+  };
+  done: {
+    title: string;
+    subtitle: string;
+    cardTitle: string;
+    fileNote: string;
+    newLabel: string;
+    openLabel: string;
+  };
+  boot: {
+    title: string;
+    retryLabel: string;
+    loadingText: string;
+  };
+  preview: {
+    title: string;
+    subtitle: string;
+    railLabel: string;
+    railSizeLabel: string;
+    railToggleLabel: string;
+    railCloseLabel: string;
+    railEmptyText: string;
+    loadingText: string;
+    errorBackLabel: string;
+    backLabel: string;
+    frameTitle: string;
+    singlePageText: string;
+    unavailableNotice: string;
+    exportLabel: string;
+    finishLabel: string;
+    photoMissingNotice: string;
+    errorText: (message: string) => string;
+    pageCountWarningText: (pageCount: number) => string;
+    exportSuccessText: (path: string) => string;
+    exportDownloadStartedText: (fileName: string) => string;
+    exportFailedText: (message: string) => string;
+  };
+  menu: {
+    questions: string;
+    manageQuestions: string;
+    backToWizard: string;
+    quit: string;
+  };
+  saveDialog: {
+    prompt: string;
+    pdfFilesLabel: string;
+  };
+  server: {
+    notFound: string;
+    bundleMissing: string;
+  };
+  photo: {
+    chooseLabel: string;
+    removeLabel: string;
+    previewAlt: string;
+    removeFailed: string;
+    loadFailed: string;
+    unavailableNotice: string;
+    saveFailedText: (message: string) => string;
+  };
+  storage: {
+    stateTemporary: string;
+    stateRemembered: string;
+    rememberLabel: string;
+    temporaryLabel: string;
+    withdrawTitle: string;
+    withdrawMessage: string;
+    withdrawConfirmLabel: string;
+    withdrawCancelLabel: string;
+    busyLabels: Partial<Record<PersistenceKind, string>>;
+  };
+  tabs: {
+    conflictTitle: string;
+    conflictBody: string;
+    takeoverLabel: string;
+    takeoverShortLabel: string;
+    browseLabel: string;
+    busyLabel: string;
+    takeoverFailed: string;
+    browseNotice: string;
+    takenOverTitle: string;
+    takenOverBody: string;
+    downloadLabel: string;
+    exitLabel: string;
+    unsupported: string;
+  };
+  editor: {
+    title: string;
+    subtitle: string;
+    loading: string;
+    save: string;
+    export: string;
+    import: string;
+    wizard: string;
+    addQuestion: string;
+    addChildQuestion: string;
+    addStep: string;
+    newStepTitle: string;
+    removeStep: string;
+    removeQuestion: string;
+    saved: string;
+    exportPrefix: string;
+    exportFileBaseName: string;
+    saveFailedPrefix: string;
+    exportFailedPrefix: string;
+    importFailedPrefix: string;
+    loadFailedPrefix: string;
+    unavailableTitle: string;
+    unavailableBody: string;
+    toolbarAriaLabel: string;
+    transformNoneLabel: string;
+    transformLinesLabel: string;
+    transformSkillsLabel: string;
+    maxItemsLabel: string;
+    addLabelLabel: string;
+    repeatableLabel: string;
+    optionsLabel: string;
+    allowCustomLabel: string;
+    transformLabel: string;
+    questionLabelLabel: string;
+    qidLabel: string;
+    typeLabel: string;
+    questionTypeLabels: Record<QuestionType, string>;
+    mapLabel: string;
+    helpLabel: string;
+    placeholderLabel: string;
+    requiredLabel: string;
+    groupChildrenHint: string;
+    noLabel: string;
+    removeQuestionAriaLabel: string;
+    stepIdLabel: string;
+    stepTitleLabel: string;
+    stepIntroLabel: string;
+    noTitle: string;
+    confirmRemoveQuestion: (label: string) => string;
+    confirmRemoveStep: (title: string) => string;
+    stepHeading: (position: number, title: string) => string;
+    questionCountText: (count: number) => string;
+    setMetaText: (title: string, id: string, version: number) => string;
+    importSummaryText: (
+      summary: Pick<
+        ImportSummary,
+        "added" | "changed" | "removed"
+      >,
+    ) => string;
+    localeLabel: string;
+    localeEditHint: string;
+    canonicalLocaleTag: string;
+    addLocaleLabel: string;
+    completenessWarning: string;
+    optionIndexLabel: (index: number) => string;
+    addOptionLabel: string;
+    removeOptionAriaLabel: string;
+  };
+  shutdown: {
+    title: string;
+    subtitle: string;
+    cardTitle: string;
+    wipeHelp: string;
+    emptyHelp: string;
+    wipeLabel: string;
+    keepLabel: string;
+    backLabel: string;
+    failedPrefix: string;
+    confirmQuestion: string;
+    confirmFallbackQuestion: string;
+    failedText: (message: string) => string;
+  };
+  pwa: {
+    title: string;
+    body: string;
+    action: string;
+    pendingAction: string;
+  };
+  locale: {
+    label: string;
+    fallbackNotice: (localeLabel: string) => string;
+  };
+  validation: Record<ValidationErrorCode, ValidationErrorText>;
+  errors: Record<UiErrorCode, UiErrorText>;
+}
+
+export type MenuStrings = UiStrings["menu"];
+
+export interface PdfStrings {
+  sections: {
+    profile: string;
+    contact: string;
+    work: string;
+    education: string;
+    skills: string;
+    languages: string;
+    certificates: string;
+  };
+  present: string;
+  driversLicense: string;
+  driversLicenseDetails: (details: string) => string;
+  grade: (score: string) => string;
+  noDiploma: string;
+  attachmentDescription: string;
+}

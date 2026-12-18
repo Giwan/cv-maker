@@ -1,10 +1,12 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
-import { APP_MAIN_ID, SKIP_LINK_LABEL } from "../../constants/ui.ts";
+import { APP_MAIN_ID } from "../../constants/ui.ts";
+import { useStrings } from "../locale-context.ts";
 
 export function SkipLink() {
+  const strings = useStrings();
   return (
     <a class="skip-link" href={`#${APP_MAIN_ID}`} tabindex={WEBKIT_TABINDEX}>
-      {SKIP_LINK_LABEL}
+      {strings.common.skipLink}
     </a>
   );
 }

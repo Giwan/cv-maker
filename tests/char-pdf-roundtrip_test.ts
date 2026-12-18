@@ -39,7 +39,11 @@ Deno.test("roundtrip preserves every synthetic answer including nested groups an
     const source = fixtureConcept();
     const photo = pngPhoto();
     const before = Date.now();
-    const rendered = await renderPdf(fixtureResume(source), photo, source);
+    const rendered = await renderPdf({
+      resume: fixtureResume(source),
+      photo,
+      concept: source,
+    });
     const loaded = await loadCvPdf(rendered.bytes);
 
     assertEquals(loaded.envelope.concept, source);
@@ -78,7 +82,10 @@ Deno.test("roundtrip preserves every synthetic answer including nested groups an
 
 Deno.test("roundtrip without a photo has neither a photo attachment nor a photo answer", async () => {
   const source = fixtureConceptWithoutPhoto();
-  const rendered = await renderPdf(fixtureResume(source), undefined, source);
+  const rendered = await renderPdf({
+    resume: fixtureResume(source),
+    concept: source,
+  });
   const loaded = await loadCvPdf(rendered.bytes);
 
   assertEquals(loaded.envelope.concept, source);
@@ -90,7 +97,10 @@ Deno.test("roundtrip without a photo has neither a photo attachment nor a photo 
 
 Deno.test("import keeps a stale photo answer when the PDF has no photo attachment", async () => {
   const source = fixtureConcept();
-  const rendered = await renderPdf(fixtureResume(source), undefined, source);
+  const rendered = await renderPdf({
+    resume: fixtureResume(source),
+    concept: source,
+  });
   const imported = await importCvPdf(rendered.bytes);
 
   assertEquals(imported.concept.answers[QID.photo], source.answers[QID.photo]);

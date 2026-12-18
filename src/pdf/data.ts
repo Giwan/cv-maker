@@ -16,11 +16,13 @@ import {
   PDF_ATTACHMENT,
   PDF_KEY,
 } from "../constants/pdf.ts";
+import { UI_ERROR } from "../constants/errors.ts";
+import { codedError } from "../coded-error.ts";
 import { SCHEMA_VERSION } from "../constants/schema.ts";
 import { assert, isPresent, isRecord } from "../guards.ts";
 import { extensionForMime, mimeForFile } from "../media.ts";
 import type { Clock } from "../types/clock.ts";
-import type { PhotoInput } from "../types/pdf.ts";
+import type { EmbedCvDataOptions, PhotoInput } from "../types/pdf.ts";
 import type { ConceptFile, CvExport } from "../types/session.ts";
 import { APP_NAME, APP_VERSION } from "../version.ts";
 
@@ -48,23 +50,21 @@ function isPhotoAttachmentName(name: string): boolean {
 }
 
 export async function embedCvData(
-  doc: PDFDocument,
-  concept: ConceptFile,
-  photo?: PhotoInput,
-  clock: Clock = systemClock,
+  options: EmbedCvDataOptions,
 ): Promise<void> {
   const json = new TextEncoder().encode(
-    JSON.stringify(cvExportEnvelope(concept, clock)),
+    JSON.stringify(cvExportEnvelope(options.concept, options.clock)),
   );
-  await doc.attach(json, PDF_ATTACHMENT.data, {
+  await options.doc.attach(json, PDF_ATTACHMENT.data, {
     mimeType: MIME_JSON,
-    description:
-      "CV-Maker-gegevens om dit curriculum vitae opnieuw te bewerken",
+    description: options.strings.attachmentDescription,
   });
-  if (isPresent(photo)) {
-    await doc.attach(photo.bytes, photoAttachmentName(photo.mime), {
-      mimeType: photo.mime,
-    });
+  if (isPresent(options.photo)) {
+    await options.doc.attach(
+      options.photo.bytes,
+      photoAttachmentName(options.photo.mime),
+      { mimeType: options.photo.mime },
+    );
   }
 }
 
@@ -154,7 +154,7 @@ export function findAttachment(
   return embeddedAttachments(doc).get(name) ?? null;
 }
 
-const DAMAGED_DATA_MESSAGE = "De CV-gegevens in deze pdf zijn beschadigd.";
+const DAMAGED_DATA_ERROR = codedError(UI_ERROR.pdfDamagedData);
 
 function isCvExportKind(record: Record<string, unknown>): boolean {
   return record.kind === CV_EXPORT_KIND;
@@ -179,28 +179,28 @@ function decodeJson(bytes: Uint8Array): unknown {
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
-    throw new Error(DAMAGED_DATA_MESSAGE);
+    throw DAMAGED_DATA_ERROR;
   }
 }
 
 function parseEnvelope(bytes: Uint8Array): CvExport {
   const parsed = decodeJson(bytes);
-  assert(isRecord(parsed), DAMAGED_DATA_MESSAGE);
-  assert(isCvExportKind(parsed), "Deze pdf is niet door CV-Maker gemaakt.");
+  assert(isRecord(parsed), DAMAGED_DATA_ERROR);
+  assert(isCvExportKind(parsed), codedError(UI_ERROR.pdfNotCvMaker));
   assert(
     isCurrentSchemaVersion(parsed),
-    "Deze CV-pdf is gemaakt met een andere versie van CV-Maker.",
+    codedError(UI_ERROR.pdfDifferentVersion),
   );
-  assert(isCvExport(parsed), DAMAGED_DATA_MESSAGE);
+  assert(isCvExport(parsed), DAMAGED_DATA_ERROR);
   return parsed;
 }
 
 async function parsePdf(bytes: Uint8Array): Promise<PDFDocument> {
-  assert(bytes.byteLength <= MAX_PDF_BYTES, "Dit pdf-bestand is te groot.");
+  assert(bytes.byteLength <= MAX_PDF_BYTES, codedError(UI_ERROR.pdfTooLarge));
   try {
     return await PDFDocument.load(bytes, { ignoreEncryption: true });
   } catch {
-    throw new Error("Dit bestand is geen geldige pdf.");
+    throw codedError(UI_ERROR.pdfInvalidFile);
   }
 }
 
@@ -209,7 +209,10 @@ export async function loadCvPdf(
 ): Promise<{ doc: PDFDocument; envelope: CvExport }> {
   const doc = await parsePdf(bytes);
   const raw = findAttachment(doc, PDF_ATTACHMENT.data);
-  assert(isPresent(raw), "Deze pdf bevat geen CV-gegevens van CV-Maker.");
+  assert(
+    isPresent(raw),
+    codedError(UI_ERROR.pdfMissingCvData),
+  );
   return { doc, envelope: parseEnvelope(raw) };
 }
 

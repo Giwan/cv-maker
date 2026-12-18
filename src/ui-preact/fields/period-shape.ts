@@ -1,9 +1,9 @@
 import { isPresentMarker } from "../../answers.ts";
 import { isYearInputValid } from "../../application/answer-validation.ts";
 import { PRESENT } from "../../constants/answers.ts";
-import { MONTH_OPTIONS } from "../../constants/fields.ts";
+import { MONTH_TOKENS } from "../../constants/months.ts";
 import { hasContent, isRecord } from "../../guards.ts";
-import type { Question } from "../../types/questions.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 import type {
   PeriodDraft,
   PeriodEndpointDraft,
@@ -26,17 +26,17 @@ function endpointFromValue(value: unknown): PeriodEndpointDraft {
 }
 
 function isKnownMonth(month: string): boolean {
-  return MONTH_OPTIONS.some((option) => option.value === month);
+  return (MONTH_TOKENS as readonly string[]).includes(month);
 }
 
 function endpointReport(
-  question: Question,
+  question: ResolvedQuestion,
   endpoint: PeriodEndpointDraft,
 ): string {
   const year = endpoint.year.trim();
   if (!hasContent(year) || !isYearInputValid(question, year)) return "";
   const month = isKnownMonth(endpoint.month) ? endpoint.month : "";
-  return month ? `${year}-${month}` : year;
+  return hasContent(month) ? `${year}-${month}` : year;
 }
 
 export function emptyPeriodDraft(): PeriodDraft {
@@ -60,7 +60,7 @@ export function periodShapeFromValue(value: unknown): PeriodDraft {
 }
 
 export function periodReport(
-  question: Question,
+  question: ResolvedQuestion,
   draft: PeriodDraft,
 ): unknown {
   const van = endpointReport(question, draft.van);

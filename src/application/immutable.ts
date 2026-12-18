@@ -1,5 +1,7 @@
 import { isNonNullObject, isRecord } from "../guards.ts";
 
+const deeplyFrozen = new WeakSet<object>();
+
 export function copyValue<T>(value: T): T {
   if (value instanceof Uint8Array) return new Uint8Array(value) as T;
   if (Array.isArray(value)) return value.map(copyValue) as T;
@@ -12,11 +14,15 @@ export function copyValue<T>(value: T): T {
 }
 
 export function freezeDeep<T>(value: T): T {
-  if (value instanceof Uint8Array) return value;
+  if (value instanceof Uint8Array || !isNonNullObject(value)) return value;
+  const target = value as object;
+  if (deeplyFrozen.has(target)) return value;
   if (Array.isArray(value)) {
     value.forEach(freezeDeep);
   } else if (isRecord(value)) {
     Object.values(value).forEach(freezeDeep);
   }
-  return isNonNullObject(value) ? Object.freeze(value) : value;
+  Object.freeze(value);
+  deeplyFrozen.add(target);
+  return value;
 }

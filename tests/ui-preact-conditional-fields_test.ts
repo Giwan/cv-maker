@@ -2,6 +2,7 @@ import type { Element } from "deno-dom";
 import { h } from "preact";
 import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
+import { resolvedQuestion } from "./question-fixtures.ts";
 import {
   checkIn,
   createPreactDocument,
@@ -17,7 +18,7 @@ import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 
 function must(element: Element | null, what = "element"): Element {
   if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
@@ -127,16 +128,16 @@ Deno.test("preact conditional fields: flipping back to Ja revives the details ca
 function makeQuestion(
   type: string,
   extra: Record<string, unknown> = {},
-): Question {
-  return {
+): ResolvedQuestion {
+  return resolvedQuestion({
     qid: "test.vraag",
     type: type as Question["type"],
     label: "Testvraag",
     ...extra,
-  } as Question;
+  } as Question);
 }
 
-function renderCard(question: Question) {
+function renderCard(question: ResolvedQuestion) {
   const doc = createPreactDocument();
   return renderInto(
     doc,
@@ -169,12 +170,12 @@ Deno.test("preact field card: an optional question has no required marker", () =
 
 function buildGroup(qid: string, label: string) {
   const doc = createPreactDocument();
-  const question = {
+  const question = resolvedQuestion({
     qid,
     type: QUESTION_TYPE.group,
     label,
     questions: [{ qid: "naam", type: QUESTION_TYPE.text, label: "Naam" }],
-  } as Question;
+  } as Question);
   function Harness() {
     const [current] = useState<unknown>([{ naam: "X" }]);
     return h(GroupField as never, {

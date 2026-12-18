@@ -1,8 +1,9 @@
 import { assertEquals } from "./assert.ts";
 import {
   isRememberedStorageMode,
-  persistenceFailureMessage,
+  persistenceFailureCode,
 } from "../src/application/browser-storage-predicates.ts";
+import { UI_ERROR } from "../src/constants/errors.ts";
 import {
   PERSISTENCE_KIND,
   STORAGE_MODE,
@@ -15,28 +16,28 @@ Deno.test("browser storage predicates: remembered mode is classified explicitly"
   assertEquals(isRememberedStorageMode(undefined), false);
 });
 
-Deno.test("browser storage predicates: failed persistence exposes only its message", () => {
+Deno.test("browser storage predicates: failed persistence exposes its error code", () => {
   assertEquals(
-    persistenceFailureMessage({
+    persistenceFailureCode({
       kind: PERSISTENCE_KIND.saveFailed,
-      message: "opslaan mislukt",
+      code: UI_ERROR.storageWriteFailed,
       retriable: true,
     }),
-    "opslaan mislukt",
+    UI_ERROR.storageWriteFailed,
   );
   assertEquals(
-    persistenceFailureMessage({
+    persistenceFailureCode({
       kind: PERSISTENCE_KIND.clearFailed,
-      message: "verwijderen mislukt",
+      code: UI_ERROR.storageClearFailed,
     }),
-    "verwijderen mislukt",
+    UI_ERROR.storageClearFailed,
   );
   assertEquals(
-    persistenceFailureMessage({ kind: PERSISTENCE_KIND.idle }),
+    persistenceFailureCode({ kind: PERSISTENCE_KIND.idle }),
     null,
   );
   assertEquals(
-    persistenceFailureMessage({
+    persistenceFailureCode({
       kind: PERSISTENCE_KIND.saving,
       startedAt: "2026-01-01T00:00:00.000Z",
     }),

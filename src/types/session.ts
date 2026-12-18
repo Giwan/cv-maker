@@ -12,11 +12,14 @@ export interface LoadedState {
   appVersion: string;
 }
 
-export interface ImportSummary {
-  questions: QuestionSet;
+export interface QuestionDiff {
   added: string[];
   removed: string[];
   changed: string[];
+}
+
+export interface ImportSummary extends QuestionDiff {
+  questions: QuestionSet;
 }
 
 export interface SessionResult {

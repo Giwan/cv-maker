@@ -1,5 +1,5 @@
-import { BROWSER_TAB_COPY } from "../constants/browser-tabs.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
 import type { TabTakenOverNoticeProps } from "../types/ui/tabs.ts";
 import { CvText } from "./cv-text.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
@@ -12,13 +12,14 @@ import { CardTitle } from "./primitives/card.tsx";
 export function TabTakenOverNotice(
   { concept, exportServices, onExit }: TabTakenOverNoticeProps,
 ) {
+  const strings = useStrings();
   const exportRun = usePdfExport(concept, exportServices);
   const canExport = isPresent(concept) && isPresent(exportServices);
   return (
     <aside class="tab-takeover" aria-live="assertive">
       <div>
-        <CardTitle>{BROWSER_TAB_COPY.takenOverTitle}</CardTitle>
-        <CardHelp>{BROWSER_TAB_COPY.takenOverBody}</CardHelp>
+        <CardTitle>{strings.tabs.takenOverTitle}</CardTitle>
+        <CardHelp>{strings.tabs.takenOverBody}</CardHelp>
         {isPresent(exportRun.error)
           ? (
             <FieldError>
@@ -38,14 +39,14 @@ export function TabTakenOverNotice(
         {canExport
           ? (
             <FilledButton
-              label={BROWSER_TAB_COPY.downloadLabel}
+              label={strings.tabs.downloadLabel}
               disabled={exportRun.busy}
               onClick={() => void exportRun.startExport()}
             />
           )
           : null}
         <TextButton
-          label={BROWSER_TAB_COPY.exitLabel}
+          label={strings.tabs.exitLabel}
           onClick={() => void onExit()}
         />
       </Actions>

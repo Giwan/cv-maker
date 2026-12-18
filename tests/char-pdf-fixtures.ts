@@ -11,10 +11,19 @@ import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QUESTION_TYPE, TRANSFORM } from "../src/constants/questions.ts";
 import { QID } from "../src/constants/qids.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
-import { isError, isPresent } from "../src/guards.ts";
+import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
+import { DEFAULT_LOCALE } from "../src/constants/locale.ts";
+import { isPresent } from "../src/guards.ts";
+import { errorText } from "../src/locales.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { cvExportEnvelope } from "../src/pdf/data.ts";
 import { toResume } from "../src/resume.ts";
-import type { Question, QuestionSet } from "../src/types/questions.ts";
+import type { PdfRenderViewProvider } from "../src/types/application.ts";
+import type {
+  Question,
+  QuestionSet,
+  ResolvedQuestionSet,
+} from "../src/types/questions.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import type { Resume } from "../src/types/resume.ts";
 import { APP_VERSION } from "../src/version.ts";
@@ -329,8 +338,17 @@ export function fixtureConceptWithoutPhoto(): ConceptFile {
   return concept;
 }
 
+export function resolvedFixtureQuestions(): ResolvedQuestionSet {
+  return resolveQuestionSet(fixtureQuestions(), DEFAULT_LOCALE);
+}
+
+export function fixtureRenderView(): PdfRenderViewProvider {
+  const questions = resolvedFixtureQuestions();
+  return () => ({ questions, locale: DEFAULT_LOCALE });
+}
+
 export function fixtureResume(concept = fixtureConcept()): Resume {
-  return toResume(concept, fixtureQuestions());
+  return toResume(concept, resolvedFixtureQuestions());
 }
 
 export function envelopePayload(concept: ConceptFile): string {
@@ -374,8 +392,7 @@ export async function errorMessage(
     await action();
     return "";
   } catch (error) {
-    if (isError(error)) return error.message;
-    return String(error);
+    return errorText(error, UI_NL_NL);
   }
 }
 

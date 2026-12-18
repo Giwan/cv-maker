@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "./assert.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import type {
   LivePreviewStatus,
@@ -109,6 +110,7 @@ function renderContext(
       urls: objectUrls.urls,
     },
     objectUrlRef,
+    strings: () => UI_NL_NL,
     setStatus: status.setStatus,
     scheduler: scheduler.scheduler,
   };

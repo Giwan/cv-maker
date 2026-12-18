@@ -1,5 +1,6 @@
 import type { Question, QuestionSet, Step } from "./questions.ts";
 import type { ImportSummary } from "./session.ts";
+import type { Locale } from "./locale.ts";
 
 export interface QuestionLocation {
   stepIndex: number;
@@ -9,8 +10,12 @@ export interface QuestionLocation {
 export interface QuestionEditorPort {
   loadQuestions(): Promise<QuestionSet>;
   saveQuestions(questions: QuestionSet): Promise<void>;
-  exportQuestions(): Promise<{ path: string }>;
+  exportQuestions(locale: Locale): Promise<{ path: string }>;
   importQuestions(json: string): Promise<ImportSummary>;
+}
+
+export interface QuestionEditorControllerOptions {
+  newStepTitle(canonical: Locale): string;
 }
 
 export interface QuestionEditorController {
@@ -23,6 +28,7 @@ export interface QuestionEditorController {
     update: (question: Question) => void,
   ): void;
   updateStep(stepIndex: number, update: (step: Step) => void): void;
+  updateSet(update: (set: QuestionSet) => void): void;
   changeQuestionType(location: QuestionLocation, type: Question["type"]): void;
   addStep(): void;
   removeStep(stepIndex: number): void;

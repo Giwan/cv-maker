@@ -56,54 +56,63 @@ in `src/questions.ts` is the example of a valid set.
 | `schemaVersion` | number            | yes      | Version of the file format. Currently `1`.              |
 | `id`            | string            | yes      | Stable id of the question set.                          |
 | `version`       | number            | yes      | Content version; increment on every save in the editor. |
-| `title`         | string            | yes      | Name of the set (for import/export).                    |
-| `locale`        | string            | no       | Language of the labels. Currently `nl-NL`.              |
+| `title`         | `LocalisedText`   | yes      | Name of the set (for import/export).                    |
+| `locale`        | string            | yes      | Canonical language of the set content.                  |
+| `locales`       | string[]          | no       | Languages declared by the localised text maps.          |
 | `updatedAt`     | string (ISO 8601) | yes      | Time of the last change.                                |
 | `steps`         | array             | yes      | Ordered steps; see §3.2.                                |
 
 ### 3.2 Step
 
-| Field       | Type   | Required | Meaning                               |
-| ----------- | ------ | -------- | ------------------------------------- |
-| `id`        | string | yes      | Stable step id (for `ui.lastStepId`). |
-| `title`     | string | yes      | Heading above the step.               |
-| `intro`     | string | no       | Short explanation.                    |
-| `questions` | array  | yes      | Questions in this step; see §3.3.     |
+| Field       | Type            | Required | Meaning                               |
+| ----------- | --------------- | -------- | ------------------------------------- |
+| `id`        | string          | yes      | Stable step id (for `ui.lastStepId`). |
+| `title`     | `LocalisedText` | yes      | Heading above the step.               |
+| `intro`     | `LocalisedText` | no       | Short explanation.                    |
+| `questions` | array           | yes      | Questions in this step; see §3.3.     |
 
 ### 3.3 Question
 
 Shared fields:
 
-| Field         | Type     | Required | Meaning                                                                                                    |
-| ------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `qid`         | string   | yes      | Stable key. Never reuse for another question.                                                              |
-| `type`        | string   | yes      | `text`, `textarea`, `radio`, `select`, `year`, `date`, `picklist`, `period`, `photo`, `rating` or `group`. |
-| `label`       | string   | yes      | The question text.                                                                                         |
-| `help`        | string   | no       | Help text under the question.                                                                              |
-| `placeholder` | string   | no       | Placeholder in the input field.                                                                            |
-| `required`    | boolean  | no       | Question is required (default `false`).                                                                    |
-| `map`         | string   | yes*     | Path in JSON Resume; see §5. *Required for non-groups.                                                     |
-| `options`     | string[] | per type | Option labels for `radio`, `select`, `picklist` and `rating`.                                              |
-| `allowCustom` | boolean  | no       | With `picklist`: the client may add their own options.                                                     |
-| `min` / `max` | number   | no       | With `year`: range; with `group` and `picklist`: number of items.                                          |
-| `inputMode`   | string   | no       | With `text`: `text`, `tel`, `email` or `url`.                                                              |
-| `maxLength`   | number   | no       | With `text` and `textarea`.                                                                                |
-| `rows`        | number   | no       | With `textarea`: height in lines.                                                                          |
-| `transform`   | string   | no       | With `textarea`: `lines` (lines → string array) or `skills` (lines → `{name}` array); see §5.3.            |
-| `accept`      | string[] | no       | With `photo`: MIME types (`image/jpeg`, `image/png`).                                                      |
-| `maxBytes`    | number   | no       | With `photo`: maximum file size (5 MB).                                                                    |
-| `repeatable`  | boolean  | no       | With `group`: the client can add multiple items.                                                           |
-| `addLabel`    | string   | no       | With `group`: text of the add button.                                                                      |
-| `columns`     | number   | no       | With `group`: number of grid columns for the child cards.                                                  |
-| `questions`   | array    | yes*     | With `group`: the child questions.                                                                         |
+| Field         | Type              | Required | Meaning                                                                                                    |
+| ------------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| `qid`         | string            | yes      | Stable key. Never reuse for another question.                                                              |
+| `type`        | string            | yes      | `text`, `textarea`, `radio`, `select`, `year`, `date`, `picklist`, `period`, `photo`, `rating` or `group`. |
+| `label`       | `LocalisedText`   | yes      | The question text.                                                                                         |
+| `help`        | `LocalisedText`   | no       | Help text under the question.                                                                              |
+| `placeholder` | `LocalisedText`   | no       | Placeholder in the input field.                                                                            |
+| `required`    | boolean           | no       | Question is required (default `false`).                                                                    |
+| `map`         | string            | yes*     | Path in JSON Resume; see §5. *Required for non-groups.                                                     |
+| `options`     | `LocalisedText[]` | per type | Option text for `radio`, `select`, `picklist` and `rating`.                                                |
+| `allowCustom` | boolean           | no       | With `picklist`: the client may add their own options.                                                     |
+| `min` / `max` | number            | no       | With `year`: range; with `group` and `picklist`: number of items.                                          |
+| `inputMode`   | string            | no       | With `text`: `text`, `tel`, `email` or `url`.                                                              |
+| `maxLength`   | number            | no       | With `text` and `textarea`.                                                                                |
+| `rows`        | number            | no       | With `textarea`: height in lines.                                                                          |
+| `transform`   | string            | no       | With `textarea`: `lines` (lines → string array) or `skills` (lines → `{name}` array); see §5.3.            |
+| `accept`      | string[]          | no       | With `photo`: MIME types (`image/jpeg`, `image/png`).                                                      |
+| `maxBytes`    | number            | no       | With `photo`: maximum file size (5 MB).                                                                    |
+| `repeatable`  | boolean           | no       | With `group`: the client can add multiple items.                                                           |
+| `addLabel`    | `LocalisedText`   | no       | With `group`: text of the add button.                                                                      |
+| `columns`     | number            | no       | With `group`: number of grid columns for the child cards.                                                  |
+| `questions`   | array             | yes*     | With `group`: the child questions.                                                                         |
+
+`LocalisedText` is either a plain string or an object keyed by locale, for
+example `{ "nl-NL": "Naam", "en-GB": "Name" }`. The set's canonical `locale`
+must have content; missing active-locale text falls back to that canonical text.
+Options resolve to a canonical stored `value` plus an active-locale display
+`label`, so a language switch never rewrites answers.
 
 A `year` question is a text field in the UI with a digit mask (four digits,
 range check on `min`/`max`). A `period` question shows two date pickers plus a
-checkbox “Nog bezig (heden)”.
+checkbox for an ongoing period.
 
 ### 3.4 `qid` rules
 
-- **Stable:** a `qid` belongs to one question and is never reused.
+- **Stable:** a `qid` belongs to one question and is never reused. Editor
+  generated question and step identifiers use one above the highest numeric
+  suffix rather than filling gaps left by removal.
 - **Top level:** pattern `^[a-z0-9]+(\.[a-z0-9]+)*$` (e.g. `basics.name`).
 - **Child of a group:** only the last segment (e.g. `position`), unique within
   the group. The group provides the context.
@@ -172,8 +181,11 @@ checkbox “Nog bezig (heden)”.
 - Older drafts may hold full dates (`YYYY-MM-DD`); the wizard and the PDF both
   reduce them to month and year.
 - Photo intake re-encodes the image to a JPEG of at most `MAX_PHOTO_DIMENSION`
-  (512 px) on the longest side, so the stored photo and every exported PDF stay
-  small; the picked file itself is not kept.
+  (512 px) on the longest side when browser imaging is available, so the stored
+  photo and every exported PDF stay small; the picked file itself is not kept.
+  Without imaging or decoding support the original bytes are stored. Canvas or
+  JPEG encoding failures also fall back to the original bytes, because
+  transcoding is an optimisation and must not block saving the photo.
 - For a desktop photo the file itself is in the app data folder; the draft
   preserves only file name and MIME type. In the browser the bytes stay in
   memory or in the opted-in IndexedDB photo record.
@@ -281,9 +293,9 @@ as questions; the data model already supports them.
 }
 ```
 
-- **Export:** write to the export folder as
-  `cv-vragen - <yyyy-mm-dd
-  HHmm>.json` via `uniquePath`; never overwrites.
+- **Export:** write to the export folder as `<base> - <yyyy-mm-dd HHmm>.json`
+  via `uniquePath`; never overwrites. `<base>` comes from the active UI
+  dictionary (`cv-vragen` in Dutch, `cv-questions` in English).
 - **Import:** file picker in the desktop question editor
   (`<input type="file">`), content via a binding to the backend. A bare
   `QuestionSet` without envelope is also accepted. The browser release
@@ -293,7 +305,8 @@ as questions; the data model already supports them.
 
 1. Validate the envelope and the question definitions.
 2. Show a summary: new / changed / removed (by `qid`, with group `qid` as path
-   for children).
+   for children). Comparison uses stable key ordering, so rebuilding a
+   `LocalisedText` map in a different key order is not a content change.
 3. After confirmation: write `cv-vragen.json` and increment `version`.
 4. **Answers:** match on `qid`. Existing `qid` → answer stays. New `qid` →
    empty. Disappeared `qid` → answer stays preserved in the draft but does not

@@ -1,10 +1,16 @@
 import { assert, assertEquals } from "./assert.ts";
 import { fixtureQuestions } from "./char-pdf-fixtures.ts";
+import { codedErrorDetail } from "../src/coded-error.ts";
+import { UI_ERROR } from "../src/constants/errors.ts";
 import {
   createDraft,
   setLastStepId,
 } from "../src/application/draft-operations.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
 import type { SessionSnapshot } from "../src/types/application.ts";
 import type { Clock } from "../src/types/clock.ts";
 import type { QuestionSet } from "../src/types/questions.ts";
@@ -22,6 +28,21 @@ function questionsFixture(): QuestionSet {
       { ...base.steps[0], id: "stap-2" },
       { ...base.steps[0], id: "stap-3", questions: [] },
     ],
+  };
+}
+
+function localisedQuestionsFixture(): QuestionSet {
+  const base = questionsFixture();
+  return {
+    ...base,
+    locales: [DUTCH_LOCALE, BRITISH_ENGLISH_LOCALE],
+    steps: base.steps.map((step, index) => ({
+      ...step,
+      title: {
+        [DUTCH_LOCALE]: `Stap ${index + 1}`,
+        [BRITISH_ENGLISH_LOCALE]: `Step ${index + 1}`,
+      },
+    })),
   };
 }
 
@@ -65,6 +86,19 @@ Deno.test("startNewConcept creates a draft and emits revision one", () => {
     version: 7,
   });
   assertEquals(subject.snapshot().concept?.ui.lastStepId, "stap-1");
+});
+
+Deno.test("setAnswer without an active concept throws a coded missing-concept error", () => {
+  const subject = controller();
+  let code: string | null = null;
+
+  try {
+    subject.setAnswer("basics.name", "Ada");
+  } catch (cause) {
+    code = codedErrorDetail(cause)?.code ?? null;
+  }
+
+  assertEquals(code, UI_ERROR.missingConcept);
 });
 
 Deno.test("setAnswer and removeAnswer apply immutable draft operations and increment revisions", () => {
@@ -144,6 +178,40 @@ Deno.test("snapshots are frozen and older snapshots do not change after later op
   assert(Object.isFrozen(concept.answers));
   assertEquals(concept.answers, {});
   assertEquals(subject.snapshot().concept?.answers, { "basics.name": "Ada" });
+});
+
+Deno.test("resolved questions are reused per locale across draft mutations", () => {
+  const subject = controller();
+  subject.startNewConcept();
+  const before = subject.snapshot().questions;
+
+  subject.setAnswer("basics.name", "Ada");
+
+  assert(subject.snapshot().questions === before);
+});
+
+Deno.test("setLocale republishes a snapshot resolved in the new locale", () => {
+  const subject = createSessionController({
+    questions: localisedQuestionsFixture(),
+    appVersion: "test-version",
+    clock: clockAt(FIRST_MOMENT),
+  });
+  const emitted: SessionSnapshot[] = [];
+  subject.subscribe((snapshot) => emitted.push(snapshot));
+  const before = subject.snapshot();
+
+  subject.setLocale(BRITISH_ENGLISH_LOCALE);
+  const after = subject.snapshot();
+
+  assertEquals(emitted.length, 1);
+  assertEquals(after.revision, 1);
+  assertEquals(after.locale, BRITISH_ENGLISH_LOCALE);
+  assertEquals(after.questionLocale, BRITISH_ENGLISH_LOCALE);
+  assertEquals(after.questions.steps[0].title, "Step 1");
+  assert(after.questions !== before.questions);
+
+  subject.setLocale(DUTCH_LOCALE);
+  assert(subject.snapshot().questions === before.questions);
 });
 
 Deno.test("every published operation increments the revision monotonically", () => {

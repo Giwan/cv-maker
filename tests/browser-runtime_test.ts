@@ -3,7 +3,7 @@ import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import {
   errorMessage,
   fixtureConceptWithoutPhoto,
-  fixtureQuestions,
+  fixtureRenderView,
   pdfWithConcept,
   pngPhoto,
   TINY_PNG,
@@ -15,14 +15,14 @@ import {
   MIME_PDF,
   MIME_PNG,
   PHOTO_EXTENSION,
-  PHOTO_MIME_ERROR,
-  PHOTO_SIZE_ERROR,
 } from "../src/constants/media.ts";
+import { UI_ERROR } from "../src/constants/errors.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
 import { photoFileName } from "../src/media.ts";
 import { timestamp } from "../src/naming.ts";
 import { extractPhoto, loadCvPdf } from "../src/pdf/data.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createBrowserDownloadDestination } from "../src/runtime/browser/browser-export-port.ts";
 import { createBrowserRenderPort } from "../src/runtime/browser/browser-render-port.ts";
 import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
@@ -98,8 +98,11 @@ Deno.test("memory photo port: mime and size validation match the desktop photo s
     })
   );
 
-  assertEquals(mimeMessage, PHOTO_MIME_ERROR);
-  assertEquals(sizeMessage, PHOTO_SIZE_ERROR);
+  assertEquals(
+    mimeMessage,
+    UI_NL_NL.errors[UI_ERROR.photoMimeNotAllowed](),
+  );
+  assertEquals(sizeMessage, UI_NL_NL.errors[UI_ERROR.photoTooLarge]());
 });
 
 Deno.test("browser render port: renders locally with the memory photo bytes embedded", async () => {
@@ -107,7 +110,7 @@ Deno.test("browser render port: renders locally with the memory photo bytes embe
   const saved = await photoPort.save(pngPhoto());
   const concept = conceptWithPhoto(saved.file, saved.mime);
   const port = createBrowserRenderPort({
-    questions: fixtureQuestions(),
+    view: fixtureRenderView(),
     photoPort,
     clock: fixedClock,
   });
@@ -261,7 +264,7 @@ Deno.test("wizard runtime composition: without bindings photo, preview and expor
     await captureAnchorClicks(async (clicked) => {
       createPreactDocument();
       const services = createWizardRuntimeServices(
-        fixtureQuestions(),
+        fixtureRenderView(),
         fixedClock,
       );
       if (!services.photo || !services.preview || !services.exportServices) {
@@ -291,7 +294,7 @@ Deno.test("wizard runtime composition: without object-url support the browser se
   await withoutBindings(async () => {
     await withoutCreateObjectURL(() => {
       const services = createWizardRuntimeServices(
-        fixtureQuestions(),
+        fixtureRenderView(),
         fixedClock,
       );
       assertEquals(services.photo, null);
@@ -322,7 +325,7 @@ Deno.test("wizard runtime composition: installed desktop bindings keep precedenc
   try {
     createPreactDocument();
     const services = createWizardRuntimeServices(
-      fixtureQuestions(),
+      fixtureRenderView(),
       fixedClock,
     );
     if (!services.photo || !services.preview || !services.exportServices) {

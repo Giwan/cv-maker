@@ -29,8 +29,8 @@ artefact are built and locally validated.
   [pwa-architecture.md](pwa-architecture.md).
 - **Desktop continues** - macOS/Windows packaging, checksums, metadata and
   protected release workflows exist. See [distribution.md](distribution.md).
-- **Public information site** - under `site/`, assembled into `dist/pages`. See
-  [public-site.md](public-site.md).
+- **Public information site** - bilingual Dutch/English content under `site/`,
+  assembled into `dist/pages`. See [public-site.md](public-site.md).
 - **MIT licence** present; publication and release review remain owner actions.
 - **Privacy-first storage** - temporary by default, opt-in remembering per
   draft, withdrawal deletes the stored copy first, storage-aware PWA updates.
@@ -48,14 +48,69 @@ Releases, and the manual native UX pass (Cmd+Tab, menu, close). See
 
 | # | Feature                                              | Status                                  | Depends on |
 | - | ---------------------------------------------------- | --------------------------------------- | ---------- |
-| 1 | Finish and test the Windows version                  | ⏳ in progress                          | -          |
-| 2 | E-mail with PDF/DOCX before erasing                  | ⏸️ deferred (privacy-first, no backend) | 4 (DOCX)   |
+| 1 | Localisation (app, PDF, editor, public site)         | ✅ built                                | -          |
+| 2 | Central question management (organisation, e.g. UWV) | 🔲 design                               | 1          |
 | 3 | Load a previously created CV and continue editing    | ✅ built                                | -          |
-| 4 | DOCX export                                          | 🔲 design                               | -          |
-| 5 | Support for multiple templates                       | 🔲 design                               | -          |
-| 6 | Central question management (organisation, e.g. UWV) | 🔲 design                               | -          |
+| 4 | Support for multiple templates                       | 🔲 later priority                       | -          |
+| 5 | Finish and test the Windows version                  | ⏸️ deferred - the PWA covers Windows    | -          |
+| 6 | E-mail with PDF before erasing                       | ⏸️ deferred (privacy-first, no backend) | -          |
 
-### 1. Finish and test the Windows version
+DOCX export is dropped: an exported PDF embeds the draft (`cv-data.json`), so
+"Bestaande CV openen" already gives the user an editable path back into the
+wizard.
+
+### 1. Localisation
+
+> Design and current behaviour: [localisation.md](localisation.md). Phases 1 and
+> 2 landed: the app, PDF, editor and public site ship `nl-NL` and `en-GB`;
+> institutional distribution remains under central question management.
+
+Non-Dutch-speaking clients can use the wizard, PDF, editor and public site in
+Dutch or British English. The `QuestionSet` is multilingual, app/PDF/editor copy
+lives in locale dictionaries, the static public site has matching fragment sets
+and routes, and `qid`s stay language-independent so answers and PDF import
+survive language switches.
+
+### 2. Central question management (example UWV)
+
+> Enterprise context: separate future exploration, no framework/backend choice
+> yet, not a release-1 blocker. Honest external communication:
+> [public-site.md](public-site.md). Design exploration:
+> [institutional-distribution.md](institutional-distribution.md). Sequenced
+> after localisation (1) so institutions submit a stable multilingual
+> `QuestionSet` format.
+
+The questions file lives locally per machine with manual JSON import/export. For
+multi-branch organisations, one central source is needed (admin push or network
+update) with version control and offline fallback to the last saved file. The
+`qid` rules (data model §7) already cover ongoing drafts on update. To be
+designed: where the source lives, how workstations authenticate, how an update
+rolls out.
+
+### 3. Load a previously created CV - built ✅
+
+Every exported PDF carries the draft as embedded attachments (`cv-data.json`
+plus the photo when present). On the start screen, **Bestaande CV openen**
+restores answers and photo as a draft. A matching question set opens silently; a
+different version of the same set opens with an informative notice; an unknown
+set requires an explicit choice before answers are adopted by `qid`. Browser
+imports always start temporary and are remembered only after the explicit
+storage choice.
+
+### 4. Multiple templates
+
+> Later priority. Localisation (1) lands first.
+
+Currently one template, hard-coded in `src/pdf/`. The data model (JSON Resume)
+and rendering are already separate; a template becomes its own renderer behind
+`renderSession`. To be designed: template registration, where the client or
+management chooses one, and per-template preview.
+
+### 5. Finish and test the Windows version
+
+> **Deferred.** The PWA gives Windows users the same wizard in the browser, so a
+> native Windows build is not currently required. Kept here in case a desktop
+> build is needed later; removal is a candidate.
 
 The cross-compile works (`deno task build:all`), but builds have not run on real
 machines. Verify on Windows: save-location and app-data paths, PDF preview in
@@ -91,7 +146,7 @@ For Windows, taskbar/Alt+Tab, icon, window title and quitting are assessed
 separately on real hardware. This list stays open until observations are
 recorded.
 
-### 2. E-mail with PDF/DOCX before erasing
+### 6. E-mail with PDF before erasing
 
 > **Deferred.** The privacy-first direction deliberately chooses no backend and
 > no sending of CV answers, photos or PDF content to a server. Original
@@ -99,8 +154,8 @@ recorded.
 
 The app erases the draft on finishing - deliberately, for privacy - so the
 exported PDF is all that remains, sitting on the branch office computer. The
-client should be able to take the CV along: on finishing, e-mail the PDF (and
-soon DOCX) as an attachment before erasing.
+client should be able to take the CV along: on finishing, e-mail the PDF as an
+attachment before erasing.
 
 To be designed:
 
@@ -113,43 +168,6 @@ To be designed:
   That must be explicit.
 - **Order:** mail and confirm success first, only then erase. A failed send must
   not erase the draft.
-
-### 3. Load a previously created CV - built ✅
-
-Every exported PDF carries the draft as embedded attachments (`cv-data.json`
-plus the photo when present). On the start screen, **Bestaande CV openen**
-restores answers and photo as a draft. A matching question set opens silently; a
-different version of the same set opens with an informative notice; an unknown
-set requires an explicit choice before answers are adopted by `qid`. Browser
-imports always start temporary and are remembered only after the explicit
-storage choice.
-
-### 4. DOCX export
-
-Alongside the PDF, export an editable Word document from the same JSON Resume
-document. Organisations that post-process CVs have no use for a PDF. Open
-choice: format choice on finishing (PDF, DOCX or both) and which docx library
-fits in Deno without npm infrastructure.
-
-### 5. Multiple templates
-
-Currently one template, hard-coded in `src/pdf/`. The data model (JSON Resume)
-and rendering are already separate; a template becomes its own renderer behind
-`renderSession`. To be designed: template registration, where the client or
-management chooses one, and per-template preview.
-
-### 6. Central question management (example UWV)
-
-> Enterprise context: separate future exploration, no framework/backend choice
-> yet, not a release-1 blocker. Honest external communication:
-> [public-site.md](public-site.md).
-
-The questions file lives locally per machine with manual JSON import/export. For
-multi-branch organisations, one central source is needed (admin push or network
-update) with version control and offline fallback to the last saved file. The
-`qid` rules (data model §7) already cover ongoing drafts on update. To be
-designed: where the source lives, how workstations authenticate, how an update
-rolls out.
 
 ### Smaller v2 ideas
 

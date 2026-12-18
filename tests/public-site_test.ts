@@ -1,23 +1,42 @@
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
+import { escapeHtml } from "../scripts/html-escape.ts";
 import { hasExternalResourceReference } from "../scripts/html-resources.ts";
 import {
   ARTIFACT_FILE,
   PAGES_APP_PREFIX,
   PAGES_PROJECT_BASE,
 } from "../src/constants/artifacts.ts";
-import { PUBLIC_SITE_PAGES } from "../src/constants/public-site.ts";
+import { SUPPORTED_LOCALES } from "../src/constants/locale.ts";
+import { hasContent } from "../src/guards.ts";
+import {
+  publicSiteHomeHrefFromApp,
+  publicSiteHref,
+  publicSiteLaunchPath,
+  publicSitePageIds,
+  publicSitePath,
+  publicSitePrivacyHrefFromApp,
+} from "../src/public-site.ts";
+import { siteStringsFor } from "../src/public-site-locales.ts";
 
-const EXPECTED_PAGE_FILES = [
-  "home.html",
-  "hoe-het-werkt.html",
-  "privacy-en-gegevens.html",
-  "download.html",
-  "voor-organisaties.html",
-  "bronnen-en-bewijs.html",
-  "faq-contact.html",
+const EXPECTED_PAGE_IDS = [
+  "home",
+  "how-it-works",
+  "privacy-and-data",
+  "download",
+  "for-organisations",
+  "sources-and-evidence",
+  "faq-contact",
 ];
 
-const PAGE_FILES = PUBLIC_SITE_PAGES.map((page) => page.bodyFile);
+function pageFile(locale: string, id: string): string {
+  return `site/pages/${locale}/${id}.html`;
+}
+
+function pageFiles(): string[] {
+  return SUPPORTED_LOCALES.flatMap((locale) =>
+    publicSitePageIds().map((id) => pageFile(locale, id))
+  );
+}
 
 async function text(path: string): Promise<string> {
   return await Deno.readTextFile(path);
@@ -31,16 +50,25 @@ function cssBlock(css: string, start: string): string {
   return css.slice(startIndex, endIndex);
 }
 
-Deno.test("public site template is a static Dutch page without scripts or forms", async () => {
+Deno.test("public site template is a static localised page without scripts or forms", async () => {
   const template = await text("site/template.html");
 
-  assertIncludes(template, 'lang="nl"');
-  assertIncludes(template, 'href="#inhoud"');
+  assertIncludes(template, 'lang="%%LANG%%"');
+  assertIncludes(template, "%%ALTERNATE_LINKS%%");
+  assertIncludes(template, "%%LANGUAGE_NAVIGATION%%");
+  assertIncludes(template, 'href="#content"');
   assertIncludes(template, "script-src 'none'");
   assertIncludes(template, 'name="referrer" content="no-referrer"');
   assert(!template.includes("<script"));
   assert(!template.includes("<form"));
   assert(!/https?:\/\//.test(template));
+});
+
+Deno.test("public site HTML escaping covers text and attribute characters", () => {
+  assertEquals(
+    escapeHtml(`A&B <strong>"it's"</strong>`),
+    "A&amp;B &lt;strong&gt;&quot;it&#39;s&quot;&lt;/strong&gt;",
+  );
 });
 
 function unmarkedCvPresent(html: string): boolean {
@@ -57,22 +85,85 @@ function unmarkedCvPresent(html: string): boolean {
 }
 
 Deno.test("public site pages mark every visible cv abbreviation", async () => {
-  for (const file of PAGE_FILES) {
-    const page = await text(`site/pages/${file}`);
+  for (const file of pageFiles()) {
+    const page = await text(file);
     assertEquals(unmarkedCvPresent(page), false, `ongemarkeerde cv in ${file}`);
+  }
+  for (const locale of SUPPORTED_LOCALES) {
+    const dictionary = await text(`src/locales/site-${locale}.ts`);
+    assertEquals(
+      unmarkedCvPresent(dictionary),
+      false,
+      `ongemarkeerde cv in site-${locale}.ts`,
+    );
   }
   assertEquals(unmarkedCvPresent(await text("site/template.html")), false);
 });
 
 Deno.test("public site pages cover the agreed information architecture", async () => {
-  assertEquals(PAGE_FILES, EXPECTED_PAGE_FILES);
-  for (const file of PAGE_FILES) {
-    const page = await text(`site/pages/${file}`);
+  assertEquals(publicSitePageIds(), EXPECTED_PAGE_IDS);
+  for (const file of pageFiles()) {
+    const page = await text(file);
     assertIncludes(page, "<h1>");
     assert(!page.includes("<script"));
     assert(!page.includes("<form"));
     assert(!hasExternalResourceReference(page));
   }
+});
+
+Deno.test("public site locale dictionaries cover every page and chrome string", () => {
+  const expected = [...publicSitePageIds()].sort();
+  for (const locale of SUPPORTED_LOCALES) {
+    const strings = siteStringsFor(locale);
+    assertEquals(Object.keys(strings.pages).sort(), expected);
+    for (const id of publicSitePageIds()) {
+      const copy = strings.pages[id];
+      assert(hasContent(copy.title), `${locale} ${id} mist een titel`);
+      assert(
+        hasContent(copy.description),
+        `${locale} ${id} mist een beschrijving`,
+      );
+      assert(hasContent(copy.label), `${locale} ${id} mist een menulabel`);
+    }
+    assert(hasContent(strings.chrome.skipLink));
+    assert(hasContent(strings.chrome.primaryNavigationLabel));
+    assert(hasContent(strings.chrome.languageNavigationLabel));
+    assert(hasContent(strings.chrome.footerPrivacy));
+    assert(hasContent(strings.chrome.footerStatus));
+  }
+});
+
+Deno.test("public site routes keep Dutch at the root and English in its subtree", () => {
+  assertEquals(publicSitePath("home", "nl-NL"), "");
+  assertEquals(publicSitePath("home", "en-GB"), "en/");
+  assertEquals(
+    publicSitePath("privacy-and-data", "nl-NL"),
+    "privacy-en-gegevens/",
+  );
+  assertEquals(
+    publicSitePath("privacy-and-data", "en-GB"),
+    "en/privacy-and-data/",
+  );
+});
+
+Deno.test("public site hrefs stay relative across locale roots", () => {
+  assertEquals(publicSiteHref("", "en/"), "en/");
+  assertEquals(
+    publicSiteHref("en/how-it-works/", "privacy-en-gegevens/"),
+    "../../privacy-en-gegevens/",
+  );
+  assertEquals(publicSiteHref("en/", ""), "../");
+  assertEquals(publicSiteHref("", ""), "./");
+});
+
+Deno.test("public site launch and return links carry the active locale", () => {
+  assertEquals(publicSiteLaunchPath("en-GB"), "app/?lang=en-GB");
+  assertEquals(publicSiteHomeHrefFromApp("nl-NL"), "../");
+  assertEquals(publicSiteHomeHrefFromApp("en-GB"), "../en/");
+  assertEquals(
+    publicSitePrivacyHrefFromApp("en-GB"),
+    "../en/privacy-and-data/",
+  );
 });
 
 Deno.test("external resource detection allows outbound links but rejects external assets", () => {
@@ -94,11 +185,11 @@ Deno.test("external resource detection allows outbound links but rejects externa
 
 Deno.test("public site copy states privacy and release boundaries explicitly", async () => {
   const flat = (html: string) => html.replace(/\s+/g, " ");
-  const privacy = flat(await text("site/pages/privacy-en-gegevens.html"));
-  const download = flat(await text("site/pages/download.html"));
-  const evidence = flat(await text("site/pages/bronnen-en-bewijs.html"));
+  const privacy = flat(await text(pageFile("nl-NL", "privacy-and-data")));
+  const download = flat(await text(pageFile("nl-NL", "download")));
+  const evidence = flat(await text(pageFile("nl-NL", "sources-and-evidence")));
   const organisations = flat(
-    await text("site/pages/voor-organisaties.html"),
+    await text(pageFile("nl-NL", "for-organisations")),
   );
 
   assertIncludes(privacy, "Tijdelijk is de standaard");
@@ -112,21 +203,48 @@ Deno.test("public site copy states privacy and release boundaries explicitly", a
   assertIncludes(organisations, "Geen portaal, accounts, rollen of SSO");
 });
 
+Deno.test("English public site copy states the same boundaries explicitly", async () => {
+  const flat = (html: string) => html.replace(/\s+/g, " ");
+  const privacy = flat(await text(pageFile("en-GB", "privacy-and-data")));
+  const download = flat(await text(pageFile("en-GB", "download")));
+  const evidence = flat(await text(pageFile("en-GB", "sources-and-evidence")));
+  const organisations = flat(
+    await text(pageFile("en-GB", "for-organisations")),
+  );
+
+  assertIncludes(privacy, "Temporary is the default");
+  assertIncludes(privacy, "Downloads remain");
+  assertIncludes(privacy, "extra details");
+  assertIncludes(download, "checksum");
+  assertIncludes(download, "Gatekeeper or Windows SmartScreen");
+  assertIncludes(evidence, "What open-source code does not solve");
+  assertIncludes(evidence, "Outstanding checks");
+  assertIncludes(evidence, "Types of evidence");
+  assertIncludes(organisations, "No portal, accounts, roles or SSO");
+});
+
 Deno.test("home example preview opens a local no-script lightbox", async () => {
-  const home = await text("site/pages/home.html");
+  const dutch = await text(pageFile("nl-NL", "home"));
+  const english = await text(pageFile("en-GB", "home"));
   const css = await text("site/site.css");
 
-  assertIncludes(home, 'class="example-thumb"');
-  assertIncludes(home, 'href="#cv-voorbeeld-lightbox"');
-  assertIncludes(
-    home,
-    'src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"',
-  );
-  assertIncludes(home, "Fictief voorbeeld");
-  assertIncludes(home, "In drie stappen");
-  assertIncludes(home, "Geen account. Geen externe database.");
-  assertIncludes(home, 'role="dialog"');
-  assertIncludes(home, "Sluit");
+  for (const home of [dutch, english]) {
+    assertIncludes(home, 'class="example-thumb"');
+    assertIncludes(home, 'href="#cv-voorbeeld-lightbox"');
+    assertIncludes(
+      home,
+      'src="%%PREFIX%%assets/voorbeeld-aletta-jacobs-cv-nl.jpeg"',
+    );
+    assertIncludes(home, 'role="dialog"');
+  }
+  assertIncludes(dutch, "Fictief voorbeeld");
+  assertIncludes(dutch, "In drie stappen");
+  assertIncludes(dutch, "Geen account. Geen externe database.");
+  assertIncludes(dutch, "Sluit");
+  assertIncludes(english, "Fictional Dutch example");
+  assertIncludes(english, "In three steps");
+  assertIncludes(english, "No account. No external database.");
+  assertIncludes(english, "Close");
   assertIncludes(css, "--panel-trace");
   assertIncludes(css, "decimal-leading-zero");
   assertIncludes(css, ".lightbox:target");
@@ -199,10 +317,11 @@ Deno.test("pages tasks build and validate the combined site and app artifact", a
   assertIncludes(checker, "assertChecksums()");
   assertIncludes(checker, "assertSiteHtml(files)");
   assertIncludes(checker, "hasExternalResourceReference");
+  assertIncludes(checker, "hreflang");
 });
 
 Deno.test("the public information architecture has exactly the planned seven pages", () => {
-  assertEquals(PAGE_FILES.length, 7);
+  assertEquals(publicSitePageIds().length, 7);
 });
 
 Deno.test("pages artifact builder cleans the combined artifact before copying", async () => {

@@ -1,15 +1,17 @@
+import { UI_ERROR } from "../constants/errors.ts";
 import { assert, isEmpty } from "../guards.ts";
 import { questionsPath } from "../paths.ts";
 import { defaultQuestions } from "../questions.ts";
 import { readJson, writeJsonAtomic } from "../storage.ts";
 import type { QuestionSet } from "../types/questions.ts";
-import { firstValidationMessage, validateQuestionSet } from "../validate.ts";
+import { validationFailureError } from "../validation-error.ts";
+import { validateQuestionSet } from "../validate.ts";
 
 function assertValidQuestionSet(questions: QuestionSet): void {
   const errors = validateQuestionSet(questions);
   assert(
     isEmpty(errors),
-    `Ongeldig vragenbestand: ${firstValidationMessage(errors)}`,
+    validationFailureError(UI_ERROR.invalidStoredQuestionSet, errors),
   );
 }
 

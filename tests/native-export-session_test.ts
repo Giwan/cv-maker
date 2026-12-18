@@ -36,11 +36,13 @@ Deno.test("exportSessionWithSaveDialog writes only to the consciously chosen tar
 
     const result = await exportSessionWithSaveDialog(
       fixtureConceptWithoutPhoto(),
-      fixedClock,
-      memory.writer,
-      (suggestedFileName) => {
-        requests.push(suggestedFileName);
-        return Promise.resolve(chosen);
+      {
+        clock: fixedClock,
+        writer: memory.writer,
+        chooseTarget: (suggestedFileName) => {
+          requests.push(suggestedFileName);
+          return Promise.resolve(chosen);
+        },
       },
     );
 
@@ -61,9 +63,11 @@ Deno.test("exportSessionWithSaveDialog maps cancellation to null without writing
 
     const result = await exportSessionWithSaveDialog(
       fixtureConceptWithoutPhoto(),
-      fixedClock,
-      memory.writer,
-      () => Promise.resolve(null),
+      {
+        clock: fixedClock,
+        writer: memory.writer,
+        chooseTarget: () => Promise.resolve(null),
+      },
     );
 
     assertEquals(result, null);
@@ -77,12 +81,11 @@ Deno.test("finishSessionWithSaveDialog keeps the draft when the save dialog is c
     await conceptStore.save(concept);
     const memory = memoryWriter();
 
-    const result = await finishSessionWithSaveDialog(
-      concept,
-      fixedClock,
-      memory.writer,
-      () => Promise.resolve(null),
-    );
+    const result = await finishSessionWithSaveDialog(concept, {
+      clock: fixedClock,
+      writer: memory.writer,
+      chooseTarget: () => Promise.resolve(null),
+    });
 
     assertEquals(result, null);
     assertEquals(memory.writes, []);
@@ -97,12 +100,11 @@ Deno.test("finishSessionWithSaveDialog clears the draft only after a successful 
     await conceptStore.save(concept);
     const memory = memoryWriter();
 
-    const result = await finishSessionWithSaveDialog(
-      concept,
-      fixedClock,
-      memory.writer,
-      () => Promise.resolve(chosen),
-    );
+    const result = await finishSessionWithSaveDialog(concept, {
+      clock: fixedClock,
+      writer: memory.writer,
+      chooseTarget: () => Promise.resolve(chosen),
+    });
 
     assert(result !== null);
     assertEquals(result?.path, chosen);

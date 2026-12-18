@@ -18,7 +18,7 @@ export function contactStepIndex(questions: QuestionSet): number {
 export function nameQuestion(questions: QuestionSet): Question {
   const step = questions.steps[contactStepIndex(questions)];
   const question = step?.questions.find((item) => isNameQid(item.qid));
-  assert(isPresent(question), "De naamvraag ontbreekt.");
+  assert(isPresent(question), "The name question is missing.");
   return question;
 }
 

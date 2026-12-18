@@ -60,7 +60,7 @@ function assertSectionsMissing(
 }
 
 Deno.test("a resume without a name uses curriculum vitae as fallback and draws no optional sections", async () => {
-  const rendered = await renderPdf({ basics: {} });
+  const rendered = await renderPdf({ resume: { basics: {} } });
   const [positions] = await positionsByPage(rendered.bytes);
 
   assertEquals(rendered.pageCount, 1);
@@ -70,10 +70,10 @@ Deno.test("a resume without a name uses curriculum vitae as fallback and draws n
 
 Deno.test("pdf metadata uses the expanded document type without duplication", async () => {
   const named = await PDFDocument.load(
-    (await renderPdf({ basics: { name: "Ada Example" } })).bytes,
+    (await renderPdf({ resume: { basics: { name: "Ada Example" } } })).bytes,
   );
   const unnamed = await PDFDocument.load(
-    (await renderPdf({ basics: {} })).bytes,
+    (await renderPdf({ resume: { basics: {} } })).bytes,
   );
 
   assertEquals(named.getTitle(), "Curriculum vitae - Ada Example");
@@ -94,7 +94,7 @@ Deno.test("empty strings and empty sections are omitted from the rendered PDF", 
     languages: [],
     certificates: [],
   };
-  const rendered = await renderPdf(resume);
+  const rendered = await renderPdf({ resume });
   const [positions] = await positionsByPage(rendered.bytes);
 
   assertEquals(rendered.pageCount, 1);
@@ -106,7 +106,9 @@ Deno.test("empty strings and empty sections are omitted from the rendered PDF", 
 });
 
 Deno.test("rendering without a photo emits no clipping path or image draw operator", async () => {
-  const rendered = await renderPdf({ basics: { name: "No Photo Example" } });
+  const rendered = await renderPdf({
+    resume: { basics: { name: "No Photo Example" } },
+  });
   const [stream] = await readContentStreams(rendered.bytes);
   const operators = operatorsOf(stream ?? "");
 
@@ -116,8 +118,10 @@ Deno.test("rendering without a photo emits no clipping path or image draw operat
 
 Deno.test("a current work period is rendered with heden", async () => {
   const rendered = await renderPdf({
-    basics: { name: "Period Example" },
-    work: [{ name: "Fixture Labs", startDate: "2021-03" }],
+    resume: {
+      basics: { name: "Period Example" },
+      work: [{ name: "Fixture Labs", startDate: "2021-03" }],
+    },
   });
   const [positions] = await positionsByPage(rendered.bytes);
 
@@ -130,7 +134,9 @@ Deno.test("a very long summary stays on one page and continues below the page ed
     (_, index) => `w${index}`,
   ).join(" ");
   const rendered = await renderPdf({
-    basics: { name: "Long Summary", summary },
+    resume: {
+      basics: { name: "Long Summary", summary },
+    },
   });
   const [positions] = await positionsByPage(rendered.bytes);
   const lowestY = Math.min(
@@ -143,8 +149,10 @@ Deno.test("a very long summary stays on one page and continues below the page ed
 
 Deno.test("ordinary work overflow moves later entries to a continuation page", async () => {
   const rendered = await renderPdf({
-    basics: { name: "Work Overflow" },
-    work: fixtureJobs(12),
+    resume: {
+      basics: { name: "Work Overflow" },
+      work: fixtureJobs(12),
+    },
   });
   const pages = await positionsByPage(rendered.bytes);
 
@@ -166,9 +174,11 @@ Deno.test("when both columns overflow the left continuation pages are allocated 
     name: `Skill ${index + 1}`,
   }));
   const rendered = await renderPdf({
-    basics: { name: "Column Overflow", phone: "555-0100" },
-    skills,
-    work: fixtureJobs(12),
+    resume: {
+      basics: { name: "Column Overflow", phone: "555-0100" },
+      skills,
+      work: fixtureJobs(12),
+    },
   });
   const pages = await positionsByPage(rendered.bytes);
 

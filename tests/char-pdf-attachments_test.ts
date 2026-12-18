@@ -23,6 +23,8 @@ import {
   findAttachment,
   loadCvPdf,
 } from "../src/pdf/data.ts";
+import { systemClock } from "../src/clock.ts";
+import { PDF_NL_NL } from "../src/locales/pdf-nl-NL.ts";
 import { APP_NAME, APP_VERSION } from "../src/version.ts";
 
 const DAMAGED_DATA_MESSAGE = "De CV-gegevens in deze pdf zijn beschadigd.";
@@ -71,7 +73,13 @@ Deno.test("attachments use cv-data.json and mime-derived photo file names", asyn
   const photo = jpegPhoto();
   const doc = await PDFDocument.create();
   doc.addPage([100, 100]);
-  await embedCvData(doc, concept, photo);
+  await embedCvData({
+    doc,
+    concept,
+    photo,
+    clock: systemClock,
+    strings: PDF_NL_NL,
+  });
   const saved = await doc.save();
   const loaded = await PDFDocument.load(saved);
 

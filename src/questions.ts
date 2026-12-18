@@ -1,18 +1,23 @@
 import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DEFAULT_LOCALE,
+  DUTCH_LOCALE,
+  SUPPORTED_LOCALES,
+} from "./constants/locale.ts";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "./constants/media.ts";
 import {
-  DEFAULT_ANSWER_PLACEHOLDER,
-  DEFAULT_YEAR_PLACEHOLDER,
+  EARLIEST_YEAR,
   LICENCE_DETAILS_QID,
   LICENCE_QID,
+  YEARS_AHEAD,
 } from "./constants/fields.ts";
 import { INPUT_MODE, QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
 import { QID } from "./constants/qids.ts";
 import { isPresent } from "./guards.ts";
 import { RESUME_FIELD } from "./constants/resume.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
-import { CV_SECTION } from "./constants/sections.ts";
-import { APP_LOCALE } from "./constants/locale.ts";
+import type { LocalisedText } from "./types/locale.ts";
 import type {
   GroupQuestionOptions,
   Question,
@@ -21,19 +26,24 @@ import type {
   Step,
 } from "./types/questions.ts";
 
-export const LANGUAGE_LEVELS = [
-  "Basis",
-  "Redelijk",
-  "Goed",
-  "Zeer goed",
-  "Moedertaal",
+function both(nl: string, en: string): LocalisedText {
+  return { [DUTCH_LOCALE]: nl, [BRITISH_ENGLISH_LOCALE]: en };
+}
+
+const YES_NO_OPTIONS: LocalisedText[] = [
+  both(ANSWER_YES, "Yes"),
+  both(ANSWER_NO, "No"),
+];
+
+const LANGUAGE_LEVEL_OPTIONS: LocalisedText[] = [
+  both("Basis", "Basic"),
+  both("Redelijk", "Fair"),
+  both("Goed", "Good"),
+  both("Zeer goed", "Very good"),
+  both("Moedertaal", "Native"),
 ];
 
 const CURRENT_YEAR = new Date().getFullYear();
-
-const EARLIEST_YEAR = 1950;
-
-const YEARS_AHEAD = 6;
 
 function question(spec: QuestionSpec): Question {
   return { ...spec, map: spec.map ?? spec.qid };
@@ -41,7 +51,7 @@ function question(spec: QuestionSpec): Question {
 
 function mappedTextQuestion(
   qid: string,
-  label: string,
+  label: LocalisedText,
   map: string,
   extra: Partial<Question> = {},
 ): Question {
@@ -50,7 +60,7 @@ function mappedTextQuestion(
 
 function textQuestion(
   qid: string,
-  label: string,
+  label: LocalisedText,
   extra: Partial<Question> = {},
 ): Question {
   return mappedTextQuestion(qid, label, qid, extra);
@@ -69,8 +79,8 @@ function groupQuestion(options: GroupQuestionOptions): Question {
 
 function step(
   id: string,
-  title: string,
-  intro: string,
+  title: LocalisedText,
+  intro: LocalisedText,
   questions: Question[],
 ): Step {
   return { id, title, intro, questions };
@@ -80,8 +90,11 @@ function photoQuestion(): Question {
   return question({
     qid: QID.photo,
     type: QUESTION_TYPE.photo,
-    label: "Foto",
-    help: "Een vierkante foto wordt automatisch rond bijgesneden.",
+    label: both("Foto", "Photo"),
+    help: both(
+      "Een vierkante foto wordt automatisch rond bijgesneden.",
+      "A square photo is cropped to a circle automatically.",
+    ),
     map: "basics.image",
     accept: PHOTO_MIME_TYPES,
     maxBytes: MAX_PHOTO_BYTES,
@@ -92,45 +105,51 @@ function driversLicenseQuestion(): Question {
   return question({
     qid: LICENCE_QID,
     type: QUESTION_TYPE.radio,
-    label: "Heb je een rijbewijs?",
+    label: both("Heb je een rijbewijs?", "Do you have a driving licence?"),
     map: "basics.custom.driversLicense",
-    options: [ANSWER_YES, ANSWER_NO],
+    options: YES_NO_OPTIONS,
   });
 }
 
 function driversLicenseDetailsQuestion(): Question {
   return mappedTextQuestion(
     LICENCE_DETAILS_QID,
-    "Welk rijbewijs en uit welk land?",
+    both(
+      "Welk rijbewijs en uit welk land?",
+      "Which licence and from which country?",
+    ),
     "basics.custom.driversLicenseDetails",
     {
-      placeholder: "Bijv. B, Nederland",
-      help:
+      placeholder: both("Bijv. B, Nederland", "E.g. B, Netherlands"),
+      help: both(
         "Vermeld de categorie en het land. Laat leeg als je geen rijbewijs hebt.",
+        "State the category and country. Leave empty if you have no licence.",
+      ),
     },
   );
 }
 
 function contactQuestions(): Question[] {
   return [
-    textQuestion(QID.name, "Wat is je volledige naam?", {
-      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
-      required: true,
-    }),
-    textQuestion("basics.label", "Wat is je functietitel?", {
-      placeholder: "Bijv. Marketingmanager",
-    }),
-    textQuestion("basics.phone", "Telefoonnummer", {
-      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+    textQuestion(
+      QID.name,
+      both("Wat is je volledige naam?", "What is your full name?"),
+      {
+        required: true,
+      },
+    ),
+    textQuestion(
+      "basics.label",
+      both("Wat is je functietitel?", "What is your job title?"),
+      { placeholder: both("Bijv. Marketingmanager", "E.g. Marketing Manager") },
+    ),
+    textQuestion("basics.phone", both("Telefoonnummer", "Phone number"), {
       inputMode: INPUT_MODE.tel,
     }),
-    textQuestion("basics.email", "E-mailadres", {
-      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+    textQuestion("basics.email", both("E-mailadres", "Email address"), {
       inputMode: INPUT_MODE.email,
     }),
-    textQuestion("basics.location.city", "Woonplaats", {
-      placeholder: DEFAULT_ANSWER_PLACEHOLDER,
-    }),
+    textQuestion("basics.location.city", both("Woonplaats", "City")),
     photoQuestion(),
     driversLicenseQuestion(),
     driversLicenseDetailsQuestion(),
@@ -140,8 +159,11 @@ function contactQuestions(): Question[] {
 function contactStep(): Step {
   return step(
     "contact",
-    "Contactgegevens",
-    "Je naam en hoe de werkgever je kan bereiken.",
+    both("Contactgegevens", "Contact details"),
+    both(
+      "Je naam en hoe de werkgever je kan bereiken.",
+      "Your name and how the employer can reach you.",
+    ),
     contactQuestions(),
   );
 }
@@ -150,16 +172,21 @@ function summaryQuestion(): Question {
   return question({
     qid: QID.summary,
     type: QUESTION_TYPE.textarea,
-    label: "Vertel kort iets over jezelf",
-    placeholder: DEFAULT_ANSWER_PLACEHOLDER,
+    label: both(
+      "Vertel kort iets over jezelf",
+      "Tell us briefly about yourself",
+    ),
   });
 }
 
 function profileStep(): Step {
   return step(
     "profiel",
-    CV_SECTION.profile,
-    "Een korte samenvatting van wie je bent en wat je zoekt.",
+    both("Profiel", "Profile"),
+    both(
+      "Een korte samenvatting van wie je bent en wat je zoekt.",
+      "A short summary of who you are and what you are looking for.",
+    ),
     [summaryQuestion()],
   );
 }
@@ -167,23 +194,23 @@ function profileStep(): Step {
 function workGroup(): Question {
   return groupQuestion({
     qid: "work",
-    label: CV_SECTION.work,
+    label: both("Werkervaring", "Work experience"),
     map: "work",
-    addLabel: "Werkervaring toevoegen",
+    addLabel: both("Werkervaring toevoegen", "Add work experience"),
     max: 8,
     questions: [
-      textQuestion("position", "Functietitel"),
-      textQuestion("name", "Werkgever"),
+      textQuestion("position", both("Functietitel", "Job title")),
+      textQuestion("name", both("Werkgever", "Employer")),
       question({
         qid: "period",
         type: QUESTION_TYPE.period,
-        label: "Periode",
+        label: both("Periode", "Period"),
       }),
       question({
         qid: "highlights",
         type: QUESTION_TYPE.textarea,
-        label: "Wat deed je daar?",
-        help: "Eén regel per punt.",
+        label: both("Wat deed je daar?", "What did you do there?"),
+        help: both("Eén regel per punt.", "One line per bullet."),
         transform: TRANSFORM.lines,
       }),
     ],
@@ -193,8 +220,11 @@ function workGroup(): Question {
 function workStep(): Step {
   return step(
     "werk",
-    CV_SECTION.work,
-    "Voeg je functies toe, van nieuw naar oud.",
+    both("Werkervaring", "Work experience"),
+    both(
+      "Voeg je functies toe, van nieuw naar oud.",
+      "Add your roles, newest first.",
+    ),
     [workGroup()],
   );
 }
@@ -202,26 +232,28 @@ function workStep(): Step {
 function educationGroup(): Question {
   return groupQuestion({
     qid: "education",
-    label: CV_SECTION.education,
+    label: both("Opleiding", "Education"),
     map: "education",
-    addLabel: "Opleiding toevoegen",
+    addLabel: both("Opleiding toevoegen", "Add education"),
     max: 6,
     questions: [
-      textQuestion("institution", "Instelling"),
-      textQuestion("studyType", "Opleiding"),
+      textQuestion("institution", both("Instelling", "Institution")),
+      textQuestion("studyType", both("Opleiding", "Course of study")),
       question({
         qid: "diploma",
         type: QUESTION_TYPE.radio,
-        label: "Diploma behaald?",
+        label: both("Diploma behaald?", "Did you graduate?"),
         map: "custom.diploma",
-        options: [ANSWER_YES, ANSWER_NO],
+        options: YES_NO_OPTIONS,
       }),
       question({
         qid: "year",
         type: QUESTION_TYPE.year,
-        label: "Afstudeerjaar",
-        placeholder: DEFAULT_YEAR_PLACEHOLDER,
-        help: "Vul een jaartal van vier cijfers in.",
+        label: both("Afstudeerjaar", "Graduation year"),
+        help: both(
+          "Vul een jaartal van vier cijfers in.",
+          "Enter a four-digit year.",
+        ),
         map: RESUME_FIELD.endDate,
         min: EARLIEST_YEAR,
         max: CURRENT_YEAR + YEARS_AHEAD,
@@ -233,8 +265,8 @@ function educationGroup(): Question {
 function educationStep(): Step {
   return step(
     "opleiding",
-    CV_SECTION.education,
-    "Je opleiding en diploma's.",
+    both("Opleiding", "Education"),
+    both("Je opleiding en diploma's.", "Your education and diplomas."),
     [educationGroup()],
   );
 }
@@ -243,9 +275,15 @@ function skillsQuestion(): Question {
   return question({
     qid: "skills",
     type: QUESTION_TYPE.textarea,
-    label: CV_SECTION.skills,
-    help: "Eén vaardigheid per regel. Bijvoorbeeld: Projectmanagement, Python.",
-    placeholder: "Bijv. Projectmanagement\nPython\nCommunicatie",
+    label: both("Vaardigheden", "Skills"),
+    help: both(
+      "Eén vaardigheid per regel. Bijvoorbeeld: Projectmanagement, Python.",
+      "One skill per line. For example: Project management, Python.",
+    ),
+    placeholder: both(
+      "Bijv. Projectmanagement\nPython\nCommunicatie",
+      "E.g. Project management\nPython\nCommunication",
+    ),
     transform: TRANSFORM.skills,
     rows: 4,
   });
@@ -254,18 +292,18 @@ function skillsQuestion(): Question {
 function languagesGroup(): Question {
   return groupQuestion({
     qid: "languages",
-    label: CV_SECTION.languages,
+    label: both("Talen", "Languages"),
     map: "languages",
-    addLabel: "Taal toevoegen",
+    addLabel: both("Taal toevoegen", "Add language"),
     max: 6,
     questions: [
-      textQuestion("language", "Taal"),
+      textQuestion("language", both("Taal", "Language")),
       question({
         qid: "level",
         type: QUESTION_TYPE.rating,
-        label: "Niveau",
+        label: both("Niveau", "Level"),
         map: "fluency",
-        options: LANGUAGE_LEVELS,
+        options: LANGUAGE_LEVEL_OPTIONS,
       }),
     ],
   });
@@ -274,8 +312,11 @@ function languagesGroup(): Question {
 function skillsStep(): Step {
   return step(
     "vaardigheden",
-    "Vaardigheden en talen",
-    "Wat kun je goed, en welke talen spreek je?",
+    both("Vaardigheden en talen", "Skills and languages"),
+    both(
+      "Wat kun je goed, en welke talen spreek je?",
+      "What are you good at, and which languages do you speak?",
+    ),
     [skillsQuestion(), languagesGroup()],
   );
 }
@@ -283,15 +324,19 @@ function skillsStep(): Step {
 function certificatesGroup(): Question {
   return groupQuestion({
     qid: "certificates",
-    label: CV_SECTION.certificates,
+    label: both("Certificaten", "Certificates"),
     map: "certificates",
-    addLabel: "Certificaat toevoegen",
+    addLabel: both("Certificaat toevoegen", "Add certificate"),
     max: 6,
     columns: 3,
     questions: [
-      textQuestion("name", "Naam certificaat"),
-      textQuestion("issuer", "Uitgever"),
-      question({ qid: "date", type: QUESTION_TYPE.year, label: "Jaar" }),
+      textQuestion("name", both("Naam certificaat", "Certificate name")),
+      textQuestion("issuer", both("Uitgever", "Issuer")),
+      question({
+        qid: "date",
+        type: QUESTION_TYPE.year,
+        label: both("Jaar", "Year"),
+      }),
     ],
   });
 }
@@ -299,8 +344,11 @@ function certificatesGroup(): Question {
 function certificatesStep(): Step {
   return step(
     "certificaten",
-    CV_SECTION.certificates,
-    "Certificaten en cursussen die je hebt afgerond.",
+    both("Certificaten", "Certificates"),
+    both(
+      "Certificaten en cursussen die je hebt afgerond.",
+      "Certificates and courses you have completed.",
+    ),
     [certificatesGroup()],
   );
 }
@@ -308,8 +356,11 @@ function certificatesStep(): Step {
 function finishStep(): Step {
   return step(
     "afronden",
-    "Afronden",
-    "Controleer je gegevens en maak de PDF.",
+    both("Afronden", "Finish"),
+    both(
+      "Controleer je gegevens en maak de PDF.",
+      "Check your details and create the PDF.",
+    ),
     [],
   );
 }
@@ -319,8 +370,9 @@ export function defaultQuestions(): QuestionSet {
     schemaVersion: SCHEMA_VERSION,
     id: "nl-standaard",
     version: 1,
-    title: "CV-Maker standaardvragen",
-    locale: APP_LOCALE,
+    title: both("CV-Maker standaardvragen", "CV-Maker standard questions"),
+    locale: DEFAULT_LOCALE,
+    locales: [...SUPPORTED_LOCALES],
     updatedAt: new Date().toISOString(),
     steps: [
       contactStep(),

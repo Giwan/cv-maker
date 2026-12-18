@@ -4,10 +4,11 @@ import {
   PAGES_PROJECT_BASE,
 } from "../src/constants/artifacts.ts";
 import { APP_BUNDLE_ROOT_FILES } from "../src/constants/app-bundle.ts";
-import { PUBLIC_SITE_PAGES } from "../src/constants/public-site.ts";
 import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
 import { INDEX_HTML_FILE } from "../src/constants/static-assets.ts";
 import { loopbackHttpUrl } from "../src/network.ts";
+import { publicSitePageIds, publicSitePath } from "../src/public-site.ts";
+import { SUPPORTED_LOCALES } from "../src/constants/locale.ts";
 import { assertOk, withArtifactServer } from "./artifact-server.ts";
 import { filesUnder, isArtifactListFile, sha256Hex } from "./artifact-files.ts";
 import { hasExternalResourceReference } from "./html-resources.ts";
@@ -31,9 +32,9 @@ async function assertExactFileSet(): Promise<string[]> {
   const actual = (await filesUnder(OUTPUT_ROOT)).sort();
   assert(
     JSON.stringify(actual) === JSON.stringify(expected),
-    `dist/pages bevat afwijkende bestanden.\nVerwacht: ${
+    `dist/pages contains different files.\nExpected: ${
       joinList(expected)
-    }\nWerkelijk: ${joinList(actual)}`,
+    }\nActual: ${joinList(actual)}`,
   );
   return expected.filter((file) => !isArtifactListFile(file));
 }
@@ -44,12 +45,12 @@ async function assertChecksums(): Promise<void> {
     const [hash, , path] = line.split(" ");
     assert(
       hasContent(hash) && hasContent(path),
-      `Ongeldige checksumregel: ${line}`,
+      `Invalid checksum line: ${line}`,
     );
     const bytes = await Deno.readFile(new URL(path, OUTPUT_ROOT));
     assert(
       Object.is(await sha256Hex(bytes), hash),
-      `Checksum klopt niet voor ${path}.`,
+      `Checksum mismatch for ${path}.`,
     );
   }
 }
@@ -57,6 +58,15 @@ async function assertChecksums(): Promise<void> {
 function sitePages(files: string[]): string[] {
   return files.filter((file) =>
     file.endsWith(INDEX_HTML_FILE) && !file.startsWith(PAGES_APP_PREFIX)
+  );
+}
+
+function expectedSitePages() {
+  return SUPPORTED_LOCALES.flatMap((locale) =>
+    publicSitePageIds().map((id) => {
+      const path = publicSitePath(id, locale);
+      return { file: `${path}${INDEX_HTML_FILE}`, locale };
+    })
   );
 }
 
@@ -78,29 +88,60 @@ function targetFile(page: string, href: string): string {
 
 async function assertSiteHtml(files: string[]): Promise<void> {
   const known = new Set(files);
-  for (const page of sitePages(files)) {
-    const html = await readArtifactText(page);
-    assert(!html.includes("<script"), `${page} bevat JavaScript.`);
-    assert(!html.includes("<form"), `${page} bevat een formulier.`);
+  const expected = expectedSitePages();
+  assert(
+    Object.is(
+      JSON.stringify(sitePages(files).sort()),
+      JSON.stringify(
+        expected.map((page) => page.file).sort(),
+      ),
+    ),
+    "The built site pages differ from the localisation registration.",
+  );
+  for (const page of expected) {
+    const html = await readArtifactText(page.file);
+    assert(!html.includes("<script"), `${page.file} contains JavaScript.`);
+    assert(!html.includes("<form"), `${page.file} contains a form.`);
     assert(
       !hasExternalResourceReference(html),
-      `${page} verwijst naar een externe bron.`,
+      `${page.file} refers to an external resource.`,
     );
-    assert(html.includes('lang="nl"'), `${page} heeft geen Nederlandse taal.`);
-    assert(html.includes('href="#inhoud"'), `${page} heeft geen skip-link.`);
+    assert(
+      html.includes(`<html lang="${page.locale}"`),
+      `${page.file} does not have language ${page.locale}.`,
+    );
+    for (const locale of SUPPORTED_LOCALES) {
+      assert(
+        html.includes(`<link rel="alternate" hreflang="${locale}"`),
+        `${page.file} is missing hreflang ${locale}.`,
+      );
+    }
+    assert(
+      html.includes('<link rel="alternate" hreflang="x-default"'),
+      `${page.file} is missing the default hreflang.`,
+    );
+    assert(
+      html.includes('href="#content"'),
+      `${page.file} has no skip link.`,
+    );
     assert(
       html.includes('rel="stylesheet" href="'),
-      `${page} mist de stylesheet.`,
+      `${page.file} is missing the stylesheet.`,
     );
     for (const href of internalHrefs(html)) {
-      const target = targetFile(page, href);
-      assert(known.has(target), `${page} verwijst naar ontbrekend ${href}.`);
+      const target = targetFile(page.file, href);
+      assert(
+        known.has(target),
+        `${page.file} refers to missing ${href}.`,
+      );
     }
   }
 }
 
 function publicPageRoutes(): string[] {
-  return PUBLIC_SITE_PAGES.map((page) => page.href).filter(hasContent);
+  return expectedSitePages().map((page) =>
+    page.file.slice(0, -INDEX_HTML_FILE.length)
+  ).filter(hasContent);
 }
 
 function pagesAppRoute(file: string): string {
@@ -124,14 +165,14 @@ async function assertServedArtifact(): Promise<void> {
 
 async function checkPagesArtifact(): Promise<void> {
   const files = await assertExactFileSet();
-  assert(hasContent(files), "Het Pages-artefact bevat geen bestanden.");
+  assert(hasContent(files), "The Pages artefact contains no files.");
   await assertChecksums();
   await assertSiteHtml(files);
   await assertServedArtifact();
   const appIndex = await readArtifactText(`app/${INDEX_HTML_FILE}`);
-  assert(isPresent(appIndex), "De app ontbreekt in het artefact.");
+  assert(isPresent(appIndex), "The app is missing from the artefact.");
   console.log(
-    `Pages-artefact passed root and ${PROJECT_BASE} checks (${files.length} files).`,
+    `Pages artefact passed root and ${PROJECT_BASE} checks (${files.length} files).`,
   );
 }
 

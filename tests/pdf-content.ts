@@ -1,3 +1,5 @@
+import { arrayBufferFromBytes } from "../src/binary.ts";
+
 export async function readContentStreams(bytes: Uint8Array): Promise<string[]> {
   const streams: string[] = [];
   for (const raw of findStreams(bytes)) {
@@ -47,17 +49,11 @@ function findStreamStart(latin: string, from: number): number {
 
 async function inflate(raw: Uint8Array): Promise<string | null> {
   try {
-    const stream = new Blob([toArrayBuffer(raw)]).stream().pipeThrough(
+    const stream = new Blob([arrayBufferFromBytes(raw)]).stream().pipeThrough(
       new DecompressionStream("deflate"),
     );
     return await new Response(stream).text();
   } catch {
     return null;
   }
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const buffer = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buffer).set(bytes);
-  return buffer;
 }

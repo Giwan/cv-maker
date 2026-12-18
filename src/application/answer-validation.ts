@@ -1,21 +1,19 @@
 import { systemClock } from "../clock.ts";
+import { EARLIEST_YEAR, YEARS_AHEAD } from "../constants/fields.ts";
 import { hasContent, isEmpty, isPresent, isRecord } from "../guards.ts";
 import { isGroup, isPeriod, isPicklist, isYear } from "../question-type.ts";
 import type { Clock } from "../types/clock.ts";
-import type { Question } from "../types/questions.ts";
+import type { AnswerCheckQuestion } from "../types/questions.ts";
 import { isYearFormat, yearNumber } from "../validate.ts";
-
-const EARLIEST_YEAR = 1950;
-const YEARS_AHEAD = 6;
 
 export { isPresentMarker } from "../answers.ts";
 
-function childHasContent(entry: unknown, child: Question): boolean {
+function childHasContent(entry: unknown, child: AnswerCheckQuestion): boolean {
   return isRecord(entry) && !isEmpty(entry[child.qid]);
 }
 
 export function hasGroupAnswerContent(
-  question: Question,
+  question: AnswerCheckQuestion,
   value: unknown,
 ): boolean {
   if (!Array.isArray(value)) return false;
@@ -33,7 +31,7 @@ export function isPicklistAnswerFilled(value: unknown): boolean {
 }
 
 export function isYearAnswerComplete(
-  question: Question,
+  question: AnswerCheckQuestion,
   value: unknown,
 ): boolean {
   if (!isYearFormat(value)) return false;
@@ -43,16 +41,16 @@ export function isYearAnswerComplete(
   return true;
 }
 
-function inputMinYear(question: Question): number {
+function inputMinYear(question: AnswerCheckQuestion): number {
   return question.min ?? EARLIEST_YEAR;
 }
 
-function inputMaxYear(question: Question, clock: Clock): number {
+function inputMaxYear(question: AnswerCheckQuestion, clock: Clock): number {
   return question.max ?? clock.now().getFullYear() + YEARS_AHEAD;
 }
 
 export function isYearInputValid(
-  question: Question,
+  question: AnswerCheckQuestion,
   value: unknown,
   clock: Clock = systemClock,
 ): boolean {
@@ -64,7 +62,10 @@ export function isYearInputValid(
     year <= inputMaxYear(question, clock);
 }
 
-export function isAnswerFilled(question: Question, value: unknown): boolean {
+export function isAnswerFilled(
+  question: AnswerCheckQuestion,
+  value: unknown,
+): boolean {
   if (isGroup(question.type)) return hasGroupAnswerContent(question, value);
   if (isPeriod(question.type)) return isPeriodAnswerFilled(value);
   if (isPicklist(question.type)) return isPicklistAnswerFilled(value);

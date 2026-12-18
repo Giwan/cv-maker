@@ -1,52 +1,65 @@
 import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/icons.ts";
-import { EDITOR_COPY } from "../constants/editor.ts";
-
+import { hasContent } from "../guards.ts";
+import { localisedGet } from "../locales.ts";
+import { useEditorLocales } from "./editor-locale-context.ts";
+import { useStrings } from "./locale-context.ts";
 import type { EditorStepProps } from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
-import { EditorGrid, EditorMeta, EditorTextInput } from "./editor-fields.tsx";
+import {
+  EditorGrid,
+  EditorLocalisedInput,
+  EditorMeta,
+  EditorTextInput,
+} from "./editor-fields.tsx";
 import { EditorQuestion } from "./editor-question.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
 
-function removeStep(props: EditorStepProps): void {
-  if (!confirm(`Stap "${props.step.title}" verwijderen?`)) return;
-  props.controller.removeStep(props.stepIndex);
-}
-
 export function EditorStep(props: EditorStepProps) {
+  const strings = useStrings();
+  const { canonical } = useEditorLocales();
   const step = props.step;
+  const title = localisedGet(step.title, canonical, canonical);
+  const displayTitle = hasContent(title) ? title : strings.editor.noTitle;
   return (
     <details class="editor-step" open>
       <summary>
         <strong>
-          Stap {props.stepIndex + 1}:{" "}
-          <CvText text={step.title || "(geen titel)"} />
+          <CvText
+            text={strings.editor.stepHeading(
+              props.stepIndex + 1,
+              displayTitle,
+            )}
+          />
         </strong>
-        <EditorMeta>{step.questions.length} vragen</EditorMeta>
+        <EditorMeta>
+          {strings.editor.questionCountText(step.questions.length)}
+        </EditorMeta>
       </summary>
       <EditorGrid>
         <EditorTextInput
-          label="id (stabiel)"
+          label={strings.editor.stepIdLabel}
           value={step.id}
           onInput={(value) =>
             props.controller.updateStep(props.stepIndex, (current) => {
               current.id = value.trim();
             })}
         />
-        <EditorTextInput
-          label="Titel"
-          value={step.title}
-          onInput={(value) =>
+        <EditorLocalisedInput
+          label={strings.editor.stepTitleLabel}
+          text={step.title}
+          onChange={(value) =>
             props.controller.updateStep(props.stepIndex, (current) => {
-              current.title = value;
+              if (value !== undefined) current.title = value;
             })}
         />
-        <EditorTextInput
-          label="Intro (optioneel)"
-          value={step.intro ?? ""}
-          onInput={(value) =>
+        <EditorLocalisedInput
+          label={strings.editor.stepIntroLabel}
+          text={step.intro}
+          optional
+          onChange={(value) =>
             props.controller.updateStep(props.stepIndex, (current) => {
-              if (value) current.intro = value;
+              if (value !== undefined) current.intro = value;
               else delete current.intro;
             })}
         />
@@ -61,16 +74,21 @@ export function EditorStep(props: EditorStepProps) {
           />
         ))}
         <TextButton
-          label={EDITOR_COPY.addQuestion}
+          label={strings.editor.addQuestion}
           iconPath={ADD_ICON_PATH}
           onClick={() => props.controller.addQuestion(props.stepIndex)}
         />
       </div>
       <Actions>
         <TextButton
-          label={EDITOR_COPY.removeStep}
+          label={strings.editor.removeStep}
           iconPath={TRASH_ICON_PATH}
-          onClick={() => removeStep(props)}
+          onClick={() => {
+            if (!confirm(strings.editor.confirmRemoveStep(displayTitle))) {
+              return;
+            }
+            props.controller.removeStep(props.stepIndex);
+          }}
         />
       </Actions>
     </details>

@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { Locale, LocalisedText } from "../locale.ts";
 import type { Question, Step } from "../questions.ts";
 import type {
   QuestionEditorController,
@@ -41,6 +42,23 @@ export interface EditorQuestionProps {
   question: Question;
   location: QuestionLocation;
   controller: QuestionEditorController;
+}
+
+export interface EditorLocales {
+  locales: Locale[];
+  canonical: Locale;
+}
+
+export interface EditorLocalisedInputProps {
+  label: string;
+  text: LocalisedText | undefined;
+  optional?: boolean;
+  onChange(text: LocalisedText | undefined): void;
+}
+
+export interface EditorOptionsInputProps {
+  options: LocalisedText[];
+  onChange(options: LocalisedText[]): void;
 }
 
 export interface EditorSelectOption {

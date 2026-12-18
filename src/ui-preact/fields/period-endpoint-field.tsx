@@ -1,13 +1,10 @@
 import {
   AUTOCOMPLETE_OFF,
-  DEFAULT_YEAR_PLACEHOLDER,
-  MONTH_OPTIONS,
   NUMERIC_INPUT_MODE,
-  PERIOD_MONTH_LABEL,
-  PERIOD_YEAR_LABEL,
   YEAR_INPUT_LENGTH,
   YEAR_PATTERN,
 } from "../../constants/fields.ts";
+import { useStrings } from "../locale-context.ts";
 import type { PeriodEndpointFieldProps } from "../../types/ui/fields.ts";
 import { digitsOnly } from "./digits-only.ts";
 import { FieldLabel } from "../primitives/field-label.tsx";
@@ -23,6 +20,7 @@ export function PeriodEndpointField(
     onChange,
   }: PeriodEndpointFieldProps,
 ) {
+  const strings = useStrings();
   const labelId = `${baseId}-label`;
   const monthId = `${baseId}-maand`;
   const yearId = `${baseId}-jaar`;
@@ -32,7 +30,7 @@ export function PeriodEndpointField(
       <div class="period-endpoint-inputs">
         <label class="field period-month" for={monthId}>
           <VisuallyHidden id={`${monthId}-label`}>
-            {PERIOD_MONTH_LABEL}
+            {strings.fields.periodMonthLabel}
           </VisuallyHidden>
           <select
             id={monthId}
@@ -43,8 +41,8 @@ export function PeriodEndpointField(
             onChange={(event) =>
               onChange({ ...endpoint, month: event.currentTarget.value })}
           >
-            <option value="">{PERIOD_MONTH_LABEL}</option>
-            {MONTH_OPTIONS.map((option) => (
+            <option value="">{strings.fields.periodMonthLabel}</option>
+            {strings.fields.monthOptions.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
@@ -53,7 +51,7 @@ export function PeriodEndpointField(
         </label>
         <label class="field period-year" for={yearId}>
           <VisuallyHidden id={`${yearId}-label`}>
-            {PERIOD_YEAR_LABEL}
+            {strings.fields.periodYearLabel}
           </VisuallyHidden>
           <input
             id={yearId}
@@ -61,7 +59,7 @@ export function PeriodEndpointField(
             inputmode={NUMERIC_INPUT_MODE}
             pattern={YEAR_PATTERN}
             maxlength={YEAR_INPUT_LENGTH}
-            placeholder={DEFAULT_YEAR_PLACEHOLDER}
+            placeholder={strings.fields.yearPlaceholder}
             autocomplete={AUTOCOMPLETE_OFF}
             disabled={disabled}
             aria-labelledby={`${titleId} ${labelId} ${yearId}-label`}

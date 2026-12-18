@@ -1,24 +1,19 @@
 import { CLOSE_ICON_PATH, PHOTO_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
-  photoMimeError,
-  photoSizeError,
+  photoMimeErrorCode,
+  photoSizeErrorCode,
 } from "../../application/photo-validation.ts";
 import { MAX_PHOTO_BYTES, PHOTO_MIME_TYPES } from "../../constants/media.ts";
 import {
-  PHOTO_CHOOSE_LABEL,
   PHOTO_CHOOSE_SUFFIX,
   PHOTO_INPUT_PREFIX,
-  PHOTO_LOAD_FAILED,
-  PHOTO_PREVIEW_ALT,
-  PHOTO_REMOVE_FAILED,
-  PHOTO_REMOVE_LABEL,
-  photoSaveFailedText,
 } from "../../constants/photo.ts";
 import { ARIA_ROLE } from "../../constants/ui.ts";
-import { errorMessage } from "../../error-message.ts";
+import { errorText } from "../../locales.ts";
 import { isPresent, isRecord } from "../../guards.ts";
 import { mimeForFile, photoFileName } from "../../media.ts";
+import { useStrings } from "../locale-context.ts";
 import type { ChosenFile, PhotoFieldProps } from "../../types/ui/fields.ts";
 import { FieldError } from "../primitives/field-error.tsx";
 import { Icon } from "../primitives/icon.tsx";
@@ -40,13 +35,13 @@ function focusById(id: string): void {
 }
 
 function chosenFile(input: HTMLInputElement): ChosenFile | null {
-  const files = (input as unknown as { files?: ChosenFile[] }).files;
-  return isPresent(files?.[0]) ? files[0] : null;
+  return input.files?.[0] ?? null;
 }
 
 export function PhotoField(
   { question, value, onAnswer, scope = "", photo }: PhotoFieldProps,
 ) {
+  const strings = useStrings();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -90,7 +85,7 @@ export function PhotoField(
   const removePrevious = (previous: string | null, saved: string) => {
     if (!isPresent(previous) || previous === saved) return Promise.resolve();
     return photo.port.remove(previous).catch(() =>
-      setError(PHOTO_REMOVE_FAILED)
+      setError(strings.photo.removeFailed)
     );
   };
 
@@ -99,17 +94,17 @@ export function PhotoField(
     if (!isPresent(chosen)) return;
     const accept = question.accept ?? PHOTO_MIME_TYPES;
     const maxBytes = question.maxBytes ?? MAX_PHOTO_BYTES;
-    const mimeError = photoMimeError(chosen.type, accept);
+    const mimeError = photoMimeErrorCode(chosen.type, accept);
     if (isPresent(mimeError)) {
-      setError(mimeError);
+      setError(strings.errors[mimeError]());
       resetInput();
       return;
     }
     try {
       const bytes = new Uint8Array(await chosen.arrayBuffer());
-      const sizeError = photoSizeError(bytes.byteLength, maxBytes);
+      const sizeError = photoSizeErrorCode(bytes.byteLength, maxBytes);
       if (isPresent(sizeError)) {
-        setError(sizeError);
+        setError(strings.errors[sizeError]());
         return;
       }
       const saved = await photo.port.save({ bytes, mime: chosen.type });
@@ -119,7 +114,7 @@ export function PhotoField(
       setLoadFailed(false);
       await removePrevious(previous, saved.file);
     } catch (cause) {
-      setError(photoSaveFailedText(errorMessage(cause)));
+      setError(strings.photo.saveFailedText(errorText(cause, strings)));
     } finally {
       resetInput();
       focusById(triggerId);
@@ -134,7 +129,7 @@ export function PhotoField(
       setError(null);
       setLoadFailed(false);
     } catch {
-      setError(PHOTO_REMOVE_FAILED);
+      setError(strings.photo.removeFailed);
     } finally {
       focusById(triggerId);
     }
@@ -148,7 +143,7 @@ export function PhotoField(
     >
       <div class="photo-preview">
         {isPresent(shownUrl)
-          ? <img src={shownUrl} alt={PHOTO_PREVIEW_ALT} />
+          ? <img src={shownUrl} alt={strings.photo.previewAlt} />
           : <Icon path={PHOTO_ICON_PATH} size={28} />}
       </div>
       <div class="photo-actions">
@@ -157,7 +152,7 @@ export function PhotoField(
           className="neutral-button"
           iconPath={PHOTO_ICON_PATH}
           iconSize={18}
-          label={PHOTO_CHOOSE_LABEL}
+          label={strings.photo.chooseLabel}
           onClick={() => inputRef.current?.click()}
         />
         {isPresent(file)
@@ -165,7 +160,7 @@ export function PhotoField(
             <TextButton
               iconPath={CLOSE_ICON_PATH}
               iconSize={18}
-              label={PHOTO_REMOVE_LABEL}
+              label={strings.photo.removeLabel}
               onClick={() => void removePhoto()}
             />
           )
@@ -183,7 +178,7 @@ export function PhotoField(
       {isPresent(error) || loadFailed
         ? (
           <FieldError id={fieldErrorId(scope, question.qid)}>
-            {error ?? PHOTO_LOAD_FAILED}
+            {error ?? strings.photo.loadFailed}
           </FieldError>
         )
         : null}

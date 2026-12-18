@@ -1,6 +1,6 @@
 import { MIME_PDF } from "../constants/media.ts";
 import { PREVIEW_RAIL_DEBOUNCE_MS } from "../constants/preview.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { systemScheduler } from "../scheduler.ts";
 import type { TimeoutScheduler } from "../types/application.ts";
 import type { LivePreviewRenderContext } from "../types/ui/preview.ts";
@@ -43,7 +43,7 @@ function markRenderFailed(
   cause: unknown,
 ): void {
   context.setStatus((current) =>
-    failedLivePreviewStatus(current, errorMessage(cause))
+    failedLivePreviewStatus(current, errorText(cause, context.strings()))
   );
 }
 

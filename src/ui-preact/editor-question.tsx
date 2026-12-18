@@ -1,17 +1,20 @@
 import { ADD_ICON_PATH, TRASH_ICON_PATH } from "../constants/icons.ts";
 import { isRequiredQuestion } from "../application/step-validation.ts";
 import { allowsCustomAnswers, allowsRepetition } from "../question-defaults.ts";
-import { contentLines, joinLines } from "../text-lines.ts";
-import { EDITOR_COPY } from "../constants/editor.ts";
-
+import { hasContent, isPresent } from "../guards.ts";
+import { localisedGet } from "../locales.ts";
 import { QUESTION_TYPES, TRANSFORM } from "../constants/questions.ts";
+import { isTransform } from "../question-transform.ts";
 import {
   isGroup,
   isOptionQuestion,
   isPicklist,
   isTextarea,
 } from "../question-type.ts";
+import { useEditorLocales } from "./editor-locale-context.ts";
+import { useStrings } from "./locale-context.ts";
 import type { Question } from "../types/questions.ts";
+import type { UiStrings } from "../types/locale.ts";
 import type {
   EditorQuestionProps,
   QuestionLocation,
@@ -20,9 +23,10 @@ import { CvText } from "./cv-text.tsx";
 import {
   EditorCheckbox,
   EditorGrid,
+  EditorLocalisedInput,
   EditorMeta,
+  EditorOptionsInput,
   EditorSelect,
-  EditorTextArea,
   EditorTextInput,
 } from "./editor-fields.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -34,46 +38,16 @@ function update(
   props.controller.updateQuestion(props.location, change);
 }
 
-function typeOptions() {
-  return QUESTION_TYPES.map((type) => ({ value: type, label: type }));
-}
-
-function transformOptions() {
-  return [
-    { value: "", label: "Gewone tekst" },
-    { value: TRANSFORM.lines, label: "Losse punten" },
-    {
-      value: TRANSFORM.skills,
-      label: "Vaardigheden (elke regel wordt er een)",
-    },
-  ];
-}
-
-function optionalText(
+function typeSpecificFields(
   props: EditorQuestionProps,
-  label: string,
-  key: "help" | "placeholder",
+  strings: UiStrings,
 ) {
-  return (
-    <EditorTextInput
-      label={label}
-      value={props.question[key] ?? ""}
-      onInput={(value) =>
-        update(props, (question) => {
-          if (value) question[key] = value;
-          else delete question[key];
-        })}
-    />
-  );
-}
-
-function typeSpecificFields(props: EditorQuestionProps) {
   const question = props.question;
   if (isGroup(question.type)) {
     return (
       <>
         <EditorTextInput
-          label="Maximaal aantal items"
+          label={strings.editor.maxItemsLabel}
           value={String(question.max ?? "")}
           onInput={(value) =>
             update(props, (current) => {
@@ -82,17 +56,18 @@ function typeSpecificFields(props: EditorQuestionProps) {
               else delete current.max;
             })}
         />
-        <EditorTextInput
-          label="Tekst op de toevoegknop"
-          value={question.addLabel ?? ""}
-          onInput={(value) =>
+        <EditorLocalisedInput
+          label={strings.editor.addLabelLabel}
+          text={question.addLabel}
+          optional
+          onChange={(value) =>
             update(props, (current) => {
-              if (value) current.addLabel = value;
+              if (isPresent(value)) current.addLabel = value;
               else delete current.addLabel;
             })}
         />
         <EditorCheckbox
-          label="Herhaalbaar (meerdere items)"
+          label={strings.editor.repeatableLabel}
           checked={allowsRepetition(question)}
           onChange={(checked) =>
             update(props, (current) => {
@@ -105,18 +80,17 @@ function typeSpecificFields(props: EditorQuestionProps) {
   if (isOptionQuestion(question.type)) {
     return (
       <>
-        <EditorTextArea
-          label="Opties (één per regel)"
-          value={joinLines(question.options ?? [])}
-          onInput={(value) =>
+        <EditorOptionsInput
+          options={question.options ?? []}
+          onChange={(options) =>
             update(props, (current) => {
-              current.options = contentLines(value);
+              current.options = options;
             })}
         />
         {isPicklist(question.type)
           ? (
             <EditorCheckbox
-              label="Eigen toevoeging toestaan"
+              label={strings.editor.allowCustomLabel}
               checked={allowsCustomAnswers(question)}
               onChange={(checked) =>
                 update(props, (current) => {
@@ -131,19 +105,36 @@ function typeSpecificFields(props: EditorQuestionProps) {
   if (isTextarea(question.type)) {
     return (
       <EditorSelect
-        label="Elke regel als"
+        label={strings.editor.transformLabel}
         value={question.transform ?? ""}
-        options={transformOptions()}
+        options={transformOptions(strings)}
         onChange={(value) =>
           update(props, (current) => {
-            if (value === TRANSFORM.lines || value === TRANSFORM.skills) {
-              current.transform = value;
-            } else delete current.transform;
+            if (isTransform(value)) current.transform = value;
+            else delete current.transform;
           })}
       />
     );
   }
   return null;
+}
+
+function transformOptions(strings: UiStrings) {
+  return [
+    { value: "", label: strings.editor.transformNoneLabel },
+    { value: TRANSFORM.lines, label: strings.editor.transformLinesLabel },
+    {
+      value: TRANSFORM.skills,
+      label: strings.editor.transformSkillsLabel,
+    },
+  ];
+}
+
+function typeOptions(strings: UiStrings) {
+  return QUESTION_TYPES.map((type) => ({
+    value: type,
+    label: strings.editor.questionTypeLabels[type],
+  }));
 }
 
 function childLocation(
@@ -156,41 +147,51 @@ function childLocation(
   };
 }
 
-function removeQuestion(props: EditorQuestionProps): void {
-  if (!confirm(`Vraag "${props.question.label}" verwijderen?`)) return;
-  props.controller.removeQuestion(props.location);
-}
-
 export function EditorQuestion(props: EditorQuestionProps) {
+  const strings = useStrings();
+  const { canonical } = useEditorLocales();
   const question = props.question;
   const children = question.questions ?? [];
+  const summaryLabel = localisedGet(question.label, canonical, canonical);
   return (
     <details class="editor-question">
       <summary>
         <div class="editor-question-head">
           <strong>
-            <CvText text={question.label || "(geen label)"} />
+            <CvText
+              text={hasContent(summaryLabel)
+                ? summaryLabel
+                : strings.editor.noLabel}
+            />
           </strong>
           <EditorMeta>{question.qid} · {question.type}</EditorMeta>
           <TextButton
-            label={EDITOR_COPY.removeQuestion}
-            ariaLabel="Vraag verwijderen"
+            label={strings.editor.removeQuestion}
+            ariaLabel={strings.editor.removeQuestionAriaLabel}
             iconPath={TRASH_ICON_PATH}
-            onClick={() => removeQuestion(props)}
+            onClick={() => {
+              const label = localisedGet(
+                question.label,
+                canonical,
+                canonical,
+              );
+              if (!confirm(strings.editor.confirmRemoveQuestion(label))) return;
+              props.controller.removeQuestion(props.location);
+            }}
           />
         </div>
       </summary>
       <EditorGrid>
-        <EditorTextInput
-          label="Label (de vraagtekst)"
-          value={question.label}
-          onInput={(value) =>
+        <EditorLocalisedInput
+          label={strings.editor.questionLabelLabel}
+          text={question.label}
+          onChange={(value) =>
             update(props, (current) => {
-              current.label = value;
+              if (isPresent(value)) current.label = value;
             })}
         />
         <EditorTextInput
-          label="qid (stabiel, nooit hergebruiken)"
+          label={strings.editor.qidLabel}
           value={question.qid}
           onInput={(value) =>
             update(props, (current) => {
@@ -198,9 +199,9 @@ export function EditorQuestion(props: EditorQuestionProps) {
             })}
         />
         <EditorSelect
-          label="Type"
+          label={strings.editor.typeLabel}
           value={question.type}
-          options={typeOptions()}
+          options={typeOptions(strings)}
           onChange={(value) =>
             props.controller.changeQuestionType(
               props.location,
@@ -208,18 +209,36 @@ export function EditorQuestion(props: EditorQuestionProps) {
             )}
         />
         <EditorTextInput
-          label="Pad in de CV-gegevens (bijv. basics.name)"
+          label={strings.editor.mapLabel}
           value={question.map ?? ""}
           onInput={(value) =>
             update(props, (current) => {
               current.map = value.trim();
             })}
         />
-        {optionalText(props, "Hulptekst", "help")}
-        {optionalText(props, "Placeholder", "placeholder")}
-        {typeSpecificFields(props)}
+        <EditorLocalisedInput
+          label={strings.editor.helpLabel}
+          text={question.help}
+          optional
+          onChange={(value) =>
+            update(props, (current) => {
+              if (isPresent(value)) current.help = value;
+              else delete current.help;
+            })}
+        />
+        <EditorLocalisedInput
+          label={strings.editor.placeholderLabel}
+          text={question.placeholder}
+          optional
+          onChange={(value) =>
+            update(props, (current) => {
+              if (isPresent(value)) current.placeholder = value;
+              else delete current.placeholder;
+            })}
+        />
+        {typeSpecificFields(props, strings)}
         <EditorCheckbox
-          label="Verplicht"
+          label={strings.editor.requiredLabel}
           checked={isRequiredQuestion(question)}
           onChange={(checked) =>
             update(props, (current) => {
@@ -230,7 +249,7 @@ export function EditorQuestion(props: EditorQuestionProps) {
       {isGroup(question.type)
         ? (
           <div class="editor-children">
-            <p class="editor-hint">Vragen in deze groep:</p>
+            <p class="editor-hint">{strings.editor.groupChildrenHint}</p>
             {children.map((child, index) => (
               <EditorQuestion
                 key={index}
@@ -240,7 +259,7 @@ export function EditorQuestion(props: EditorQuestionProps) {
               />
             ))}
             <TextButton
-              label={EDITOR_COPY.addChildQuestion}
+              label={strings.editor.addChildQuestion}
               iconPath={ADD_ICON_PATH}
               onClick={() =>
                 props.controller.addQuestion(

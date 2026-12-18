@@ -32,9 +32,11 @@ export function createHandlers(): Handlers {
     loadState,
     saveConcept: asOk(saveConcept),
     clearConcept: asOk(clearConcept),
-    renderPdf: renderSession,
-    exportSession: exportSessionWithSaveDialog,
-    finishSession: finishSessionWithSaveDialog,
+    renderPdf: (concept, locale) => renderSession(concept, { locale }),
+    exportSession: (concept, locale) =>
+      exportSessionWithSaveDialog(concept, { locale }),
+    finishSession: (concept, locale) =>
+      finishSessionWithSaveDialog(concept, { locale }),
     savePhoto: (input) => savePhoto(input.bytes, input.mime),
     loadPhoto,
     deletePhoto: asOk(deletePhoto),

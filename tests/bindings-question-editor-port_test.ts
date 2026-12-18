@@ -1,4 +1,5 @@
 import { assertEquals } from "./assert.ts";
+import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
 import { createBindingsQuestionEditorPort } from "../src/runtime/desktop/bindings-question-editor-port.ts";
 import type { QuestionSet } from "../src/types/questions.ts";
 import type { ImportSummary, LoadedState } from "../src/types/session.ts";
@@ -18,6 +19,7 @@ function questionsFixture(): QuestionSet {
 Deno.test("bindings question editor port: load, save, export and import use the desktop handlers", async () => {
   const questions = questionsFixture();
   const saved: QuestionSet[] = [];
+  const exportedLocales: unknown[] = [];
   const summary: ImportSummary = {
     questions,
     added: [],
@@ -31,7 +33,10 @@ Deno.test("bindings question editor port: load, save, export and import use the 
       saved.push(next);
       return Promise.resolve({ ok: true as const });
     },
-    exportQuestions: () => Promise.resolve({ path: "/tmp/vragen.json" }),
+    exportQuestions: (locale) => {
+      exportedLocales.push(locale);
+      return Promise.resolve({ path: "/tmp/vragen.json" });
+    },
     importQuestions: () => Promise.resolve(summary),
   });
 
@@ -39,7 +44,10 @@ Deno.test("bindings question editor port: load, save, export and import use the 
   assertEquals(await port.loadQuestions(), questions);
   await port.saveQuestions(questions);
   assertEquals(saved, [questions]);
-  assertEquals(await port.exportQuestions(), { path: "/tmp/vragen.json" });
+  assertEquals(await port.exportQuestions(BRITISH_ENGLISH_LOCALE), {
+    path: "/tmp/vragen.json",
+  });
+  assertEquals(exportedLocales, [BRITISH_ENGLISH_LOCALE]);
   assertEquals(await port.importQuestions("{}"), summary);
 });
 

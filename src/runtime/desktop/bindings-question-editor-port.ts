@@ -1,12 +1,8 @@
 import { isPresent } from "../../guards.ts";
+import { installedBindings } from "./installed-bindings.ts";
 import type { Handlers } from "../../types/bindings.ts";
 import type { QuestionEditorPort } from "../../types/editor.ts";
 import { codecBinding } from "./binding-codec.ts";
-
-function installedBindings(): Partial<Handlers> | null {
-  const candidate = (globalThis as { bindings?: Partial<Handlers> }).bindings;
-  return isPresent(candidate) ? candidate : null;
-}
 
 export function createBindingsQuestionEditorPort(
   bindings: Partial<Handlers> | null = installedBindings(),
@@ -26,7 +22,7 @@ export function createBindingsQuestionEditorPort(
     saveQuestions: async (questions) => {
       await saveWithCodec(questions);
     },
-    exportQuestions: async () => await exportWithCodec(),
+    exportQuestions: async (locale) => await exportWithCodec(locale),
     importQuestions: async (json) => await importWithCodec(json),
   };
 }

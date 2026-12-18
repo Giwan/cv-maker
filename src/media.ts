@@ -1,4 +1,5 @@
 import { MIME_JPEG, MIME_PNG, PHOTO_EXTENSION } from "./constants/media.ts";
+import { isNonEmptyString, isRecord } from "./guards.ts";
 
 export function extensionForMime(mime: string): string {
   return PHOTO_EXTENSION[mime] ?? "jpg";
@@ -13,9 +14,9 @@ export function mimeForFile(fileName: string): string {
 }
 
 export function photoFileName(value: unknown): string | null {
-  if (typeof value === "string" && value) return value;
-  const file = (value as { file?: string } | null)?.file;
-  return typeof file === "string" && file ? file : null;
+  if (isNonEmptyString(value)) return value;
+  const file = isRecord(value) ? value.file : null;
+  return isNonEmptyString(file) ? file : null;
 }
 
 export function isPng(mime: string): boolean {

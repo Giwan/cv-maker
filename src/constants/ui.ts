@@ -18,12 +18,6 @@ export const UI_CLASS = {
   visuallyHidden: "visually-hidden",
 } as const;
 
-export const CANCEL_LABEL = "Annuleren";
-
-export const SKIP_LINK_LABEL = "Direct naar de inhoud";
-
-export const SITE_LINK_LABEL = "Terug naar de website";
-
 export const BUTTON_TYPE = {
   button: "button",
   submit: "submit",
@@ -36,10 +30,6 @@ export const BUTTON_CLASS = {
 } as const;
 
 export const SHELL_NARROW_QUERY = "(max-width: 900px)";
-
-export const PREVIEW_TITLE = "Controleer en exporteer";
-
-export const PREVIEW_SUBTITLE = "Dit is precies het bestand dat je opslaat.";
 
 export const TOAST_KIND = {
   info: "info",

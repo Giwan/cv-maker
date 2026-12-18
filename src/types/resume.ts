@@ -1,6 +1,7 @@
-import type { Question } from "./questions.ts";
+import type { ResolvedQuestion } from "./questions.ts";
 
 export interface Resume {
+  [key: string]: unknown;
   basics: Record<string, unknown>;
   work?: Array<Record<string, unknown>>;
   education?: Array<Record<string, unknown>>;
@@ -21,14 +22,14 @@ export type PhotoReferenceResolver = (
 
 export type ResumeMapper = (
   target: Record<string, unknown>,
-  question: Question,
+  question: ResolvedQuestion,
   value: unknown,
   resolvePhotoReference: PhotoReferenceResolver,
 ) => boolean;
 
 export type ResumeVoidMapper = (
   target: Record<string, unknown>,
-  question: Question,
+  question: ResolvedQuestion,
   value: unknown,
   resolvePhotoReference: PhotoReferenceResolver,
 ) => void;

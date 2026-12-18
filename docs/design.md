@@ -128,12 +128,16 @@ heading and a card grid underneath; the group itself has no frame.
 
 The wizard uses a **fixed application shell**: the window never scrolls. A quiet
 **top bar** stays at the top, a **step rail** stays on the left, and only the
-**main column** scrolls — like familiar desktop apps. The top bar holds the
+**main column** scrolls, like familiar desktop apps. The top bar holds the
 brand, the step count ("Stap N van 7"), a 2 px progress strip along its bottom
-edge, the "Voorbeeld" toggle and the Vorige/"Volgende: ‹title›" buttons. The
-brand-only top bar appears on every screen (start, wizard, preview, done,
-editor), so the app always feels like one application. A thin wrapper keeps the
-flex height chain intact between the app root and the shell.
+edge, the language switcher, the "Voorbeeld" toggle and the Vorige/"Volgende:
+‹title›" buttons. The language switcher is a quiet segmented radio pair, not a
+dropdown: both available endonyms stay visible and the inactive language is one
+direct tap away. Below 560 px the pair compacts to `NL` / `EN` so the bar keeps
+room for navigation. The brand-only top bar appears on every screen (start,
+wizard, preview, done, editor), so the app always feels like one application. A
+thin wrapper keeps the flex height chain intact between the app root and the
+shell.
 
 Desktop-first application; the desktop window is 1120 × 900 px by default and
 the browser uses the same breakpoints.

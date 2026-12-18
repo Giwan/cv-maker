@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "./assert.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import { VALIDATION_ERROR } from "../src/constants/validation.ts";
 import { validateConcept, validateQuestionSet } from "../src/validate.ts";
 
 Deno.test("de standaardset is geldig", () => {
@@ -17,7 +18,7 @@ Deno.test("een dubbele qid is een fout", () => {
   });
   const errors = validateQuestionSet(questions);
   assert(
-    errors.some((error) => error.message.includes("niet uniek")),
+    errors.some((error) => error.code === VALIDATION_ERROR.qidNotUnique),
     "verwacht een uniciteitsfout",
   );
 });
@@ -27,7 +28,7 @@ Deno.test("een onbekend type is een fout", () => {
   questions.steps[0].questions[0].type = "onbekend" as never;
   const errors = validateQuestionSet(questions);
   assert(
-    errors.some((error) => error.message.includes("Onbekend vraagtype")),
+    errors.some((error) => error.code === VALIDATION_ERROR.unknownQuestionType),
     "verwacht een typefout",
   );
 });
@@ -37,7 +38,9 @@ Deno.test("een groep zonder vragen is een fout", () => {
   questions.steps[2].questions[0].questions = [];
   const errors = validateQuestionSet(questions);
   assert(
-    errors.some((error) => error.message.includes("minstens één vraag")),
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.groupQuestionRequired
+    ),
     "verwacht een groeps fout",
   );
 });
@@ -67,4 +70,46 @@ Deno.test("een geldig concept levert geen fouten", () => {
 Deno.test("een concept zonder answers is een fout", () => {
   const errors = validateConcept({ schemaVersion: 1 });
   assert(errors.length > 0, "verwacht fouten");
+});
+
+Deno.test("required localised text must have content in the canonical locale", () => {
+  const questions = defaultQuestions();
+  questions.steps[0].title = { "nl-NL": " ", "en-GB": "Basics" };
+
+  const errors = validateQuestionSet(questions);
+
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.translationMissing &&
+      error.path === "steps[0].title"
+    ),
+    "expected a canonical translation error",
+  );
+});
+
+Deno.test("the set locale selects which translation is canonical", () => {
+  const questions = defaultQuestions();
+  questions.locale = "en-GB";
+  questions.title = { "nl-NL": "", "en-GB": "English questions" };
+
+  assertEquals(validateQuestionSet(questions), []);
+});
+
+Deno.test("optional question texts are validated in the canonical locale", () => {
+  const questions = defaultQuestions();
+  const question = questions.steps[0].questions[0];
+  question.help = { "nl-NL": " ", "en-GB": "Help" };
+  question.placeholder = { "nl-NL": " ", "en-GB": "Placeholder" };
+  question.addLabel = { "nl-NL": " ", "en-GB": "Add" };
+
+  const errors = validateQuestionSet(questions);
+  const paths = errors
+    .filter((error) => error.code === VALIDATION_ERROR.translationMissing)
+    .map((error) => error.path);
+
+  assertEquals(paths, [
+    "steps[0].questions[0].help",
+    "steps[0].questions[0].placeholder",
+    "steps[0].questions[0].addLabel",
+  ]);
 });

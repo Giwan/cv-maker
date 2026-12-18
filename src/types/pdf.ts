@@ -1,10 +1,29 @@
 import type { PDFDocument, PDFFont, PDFImage, PDFPage, RGB } from "pdf-lib";
 import type { HEADER_STYLE } from "../constants/pdf.ts";
+import type { Clock } from "./clock.ts";
+import type { Locale, PdfStrings } from "./locale.ts";
+import type { Concept } from "./questions.ts";
 import type { Resume } from "./resume.ts";
 
 export interface PhotoInput {
   bytes: Uint8Array;
   mime: string;
+}
+
+export interface RenderPdfOptions {
+  resume: Resume;
+  photo?: PhotoInput;
+  concept?: Concept;
+  clock?: Clock;
+  locale?: Locale;
+}
+
+export interface EmbedCvDataOptions {
+  doc: PDFDocument;
+  concept: Concept;
+  photo?: PhotoInput;
+  clock: Clock;
+  strings: PdfStrings;
 }
 
 export interface PdfResult {
@@ -68,4 +87,5 @@ export interface Ctx {
   resume: Resume;
   photo?: PDFImage;
   name: string;
+  strings: PdfStrings;
 }

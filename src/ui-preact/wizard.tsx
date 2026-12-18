@@ -3,14 +3,15 @@ import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
 import { APP_MAIN_ID } from "../constants/ui.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
-import type { Step } from "../types/questions.ts";
+import type { ResolvedStep } from "../types/questions.ts";
 import type { BackToStartProps, WizardProps } from "../types/ui/wizard.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
+import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
 import { WizardShell } from "./wizard-shell.tsx";
 
-function currentStep(snapshot: SessionSnapshot): Step {
+function currentStep(snapshot: SessionSnapshot): ResolvedStep {
   const step = snapshot.questions.steps[snapshot.stepIndex];
-  assert(isPresent(step), "De huidige wizardstap ontbreekt.");
+  assert(isPresent(step), "The current wizard step is missing.");
   return step;
 }
 
@@ -81,23 +82,26 @@ export function Wizard(
   };
 
   return (
-    <WizardShell
-      step={step}
-      steps={snapshot.questions.steps}
-      stepIndex={snapshot.stepIndex}
-      answers={answers}
-      concept={snapshot.concept}
-      showRequiredErrors={validatedStepIds.includes(step.id)}
-      backToStart={exitPropsForAnswers(backToStart, answers)}
-      siteHref={siteHref}
-      arrivalNotice={arrivalNotice}
-      photo={photo}
-      preview={preview}
-      exportServices={exportServices}
-      finish={finish}
-      storage={storage}
-      onAnswer={controller.setAnswer}
-      onGoToStep={goToStep}
-    />
+    <>
+      <LocaleFallbackNotice snapshot={snapshot} />
+      <WizardShell
+        step={step}
+        steps={snapshot.questions.steps}
+        stepIndex={snapshot.stepIndex}
+        answers={answers}
+        concept={snapshot.concept}
+        showRequiredErrors={validatedStepIds.includes(step.id)}
+        backToStart={exitPropsForAnswers(backToStart, answers)}
+        siteHref={siteHref}
+        arrivalNotice={arrivalNotice}
+        photo={photo}
+        preview={preview}
+        exportServices={exportServices}
+        finish={finish}
+        storage={storage}
+        onAnswer={controller.setAnswer}
+        onGoToStep={goToStep}
+      />
+    </>
   );
 }

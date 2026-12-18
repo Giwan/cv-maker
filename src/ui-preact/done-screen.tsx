@@ -1,8 +1,7 @@
 import { useState } from "preact/hooks";
-import { DONE_COPY } from "../constants/finish.ts";
-import { wipeFailedText } from "../constants/start.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { FilledButton } from "./primitives/text-button.tsx";
@@ -18,34 +17,35 @@ import {
 import { Card, CardTitle } from "./primitives/card.tsx";
 
 export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
+  const strings = useStrings();
   const [error, setError] = useState<string | null>(null);
-  useDocumentTitle(DONE_COPY.title);
+  useDocumentTitle(strings.done.title);
 
   const startNew = async () => {
     setError(null);
     try {
       await onNew();
     } catch (cause) {
-      setError(wipeFailedText(errorMessage(cause)));
+      setError(strings.start.wipeFailedText(errorText(cause, strings)));
     }
   };
   return (
     <NarrowScreen>
       <ScreenHeader>
         <div>
-          <ScreenTitle preventScroll={false}>{DONE_COPY.title}</ScreenTitle>
-          <ScreenSubtitle>{DONE_COPY.subtitle}</ScreenSubtitle>
+          <ScreenTitle preventScroll={false}>{strings.done.title}</ScreenTitle>
+          <ScreenSubtitle>{strings.done.subtitle}</ScreenSubtitle>
         </div>
       </ScreenHeader>
       <Card>
-        <CardTitle>{DONE_COPY.cardTitle}</CardTitle>
-        <p>{DONE_COPY.fileNote}</p>
+        <CardTitle>{strings.done.cardTitle}</CardTitle>
+        <p>{strings.done.fileNote}</p>
         <Actions>
           <FilledButton
-            label={DONE_COPY.newLabel}
+            label={strings.done.newLabel}
             onClick={() => void startNew()}
           />
-          <PdfOpenButton label={DONE_COPY.openLabel} onOpenPdf={onOpenPdf} />
+          <PdfOpenButton label={strings.done.openLabel} onOpenPdf={onOpenPdf} />
         </Actions>
         {isPresent(error) ? <FieldError>{error}</FieldError> : null}
       </Card>

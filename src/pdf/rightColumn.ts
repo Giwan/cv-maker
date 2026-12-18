@@ -1,5 +1,4 @@
 import { ANSWER_NO } from "../constants/answers.ts";
-import { CV_SECTION } from "../constants/sections.ts";
 import { hasContent, isEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
 import {
@@ -27,7 +26,7 @@ function drawSummarySection(ctx: Ctx): void {
   const summary = text(ctx.resume.basics.summary);
   if (isEmpty(summary)) return;
   ensureSpace(ctx, 60);
-  drawSectionTitle(ctx, CV_SECTION.profile, RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, ctx.strings.sections.profile, RIGHT_X, RIGHT_WIDTH);
   drawWrapped(ctx, summary, RIGHT_X, RIGHT_WIDTH, { size: 9.2 });
   ctx.y -= SECTION_GAP;
 }
@@ -36,7 +35,7 @@ function drawWorkHeading(ctx: Ctx, job: Record<string, unknown>): void {
   drawEntryHeading(
     ctx,
     text(job.name),
-    periodText(job.startDate, job.endDate),
+    periodText(ctx, job.startDate, job.endDate),
     RIGHT_X,
     RIGHT_WIDTH,
   );
@@ -70,7 +69,7 @@ function drawWorkSection(ctx: Ctx): void {
   const work = ctx.resume.work ?? [];
   if (isEmpty(work)) return;
   ensureSpace(ctx, 40);
-  drawSectionTitle(ctx, CV_SECTION.work, RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, ctx.strings.sections.work, RIGHT_X, RIGHT_WIDTH);
   for (const [index, job] of work.entries()) {
     drawWorkEntry(ctx, job);
     gapToNext(ctx, index, work.length, WORK_ENTRY_GAP);
@@ -82,7 +81,7 @@ function drawEducationHeading(ctx: Ctx, study: Record<string, unknown>): void {
   drawEntryHeading(
     ctx,
     text(study.institution),
-    periodText(study.startDate, study.endDate),
+    periodText(ctx, study.startDate, study.endDate),
     RIGHT_X,
     RIGHT_WIDTH,
   );
@@ -97,7 +96,7 @@ function drawEducationArea(ctx: Ctx, study: Record<string, unknown>): void {
 
 function drawEducationScore(ctx: Ctx, study: Record<string, unknown>): void {
   if (isEmpty(study.score)) return;
-  drawWrapped(ctx, `Cijfer: ${text(study.score)}`, RIGHT_X, RIGHT_WIDTH, {
+  drawWrapped(ctx, ctx.strings.grade(text(study.score)), RIGHT_X, RIGHT_WIDTH, {
     size: 8.5,
     color: MUTED,
   });
@@ -106,7 +105,7 @@ function drawEducationScore(ctx: Ctx, study: Record<string, unknown>): void {
 function drawNoDiploma(ctx: Ctx, study: Record<string, unknown>): void {
   const custom = study.custom as Record<string, unknown> | undefined;
   if (!isNo(custom?.diploma)) return;
-  drawWrapped(ctx, "Geen diploma", RIGHT_X, RIGHT_WIDTH, {
+  drawWrapped(ctx, ctx.strings.noDiploma, RIGHT_X, RIGHT_WIDTH, {
     size: 8.5,
     color: MUTED,
   });
@@ -124,7 +123,7 @@ function drawEducationSection(ctx: Ctx): void {
   const education = ctx.resume.education ?? [];
   if (isEmpty(education)) return;
   ensureSpace(ctx, 40);
-  drawSectionTitle(ctx, CV_SECTION.education, RIGHT_X, RIGHT_WIDTH);
+  drawSectionTitle(ctx, ctx.strings.sections.education, RIGHT_X, RIGHT_WIDTH);
   for (const [index, study] of education.entries()) {
     drawEducationEntry(ctx, study);
     gapToNext(ctx, index, education.length, EDUCATION_ENTRY_GAP);

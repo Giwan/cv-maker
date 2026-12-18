@@ -2,6 +2,7 @@ import type { Element } from "deno-dom";
 import { h } from "preact";
 import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
+import { resolvedQuestion } from "./question-fixtures.ts";
 import {
   blurIn,
   createPreactDocument,
@@ -14,7 +15,7 @@ import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { TextareaField } from "../src/ui-preact/fields/textarea-field.tsx";
 import { YearField } from "../src/ui-preact/fields/year-field.tsx";
 import type { AnswerFieldProps } from "../src/types/ui/fields.ts";
-import type { Question } from "../src/types/questions.ts";
+import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 
 type FieldComponent = (props: AnswerFieldProps) => Element;
@@ -22,13 +23,13 @@ type FieldComponent = (props: AnswerFieldProps) => Element;
 function makeQuestion(
   type: string,
   extra: Record<string, unknown> = {},
-): Question {
-  return {
+): ResolvedQuestion {
+  return resolvedQuestion({
     qid: "test.vraag",
     type: type as Question["type"],
     label: "Testvraag",
     ...extra,
-  } as Question;
+  } as Question);
 }
 
 function build(

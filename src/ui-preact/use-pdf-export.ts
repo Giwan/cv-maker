@@ -1,12 +1,8 @@
 import { useState } from "preact/hooks";
-import { FINISH_COPY } from "../constants/finish.ts";
-import {
-  exportDownloadStartedText,
-  exportFailedText,
-  exportSuccessText,
-} from "../constants/preview.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
+import type { UiStrings } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type {
   DraftExportSnapshot,
@@ -37,16 +33,24 @@ export function hasCurrentExportForDraft(concept: ConceptFile): boolean {
     lastExportSnapshot?.answersJson === answersJson(concept);
 }
 
-function exportResultText(result: PdfExportResult): string {
-  if (isPresent(result.path)) return exportSuccessText(result.path);
-  if (result.written) return exportSuccessText(result.fileName ?? "");
-  return exportDownloadStartedText(result.fileName ?? "");
+function exportResultText(
+  result: PdfExportResult,
+  strings: UiStrings,
+): string {
+  if (isPresent(result.path)) {
+    return strings.preview.exportSuccessText(result.path);
+  }
+  if (result.written) {
+    return strings.preview.exportSuccessText(result.fileName ?? "");
+  }
+  return strings.preview.exportDownloadStartedText(result.fileName ?? "");
 }
 
 export function usePdfExport(
   concept: ConceptFile | null | undefined,
   exportServices: ExportServices | undefined,
 ) {
+  const strings = useStrings();
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [succeeded, setSucceeded] = useState(false);
@@ -61,15 +65,15 @@ export function usePdfExport(
     try {
       const result = await exportServices.port.exportPdf(concept);
       if (!isPresent(result)) {
-        setStatus(FINISH_COPY.exportCancelledText);
+        setStatus(strings.finish.exportCancelledText);
         return false;
       }
       registerSuccessfulExport(concept);
-      setStatus(exportResultText(result));
+      setStatus(exportResultText(result, strings));
       setSucceeded(true);
       return true;
     } catch (cause) {
-      setError(exportFailedText(errorMessage(cause)));
+      setError(strings.preview.exportFailedText(errorText(cause, strings)));
       return false;
     } finally {
       setBusy(false);

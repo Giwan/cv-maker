@@ -2,7 +2,7 @@ import { Element } from "deno-dom";
 import { assert, assertEquals } from "./assert.ts";
 import {
   fixtureConceptWithoutPhoto,
-  fixtureQuestions,
+  fixtureRenderView,
 } from "./char-pdf-fixtures.ts";
 import { createPreactDocument } from "./preact-harness.ts";
 import { timestamp } from "../src/naming.ts";
@@ -12,6 +12,7 @@ import {
 } from "../src/runtime/browser/browser-export-port.ts";
 import type { Clock } from "../src/types/clock.ts";
 import type { ObjectUrls } from "../src/types/application.ts";
+import type { BrowserExportPortOptions } from "../src/types/runtime-browser.ts";
 import type { PdfExportInput } from "../src/types/storage.ts";
 import type {
   SavePickerFileHandle,
@@ -156,14 +157,9 @@ async function withPickerInstalled(
   }
 }
 
-function exportPortOptions(): {
-  questions: ReturnType<typeof fixtureQuestions>;
-  photoPort: null;
-  urls: ObjectUrls;
-  clock: Clock;
-} {
+function exportPortOptions(): BrowserExportPortOptions {
   return {
-    questions: fixtureQuestions(),
+    view: fixtureRenderView(),
     photoPort: null,
     urls: fakeObjectUrls(),
     clock: fixedClock,

@@ -19,8 +19,8 @@ is built/tested. It earns trust through evidence, not sales.
 - ⚠️ Claims may only repeat evidence in
   [privacy-and-storage.md](privacy-and-storage.md) and
   [pwa-verification.md](pwa-verification.md).
-- Site copy is Dutch; docs/code/commits are English (UK); UI stays Dutch until
-  i18n.
+- Site copy ships in Dutch and British English; docs/code/commits are English
+  (UK). Dutch keeps the root URLs, English lives under `/en/`.
 - Three surfaces: the public site (explanation, evidence, downloads), the CV app
   (browser/PWA or desktop wizard, independent), and a future undesigned
   organisation portal. App and site may share one artefact (site `/`, app
@@ -100,17 +100,27 @@ platforms receive links; others say “not yet tested”.
 Simple static HTML fragments plus one shared template, rendered by
 `scripts/build-public-site.ts`. No site framework. Fully static output: no
 server rendering/islands, analytics, cookies, CDNs, remote fonts or widgets.
-Base paths are relative; the output is separate from the wizard bundle and
-information pages contain no application JavaScript. `deno task site:serve`
-builds, serves and rebuilds the site locally on port 8001, watching `site/` for
-changes; `deno task pages:serve` serves the combined site-plus-app artefact on
-port 8002. Outbound evidence links are hyperlinks only: they use
-`rel="noopener"` and never load third-party assets.
+Interpolated text and attribute values are HTML-escaped at the build boundary;
+only source-controlled HTML fragments and explicit markup-bearing dictionary
+tokens are inserted raw. Base paths are relative; the output is separate from
+the wizard bundle and information pages contain no application JavaScript.
+`deno task site:serve` builds, serves and rebuilds the site locally on port
+8001, watching `site/` for changes; `deno task pages:serve` serves the combined
+site-plus-app artefact on port 8002. Outbound evidence links are hyperlinks
+only: they use `rel="noopener"` and never load third-party assets.
 
-Page copy lives in the Dutch fragments; shared chrome and icon symbols live in
-`template.html`; page metadata lives in the `PAGES` registry; files under
-`site/assets/` are copied verbatim for illustrations. A future locale adds its
-own fragment set and metadata entries; the builder and template stay shared.
+Page copy lives in one fragment set per locale under `site/pages/<locale>/`.
+Shared chrome and icon symbols live in `template.html`; navigation labels,
+metadata and footer copy live in `src/locales/site-*.ts`; routes live in
+`src/constants/public-site.ts`. Dutch stays at the root for stable existing
+URLs; British English uses the `/en/` subtree with English slugs. Pages link to
+their language alternates with `hreflang`, use the matching `lang` attribute,
+show a visible language switch and open the app with the matching `?lang=`
+launch parameter. Browser language is deliberately not used for automatic page
+redirects: static hosting cannot negotiate content server-side and the
+information pages contain no JavaScript. Files under `site/assets/` are copied
+verbatim for illustrations; the current CV example image is Dutch-language and
+is labelled as such in English copy.
 
 ## Editorial design ✅
 
@@ -122,7 +132,7 @@ shares the same tokens and font pairing.
   **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the
   OFL licence; `font-display: swap`, latin subset, zero external requests.
   Newsreader is reserved for the printed CV sheet, not the site.
-- **Palette**: warm archival sand — desk `#EFECE6`, ink `#181715`, secondary
+- **Palette**: warm archival sand: desk `#EFECE6`, ink `#181715`, secondary
   `#5A5853`; **Macaw Cobalt** `#144B94` (hover `#0F3A75`) for primary actions,
   active navigation and structural top rules; **Macaw Gold** `#FFD23F` for the
   hero status pill and selective accent rules (one audience column, the reopen
@@ -142,10 +152,10 @@ shares the same tokens and font pairing.
   werkt reuses the asymmetric idea: numbered steps in a trace-paper panel beside
   a reopen-existing-CV card and privacy note, with the environment comparison in
   a matching panel below. Inner pages share a reusable trace-paper component
-  vocabulary — `.panel` chrome with cobalt/gold top rules, `.trace-card` grids,
+  vocabulary: `.panel` chrome with cobalt/gold top rules, `.trace-card` grids,
   `.split-rows` Q&A/FAQ rows, `.icon-list` check/remove/warning lists,
   `.badge`/`.status-tag` labels, `.table-panel` claims tables and `.detail`
-  disclosures — all composed under a narrow `page-hero`.
+  disclosures, all composed under a narrow `page-hero`.
 - **Example preview**: the home hero places the fictional Aletta Jacobs CV
   (`site/assets/voorbeeld-aletta-jacobs-cv-nl.jpeg`) in a crisp opaque paper
   frame up to 340 px wide. It opens in a no-JavaScript `:target` lightbox with a
@@ -169,16 +179,16 @@ shares the same tokens and font pairing.
 
 ## Content requirements and out of scope
 
-- Plain Dutch accessible HTML: logical headings, contrast, keyboard operation,
-  useful alt text.
+- Plain Dutch or British English accessible HTML: logical headings, contrast,
+  keyboard operation, useful alt text and a correct `lang` attribute per page.
 - Public-site HTML marks `CV` with `<abbr title="curriculum vitae">CV</abbr>`;
   metadata that cannot carry elements uses the full term.
 - Sentences stay short and scannable; detail lives on the linked pages, not the
   first screen.
 - Neutral status labels only; recognisable app colours optional, but no wizard
   copy or component framework required.
-- Every screenshot/CV example visibly fictional (e.g. “Fictional example —
-  Samira de Vries”); never real CVs, client stories, logs or identifiable data.
+- Every screenshot/CV example visibly fictional (e.g. “Fictional example: Samira
+  de Vries”); never real CVs, client stories, logs or identifiable data.
 - Reporting copy warns visitors not to post real CVs or personal data.
 
 Out of scope: accounts, sync, cloud storage, payments; central records/portal;

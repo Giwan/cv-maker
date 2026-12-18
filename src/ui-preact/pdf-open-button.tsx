@@ -1,9 +1,9 @@
 import { useRef, useState } from "preact/hooks";
 import { MIME_PDF } from "../constants/media.ts";
 import { MAX_PDF_BYTES } from "../constants/pdf.ts";
-import { importFailedText, START_COPY } from "../constants/start.ts";
-import { errorMessage } from "../error-message.ts";
+import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
+import { useStrings } from "./locale-context.ts";
 import type { PdfOpenButtonProps } from "../types/ui/start.ts";
 import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -13,6 +13,7 @@ import { HiddenFileInput } from "./primitives/hidden-file-input.tsx";
 export function PdfOpenButton(
   { label, variant, iconPath, onOpenPdf }: PdfOpenButtonProps,
 ) {
+  const strings = useStrings();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,13 +22,13 @@ export function PdfOpenButton(
     const file = input.files?.[0];
     if (!isPresent(file)) return;
     if (file.size > MAX_PDF_BYTES) {
-      setError(START_COPY.pdfTooLarge);
+      setError(strings.start.pdfTooLarge);
       return;
     }
     try {
       await onOpenPdf(new Uint8Array(await file.arrayBuffer()));
     } catch (cause) {
-      setError(importFailedText(errorMessage(cause)));
+      setError(strings.start.importFailedText(errorText(cause, strings)));
     }
   };
 

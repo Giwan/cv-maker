@@ -9,12 +9,7 @@ import {
   renderInto,
   rootOf,
 } from "./preact-harness.ts";
-import { FINISH_COPY } from "../src/constants/finish.ts";
-import {
-  PREVIEW_EXPORT_LABEL,
-  PREVIEW_FINISH_LABEL,
-  PREVIEW_PHOTO_MISSING_NOTICE,
-} from "../src/constants/preview.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { QID } from "../src/constants/qids.ts";
 import type {
   ObjectUrls,
@@ -152,7 +147,7 @@ async function renderReady(): Promise<void> {
 }
 
 async function exportThroughUi(root: Element): Promise<void> {
-  await clickIn(buttonWithText(root, PREVIEW_EXPORT_LABEL));
+  await clickIn(buttonWithText(root, UI_NL_NL.preview.exportLabel));
   await flushEffects();
 }
 
@@ -177,7 +172,7 @@ Deno.test("export: a successful export guides the user to check the file before 
     root.querySelector('[role="status"]:not(.notice)'),
     "exportstatus",
   );
-  assertIncludes(status.textContent, FINISH_COPY.checkBeforeFinishHint);
+  assertIncludes(status.textContent, UI_NL_NL.finish.checkBeforeFinishHint);
 });
 
 Deno.test("export: a picker-written result honestly reports a completed save with the chosen name", async () => {
@@ -216,7 +211,7 @@ Deno.test("export: a cancelled export reports neutrally without an error and wit
     root.querySelector('[role="status"]:not(.notice)'),
     "exportstatus",
   );
-  assertEquals(status.textContent, FINISH_COPY.exportCancelledText);
+  assertEquals(status.textContent, UI_NL_NL.finish.exportCancelledText);
   assertEquals(root.querySelector('[role="alert"]'), null);
   assertEquals(calls.clears, 0);
   assertEquals(calls.finished, 0);
@@ -246,19 +241,19 @@ Deno.test("export: a failing export shows the honest failure and no success", as
 Deno.test("finish gating: before any export the finish action is disabled with a visible explanation", async () => {
   const { root } = exportHarness();
   await renderReady();
-  const button = buttonWithText(root, PREVIEW_FINISH_LABEL);
+  const button = buttonWithText(root, UI_NL_NL.preview.finishLabel);
   assertEquals(disabledOf(button), true);
-  assertIncludes(root.textContent, FINISH_COPY.exportRequiredHint);
+  assertIncludes(root.textContent, UI_NL_NL.finish.exportRequiredHint);
 });
 
 Deno.test("finish gating: a successful export enables the finish action and drops the explanation", async () => {
   const { root } = exportHarness();
   await renderReady();
   await exportThroughUi(root);
-  const button = buttonWithText(root, PREVIEW_FINISH_LABEL);
+  const button = buttonWithText(root, UI_NL_NL.preview.finishLabel);
   assertEquals(disabledOf(button), false);
   assertEquals(
-    root.textContent.includes(FINISH_COPY.exportRequiredHint),
+    root.textContent.includes(UI_NL_NL.finish.exportRequiredHint),
     false,
   );
 });
@@ -267,21 +262,30 @@ Deno.test("finish gating: a download-started export also enables finishing becau
   const { root } = exportHarness({ kind: "download" });
   await renderReady();
   await exportThroughUi(root);
-  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), false);
+  assertEquals(
+    disabledOf(buttonWithText(root, UI_NL_NL.preview.finishLabel)),
+    false,
+  );
 });
 
 Deno.test("finish gating: a cancelled export never enables finishing", async () => {
   const { root } = exportHarness({ kind: "cancel" });
   await renderReady();
   await exportThroughUi(root);
-  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), true);
+  assertEquals(
+    disabledOf(buttonWithText(root, UI_NL_NL.preview.finishLabel)),
+    true,
+  );
 });
 
 Deno.test("finish gating: a failed export never enables finishing", async () => {
   const { root } = exportHarness({ kind: "fail" });
   await renderReady();
   await exportThroughUi(root);
-  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), true);
+  assertEquals(
+    disabledOf(buttonWithText(root, UI_NL_NL.preview.finishLabel)),
+    true,
+  );
 });
 
 Deno.test("finish gating: unchanged content keeps the export fresh across a remount", async () => {
@@ -291,7 +295,7 @@ Deno.test("finish gating: unchanged content keeps the export fresh across a remo
   const remounted = harness.remount(harness.concept);
   await renderReady();
   assertEquals(
-    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    disabledOf(buttonWithText(remounted, UI_NL_NL.preview.finishLabel)),
     false,
   );
 });
@@ -307,12 +311,12 @@ Deno.test("finish gating: changed content after the export is stale and gates fi
   const remounted = harness.remount(changed);
   await renderReady();
   assertEquals(
-    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    disabledOf(buttonWithText(remounted, UI_NL_NL.preview.finishLabel)),
     true,
   );
-  assertIncludes(remounted.textContent, FINISH_COPY.exportStaleHint);
+  assertIncludes(remounted.textContent, UI_NL_NL.finish.exportStaleHint);
   assertEquals(
-    remounted.textContent.includes(FINISH_COPY.exportRequiredHint),
+    remounted.textContent.includes(UI_NL_NL.finish.exportRequiredHint),
     false,
   );
 });
@@ -329,7 +333,7 @@ Deno.test("finish gating: re-exporting the changed content enables finishing aga
   await renderReady();
   await exportThroughUi(remounted);
   assertEquals(
-    disabledOf(buttonWithText(remounted, PREVIEW_FINISH_LABEL)),
+    disabledOf(buttonWithText(remounted, UI_NL_NL.preview.finishLabel)),
     false,
   );
 });
@@ -341,7 +345,7 @@ Deno.test("finish gating: an export for another draft never enables finishing th
   const second = exportHarness();
   await renderReady();
   assertEquals(
-    disabledOf(buttonWithText(second.root, PREVIEW_FINISH_LABEL)),
+    disabledOf(buttonWithText(second.root, UI_NL_NL.preview.finishLabel)),
     true,
   );
 });
@@ -350,14 +354,14 @@ Deno.test("finish: clicking finish first asks explicit confirmation with the leg
   const { root, calls } = exportHarness();
   await renderReady();
   await exportThroughUi(root);
-  await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
+  await clickIn(buttonWithText(root, UI_NL_NL.preview.finishLabel));
   await flushEffects();
   const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
   assertEquals(dialog.getAttribute("aria-modal"), "true");
-  assertIncludes(dialog.textContent, FINISH_COPY.confirmTitle);
-  assertIncludes(dialog.textContent, FINISH_COPY.confirmMessage);
-  must(buttonWithText(root, FINISH_COPY.confirmLabel), "bevestig-knop");
-  must(buttonWithText(root, FINISH_COPY.cancelLabel), "annuleer-knop");
+  assertIncludes(dialog.textContent, UI_NL_NL.finish.confirmTitle);
+  assertIncludes(dialog.textContent, UI_NL_NL.finish.confirmMessage);
+  must(buttonWithText(root, UI_NL_NL.finish.confirmLabel), "bevestig-knop");
+  must(buttonWithText(root, UI_NL_NL.finish.cancelLabel), "annuleer-knop");
   assertEquals(calls.clears, 0);
 });
 
@@ -365,9 +369,9 @@ Deno.test("finish: cancelling the confirmation wipes nothing", async () => {
   const { root, calls } = exportHarness();
   await renderReady();
   await exportThroughUi(root);
-  await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
+  await clickIn(buttonWithText(root, UI_NL_NL.preview.finishLabel));
   await flushEffects();
-  await clickIn(buttonWithText(root, FINISH_COPY.cancelLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.finish.cancelLabel));
   await flushEffects();
   assertEquals(calls.clears, 0);
   assertEquals(calls.finished, 0);
@@ -378,9 +382,9 @@ Deno.test("finish: confirming wipes the stored concept and only then reports fin
   const { root, calls } = exportHarness();
   await renderReady();
   await exportThroughUi(root);
-  await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
+  await clickIn(buttonWithText(root, UI_NL_NL.preview.finishLabel));
   await flushEffects();
-  await clickIn(buttonWithText(root, FINISH_COPY.confirmLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.finish.confirmLabel));
   await flushEffects();
   assertEquals(calls.clears, 1);
   assertEquals(calls.finished, 1);
@@ -417,9 +421,9 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
   );
   await renderReady();
   await exportThroughUi(root);
-  await clickIn(buttonWithText(root, PREVIEW_FINISH_LABEL));
+  await clickIn(buttonWithText(root, UI_NL_NL.preview.finishLabel));
   await flushEffects();
-  await clickIn(buttonWithText(root, FINISH_COPY.confirmLabel));
+  await clickIn(buttonWithText(root, UI_NL_NL.finish.confirmLabel));
   await flushEffects();
   assertEquals(calls.clears, 1);
   assertEquals(calls.finished, 0);
@@ -443,7 +447,10 @@ Deno.test("finish: without export services the finish action stays available as 
     }) as never,
   );
   await renderReady();
-  assertEquals(disabledOf(buttonWithText(root, PREVIEW_FINISH_LABEL)), false);
+  assertEquals(
+    disabledOf(buttonWithText(root, UI_NL_NL.preview.finishLabel)),
+    false,
+  );
 });
 
 Deno.test("preview: a missing stored photo file surfaces an honest notice instead of staying silent", async () => {
@@ -467,7 +474,7 @@ Deno.test("preview: a missing stored photo file surfaces an honest notice instea
     }) as never,
   );
   await flushEffects();
-  assertIncludes(root.textContent, PREVIEW_PHOTO_MISSING_NOTICE);
+  assertIncludes(root.textContent, UI_NL_NL.preview.photoMissingNotice);
 });
 
 Deno.test("preview: a readable stored photo shows no missing-photo notice", async () => {
@@ -491,7 +498,10 @@ Deno.test("preview: a readable stored photo shows no missing-photo notice", asyn
     }) as never,
   );
   await flushEffects();
-  assertEquals(root.textContent.includes(PREVIEW_PHOTO_MISSING_NOTICE), false);
+  assertEquals(
+    root.textContent.includes(UI_NL_NL.preview.photoMissingNotice),
+    false,
+  );
 });
 
 Deno.test("preview: without export or finish services no export or finish buttons render", async () => {
@@ -506,8 +516,8 @@ Deno.test("preview: without export or finish services no export or finish button
     }) as never,
   );
   await renderReady();
-  assertEquals(root.textContent.includes(PREVIEW_EXPORT_LABEL), false);
-  assertEquals(root.textContent.includes(PREVIEW_FINISH_LABEL), false);
+  assertEquals(root.textContent.includes(UI_NL_NL.preview.exportLabel), false);
+  assertEquals(root.textContent.includes(UI_NL_NL.preview.finishLabel), false);
 });
 
 Deno.test("preview layout: the primary actions sit in a sticky bar above the preview iframe", async () => {
@@ -519,8 +529,8 @@ Deno.test("preview layout: the primary actions sit in a sticky bar above the pre
     button.textContent.trim()
   );
   assert(barButtons.includes("Inhoud aanpassen"));
-  assert(barButtons.includes(PREVIEW_EXPORT_LABEL));
-  assert(barButtons.includes(PREVIEW_FINISH_LABEL));
+  assert(barButtons.includes(UI_NL_NL.preview.exportLabel));
+  assert(barButtons.includes(UI_NL_NL.preview.finishLabel));
   const order = [...root.querySelectorAll(".preview-actions, iframe")];
   assert(order[0] === bar);
   assert(order[1] === frame);

@@ -1,10 +1,10 @@
 import { missingRequiredQuestions } from "../application/step-validation.ts";
 import { hasContent, isPresent } from "../guards.ts";
-import type { Step } from "../types/questions.ts";
+import type { ResolvedStep } from "../types/questions.ts";
 import type { MissingRequiredGroup } from "../types/ui/wizard.ts";
 
 function groupForStep(
-  step: Step,
+  step: ResolvedStep,
   stepIndex: number,
   answers: Record<string, unknown>,
 ): MissingRequiredGroup | null {
@@ -14,7 +14,7 @@ function groupForStep(
 }
 
 export function missingRequiredByStep(
-  steps: Step[],
+  steps: ResolvedStep[],
   answers: Record<string, unknown>,
 ): MissingRequiredGroup[] {
   return steps.flatMap((step, stepIndex) => {

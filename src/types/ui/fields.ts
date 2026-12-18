@@ -5,12 +5,12 @@ import type {
   GROUP_FOCUS,
 } from "../../constants/fields.ts";
 import type { ObjectUrls, PhotoPort } from "../application.ts";
-import type { Question } from "../questions.ts";
+import type { ResolvedQuestion } from "../questions.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
 
 export interface AnswerFieldProps {
-  question: Question;
+  question: ResolvedQuestion;
   value: unknown;
   onAnswer: SetAnswer;
   scope?: string;
@@ -32,7 +32,7 @@ export interface ChosenFile {
 }
 
 export interface FieldCardProps {
-  question: Question;
+  question: ResolvedQuestion;
   filled: boolean;
   requiredError?: boolean;
   scope?: string;
@@ -110,12 +110,12 @@ export type GroupEntry = Record<string, unknown>;
 
 export type GroupWriteAnswer = (
   index: number,
-  child: Question,
+  child: ResolvedQuestion,
   value: unknown,
 ) => void;
 
 export interface GroupInstanceProps {
-  question: Question;
+  question: ResolvedQuestion;
   entry: unknown;
   index: number;
   scope: string;
@@ -124,7 +124,7 @@ export interface GroupInstanceProps {
 }
 
 export interface GroupChildCardProps {
-  child: Question;
+  child: ResolvedQuestion;
   entry: unknown;
   index: number;
   scope: string;

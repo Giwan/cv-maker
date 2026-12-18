@@ -1,5 +1,27 @@
 # Changes
 
+## Localisation: `nl-NL` and `en-GB`
+
+- The app, PDF output and question editor now ship in Dutch and British English.
+  A language switcher in the topbar re-renders the wizard and PDF in the chosen
+  language without touching stored answers; the PDF follows the same language.
+- Question-set text is `LocalisedText` per locale. Options resolve to
+  `{ value, label }` pairs whose `value` is the canonical stored token, so
+  `qid`-keyed answers, conditional visibility and PDF predicates are
+  language-independent and language switches are non-destructive.
+- UI copy moved from `src/constants/` into `UiStrings`/`PdfStrings` dictionaries
+  (`src/locales/`), typed once in `src/types/locale.ts` and read through
+  `useStrings()`. User-facing failures are coded errors resolved to dictionary
+  text at the UI boundary. `deno task i18n:check` verifies per-locale key parity
+  and question-set completeness.
+- Locale selection is ephemeral (`?lang=` → `navigator.languages` → `nl-NL`), so
+  the temporary-mode zero-disk-writes contract is unchanged; desktop native
+  chrome stays Dutch.
+- The public information site now ships in both languages. Dutch keeps the root
+  URLs, British English lives under `/en/`, pages carry `hreflang` alternates
+  and visible language navigation, and links into the app pass the chosen
+  locale.
+
 ## Browser/PWA release implementation
 
 - The browser runtime now shares the production Preact wizard and question

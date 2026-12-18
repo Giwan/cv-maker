@@ -1,4 +1,3 @@
-import { PHOTO_UNAVAILABLE_NOTICE } from "../../constants/photo.ts";
 import { isPresent } from "../../guards.ts";
 import {
   isDate,
@@ -14,6 +13,7 @@ import {
   isYear,
 } from "../../question-type.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { useStrings } from "../locale-context.ts";
 import { publishVisibilityAnswer } from "./conditional-visibility.ts";
 import { DateField } from "./date-field.tsx";
 import { GroupField } from "./group-field.tsx";
@@ -35,6 +35,7 @@ export function isAnswerFieldType(type: unknown): boolean {
 }
 
 export function AnswerField(props: AnswerFieldProps) {
+  const strings = useStrings();
   publishVisibilityAnswer(props.question.qid, props.value);
   if (isTextarea(props.question.type)) return <TextareaField {...props} />;
   if (isYear(props.question.type)) return <YearField {...props} />;
@@ -49,7 +50,7 @@ export function AnswerField(props: AnswerFieldProps) {
     if (isPresent(props.photo)) {
       return <PhotoField {...props} photo={props.photo} />;
     }
-    return <CardHelp>{PHOTO_UNAVAILABLE_NOTICE}</CardHelp>;
+    return <CardHelp>{strings.photo.unavailableNotice}</CardHelp>;
   }
   return <TextField {...props} />;
 }

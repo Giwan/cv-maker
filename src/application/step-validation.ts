@@ -1,15 +1,17 @@
 import { isAnswerFilled } from "./answer-validation.ts";
 import { hasContent } from "../guards.ts";
-import type { Question, Step } from "../types/questions.ts";
+import type { AnswerCheckQuestion } from "../types/questions.ts";
 
-export function isRequiredQuestion(question: Question): boolean {
+export function isRequiredQuestion(
+  question: Pick<AnswerCheckQuestion, "required">,
+): boolean {
   return question.required === true;
 }
 
-export function missingRequiredQuestions(
-  step: Step,
+export function missingRequiredQuestions<Q extends AnswerCheckQuestion>(
+  step: { questions: Q[] },
   answers: Record<string, unknown>,
-): Question[] {
+): Q[] {
   return step.questions.filter((question) =>
     isRequiredQuestion(question) &&
     !isAnswerFilled(question, answers[question.qid])
@@ -17,7 +19,7 @@ export function missingRequiredQuestions(
 }
 
 export function hasMissingRequiredQuestions(
-  step: Step,
+  step: { questions: AnswerCheckQuestion[] },
   answers: Record<string, unknown>,
 ): boolean {
   return hasContent(missingRequiredQuestions(step, answers));

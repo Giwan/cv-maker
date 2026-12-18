@@ -8,13 +8,20 @@ import {
   renderInto,
   rootOf,
 } from "./preact-harness.ts";
-import { fixtureConcept, fixtureQuestions } from "./char-pdf-fixtures.ts";
+import {
+  fixtureConcept,
+  resolvedFixtureQuestions,
+} from "./char-pdf-fixtures.ts";
 import { renderConceptPdf } from "../src/application/render-concept-pdf.ts";
 import { loadCvPdf } from "../src/pdf/data.ts";
+import { UI_EN_GB } from "../src/locales/ui-en-GB.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
+import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
 import { PreviewScreen } from "../src/ui-preact/preview-screen.tsx";
 import type { ObjectUrls, PdfRenderPort } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
+import type { UiLocale } from "../src/types/ui/locale.ts";
 
 function fakeUrls() {
   const created: string[] = [];
@@ -61,15 +68,24 @@ function previewHarness(
   const preview: PreviewServices = { port, urls: urlHarness.urls };
   const backs: number[] = [];
   const doc = createPreactDocument();
-  const mount = (concept: ConceptFile) =>
-    renderInto(
+  const mount = (concept: ConceptFile, override?: Partial<UiLocale>) => {
+    const value: UiLocale = {
+      locale: "nl-NL",
+      strings: UI_NL_NL,
+      setLocale: () => {},
+      ...override,
+    };
+    return renderInto(
       doc,
-      h(PreviewScreen as never, {
-        concept,
-        preview,
-        onBack: () => backs.push(1),
-      }) as never,
+      h(UiLocaleContext.Provider as never, { value }, [
+        h(PreviewScreen as never, {
+          concept,
+          preview,
+          onBack: () => backs.push(1),
+        }),
+      ]) as never,
     );
+  };
   return {
     renders,
     backs,
@@ -208,7 +224,11 @@ Deno.test("preact preview: a render finishing after unmount never creates an obj
 Deno.test("preact preview integration: a draft with answers renders a real decodable PDF through the same render route", async () => {
   const concept = fixtureConcept();
   const port: PdfRenderPort = {
-    render: (input) => renderConceptPdf(input, fixtureQuestions()),
+    render: (input) =>
+      renderConceptPdf({
+        concept: input,
+        questions: resolvedFixtureQuestions(),
+      }),
   };
   const urlHarness = fakeUrls();
   const preview: PreviewServices = { port, urls: urlHarness.urls };
@@ -220,9 +240,27 @@ Deno.test("preact preview integration: a draft with answers renders a real decod
   await flushEffects();
   const frame = must(body.querySelector("iframe.preview-frame"), "frame");
   assertEquals(frame.getAttribute("src"), urlHarness.created[0]);
-  const rendered = await renderConceptPdf(concept, fixtureQuestions());
+  const rendered = await renderConceptPdf({
+    concept,
+    questions: resolvedFixtureQuestions(),
+  });
   const { envelope } = await loadCvPdf(rendered.bytes);
   assertEquals(envelope.concept.answers, concept.answers);
   const notice = must(body.querySelector(".notice"), "melding");
   assertEquals(notice.getAttribute("role"), "status");
+});
+
+Deno.test("preact preview: a UI locale switch does not regenerate the PDF object URL", async () => {
+  const harness = previewHarness(() => tinyPdf());
+  const concept = conceptFixture();
+  harness.mount(concept);
+  await flushEffects();
+
+  harness.mount(concept, { locale: "en-GB", strings: UI_EN_GB });
+  await flushEffects();
+
+  assertEquals(harness.renders.length, 1);
+  assertEquals(harness.urlHarness.created.length, 1);
+  assertEquals(harness.urlHarness.revoked, []);
+  harness.unmount();
 });

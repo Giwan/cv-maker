@@ -1,13 +1,22 @@
 import type { Clock } from "./clock.ts";
+import type { Locale } from "./locale.ts";
 import type { PhotoInput } from "./pdf.ts";
+import type { ResolvedQuestionSet } from "./questions.ts";
 import type { QuestionSet } from "./questions.ts";
 import type { PhotoReferenceResolver } from "./resume.ts";
 import type { ConceptFile, RenderedPdf } from "./session.ts";
-import type { PdfExportPort, StoredPhotoReference } from "./storage.ts";
+import type {
+  PdfExportPort,
+  PdfWriter,
+  StoredPhotoReference,
+} from "./storage.ts";
+import type { PdfSaveTargetChooser } from "./save-dialog.ts";
 
 export interface SessionSnapshot {
   revision: number;
-  questions: QuestionSet;
+  questions: ResolvedQuestionSet;
+  locale: Locale;
+  questionLocale: Locale;
   concept: ConceptFile | null;
   stepIndex: number;
 }
@@ -23,11 +32,13 @@ export interface SessionController {
   setAnswer(qid: string, value: unknown): void;
   removeAnswer(qid: string): void;
   goToStep(stepIndex: number): void;
+  setLocale(locale: Locale): void;
 }
 
 export interface SessionControllerOptions {
   questions: QuestionSet;
   appVersion: string;
+  locale?: Locale;
   clock?: Clock;
   initialConcept?: ConceptFile | null;
 }
@@ -56,13 +67,18 @@ export interface SaveCoordinator {
   dispose(): void;
 }
 
-export interface ExportConceptPdfInput {
+export interface RenderConceptPdfInput {
   concept: ConceptFile;
-  questions: QuestionSet;
-  destination: PdfExportPort;
+  questions: ResolvedQuestionSet;
   photo?: PhotoInput;
   clock?: Clock;
   resolvePhotoReference?: PhotoReferenceResolver;
+  locale?: Locale;
+}
+
+export interface ExportConceptPdfInput extends RenderConceptPdfInput {
+  locale: Locale;
+  destination: PdfExportPort;
 }
 
 export interface ExportedConceptPdf {
@@ -83,10 +99,23 @@ export interface PhotoPort {
 
 export type PhotoTranscoder = (input: PhotoInput) => Promise<PhotoInput>;
 
+export type ImageBitmapDecoder = (blob: Blob) => Promise<ImageBitmap>;
+
+export interface ImageBitmapDecoderHost {
+  createImageBitmap?: ImageBitmapDecoder;
+}
+
 export interface BrowserPhotoPort extends PhotoPort {
   seed(file: string, input: PhotoInput): void;
   clear(): void;
 }
+
+export interface PdfRenderView {
+  questions: ResolvedQuestionSet;
+  locale: Locale;
+}
+
+export type PdfRenderViewProvider = () => PdfRenderView;
 
 export interface PdfRenderPort {
   render(concept: ConceptFile): Promise<RenderedPdf>;
@@ -100,4 +129,15 @@ export interface ObjectUrls {
 export interface PdfImportOptions {
   photoPort?: PhotoPort | null;
   clock?: Clock;
+}
+
+export interface RenderSessionOptions {
+  questions?: QuestionSet;
+  locale?: Locale;
+  clock?: Clock;
+}
+
+export interface DesktopSessionOptions extends RenderSessionOptions {
+  writer?: PdfWriter;
+  chooseTarget?: PdfSaveTargetChooser;
 }

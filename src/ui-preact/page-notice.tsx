@@ -1,8 +1,5 @@
 import { CHECK_ICON_PATH, WARNING_ICON_PATH } from "../constants/icons.ts";
-import {
-  pageCountWarningText,
-  PREVIEW_SINGLE_PAGE_TEXT,
-} from "../constants/preview.ts";
+import { useStrings } from "./locale-context.ts";
 
 import type { PageNoticeProps } from "../types/ui/preview.ts";
 import { CvText } from "./cv-text.tsx";
@@ -13,11 +10,12 @@ function multiPage(pageCount: number): boolean {
 }
 
 export function PageNotice({ pageCount }: PageNoticeProps) {
+  const strings = useStrings();
   if (multiPage(pageCount)) {
     return (
       <Notice iconPath={WARNING_ICON_PATH}>
         <p>
-          <CvText text={pageCountWarningText(pageCount)} />
+          <CvText text={strings.preview.pageCountWarningText(pageCount)} />
         </p>
       </Notice>
     );
@@ -25,7 +23,7 @@ export function PageNotice({ pageCount }: PageNoticeProps) {
   return (
     <Notice iconPath={CHECK_ICON_PATH} ok>
       <p>
-        <CvText text={PREVIEW_SINGLE_PAGE_TEXT} />
+        <CvText text={strings.preview.singlePageText} />
       </p>
     </Notice>
   );

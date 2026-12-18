@@ -7,6 +7,9 @@ import {
   rootOf,
 } from "./preact-harness.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
+import { UI_EN_GB } from "../src/locales/ui-en-GB.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
+import type { UiStrings } from "../src/types/locale.ts";
 import type { ConceptFile, RenderedPdf } from "../src/types/session.ts";
 import type {
   LivePreviewStatus,
@@ -111,11 +114,18 @@ function harness(port?: LivePreviewStatusOptions["preview"]["port"]) {
   const renderProbe = async (
     active: boolean,
     concept: ConceptFile | null,
+    strings: UiStrings = UI_NL_NL,
   ): Promise<void> => {
     renderInto(
       doc,
       h(Probe as never, {
-        options: { active, concept, preview, scheduler: scheduler.scheduler },
+        options: {
+          active,
+          concept,
+          preview,
+          strings,
+          scheduler: scheduler.scheduler,
+        },
         report: (status: LivePreviewStatus) => {
           latest = status;
         },
@@ -244,5 +254,20 @@ Deno.test("live preview status: a stale in-flight render is never adopted", asyn
 
   assertEquals(scene.objectUrls.created.length, 0);
   assertEquals(scene.latest()?.objectUrl, null);
+  scene.unmount();
+});
+
+Deno.test("live preview status: a UI locale switch does not regenerate the preview", async () => {
+  const scene = harness();
+  const concept = conceptWithAnswers();
+  await scene.renderProbe(true, concept, UI_NL_NL);
+  assert(scene.scheduler.runNext());
+  await flushEffects();
+
+  await scene.renderProbe(true, concept, UI_EN_GB);
+
+  assertEquals(scene.renderCalls.count, 1);
+  assertEquals(scene.objectUrls.created.length, 1);
+  assertEquals(scene.scheduler.pendingCount(), 0);
   scene.unmount();
 });

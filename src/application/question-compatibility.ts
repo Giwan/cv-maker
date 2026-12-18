@@ -4,13 +4,12 @@ import type {
   QuestionSetReference,
   UnknownSetQuestionCompatibility,
 } from "../types/question-compatibility.ts";
-import type { QuestionSet } from "../types/questions.ts";
 import type { ConceptFile } from "../types/session.ts";
 import { copyValue } from "./immutable.ts";
 
 export function questionCompatibility(
   used: QuestionSetReference,
-  current: QuestionSet,
+  current: QuestionSetReference,
 ): QuestionCompatibility {
   if (used.id !== current.id) {
     return {
@@ -46,7 +45,7 @@ export function isSameSetDifferentVersionCompatibility(
 
 export function conceptUsingQuestionSet(
   concept: ConceptFile,
-  questions: QuestionSet,
+  questions: QuestionSetReference,
 ): ConceptFile {
   const next = copyValue(concept);
   next.questions = { id: questions.id, version: questions.version };

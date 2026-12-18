@@ -89,7 +89,7 @@ Deno.test("de linkerkolom houdt aan beide kanten padding", () => {
 });
 
 Deno.test("renderPdf vult de hele zijbalk met grijs", async () => {
-  const { bytes } = await renderPdf(sampleResume);
+  const { bytes } = await renderPdf({ resume: sampleResume });
   const shapes = parseFilledShapes((await readContentStreams(bytes))[0] ?? "");
   const sidebar = requireShape(
     shapes,
@@ -114,7 +114,7 @@ Deno.test("renderPdf vult de hele zijbalk met grijs", async () => {
 });
 
 Deno.test("renderPdf zet de band over de volle breedte", async () => {
-  const { bytes } = await renderPdf(sampleResume);
+  const { bytes } = await renderPdf({ resume: sampleResume });
   const shapes = parseFilledShapes((await readContentStreams(bytes))[0] ?? "");
   const band = requireShape(
     shapes,
@@ -138,7 +138,7 @@ Deno.test("renderPdf zet de band over de volle breedte", async () => {
 });
 
 Deno.test("de naam en titel staan op één lijn met de rechterkolom", async () => {
-  const { bytes } = await renderPdf(sampleResume);
+  const { bytes } = await renderPdf({ resume: sampleResume });
   const positions = parseTextPositions(
     (await readContentStreams(bytes))[0] ?? "",
   );
@@ -156,7 +156,7 @@ Deno.test("de naam en titel staan op één lijn met de rechterkolom", async () =
 });
 
 Deno.test("de eerste sectiekop staat in de linkerkolom", async () => {
-  const { bytes } = await renderPdf(sampleResume);
+  const { bytes } = await renderPdf({ resume: sampleResume });
   const positions = parseTextPositions(
     (await readContentStreams(bytes))[0] ?? "",
   );
@@ -166,7 +166,7 @@ Deno.test("de eerste sectiekop staat in de linkerkolom", async () => {
 });
 
 Deno.test("een vervolgpagina krijgt een dunne band en een grijze zijbalk", async () => {
-  const { bytes, pageCount } = await renderPdf(longResume());
+  const { bytes, pageCount } = await renderPdf({ resume: longResume() });
   assert(pageCount > 1, "de test moet wel over meerdere pagina's vallen");
 
   const streams = await readContentStreams(bytes);
