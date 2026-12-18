@@ -28,7 +28,7 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
 
 ## What it does
 
-- Seven-step wizard in Dutch or British English (one-tap switcher in the topbar;
+- Seven-step wizard in British English or Dutch (one-tap switcher in the topbar;
   the PDF follows the same language): contact, profile, work experience,
   education, skills and languages, certificates, finishing. Groups are
   repeatable; answers survive question-set updates and language switches by
@@ -45,8 +45,8 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
   draft.
 - One bundle serves both runtimes: the wizard on `/`, the question editor on
   `/beheer` (desktop only, it needs file bindings).
-- The public information site is static and bilingual: Dutch at the root,
-  British English under `/en/`, with language-aware links into the app.
+- The public information site is static and bilingual: British English at the
+  root, Dutch under `/nl/`, with language-aware links into the app.
 
 Depth: [docs/data-model.md](docs/data-model.md),
 [docs/design.md](docs/design.md),

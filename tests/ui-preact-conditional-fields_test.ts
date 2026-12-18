@@ -16,6 +16,7 @@ import { GroupField } from "../src/ui-preact/fields/group-field.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
@@ -30,6 +31,7 @@ function renderContactStep() {
   const controller = createSessionController({
     questions,
     appVersion: "visibility-test",
+    locale: DUTCH_LOCALE,
   });
   controller.startNewConcept();
   controller.goToStep(0);
@@ -78,6 +80,7 @@ Deno.test("preact conditional fields: a concept loaded with Nee hides the detail
   const controller = createSessionController({
     questions,
     appVersion: "visibility-test",
+    locale: DUTCH_LOCALE,
   });
   controller.startNewConcept();
   controller.setAnswer("basics.driversLicense", "Nee");
@@ -87,6 +90,7 @@ Deno.test("preact conditional fields: a concept loaded with Nee hides the detail
   const fresh = createSessionController({
     questions,
     appVersion: "visibility-test",
+    locale: DUTCH_LOCALE,
     initialConcept: stored ?? undefined,
   });
   const doc = createPreactDocument();

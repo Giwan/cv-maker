@@ -1,11 +1,11 @@
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
-import { DEFAULT_LOCALE } from "../src/constants/locale.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import type { Concept } from "../src/types/questions.ts";
 import { toResume } from "../src/resume.ts";
 
-const questions = resolveQuestionSet(defaultQuestions(), DEFAULT_LOCALE);
+const questions = resolveQuestionSet(defaultQuestions(), DUTCH_LOCALE);
 
 const concept: Concept = {
   schemaVersion: 1,

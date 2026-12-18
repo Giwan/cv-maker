@@ -1,7 +1,6 @@
 import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
 import {
   BRITISH_ENGLISH_LOCALE,
-  DEFAULT_LOCALE,
   DUTCH_LOCALE,
   SUPPORTED_LOCALES,
 } from "./constants/locale.ts";
@@ -12,7 +11,12 @@ import {
   LICENCE_QID,
   YEARS_AHEAD,
 } from "./constants/fields.ts";
-import { INPUT_MODE, QUESTION_TYPE, TRANSFORM } from "./constants/questions.ts";
+import {
+  DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
+  INPUT_MODE,
+  QUESTION_TYPE,
+  TRANSFORM,
+} from "./constants/questions.ts";
 import { QID } from "./constants/qids.ts";
 import { isPresent } from "./guards.ts";
 import { RESUME_FIELD } from "./constants/resume.ts";
@@ -371,7 +375,7 @@ export function defaultQuestions(): QuestionSet {
     id: "nl-standaard",
     version: 1,
     title: both("CV-Maker standaardvragen", "CV-Maker standard questions"),
-    locale: DEFAULT_LOCALE,
+    locale: DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
     locales: [...SUPPORTED_LOCALES],
     updatedAt: new Date().toISOString(),
     steps: [

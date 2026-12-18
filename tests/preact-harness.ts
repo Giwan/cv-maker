@@ -1,7 +1,11 @@
 import { type Document, DOMParser, Element } from "deno-dom";
 import type { ComponentChildren } from "preact";
-import { options, render } from "preact";
+import { h, options, render } from "preact";
 import { isEmpty, isPresent } from "../src/guards.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
+import { stringsFor } from "../src/locales.ts";
+import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
+import type { UiLocale } from "../src/types/ui/locale.ts";
 
 type FrameCallback = (time: number) => void;
 
@@ -122,9 +126,19 @@ export function rootOf(doc: Document): Element {
   return root;
 }
 
+const TEST_UI_LOCALE: UiLocale = {
+  locale: DUTCH_LOCALE,
+  strings: stringsFor(DUTCH_LOCALE),
+  setLocale: () => {},
+};
+
+function withTestLocale(tree: ComponentChildren): ComponentChildren {
+  return h(UiLocaleContext.Provider, { value: TEST_UI_LOCALE }, tree);
+}
+
 export function renderInto(doc: Document, tree: ComponentChildren): Element {
   const root = rootOf(doc);
-  render(tree as never, root as unknown as HTMLElement);
+  render(withTestLocale(tree) as never, root as unknown as HTMLElement);
   return root;
 }
 

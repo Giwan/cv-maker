@@ -6,7 +6,7 @@ export const SUPPORTED_LOCALES = [
   BRITISH_ENGLISH_LOCALE,
 ] as const;
 
-export const DEFAULT_LOCALE = DUTCH_LOCALE;
+export const DEFAULT_LOCALE = BRITISH_ENGLISH_LOCALE;
 
 export const LOCALE_LAUNCH_PARAM = "lang";
 

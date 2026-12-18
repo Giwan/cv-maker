@@ -57,6 +57,6 @@ Deno.test("detectLocale: falls back to the default for unsupported browser langu
   withBrowserEnvironment(
     { languages: ["de-DE"], language: "fr-FR" },
     { search: "" },
-    () => assertEquals(detectLocale(), "nl-NL"),
+    () => assertEquals(detectLocale(), "en-GB"),
   );
 });

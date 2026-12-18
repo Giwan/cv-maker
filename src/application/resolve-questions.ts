@@ -33,8 +33,8 @@ function resolveOption(
 
 function resolveOptionalText(
   text: LocalisedText | undefined,
-  canonical: Locale,
   active: Locale,
+  canonical: Locale,
 ): string | undefined {
   return isPresent(text) ? resolveText(text, active, canonical) : undefined;
 }
@@ -47,9 +47,9 @@ function resolveQuestion(
   return {
     ...question,
     label: resolveText(question.label, active, canonical),
-    help: resolveOptionalText(question.help, canonical, active),
-    placeholder: resolveOptionalText(question.placeholder, canonical, active),
-    addLabel: resolveOptionalText(question.addLabel, canonical, active),
+    help: resolveOptionalText(question.help, active, canonical),
+    placeholder: resolveOptionalText(question.placeholder, active, canonical),
+    addLabel: resolveOptionalText(question.addLabel, active, canonical),
     options: question.options?.map((option) =>
       resolveOption(option, canonical, active)
     ),
@@ -67,7 +67,7 @@ function resolveStep(
   return {
     ...step,
     title: resolveText(step.title, active, canonical),
-    intro: resolveOptionalText(step.intro, canonical, active),
+    intro: resolveOptionalText(step.intro, active, canonical),
     questions: step.questions.map((question) =>
       resolveQuestion(question, canonical, active)
     ),

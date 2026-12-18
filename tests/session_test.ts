@@ -12,7 +12,10 @@ import {
   savePhoto,
 } from "../src/session.ts";
 import { defaultQuestions } from "../src/questions.ts";
-import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import { conceptPath, fileNameOf, photoPath } from "../src/paths.ts";
 import { ensureDir } from "../src/storage.ts";
@@ -102,12 +105,12 @@ Deno.test("exportQuestions schrijft een envelope", async () => {
   assertEquals(parsed.kind, "cv-maker-questions");
   assertEquals(parsed.questions.id, "nl-standaard");
   assertEquals(parsed.questions.schemaVersion, 1);
-  assert(fileNameOf(path).startsWith("cv-vragen - "));
+  assert(fileNameOf(path).startsWith("cv-questions - "));
 });
 
 Deno.test("exportQuestions uses the active locale in the export filename", async () => {
-  const { path } = await exportQuestions(BRITISH_ENGLISH_LOCALE);
-  assert(fileNameOf(path).startsWith("cv-questions - "));
+  const { path } = await exportQuestions(DUTCH_LOCALE);
+  assert(fileNameOf(path).startsWith("cv-vragen - "));
 });
 
 Deno.test("importQuestions hergebruikt antwoorden op qid", async () => {

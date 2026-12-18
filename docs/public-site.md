@@ -20,7 +20,7 @@ is built/tested. It earns trust through evidence, not sales.
   [privacy-and-storage.md](privacy-and-storage.md) and
   [pwa-verification.md](pwa-verification.md).
 - Site copy ships in Dutch and British English; docs/code/commits are English
-  (UK). Dutch keeps the root URLs, English lives under `/en/`.
+  (UK). British English keeps the root URLs, Dutch lives under `/nl/`.
 - Three surfaces: the public site (explanation, evidence, downloads), the CV app
   (browser/PWA or desktop wizard, independent), and a future undesigned
   organisation portal. App and site may share one artefact (site `/`, app
@@ -112,11 +112,11 @@ only: they use `rel="noopener"` and never load third-party assets.
 Page copy lives in one fragment set per locale under `site/pages/<locale>/`.
 Shared chrome and icon symbols live in `template.html`; navigation labels,
 metadata and footer copy live in `src/locales/site-*.ts`; routes live in
-`src/constants/public-site.ts`. Dutch stays at the root for stable existing
-URLs; British English uses the `/en/` subtree with English slugs. Pages link to
-their language alternates with `hreflang`, use the matching `lang` attribute,
-show a visible language switch and open the app with the matching `?lang=`
-launch parameter. Browser language is deliberately not used for automatic page
+`src/constants/public-site.ts`. British English stays at the root as the default
+entry; Dutch uses the `/nl/` subtree with Dutch slugs. Pages link to their
+language alternates with `hreflang`, use the matching `lang` attribute, show a
+visible language switch and open the app with the matching `?lang=` launch
+parameter. Browser language is deliberately not used for automatic page
 redirects: static hosting cannot negotiate content server-side and the
 information pages contain no JavaScript. Files under `site/assets/` are copied
 verbatim for illustrations; the current CV example image is Dutch-language and

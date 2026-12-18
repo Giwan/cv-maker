@@ -12,7 +12,7 @@ import { QUESTION_TYPE, TRANSFORM } from "../src/constants/questions.ts";
 import { QID } from "../src/constants/qids.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
-import { DEFAULT_LOCALE } from "../src/constants/locale.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { isPresent } from "../src/guards.ts";
 import { errorText } from "../src/locales.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
@@ -339,12 +339,12 @@ export function fixtureConceptWithoutPhoto(): ConceptFile {
 }
 
 export function resolvedFixtureQuestions(): ResolvedQuestionSet {
-  return resolveQuestionSet(fixtureQuestions(), DEFAULT_LOCALE);
+  return resolveQuestionSet(fixtureQuestions(), DUTCH_LOCALE);
 }
 
 export function fixtureRenderView(): PdfRenderViewProvider {
   const questions = resolvedFixtureQuestions();
-  return () => ({ questions, locale: DEFAULT_LOCALE });
+  return () => ({ questions, locale: DUTCH_LOCALE });
 }
 
 export function fixtureResume(concept = fixtureConcept()): Resume {

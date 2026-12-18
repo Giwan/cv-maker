@@ -1,7 +1,10 @@
-import { QUESTION_TYPES } from "./constants/questions.ts";
+import {
+  DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
+  QUESTION_TYPES,
+} from "./constants/questions.ts";
 import { SCHEMA_VERSION } from "./constants/schema.ts";
 import { VALIDATION_ERROR } from "./constants/validation.ts";
-import { canonicalLocale } from "./locales.ts";
+import { localeOrDefault } from "./locales.ts";
 import { isGroup, isOptionQuestion } from "./question-type.ts";
 import {
   hasContent,
@@ -47,7 +50,7 @@ function addError(
 }
 
 function canonicalLocaleOf(value: Record<string, unknown>): Locale {
-  return canonicalLocale(value.locale);
+  return localeOrDefault(value.locale, DEFAULT_QUESTION_SET_CANONICAL_LOCALE);
 }
 
 function validLocalisedText(

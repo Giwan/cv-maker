@@ -44,7 +44,7 @@ function radiosIn(root: Element): Element[] {
 Deno.test("locale switcher: exposes both languages directly as a labelled radio group", () => {
   const { root } = renderSwitcher();
   const group = must(root.querySelector('[role="radiogroup"]'), "radio group");
-  assertEquals(group.getAttribute("aria-label"), "Taal");
+  assertEquals(group.getAttribute("aria-label"), "Language");
   assertEquals(root.querySelector("select"), null);
 
   const radios = radiosIn(group);
@@ -53,9 +53,9 @@ Deno.test("locale switcher: exposes both languages directly as a labelled radio 
     radios.map((radio) => inputValue(radio)),
     ["nl-NL", "en-GB"],
   );
-  assertEquals(checkedOf(radios[0]), true);
-  assertEquals(checkedOf(radios[1]), false);
-  assertEquals(radios[0].getAttribute("tabindex"), "0");
+  assertEquals(checkedOf(radios[0]), false);
+  assertEquals(checkedOf(radios[1]), true);
+  assertEquals(radios[1].getAttribute("tabindex"), "0");
 
   const labels = [
     ...group.querySelectorAll(".locale-switcher__text"),
@@ -76,7 +76,7 @@ Deno.test("locale switcher: exposes both languages directly as a labelled radio 
 });
 
 Deno.test("locale switcher: selecting the visible alternative chooses that locale", async () => {
-  const { root, chosen } = renderSwitcher();
+  const { root, chosen } = renderSwitcher("nl-NL");
   await checkIn(radiosIn(root)[1], true);
   assertEquals(chosen, ["en-GB"]);
 });

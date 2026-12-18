@@ -19,6 +19,7 @@ import { GroupField } from "../src/ui-preact/fields/group-field.tsx";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { groupStepIndex } from "../src/ui-preact/wizard-state.ts";
@@ -437,6 +438,7 @@ function renderSlice(targetStep?: number) {
   const controller = createSessionController({
     questions,
     appVersion: "parity-test",
+    locale: DUTCH_LOCALE,
   });
   controller.startNewConcept();
   controller.goToStep(targetStep ?? groupStepIndex(questions));

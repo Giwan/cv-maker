@@ -3,6 +3,7 @@ import { readContentStreams } from "./pdf-content.ts";
 import type { FilledShape } from "./pdf-shapes.ts";
 import { parseFilledShapes, parseTextPositions } from "./pdf-shapes.ts";
 import { renderPdf } from "../src/pdf.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import {
   BAND_HEIGHT,
   LEFT_COLUMN,
@@ -89,7 +90,10 @@ Deno.test("de linkerkolom houdt aan beide kanten padding", () => {
 });
 
 Deno.test("renderPdf vult de hele zijbalk met grijs", async () => {
-  const { bytes } = await renderPdf({ resume: sampleResume });
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    locale: DUTCH_LOCALE,
+  });
   const shapes = parseFilledShapes((await readContentStreams(bytes))[0] ?? "");
   const sidebar = requireShape(
     shapes,
@@ -114,7 +118,10 @@ Deno.test("renderPdf vult de hele zijbalk met grijs", async () => {
 });
 
 Deno.test("renderPdf zet de band over de volle breedte", async () => {
-  const { bytes } = await renderPdf({ resume: sampleResume });
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    locale: DUTCH_LOCALE,
+  });
   const shapes = parseFilledShapes((await readContentStreams(bytes))[0] ?? "");
   const band = requireShape(
     shapes,
@@ -138,7 +145,10 @@ Deno.test("renderPdf zet de band over de volle breedte", async () => {
 });
 
 Deno.test("de naam en titel staan op één lijn met de rechterkolom", async () => {
-  const { bytes } = await renderPdf({ resume: sampleResume });
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    locale: DUTCH_LOCALE,
+  });
   const positions = parseTextPositions(
     (await readContentStreams(bytes))[0] ?? "",
   );
@@ -156,7 +166,10 @@ Deno.test("de naam en titel staan op één lijn met de rechterkolom", async () =
 });
 
 Deno.test("de eerste sectiekop staat in de linkerkolom", async () => {
-  const { bytes } = await renderPdf({ resume: sampleResume });
+  const { bytes } = await renderPdf({
+    resume: sampleResume,
+    locale: DUTCH_LOCALE,
+  });
   const positions = parseTextPositions(
     (await readContentStreams(bytes))[0] ?? "",
   );

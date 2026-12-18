@@ -72,7 +72,9 @@ Ordered, testable steps. Each lands green under `deno task verify`.
   `LocalisedText = string | Partial<Record<Locale, string>>`; `UiStrings` and
   `PdfStrings` interfaces (filled in Steps 4 and 6).
 - `src/constants/locale.ts`: add `SUPPORTED_LOCALES = ["nl-NL", "en-GB"]` and
-  `DEFAULT_LOCALE`; the default is the final fallback.
+  `DEFAULT_LOCALE`; British English is the final app fallback.
+- `src/constants/questions.ts` owns `DEFAULT_QUESTION_SET_CANONICAL_LOCALE`; it
+  stays Dutch so existing canonical answer tokens do not move.
 - `src/locales.ts`: pure `resolveText(text, locale, fallback)`;
   `isLocale`/`isSupportedLocale` predicates via `includes` over
   `SUPPORTED_LOCALES`, so no literal comparisons and no scanner exemption.
@@ -183,10 +185,10 @@ Ordered, testable steps. Each lands green under `deno task verify`.
 
 - `pickLocale(candidates, supported)` in `src/locales.ts`: URL launch param (a
   constant, also used by Phase 2 site links), then the first supported
-  `navigator.languages` entry, then `navigator.language`, then `DEFAULT_LOCALE`.
-  Ephemeral by design: nothing is written to storage, preserving the
-  zero-implicit-storage contract. Remembering the last choice (for example
-  inside the draft record) is a later product decision.
+  `navigator.languages` entry, then `navigator.language`, then the English
+  `DEFAULT_LOCALE`. Ephemeral by design: nothing is written to storage,
+  preserving the zero-implicit-storage contract. Remembering the last choice
+  (for example inside the draft record) is a later product decision.
 - Effective question locale per set: the UI locale when the set declares it,
   else the canonical locale, with a subtle notice that questions remain in the
   set's language (Product decisions).
@@ -197,7 +199,7 @@ Ordered, testable steps. Each lands green under `deno task verify`.
   rerenders - the draft, keyed by `qid`, is untouched.
 - Accessibility: sync `document.documentElement.lang` and keep `document.title`
   via `useDocumentTitle` on every locale change (WCAG 2.2 SC 3.1.1).
-  `index.html`'s `lang="nl"` becomes the pre-hydration default.
+  `index.html`'s `lang="en"` becomes the pre-hydration default.
 - Desktop shell chrome follows the active locale: `UiLocaleProvider` publishes
   the locale through the `setUiLocale` binding, the desktop shell rebuilds the
   application menu, native save dialogs receive the export locale, and HTTP
@@ -251,11 +253,10 @@ Ordered, testable steps. Each lands green under `deno task verify`.
 `site/pages/<locale>/*.html` contains one static fragment set per locale,
 assembled by [`build-public-site.ts`](../scripts/build-public-site.ts) and then
 combined by [`build-pages-artifact.ts`](../scripts/build-pages-artifact.ts);
-requirements live in [public-site.md](public-site.md). Dutch is the default and
-keeps the existing root URLs; British English lives under `/en/` with English
-slugs. This deviates deliberately from the earlier one-subtree-per-locale sketch
-because static hosting has no server-side locale redirect and the root must
-remain a useful Dutch entry point.
+requirements live in [public-site.md](public-site.md). British English is the
+default and keeps the root URLs; Dutch lives under `/nl/` with Dutch slugs.
+Static hosting has no server-side locale redirect, so language choice uses
+explicit links rather than automatic page redirects.
 
 Routes live in `src/constants/public-site.ts`; `src/public-site.ts` derives
 relative links and locale-aware app launch/return URLs. Page metadata,
@@ -282,7 +283,8 @@ Decided for Phases 1 and 2:
   set's canonical locale when the set does not declare the active one, with a
   visible notice.
 - Locale selection is ephemeral (URL param, then `navigator.languages`, then
-  `navigator.language`, then `DEFAULT_LOCALE`); nothing persists in Phase 1.
+  `navigator.language`, then the English `DEFAULT_LOCALE`); nothing persists in
+  Phase 1.
 - Desktop shell chrome and `main.ts` HTTP fallback strings follow the active or
   requested locale; menu navigation preserves the active webview locale in the
   target URL, and the app-supplied shutdown fallback question follows the active

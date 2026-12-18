@@ -99,7 +99,7 @@ Deno.test("start screen: a site href renders the back link, the web badge and th
     root.querySelector("a.start-facts__link"),
     "privacylink",
   );
-  assertEquals(privacy.getAttribute("href"), "../privacy-en-gegevens/");
+  assertEquals(privacy.getAttribute("href"), "../nl/privacy-en-gegevens/");
 });
 
 Deno.test("start screen: without a site href the badge names the device and no site links render", () => {

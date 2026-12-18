@@ -1,7 +1,9 @@
 import { assertEquals } from "./assert.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
+import { defaultQuestions } from "../src/questions.ts";
 import type { QuestionSet } from "../src/types/questions.ts";
 
 function setWithOption(option: Record<string, string>): QuestionSet {
@@ -47,4 +49,28 @@ Deno.test("resolveQuestionSet: option values never fall back across locales", ()
     value: "",
     label: "Yes",
   }]);
+});
+
+Deno.test("resolveQuestionSet: optional texts use the active locale before canonical fallback", () => {
+  const set = setWithOption({ "nl-NL": "Ja", "en-GB": "Yes" });
+  set.steps[0].intro = { "nl-NL": "Intro nl", "en-GB": "Intro en" };
+  const question = set.steps[0].questions[0];
+  question.help = { "nl-NL": "Hulptekst", "en-GB": "Help text" };
+  question.placeholder = {
+    "nl-NL": "Nederlandse invoer",
+    "en-GB": "English input",
+  };
+  question.addLabel = { "nl-NL": "Toevoegen", "en-GB": "Add" };
+
+  const step = resolveQuestionSet(set, "en-GB").steps[0];
+  const resolved = step.questions[0];
+
+  assertEquals(step.intro, "Intro en");
+  assertEquals(resolved.help, "Help text");
+  assertEquals(resolved.placeholder, "English input");
+  assertEquals(resolved.addLabel, "Add");
+});
+
+Deno.test("defaultQuestions keeps Dutch as its canonical data locale", () => {
+  assertEquals(defaultQuestions().locale, DUTCH_LOCALE);
 });

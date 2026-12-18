@@ -16,6 +16,7 @@ import {
 } from "./preact-harness.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import type {
   ObjectUrls,
   PdfRenderPort,
@@ -180,6 +181,7 @@ function renderWizard(
   const controller = createSessionController({
     questions,
     appVersion: "parity-test",
+    locale: DUTCH_LOCALE,
   });
   controller.startNewConcept();
   controller.goToStep(contactStepIndex(questions));

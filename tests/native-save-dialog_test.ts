@@ -13,7 +13,10 @@ import {
   nativePdfTargetChooser,
   windowsSaveDialogSpec,
 } from "../src/runtime/desktop/save-dialog.ts";
-import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
 import { downloadsDir } from "../src/paths.ts";
 import type { CommandOutput, CommandSpec } from "../src/types/save-dialog.ts";
 
@@ -42,7 +45,7 @@ Deno.test("macOS save dialog spec uses the native chooser, the OS Downloads fold
   assertIncludes(script, "choose file name");
   assertIncludes(script, "path to downloads folder");
   assertIncludes(script, SAVE_DIALOG_ENV.suggestedName);
-  assertIncludes(script, UI_NL_NL.saveDialog.prompt);
+  assertIncludes(script, UI_EN_GB.saveDialog.prompt);
   assertEquals(
     spec.env[SAVE_DIALOG_ENV.suggestedName],
     "CV - Ada Example - 2026-02-03 0405.pdf",
@@ -53,12 +56,12 @@ Deno.test("macOS save dialog spec uses the native chooser, the OS Downloads fold
 Deno.test("macOS save dialog spec uses the active locale prompt", () => {
   const spec = macOsSaveDialogSpec(
     "CV - Ada Example.pdf",
-    BRITISH_ENGLISH_LOCALE,
+    DUTCH_LOCALE,
   );
   const script = spec.args.at(-1) ?? "";
 
-  assertIncludes(script, UI_EN_GB.saveDialog.prompt);
-  assert(!script.includes(UI_NL_NL.saveDialog.prompt));
+  assertIncludes(script, UI_NL_NL.saveDialog.prompt);
+  assert(!script.includes(UI_EN_GB.saveDialog.prompt));
 });
 
 Deno.test("Windows save dialog spec uses the OS save dialog with Downloads as initial directory", () => {

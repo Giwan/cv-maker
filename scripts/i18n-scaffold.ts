@@ -10,31 +10,32 @@ import type { PublicSiteStrings } from "../src/types/public-site.ts";
 import type { I18nGapReport, LocaleKeyGaps } from "../src/types/i18n.ts";
 
 const STUB_OPTION = "--stub";
-const NON_CANONICAL_LOCALES = SUPPORTED_LOCALES.filter((locale) =>
-  locale !== DEFAULT_LOCALE
+const REFERENCE_LOCALE = DEFAULT_LOCALE;
+const NON_REFERENCE_LOCALES = SUPPORTED_LOCALES.filter((locale) =>
+  locale !== REFERENCE_LOCALE
 );
 
 function dictionaryGaps<T>(
   reference: T,
   candidateFor: (locale: Locale) => T,
 ): LocaleKeyGaps[] {
-  return NON_CANONICAL_LOCALES.map((locale) => ({
+  return NON_REFERENCE_LOCALES.map((locale) => ({
     locale,
     keys: missingDictionaryKeys(reference, candidateFor(locale), ""),
   })).filter((entry) => hasContent(entry.keys));
 }
 
 function uiDictionaryGaps(): LocaleKeyGaps[] {
-  return dictionaryGaps(stringsFor(DEFAULT_LOCALE), stringsFor);
+  return dictionaryGaps(stringsFor(REFERENCE_LOCALE), stringsFor);
 }
 
 function pdfDictionaryGaps(): LocaleKeyGaps[] {
-  return dictionaryGaps(pdfStringsFor(DEFAULT_LOCALE), pdfStringsFor);
+  return dictionaryGaps(pdfStringsFor(REFERENCE_LOCALE), pdfStringsFor);
 }
 
 function siteDictionaryGaps(): LocaleKeyGaps[] {
   return dictionaryGaps<PublicSiteStrings>(
-    siteStringsFor(DEFAULT_LOCALE),
+    siteStringsFor(REFERENCE_LOCALE),
     siteStringsFor,
   );
 }

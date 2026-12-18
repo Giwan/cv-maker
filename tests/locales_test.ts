@@ -27,7 +27,7 @@ Deno.test("pickLocale: matches a supported locale by base language", () => {
 });
 
 Deno.test("pickLocale: falls back to the default for unknown languages", () => {
-  assertEquals(pickLocale(["de-DE"], SUPPORTED_LOCALES), "nl-NL");
+  assertEquals(pickLocale(["de-DE"], SUPPORTED_LOCALES), "en-GB");
 });
 
 Deno.test("urlWithLocale: pins the launch locale without dropping the fragment", () => {

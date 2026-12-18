@@ -133,36 +133,36 @@ Deno.test("public site locale dictionaries cover every page and chrome string", 
   }
 });
 
-Deno.test("public site routes keep Dutch at the root and English in its subtree", () => {
-  assertEquals(publicSitePath("home", "nl-NL"), "");
-  assertEquals(publicSitePath("home", "en-GB"), "en/");
+Deno.test("public site routes keep English at the root and Dutch in its subtree", () => {
+  assertEquals(publicSitePath("home", "nl-NL"), "nl/");
+  assertEquals(publicSitePath("home", "en-GB"), "");
   assertEquals(
     publicSitePath("privacy-and-data", "nl-NL"),
-    "privacy-en-gegevens/",
+    "nl/privacy-en-gegevens/",
   );
   assertEquals(
     publicSitePath("privacy-and-data", "en-GB"),
-    "en/privacy-and-data/",
+    "privacy-and-data/",
   );
 });
 
 Deno.test("public site hrefs stay relative across locale roots", () => {
-  assertEquals(publicSiteHref("", "en/"), "en/");
+  assertEquals(publicSiteHref("", "nl/"), "nl/");
   assertEquals(
-    publicSiteHref("en/how-it-works/", "privacy-en-gegevens/"),
-    "../../privacy-en-gegevens/",
+    publicSiteHref("nl/hoe-het-werkt/", "privacy-and-data/"),
+    "../../privacy-and-data/",
   );
-  assertEquals(publicSiteHref("en/", ""), "../");
+  assertEquals(publicSiteHref("nl/", ""), "../");
   assertEquals(publicSiteHref("", ""), "./");
 });
 
 Deno.test("public site launch and return links carry the active locale", () => {
   assertEquals(publicSiteLaunchPath("en-GB"), "app/?lang=en-GB");
-  assertEquals(publicSiteHomeHrefFromApp("nl-NL"), "../");
-  assertEquals(publicSiteHomeHrefFromApp("en-GB"), "../en/");
+  assertEquals(publicSiteHomeHrefFromApp("nl-NL"), "../nl/");
+  assertEquals(publicSiteHomeHrefFromApp("en-GB"), "../");
   assertEquals(
     publicSitePrivacyHrefFromApp("en-GB"),
-    "../en/privacy-and-data/",
+    "../privacy-and-data/",
   );
 });
 

@@ -22,7 +22,7 @@ import { browserWindowCtor } from "./src/desktop.ts";
 import { clearConcept } from "./src/session.ts";
 import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
-import { canonicalLocale, stringsFor, urlWithLocale } from "./src/locales.ts";
+import { localeOrDefault, stringsFor, urlWithLocale } from "./src/locales.ts";
 import { hasContent, isPresent, isRecord } from "./src/guards.ts";
 import { loopbackHttpUrl } from "./src/network.ts";
 import { hasPathTraversal } from "./src/paths.ts";
@@ -237,7 +237,7 @@ function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
 
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  const locale = canonicalLocale(url.searchParams.get(LOCALE_LAUNCH_PARAM));
+  const locale = localeOrDefault(url.searchParams.get(LOCALE_LAUNCH_PARAM));
   return await serveWizard(url.pathname, locale) ??
     await serveWizardAsset(url.pathname) ??
     notFound(locale);

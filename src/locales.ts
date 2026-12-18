@@ -38,8 +38,11 @@ export function isLocale(value: unknown): value is Locale {
     (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
 
-export function canonicalLocale(value: unknown): Locale {
-  return isLocale(value) ? value : DEFAULT_LOCALE;
+export function localeOrDefault(
+  value: unknown,
+  fallback: Locale = DEFAULT_LOCALE,
+): Locale {
+  return isLocale(value) ? value : fallback;
 }
 
 export function stringsFor(locale: Locale): UiStrings {

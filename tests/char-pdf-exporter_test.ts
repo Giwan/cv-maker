@@ -14,6 +14,7 @@ import {
   finishSessionWithSaveDialog,
   renderSession,
 } from "../src/exporter.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { MIME_PNG } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { joinPath, photoPath } from "../src/paths.ts";
@@ -33,6 +34,7 @@ Deno.test("renderSession maps answers, renders their text and embeds the untouch
     const concept = fixtureConceptWithoutPhoto();
     const rendered = await renderSession(concept, {
       questions: fixtureQuestions(),
+      locale: DUTCH_LOCALE,
     });
     const { envelope } = await loadCvPdf(rendered.bytes);
     const positions = await firstPageText(rendered.bytes);

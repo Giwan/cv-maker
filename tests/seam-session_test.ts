@@ -57,10 +57,25 @@ function controller(
   return createSessionController({
     questions: questionsFixture(),
     appVersion: "test-version",
+    locale: DUTCH_LOCALE,
     clock,
     initialConcept,
   });
 }
+
+Deno.test("session controller uses English as the fallback UI locale", () => {
+  const subject = createSessionController({
+    questions: localisedQuestionsFixture(),
+    appVersion: "test-version",
+    clock: clockAt(FIRST_MOMENT),
+  });
+
+  const snapshot = subject.snapshot();
+
+  assertEquals(snapshot.locale, BRITISH_ENGLISH_LOCALE);
+  assertEquals(snapshot.questionLocale, BRITISH_ENGLISH_LOCALE);
+  assertEquals(snapshot.questions.steps[0].title, "Step 1");
+});
 
 Deno.test("session controller starts with revision zero and no concept", () => {
   const subject = controller();
@@ -194,6 +209,7 @@ Deno.test("setLocale republishes a snapshot resolved in the new locale", () => {
   const subject = createSessionController({
     questions: localisedQuestionsFixture(),
     appVersion: "test-version",
+    locale: DUTCH_LOCALE,
     clock: clockAt(FIRST_MOMENT),
   });
   const emitted: SessionSnapshot[] = [];

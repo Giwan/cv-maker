@@ -1,3 +1,5 @@
+import { DUTCH_LOCALE } from "./locale.ts";
+
 export const QUESTION_TYPE = {
   text: "text",
   textarea: "textarea",
@@ -29,6 +31,8 @@ export const TRANSFORM = {
 export const TRANSFORM_TYPES = Object.values(TRANSFORM);
 
 export const QUESTION_EXPORT_KIND = "cv-maker-questions";
+
+export const DEFAULT_QUESTION_SET_CANONICAL_LOCALE = DUTCH_LOCALE;
 
 export const INPUT_MODE = {
   text: "text",

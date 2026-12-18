@@ -1,11 +1,11 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
-import { DEFAULT_LOCALE } from "../constants/locale.ts";
+import { DEFAULT_QUESTION_SET_CANONICAL_LOCALE } from "../constants/questions.ts";
 import type { EditorLocales } from "../types/ui/editor.ts";
 
 const FALLBACK_EDITOR_LOCALES: EditorLocales = {
-  locales: [DEFAULT_LOCALE],
-  canonical: DEFAULT_LOCALE,
+  locales: [DEFAULT_QUESTION_SET_CANONICAL_LOCALE],
+  canonical: DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
 };
 
 export const EditorLocaleContext = createContext<EditorLocales>(

@@ -504,14 +504,14 @@ stylesheet, self-hosted Plus Jakarta Sans/Inter woff2 files under `site/fonts/`
 and local images under `site/assets/` (all copied into the artefact by the
 build). Routes live in `src/constants/public-site.ts`; navigation, metadata and
 footer copy live in `src/locales/site-*.ts`; `src/public-site.ts` derives
-relative links and locale-aware app launch/return URLs. Dutch remains at `/`,
-British English at `/en/`, and every page carries `lang`, `hreflang` alternates
-and visible language navigation. `deno task site:build` renders real HTML files
-into `dist/site` without JavaScript, forms, cookies, analytics, external fonts
-or third-party requests. The pages state privacy and release boundaries rather
-than repeating unverified marketing claims. Workflows validate the Pages
-artefact and assemble desktop release candidates; deployment and release
-publication remain protected environment actions.
+relative links and locale-aware app launch/return URLs. British English uses
+`/`, Dutch uses `/nl/`, and every page carries `lang`, `hreflang` alternates and
+visible language navigation. `deno task site:build` renders real HTML files into
+`dist/site` without JavaScript, forms, cookies, analytics, external fonts or
+third-party requests. The pages state privacy and release boundaries rather than
+repeating unverified marketing claims. Workflows validate the Pages artefact and
+assemble desktop release candidates; deployment and release publication remain
+protected environment actions.
 
 `deno task pages:build` combines that site with the PWA build into `dist/pages`:
 information at `/`, the application under `/app/`, plus `SHA256SUMS.txt` and an

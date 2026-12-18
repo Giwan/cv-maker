@@ -3,6 +3,7 @@ import { assert, assertEquals } from "./assert.ts";
 import { readContentStreams } from "./pdf-content.ts";
 import { parseTextPositions } from "./pdf-shapes.ts";
 import { renderPdf } from "../src/pdf.ts";
+import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { hasContent } from "../src/guards.ts";
 import type { Resume } from "../src/types/resume.ts";
 
@@ -122,6 +123,7 @@ Deno.test("a current work period is rendered with heden", async () => {
       basics: { name: "Period Example" },
       work: [{ name: "Fixture Labs", startDate: "2021-03" }],
     },
+    locale: DUTCH_LOCALE,
   });
   const [positions] = await positionsByPage(rendered.bytes);
 

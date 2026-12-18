@@ -45,7 +45,7 @@ Deno.test("menu navigation falls back to the default locale when the webview loc
 
   await navigateWithWindowLocale(target, "http://127.0.0.1:8000/");
 
-  assertEquals(navigated, ["http://127.0.0.1:8000/?lang=nl-NL"]);
+  assertEquals(navigated, ["http://127.0.0.1:8000/?lang=en-GB"]);
 });
 
 Deno.test("menuClickId reads only a validated event detail", () => {
