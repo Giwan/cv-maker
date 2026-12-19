@@ -14,6 +14,7 @@ import { CvText } from "../cv-text.tsx";
 import { cardTitleId } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
+import { QuestionExample } from "./question-example.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
 import { CardHead, CardTitle } from "../primitives/card.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
@@ -111,6 +112,7 @@ export function FieldCard(
         </span>
       </CardHead>
       {children}
+      <QuestionExample question={question} />
       <RequiredFieldNotice visible={requiredError} />
     </div>
   );

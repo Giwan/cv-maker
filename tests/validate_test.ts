@@ -101,6 +101,7 @@ Deno.test("optional question texts are validated in the canonical locale", () =>
   question.help = { "nl-NL": " ", "en-GB": "Help" };
   question.placeholder = { "nl-NL": " ", "en-GB": "Placeholder" };
   question.addLabel = { "nl-NL": " ", "en-GB": "Add" };
+  question.example = { "nl-NL": " ", "en-GB": "Example" };
 
   const errors = validateQuestionSet(questions);
   const paths = errors
@@ -111,5 +112,6 @@ Deno.test("optional question texts are validated in the canonical locale", () =>
     "steps[0].questions[0].help",
     "steps[0].questions[0].placeholder",
     "steps[0].questions[0].addLabel",
+    "steps[0].questions[0].example",
   ]);
 });

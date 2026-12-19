@@ -163,6 +163,7 @@ export const UI_NL_NL: UiStrings = {
     groupRemoveConfirmTitle: (label, position) =>
       `${label} ${position} verwijderen?`,
     ratingClearLabel: "Wissen",
+    exampleLabel: "Voorbeeld",
     requiredMarker: "*",
     requiredMarkerText: "verplicht",
   },

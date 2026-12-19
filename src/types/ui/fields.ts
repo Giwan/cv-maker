@@ -52,6 +52,10 @@ export interface RequiredFieldNoticeProps {
   visible: boolean;
 }
 
+export interface QuestionExampleProps {
+  question: ResolvedQuestion;
+}
+
 export interface PicklistCustomFormProps {
   question: ResolvedQuestion;
   scope: string;

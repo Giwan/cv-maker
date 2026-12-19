@@ -50,6 +50,7 @@ function resolveQuestion(
     help: resolveOptionalText(question.help, active, canonical),
     placeholder: resolveOptionalText(question.placeholder, active, canonical),
     addLabel: resolveOptionalText(question.addLabel, active, canonical),
+    example: resolveOptionalText(question.example, active, canonical),
     options: question.options?.map((option) =>
       resolveOption(option, canonical, active)
     ),

@@ -39,7 +39,13 @@ function scaffoldQuestion(
   locales: readonly Locale[],
   canonical: Locale,
 ): void {
-  const fields = ["label", "help", "placeholder", "addLabel"] as const;
+  const fields = [
+    "label",
+    "help",
+    "placeholder",
+    "addLabel",
+    "example",
+  ] as const;
   for (const field of fields) {
     const text = question[field];
     if (isPresent(text)) {
@@ -125,6 +131,7 @@ function questionGaps(
     locale,
   );
   pushTextGap(gaps, `${path}.addLabel`, "addLabel", question.addLabel, locale);
+  pushTextGap(gaps, `${path}.example`, "example", question.example, locale);
   optionGaps(question.options, path, locale, gaps);
   question.questions?.forEach((child, index) =>
     questionGaps(child, `${path}.questions[${index}]`, locale, gaps)

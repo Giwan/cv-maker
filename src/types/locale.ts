@@ -148,6 +148,7 @@ export interface UiStrings {
     groupRemoveAriaLabel: (label: string, position: number) => string;
     groupRemoveConfirmTitle: (label: string, position: number) => string;
     ratingClearLabel: string;
+    exampleLabel: string;
     requiredMarker: string;
     requiredMarkerText: string;
   };

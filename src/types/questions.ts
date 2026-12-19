@@ -26,6 +26,7 @@ export interface Question {
   min?: number;
   max?: number;
   addLabel?: LocalisedText;
+  example?: LocalisedText;
   columns?: number;
   inputMode?: QuestionInputMode;
   maxLength?: number;
@@ -39,12 +40,19 @@ export interface Question {
 export interface ResolvedQuestion extends
   Omit<
     Question,
-    "label" | "help" | "placeholder" | "addLabel" | "options" | "questions"
+    | "label"
+    | "help"
+    | "placeholder"
+    | "addLabel"
+    | "example"
+    | "options"
+    | "questions"
   > {
   label: string;
   help?: string;
   placeholder?: string;
   addLabel?: string;
+  example?: string;
   options?: ResolvedOption[];
   questions?: ResolvedQuestion[];
 }

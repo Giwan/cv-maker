@@ -82,6 +82,7 @@ Shared fields:
 | `label`       | `LocalisedText`   | yes      | The question text.                                                                                         |
 | `help`        | `LocalisedText`   | no       | Help text under the question.                                                                              |
 | `placeholder` | `LocalisedText`   | no       | Placeholder in the input field.                                                                            |
+| `example`     | `LocalisedText`   | no       | With `textarea`: a good example answer shown below the input.                                              |
 | `required`    | boolean           | no       | Question is required (default `false`).                                                                    |
 | `map`         | string            | yes*     | Path in JSON Resume; see §5. *Required for non-groups.                                                     |
 | `options`     | `LocalisedText[]` | per type | Option text for `radio`, `select`, `picklist` and `rating`.                                                |
@@ -260,7 +261,7 @@ Seven steps (`src/questions.ts`):
 | Step                     | Questions (qid)                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Contactgegevens       | `basics.name` (required), `basics.label`, `basics.phone`, `basics.email`, `basics.location.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails` |
-| 2. Profiel               | `basics.summary` (textarea)                                                                                                                                               |
+| 2. Profiel               | `basics.summary` (textarea, 6 rows, example)                                                                                                                              |
 | 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
 | 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
 | 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1-5)                                                                           |

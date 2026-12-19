@@ -180,6 +180,11 @@ function summaryQuestion(): Question {
       "Vertel kort iets over jezelf",
       "Tell us briefly about yourself",
     ),
+    rows: 6,
+    example: both(
+      "Nederlandse arts en voorvechtster van vrouwenrechten en vrede. Ik was de eerste vrouw die in Nederland geneeskunde studeerde en als arts aan de slag ging. Daarna engageerde ik me voor het kiesrecht van vrouwen en werd ik lid van de Tweede Kamer. Ik zet mijn ervaring graag in voor een rechtvaardige samenleving.",
+      "Dutch physician and campaigner for women's rights and peace. I was the first woman to study medicine in the Netherlands and practise as a doctor. I later campaigned for women's suffrage and became a member of parliament. I would gladly put my experience to work for a fairer society.",
+    ),
   });
 }
 

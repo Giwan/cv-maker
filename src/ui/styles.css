@@ -585,6 +585,29 @@ body {
   min-height: 96px;
 }
 
+.question-example {
+  padding: 12px;
+  background: var(--surface-input);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.question-example__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-secondary);
+}
+
+.question-example__text {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--on-surface-secondary);
+}
+
 .field-error {
   margin: 6px 0 0;
   font-size: 13px;

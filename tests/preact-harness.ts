@@ -5,6 +5,7 @@ import { isEmpty, isPresent } from "../src/guards.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { stringsFor } from "../src/locales.ts";
 import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
+import type { Locale } from "../src/types/locale.ts";
 import type { UiLocale } from "../src/types/ui/locale.ts";
 
 type FrameCallback = (time: number) => void;
@@ -126,19 +127,41 @@ export function rootOf(doc: Document): Element {
   return root;
 }
 
-const TEST_UI_LOCALE: UiLocale = {
-  locale: DUTCH_LOCALE,
-  strings: stringsFor(DUTCH_LOCALE),
-  setLocale: () => {},
-};
+const TEST_UI_LOCALES: Partial<Record<Locale, UiLocale>> = {};
 
-function withTestLocale(tree: ComponentChildren): ComponentChildren {
-  return h(UiLocaleContext.Provider, { value: TEST_UI_LOCALE }, tree);
+function testUiLocale(locale: Locale): UiLocale {
+  const cached = TEST_UI_LOCALES[locale];
+  if (cached) return cached;
+  const created: UiLocale = {
+    locale,
+    strings: stringsFor(locale),
+    setLocale: () => {},
+  };
+  TEST_UI_LOCALES[locale] = created;
+  return created;
 }
 
-export function renderInto(doc: Document, tree: ComponentChildren): Element {
+function withTestLocale(
+  tree: ComponentChildren,
+  locale: Locale,
+): ComponentChildren {
+  return h(
+    UiLocaleContext.Provider,
+    { value: testUiLocale(locale) },
+    tree,
+  );
+}
+
+export function renderInto(
+  doc: Document,
+  tree: ComponentChildren,
+  locale: Locale = DUTCH_LOCALE,
+): Element {
   const root = rootOf(doc);
-  render(withTestLocale(tree) as never, root as unknown as HTMLElement);
+  render(
+    withTestLocale(tree, locale) as never,
+    root as unknown as HTMLElement,
+  );
   return root;
 }
 

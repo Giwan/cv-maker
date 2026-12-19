@@ -1,6 +1,6 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assert, assertEquals } from "./assert.ts";
+import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import { resolvedQuestion } from "./question-fixtures.ts";
 import {
   clickIn,
@@ -15,8 +15,12 @@ import {
   typeIn,
 } from "./preact-harness.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
+import type { Locale } from "../src/types/locale.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
-import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import type {
   ObjectUrls,
   PdfRenderPort,
@@ -135,6 +139,38 @@ Deno.test("preact card shell: help text renders inside the head when present", (
   assertEquals(plain.querySelector(".card-help"), null);
 });
 
+Deno.test("preact card shell: a textarea question with an example stacks the example below the field", () => {
+  const card = renderCard(
+    makeQuestion(QUESTION_TYPE.textarea, {
+      example: { "nl-NL": "Voorbeeldprofiel" },
+    }),
+    false,
+  ).firstElementChild as Element;
+  const order = [...card.querySelectorAll(".field, .question-example")];
+  assertEquals(order.length, 2);
+  assert(order[0]?.classList.contains("field"));
+  assert(order[1]?.classList.contains("question-example"));
+  const example = must(
+    card.querySelector(".question-example"),
+    "voorbeeldpaneel",
+  );
+  assertIncludes(example.textContent ?? "", "Voorbeeldprofiel");
+  assertIncludes(example.textContent ?? "", UI_NL_NL.fields.exampleLabel);
+});
+
+Deno.test("preact card shell: questions without a textarea example keep a plain body", () => {
+  const plain = renderCard(makeQuestion(QUESTION_TYPE.textarea), false)
+    .firstElementChild as Element;
+  assertEquals(plain.querySelector(".question-example"), null);
+  const textWithExample = renderCard(
+    makeQuestion(QUESTION_TYPE.text, {
+      example: { "nl-NL": "Voorbeeld" },
+    }),
+    false,
+  ).firstElementChild as Element;
+  assertEquals(textWithExample.querySelector(".question-example"), null);
+});
+
 Deno.test("preact card shell: non-group cards have no group role", () => {
   const card = renderCard(makeQuestion(QUESTION_TYPE.text), false)
     .firstElementChild as Element;
@@ -177,12 +213,13 @@ function renderWizard(
   saveNow?: () => Promise<void>,
   services: { photo?: PhotoServices; preview?: PreviewServices } = {},
   extraProps: Record<string, unknown> = {},
+  locale: Locale = DUTCH_LOCALE,
 ) {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
     appVersion: "parity-test",
-    locale: DUTCH_LOCALE,
+    locale,
   });
   controller.startNewConcept();
   controller.goToStep(contactStepIndex(questions));
@@ -196,6 +233,7 @@ function renderWizard(
       preview: services.preview,
       ...extraProps,
     }) as never,
+    locale,
   );
   return { controller, root };
 }
@@ -302,6 +340,40 @@ Deno.test("preact wizard: clearing the answer flips the indicator back", async (
   assertEquals(snapshot.concept?.answers[QID.name], undefined);
   const check = must(root.querySelector(".check"), "vinkje");
   assertEquals(styleOf(check).visibility, "hidden");
+});
+
+Deno.test("preact wizard: the profile step shows the Dutch example beside the summary field", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await clickIn(navButtons(root)[1]);
+  const panel = must(
+    root.querySelector(".question-example"),
+    "voorbeeldpaneel",
+  );
+  assertIncludes(panel.textContent ?? "", "arts en voorvechtster");
+  assertIncludes(panel.textContent ?? "", UI_NL_NL.fields.exampleLabel);
+  const card = must(
+    root.querySelector('[data-qid="basics.summary"]'),
+    "samenvattingskaart",
+  );
+  assert(card.querySelector(".question-example") !== null);
+});
+
+Deno.test("preact wizard: the profile example follows the selected locale", async () => {
+  const { root } = renderWizard(
+    undefined,
+    {},
+    {},
+    BRITISH_ENGLISH_LOCALE,
+  );
+  await flushEffects();
+  await clickIn(navButtons(root)[1]);
+  const panel = must(
+    root.querySelector(".question-example"),
+    "example panel",
+  );
+  assertIncludes(panel.textContent ?? "", "physician and campaigner");
+  assertIncludes(panel.textContent ?? "", "Example");
 });
 
 function railButtons(root: Element): Element[] {

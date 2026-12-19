@@ -149,6 +149,12 @@ function validateQuestionTexts(
     errors,
     canonical,
   );
+  validateOptionalLocalisedText(
+    question.example,
+    `${path}.example`,
+    errors,
+    canonical,
+  );
 }
 
 function validateMap({ question, path, errors }: QuestionContext): void {

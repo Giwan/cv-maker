@@ -161,6 +161,7 @@ export const UI_EN_GB: UiStrings = {
     groupRemoveConfirmTitle: (label, position) =>
       `Remove ${label} ${position}?`,
     ratingClearLabel: "Clear",
+    exampleLabel: "Example",
     requiredMarker: "*",
     requiredMarkerText: "required",
   },

@@ -61,6 +61,7 @@ Deno.test("resolveQuestionSet: optional texts use the active locale before canon
     "en-GB": "English input",
   };
   question.addLabel = { "nl-NL": "Toevoegen", "en-GB": "Add" };
+  question.example = { "nl-NL": "Voorbeeld nl", "en-GB": "Example en" };
 
   const step = resolveQuestionSet(set, "en-GB").steps[0];
   const resolved = step.questions[0];
@@ -69,6 +70,7 @@ Deno.test("resolveQuestionSet: optional texts use the active locale before canon
   assertEquals(resolved.help, "Help text");
   assertEquals(resolved.placeholder, "English input");
   assertEquals(resolved.addLabel, "Add");
+  assertEquals(resolved.example, "Example en");
 });
 
 Deno.test("defaultQuestions keeps Dutch as its canonical data locale", () => {
