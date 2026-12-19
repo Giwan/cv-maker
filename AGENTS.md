@@ -16,7 +16,9 @@ functional composition, DRY, simplicity and finally brevity.
   architecture review. [Project conventions](docs/conventions.md) take
   precedence over skill examples.
 - Find the tests for the behaviour and look for existing helpers in
-  `src/guards.ts`, `src/platform.ts`, `src/media.ts` and the relevant module.
+  `src/guards.ts` (including the `orEmpty`, `orElse`, `orUndefined`, `orFalse`
+  fallbacks), `src/platform.ts`, `src/media.ts`, `src/ui-preact/dom-events.ts`
+  for UI event handlers and the relevant module.
 
 ## Test-driven development
 
@@ -162,9 +164,11 @@ deno task verify
 
 That runs `deno fmt --check`, `deno lint`, `deno task check` and
 `deno task test`. `tests/conventions_test.ts` automatically checks type
-placement, comments, loose string comparisons, bare emptiness checks, repeated
-dynamic import specifiers and repeated technical literals in scripts; violations
-fail with the file and line number.
+placement, comments, loose string comparisons, bare emptiness checks and
+fallbacks, bare JSX handlers and prop decisions, `currentTarget` outside
+`dom-events.ts`, presentation-layer imports and repeated dynamic import
+specifiers and technical literals in scripts; violations fail with the file and
+line number.
 
 ## Platform fact: the webview is WKWebView
 

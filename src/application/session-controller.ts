@@ -2,7 +2,7 @@ import { systemClock } from "../clock.ts";
 import { codedError } from "../coded-error.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { DEFAULT_LOCALE } from "../constants/locale.ts";
-import { assert, isPresent } from "../guards.ts";
+import { assert, isPresent, orElse } from "../guards.ts";
 import { questionSetLocale, resolveQuestionSet } from "./resolve-questions.ts";
 import type {
   SessionController,
@@ -79,7 +79,7 @@ export function createSessionController(
   let stepIndex = stepIndexFor(concept);
 
   function currentStepId(): string {
-    return questions().steps[stepIndex]?.id ?? "";
+    return orElse(questions().steps[stepIndex]?.id, "");
   }
 
   function snapshot(): SessionSnapshot {
@@ -142,7 +142,7 @@ export function createSessionController(
 
   function goToStep(nextStepIndex: number): void {
     const target = clampStepIndex(nextStepIndex);
-    const targetStepId = questions().steps[target]?.id ?? "";
+    const targetStepId = orElse(questions().steps[target]?.id, "");
     if (isNoOpStepWithoutConcept(concept, stepIndex, target)) return;
     if (isAlreadyVisitingTarget(concept, stepIndex, target, targetStepId)) {
       return;

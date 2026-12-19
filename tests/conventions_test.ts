@@ -6,12 +6,14 @@ import {
   findMisplacedIconPaths,
   findMisplacedTypes,
   findRawEmptyChecks,
+  findRawFallbacks,
   findRawStringComparisons,
   findRawTypeChecks,
   findRepeatedDynamicImports,
   findRepeatedTechnicalLiterals,
   readSourceFiles,
 } from "./source-scan.ts";
+import { findJsxViolations } from "./jsx-scan.ts";
 import { QUESTION_TYPES } from "../src/constants/questions.ts";
 import { isAnswerFieldType } from "../src/ui-preact/fields/answer-field.tsx";
 
@@ -268,4 +270,74 @@ Deno.test("de scanner herkent een losse stringvergelijking", () => {
     2,
     "Alleen de aangewezen helperfunctie mag een literal vergelijken.",
   );
+});
+
+Deno.test("JSX blijft declaratief", () => {
+  const violations = findJsxViolations(files);
+  assert(
+    violations.length === 0,
+    `Houd JSX declaratief: benoemde componenten in map(), geen inline ` +
+      `handlers en geen decisions in props:\n${describeViolations(violations)}`,
+  );
+});
+
+Deno.test("de scanner herkent JSX-schendingen", () => {
+  const violations = findJsxViolations([
+    {
+      path: "src/probe.tsx",
+      text: "const C = () => <button onClick={() => go()}>x</button>;",
+    },
+    {
+      path: "src/probe.tsx",
+      text: 'const C = () => <p title={a === b ? "x" : "y"}>t</p>;',
+    },
+    {
+      path: "src/probe.tsx",
+      text: "const C = ({ items }) => (\n" +
+        "  <ul>\n" +
+        "    {items.map((item) => <li key={item}>{item}</li>)}\n" +
+        "  </ul>\n" +
+        ");",
+    },
+    {
+      path: "src/probe.tsx",
+      text: "const C = () => <button onClick={go}>x</button>;",
+    },
+    {
+      path: "src/probe.tsx",
+      text: "const C = ({ items }) => (\n" +
+        "  <ul>\n" +
+        "    {items.map((item) => <Item key={item} item={item} />)}\n" +
+        "  </ul>\n" +
+        ");",
+    },
+  ]);
+  assertEquals(
+    violations.length,
+    3,
+    "Alleen de inline handler, de prop-beslissing en de map-markup zijn fout.",
+  );
+});
+
+Deno.test("fallbacks gaan via de or-helpers", () => {
+  const violations = findRawFallbacks(files);
+  assert(
+    violations.length === 0,
+    `Gebruik orEmpty, orElse, orUndefined of orFalse uit src/guards.ts:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent een kale fallback", () => {
+  const violations = findRawFallbacks([
+    { path: "src/probe.ts", text: "const items = list ?? [];" },
+    { path: "src/probe.ts", text: 'const name = value ?? "";' },
+    { path: "src/probe.ts", text: "const flag = maybe ?? false;" },
+    { path: "src/probe.ts", text: "const missing = maybe ?? undefined;" },
+    { path: "src/probe.ts", text: "const other = value ?? fallback;" },
+    { path: "src/guards.ts", text: "const items = list ?? [];" },
+    { path: "src/selftest.ts", text: 'const text = node.textContent ?? "";' },
+  ]);
+  assertEquals(violations.length, 4);
 });

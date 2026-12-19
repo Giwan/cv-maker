@@ -1,7 +1,7 @@
 import { SUPPORTED_LOCALES } from "../constants/locale.ts";
 import { DEFAULT_QUESTION_SET_CANONICAL_LOCALE } from "../constants/questions.ts";
 import { isLocale, localeOrDefault } from "../locales.ts";
-import { hasContent, isPresent, isString } from "../guards.ts";
+import { hasContent, isPresent, isString, orEmpty } from "../guards.ts";
 import type { Locale, LocaleTextGap, LocalisedText } from "../types/locale.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
 
@@ -11,7 +11,7 @@ export function setCanonicalLocale(set: QuestionSet): Locale {
 
 export function setDeclaredLocales(set: QuestionSet): Locale[] {
   const canonical = setCanonicalLocale(set);
-  const declared = (set.locales ?? []).filter(isLocale);
+  const declared = orEmpty(set.locales).filter(isLocale);
   return [...new Set([canonical, ...declared])];
 }
 

@@ -1,6 +1,12 @@
 import { ARTIFACT_FILE } from "../src/constants/artifacts.ts";
 import { CLI_FLAG } from "../src/constants/command.ts";
-import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
+import {
+  assert,
+  hasContent,
+  isEmpty,
+  isPresent,
+  orElse,
+} from "../src/guards.ts";
 import {
   hasPlatformMetadataSuffix,
   isReleaseMetadataFile,
@@ -17,7 +23,7 @@ import type {
 function requiredOption(name: string): string {
   const value = optionValue(name);
   assert(hasContent(value), `${name} is verplicht.`);
-  return value ?? "";
+  return orElse(value, "");
 }
 
 function inputRoot(): URL {

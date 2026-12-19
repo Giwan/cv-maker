@@ -1,3 +1,4 @@
+import { orFalse } from "../guards.ts";
 import type { ExportServices, PdfExportResult } from "../types/ui/export.ts";
 
 export function isCompletedPdfSave(result: PdfExportResult): boolean {
@@ -7,5 +8,5 @@ export function isCompletedPdfSave(result: PdfExportResult): boolean {
 export function exportWritesBeforeReturning(
   exportServices: ExportServices | undefined,
 ): boolean {
-  return exportServices?.port.writesBeforeReturning ?? false;
+  return orFalse(exportServices?.port.writesBeforeReturning);
 }

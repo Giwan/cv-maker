@@ -319,13 +319,18 @@ footer, and `wizard-step.tsx` the step header, validation marking and cards.
 in the same brand-only topbar so the app always looks like one shell. Field
 components live below `src/ui-preact/fields/` with `AnswerField` as the typed
 dispatch; every `QUESTION_TYPE` is covered, pinned in the conventions test.
-Forward navigation remains allowed with an incomplete required answer; the step
-is marked as validated and shows the missing required fields when the user
-returns. Prop types live in `src/types/ui/`; UI text comes from the `UiStrings`
-dictionaries through `useStrings()` (`src/ui-preact/locale-context.ts`), never
-inline and never from `src/constants/`. `UiLocaleProvider` picks the locale
-ephemerally (`?lang=` → `navigator.languages` → `navigator.language` → `nl-NL`),
-syncs `document.documentElement.lang`, feeds `session.controller.setLocale()`,
+`dom-events.ts` owns every DOM event adapter (`controlValue`, `withValue`,
+`preventDefaultThen`, `activateControl`), so `.tsx` files never touch
+`currentTarget`; presence fallbacks go through the `or*` helpers in
+`src/guards.ts`; presentation decisions live in module-level pure functions
+rather than inside components. Forward navigation remains allowed with an
+incomplete required answer; the step is marked as validated and shows the
+missing required fields when the user returns. Prop types live in
+`src/types/ui/`; UI text comes from the `UiStrings` dictionaries through
+`useStrings()` (`src/ui-preact/locale-context.ts`), never inline and never from
+`src/constants/`. `UiLocaleProvider` picks the locale ephemerally (`?lang=` →
+`navigator.languages` → `navigator.language` → `nl-NL`), syncs
+`document.documentElement.lang`, feeds `session.controller.setLocale()`,
 publishes the locale to the desktop shell and renders the topbar language
 switcher plus a fallback notice when the question set lacks the active locale.
 Desktop native chrome follows that active locale. Menu navigation reads
@@ -686,6 +691,12 @@ package, `node`/`std` filesystem or path modules, `src/env.ts`, `src/paths.ts`,
 forbidden; the application allowlist is deliberately empty. Under `src/pdf.ts`
 and `src/pdf/`, `src/ui*`, `deno-dom` and DOM/framework packages are forbidden.
 Type-only imports are scanned conservatively as ordinary static imports.
+
+The presentation layer has its own boundary: `.tsx` files may import only
+`preact` and project modules - never `node:`, `jsr:`, `npm:` or other framework
+packages, and never `src/env.ts`, `src/paths.ts`, `src/platform.ts`,
+`src/storage.ts`, `src/store/` or `src/ui.ts`. `currentTarget` is allowed only
+in `src/ui-preact/dom-events.ts`.
 
 The Preact component tests use the patched deno-dom harness in
 `tests/preact-harness.ts`, which supplies form-control values, event properties,

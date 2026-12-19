@@ -1,5 +1,5 @@
 import { ANSWER_NO } from "../constants/answers.ts";
-import { hasContent, isEmpty } from "../guards.ts";
+import { hasContent, isEmpty, orEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
 import {
   EDUCATION_ENTRY_GAP,
@@ -62,11 +62,11 @@ function drawWorkEntry(ctx: Ctx, job: Record<string, unknown>): void {
   ensureSpace(ctx, 70);
   drawWorkHeading(ctx, job);
   drawWorkPosition(ctx, text(job.position));
-  drawHighlights(ctx, (job.highlights ?? []) as string[]);
+  drawHighlights(ctx, orEmpty(job.highlights as string[] | undefined));
 }
 
 function drawWorkSection(ctx: Ctx): void {
-  const work = ctx.resume.work ?? [];
+  const work = orEmpty(ctx.resume.work);
   if (isEmpty(work)) return;
   ensureSpace(ctx, 40);
   drawSectionTitle(ctx, ctx.strings.sections.work, RIGHT_X, RIGHT_WIDTH);
@@ -120,7 +120,7 @@ function drawEducationEntry(ctx: Ctx, study: Record<string, unknown>): void {
 }
 
 function drawEducationSection(ctx: Ctx): void {
-  const education = ctx.resume.education ?? [];
+  const education = orEmpty(ctx.resume.education);
   if (isEmpty(education)) return;
   ensureSpace(ctx, 40);
   drawSectionTitle(ctx, ctx.strings.sections.education, RIGHT_X, RIGHT_WIDTH);

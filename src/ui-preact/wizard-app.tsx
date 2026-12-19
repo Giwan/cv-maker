@@ -370,7 +370,7 @@ export function WizardApp() {
       close: (wipe) => port.close(wipe),
       clearStoredConcept: () => clearPersistedConcept(session),
       saveNow: session.saveCoordinator?.saveNow,
-      confirmWipe: nativeConfirmWipe() ?? undefined,
+      confirmWipe: orUndefined(nativeConfirmWipe()),
       confirmQuestion: strings.shutdown.confirmQuestion,
     }, clear);
     if (!result.closed) {

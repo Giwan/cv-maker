@@ -11,6 +11,7 @@ import {
   isEmpty,
   isNonEmptyString,
   isPresent,
+  orElse,
 } from "../src/guards.ts";
 import { isMacOs, isWindows } from "../src/platform.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
@@ -45,7 +46,7 @@ function platformName(): string {
 
 async function projectVersion(): Promise<string> {
   const explicit = optionValue(CLI_FLAG.version);
-  if (hasContent(explicit)) return (explicit ?? "").replace(/^v/, "");
+  if (hasContent(explicit)) return orElse(explicit, "").replace(/^v/, "");
   const config = JSON.parse(await Deno.readTextFile(DENO_CONFIG_FILE)) as {
     version?: unknown;
   };

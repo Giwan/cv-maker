@@ -8,7 +8,7 @@ import {
 import { DEFAULT_LOCALE } from "../../constants/locale.ts";
 import { POWERSHELL_FLAG } from "../../constants/command.ts";
 import { PDF_FILE_EXTENSION } from "../../constants/pdf.ts";
-import { assert, hasContent } from "../../guards.ts";
+import { assert, hasContent, orElse } from "../../guards.ts";
 import { downloadsDir } from "../../paths.ts";
 import { isMacOs, isWindows } from "../../platform.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../../process-io.ts";
@@ -140,7 +140,7 @@ function finalOutputLine(stdout: string): string {
   const lines = stdout.split(/\r?\n/).map((line) => line.trim()).filter(
     hasContent,
   );
-  return lines.at(-1) ?? "";
+  return orElse(lines.at(-1), "");
 }
 
 function withPdfExtension(path: string): string {

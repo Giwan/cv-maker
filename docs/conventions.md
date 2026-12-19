@@ -153,6 +153,23 @@ The scanner (`tests/source-scan.ts`) fails bare emptiness checks; only
 none of the three fit? Then create a new named helper and put it on the list, as
 with `ALLOWED_LITERALS`.
 
+### Presence fallbacks become helpers
+
+Never write a bare fallback literal - use the `or*` helpers from
+`src/guards.ts`:
+
+| Helper                    | Replaces             |
+| ------------------------- | -------------------- |
+| `orEmpty(list)`           | `list ?? []`         |
+| `orElse(value, fallback)` | `value ?? fallback`  |
+| `orUndefined(value)`      | `value ?? undefined` |
+| `orFalse(flag)`           | `flag ?? false`      |
+
+`orElse` accepts a fallback of a different type, so
+`orElse(params?.expected, "")` stays legal where `params.expected` is a number.
+The scanner fails the bare forms outside `guards.ts` and `selftest.ts` (which
+embeds JavaScript strings for the webview).
+
 ### Adding a new constant
 
 1. Put the value in the appropriate file under `src/constants/`.
@@ -225,13 +242,14 @@ language that the language itself already knows, and the scanner skips them.
 Before writing something inline, first check whether a helper already exists.
 The fixed locations:
 
-| Helper                       | What for                                         |
-| ---------------------------- | ------------------------------------------------ |
-| `src/guards.ts`              | `isRecord`, `hasContent`, `isEmpty`, `isPresent` |
-| `src/platform.ts`            | `isWindows`, `isMacOs`, `pathSeparator`          |
-| `src/media.ts`               | `extensionForMime`, `mimeForFile`                |
-| `src/guards.ts`              | `isEmpty`, `hasContent`, `isPresent`             |
-| `src/ui-preact/dom-focus.ts` | `focusIsOn`, `focusIsWithin`                     |
+| Helper                        | What for                                                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------- |
+| `src/guards.ts`               | `isRecord`, `hasContent`, `isEmpty`, `isPresent`                                       |
+| `src/guards.ts`               | `orEmpty`, `orElse`, `orUndefined`, `orFalse`                                          |
+| `src/platform.ts`             | `isWindows`, `isMacOs`, `pathSeparator`                                                |
+| `src/media.ts`                | `extensionForMime`, `mimeForFile`                                                      |
+| `src/ui-preact/dom-events.ts` | `controlValue`, `controlChecked`, `withValue`, `preventDefaultThen`, `activateControl` |
+| `src/ui-preact/dom-focus.ts`  | `focusIsOn`, `focusIsWithin`                                                           |
 
 If the same logic appears twice in the file, it becomes a named function. If it
 appears in two files, it moves to a shared location.
@@ -247,6 +265,15 @@ integration in `src/runtime/`, visual primitives in `src/ui-preact/primitives/`.
 Desktop code talks to Deno through typed native bindings; browser code composes
 the same application use cases locally. The retired global-script layering and
 the development `POST /api` transport are gone.
+
+Inside `src/ui-preact/` the responsibilities stay separated: `.tsx` files only
+compose named components and read resolved props; module-level pure functions
+own presentation decisions; `dom-events.ts` is the single owner of DOM event
+adaptation (`currentTarget` appears nowhere else); `use-*` hooks own
+cross-render interactions. A `.tsx` file may import only `preact` and project
+modules - never `node:`, `jsr:`, `npm:` or other framework packages, and never
+`src/env.ts`, `src/paths.ts`, `src/platform.ts`, `src/storage.ts` or
+`src/ui.ts`. `tests/boundary-scan_test.ts` enforces both rules.
 
 ## 7. No comments in the code
 
@@ -487,3 +514,12 @@ colours outside `:root`. `tests/` is deliberately exempted: a literal may appear
 in tests to pin down behaviour. The static inputs in `src/ui/` are scanned.
 `tests/boundary-scan_test.ts` separately guards the application/PDF import
 boundaries described in [architecture.md](architecture.md).
+
+Three more mechanical checks keep the UI readable. `tests/jsx-scan.ts` parses
+every `.tsx`/`.jsx` file with the TypeScript compiler and fails inline markup
+inside `.map()` callbacks (`jsx-map`), function expressions in JSX attributes
+(`jsx-handler`) and conditional, comparison or fallback expressions directly in
+JSX props (`jsx-prop`). `findRawFallbacks` fails bare `?? []`, `?? ""`,
+`?? undefined` and `?? false` outside the `or*` helpers.
+`findDomEventAccessViolations` fails `currentTarget` outside
+`src/ui-preact/dom-events.ts`.

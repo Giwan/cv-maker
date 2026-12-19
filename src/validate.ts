@@ -13,6 +13,7 @@ import {
   isPresent,
   isRecord,
   isString,
+  orElse,
 } from "./guards.ts";
 import type { Locale } from "./types/locale.ts";
 import type {
@@ -26,11 +27,11 @@ const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
 const YEAR_PATTERN = /^\d{4}$/;
 
 export function isYearFormat(value: unknown): boolean {
-  return YEAR_PATTERN.test(String(value ?? "").trim());
+  return YEAR_PATTERN.test(String(orElse(value, "")).trim());
 }
 
 export function yearNumber(value: unknown): number {
-  return Number(String(value ?? "").trim());
+  return Number(String(orElse(value, "")).trim());
 }
 
 function validationError(

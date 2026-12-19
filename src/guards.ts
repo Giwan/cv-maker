@@ -45,14 +45,14 @@ export function isEmpty(value: unknown): boolean {
   return !hasContent(value);
 }
 
-export function orEmpty<T>(items: T[] | null | undefined): T[] {
-  return items ?? [];
+export function orEmpty<T>(items: readonly T[] | null | undefined): T[] {
+  return isPresent(items) ? [...items] : [];
 }
 
-export function orElse<T>(
+export function orElse<T, F>(
   value: T | null | undefined,
-  fallback: T,
-): T {
+  fallback: F,
+): T | F {
   return value ?? fallback;
 }
 

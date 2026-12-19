@@ -3,7 +3,9 @@ import {
   dependencyClosure,
   describeViolations,
   findApplicationBoundaryViolations,
+  findDomEventAccessViolations,
   findPdfBoundaryViolations,
+  findPresentationBoundaryViolations,
   readSourceFiles,
 } from "./source-scan.ts";
 
@@ -109,4 +111,71 @@ Deno.test("the dependency closure resolves transitive relative imports", () => {
     "src/helper.ts",
     "src/pure.ts",
   ]);
+});
+
+Deno.test("the current presentation layer passes the boundary import scan", async () => {
+  const violations = findPresentationBoundaryViolations(
+    await readSourceFiles(),
+  );
+
+  assertEquals(
+    violations,
+    [],
+    `.tsx mag alleen preact en projectmodules importeren:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("the presentation boundary scan reports forbidden imports", () => {
+  const violations = findPresentationBoundaryViolations([
+    {
+      path: "src/ui-preact/probe.tsx",
+      text:
+        'import { readFileSync } from "node:fs";\nexport const C = () => null;',
+    },
+    {
+      path: "src/ui-preact/probe.tsx",
+      text: 'import { env } from "../env.ts";\nexport const C = () => null;',
+    },
+    {
+      path: "src/ui-preact/probe.tsx",
+      text:
+        'import { useState } from "preact/hooks";\nexport const C = () => null;',
+    },
+    {
+      path: "src/ui-preact/probe.tsx",
+      text:
+        'import { isPresent } from "../../guards.ts";\nexport const C = () => null;',
+    },
+  ]);
+
+  assertEquals(violations.length, 2);
+});
+
+Deno.test("dom event access stays inside dom-events.ts", async () => {
+  const violations = findDomEventAccessViolations(await readSourceFiles());
+
+  assertEquals(
+    violations,
+    [],
+    `Haal event.currentTarget alleen uit in src/ui-preact/dom-events.ts:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("the dom event scan reports currentTarget outside dom-events.ts", () => {
+  const violations = findDomEventAccessViolations([
+    {
+      path: "src/ui-preact/probe.ts",
+      text: "export const value = (event) => event.currentTarget.value;",
+    },
+    {
+      path: "src/ui-preact/dom-events.ts",
+      text: "export const value = (event) => event.currentTarget.value;",
+    },
+  ]);
+
+  assertEquals(violations.length, 1);
 });

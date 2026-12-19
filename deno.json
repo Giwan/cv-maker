@@ -52,6 +52,7 @@
     "deno-dom": "jsr:@b-fuze/deno-dom@0.1.56",
     "preact": "npm:preact@10.29.8",
     "preact/hooks": "npm:preact@10.29.8/hooks",
-    "preact/jsx-runtime": "npm:preact@10.29.8/jsx-runtime"
+    "preact/jsx-runtime": "npm:preact@10.29.8/jsx-runtime",
+    "typescript": "npm:typescript@6.0.3"
   }
 }

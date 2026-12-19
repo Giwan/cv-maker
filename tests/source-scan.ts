@@ -98,6 +98,19 @@ const STATEMENT_END = /;\s*$/;
 const STRING_COMPARISON = /(?:===|!==)\s*["']/;
 const RAW_EMPTY_CHECK =
   /\.length\s*(?:===?\s*0|!==?\s*0|>\s*0|>=\s*1|<=?\s*0)|\.filter\(\s*Boolean\s*\)/;
+const RAW_FALLBACK = /\?\?\s*(?:\[\]|""|''|\bundefined\b|\bfalse\b)/;
+const DOM_EVENT_ACCESS = /\bcurrentTarget\b/;
+const DOM_EVENT_ACCESS_FILE = "src/ui-preact/dom-events.ts";
+const PRESENTATION_FRAMEWORK = "preact";
+const PRESENTATION_FORBIDDEN_PROJECT_FILES = [
+  "src/env.ts",
+  "src/paths.ts",
+  "src/platform.ts",
+  "src/storage.ts",
+  "src/ui.ts",
+];
+const PRESENTATION_FORBIDDEN_PROJECT_PREFIXES = ["src/store/", "src/ui/"];
+const ALLOWED_FALLBACK_FILES = ["src/guards.ts", "src/selftest.ts"];
 const FUNCTION_DECLARATION =
   /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z0-9_]+)/;
 const ARROW_DECLARATION =
@@ -286,6 +299,13 @@ export function findRawEmptyChecks(files: SourceFile[]): Violation[] {
       return !(ALLOWED_EMPTY_CHECKS[file.path]?.includes(name) ?? false);
     })
   );
+}
+
+export function findRawFallbacks(files: SourceFile[]): Violation[] {
+  return files.flatMap((file) => {
+    if (ALLOWED_FALLBACK_FILES.includes(file.path)) return [];
+    return violationsOf(file, (line) => RAW_FALLBACK.test(line));
+  });
 }
 
 export function findRawTypeChecks(files: SourceFile[]): Violation[] {
@@ -562,6 +582,48 @@ export function findApplicationBoundaryViolations(
 
 export function findPdfBoundaryViolations(files: SourceFile[]): Violation[] {
   return boundaryViolations(files, pdfRoots(files), isPdfForbidden);
+}
+
+function isPresentationSpecifierAllowed(specifier: string): boolean {
+  return specifier === PRESENTATION_FRAMEWORK ||
+    specifier.startsWith(`${PRESENTATION_FRAMEWORK}/`);
+}
+
+function isPresentationProjectForbidden(path: string): boolean {
+  return matchesProjectFile(path, PRESENTATION_FORBIDDEN_PROJECT_FILES) ||
+    matchesProjectPrefix(path, PRESENTATION_FORBIDDEN_PROJECT_PREFIXES);
+}
+
+export function findPresentationBoundaryViolations(
+  files: SourceFile[],
+): Violation[] {
+  return files
+    .filter((file) => file.path.endsWith(".tsx"))
+    .flatMap((file) => {
+      const lines = file.text.split("\n");
+      return importReferences(file)
+        .filter((reference) =>
+          isRelativeSpecifier(reference.specifier)
+            ? isPresentationProjectForbidden(
+              resolveImportPath(file.path, reference.specifier),
+            )
+            : !isPresentationSpecifierAllowed(reference.specifier)
+        )
+        .map((reference) => ({
+          path: file.path,
+          line: reference.line,
+          text: lines[reference.line - 1].trim(),
+        }));
+    });
+}
+
+export function findDomEventAccessViolations(
+  files: SourceFile[],
+): Violation[] {
+  return files.flatMap((file) => {
+    if (file.path === DOM_EVENT_ACCESS_FILE) return [];
+    return violationsOf(file, (line) => DOM_EVENT_ACCESS.test(line));
+  });
 }
 
 export function describeViolations(violations: Violation[]): string {

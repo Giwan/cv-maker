@@ -3,7 +3,7 @@ import {
   EDITOR_STEP_ID_PREFIX,
 } from "../constants/editor.ts";
 import { QUESTION_TYPE } from "../constants/questions.ts";
-import { assert, hasContent, isPresent } from "../guards.ts";
+import { assert, hasContent, isPresent, orEmpty } from "../guards.ts";
 import { isGroup, isOptionQuestion } from "../question-type.ts";
 import { copyValue, freezeDeep } from "./immutable.ts";
 import { setCanonicalLocale } from "./question-locales.ts";
@@ -16,7 +16,7 @@ import type {
 function collectQuestionIds(questions: Question[], taken: Set<string>): void {
   for (const question of questions) {
     taken.add(question.qid);
-    collectQuestionIds(question.questions ?? [], taken);
+    collectQuestionIds(orEmpty(question.questions), taken);
   }
 }
 

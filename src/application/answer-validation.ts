@@ -1,6 +1,13 @@
 import { systemClock } from "../clock.ts";
 import { EARLIEST_YEAR, YEARS_AHEAD } from "../constants/fields.ts";
-import { hasContent, isEmpty, isPresent, isRecord } from "../guards.ts";
+import {
+  hasContent,
+  isEmpty,
+  isPresent,
+  isRecord,
+  orElse,
+  orEmpty,
+} from "../guards.ts";
 import { isGroup, isPeriod, isPicklist, isYear } from "../question-type.ts";
 import type { Clock } from "../types/clock.ts";
 import type { AnswerCheckQuestion } from "../types/questions.ts";
@@ -18,7 +25,7 @@ export function hasGroupAnswerContent(
 ): boolean {
   if (!Array.isArray(value)) return false;
   return value.some((entry) =>
-    (question.questions ?? []).some((child) => childHasContent(entry, child))
+    orEmpty(question.questions).some((child) => childHasContent(entry, child))
   );
 }
 
@@ -54,7 +61,7 @@ export function isYearInputValid(
   value: unknown,
   clock: Clock = systemClock,
 ): boolean {
-  const text = String(value ?? "").trim();
+  const text = String(orElse(value, "")).trim();
   if (!hasContent(text)) return true;
   if (!isYearFormat(text)) return false;
   const year = yearNumber(text);

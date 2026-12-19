@@ -13,6 +13,7 @@ import {
   isNonEmptyString,
   isRecord,
   isString,
+  orEmpty,
 } from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { portablePhotoReference } from "./photo-reference.ts";
@@ -77,7 +78,7 @@ function optionLabel(
 
 const mapRating: ResumeMapper = (target, question, value) => {
   const raw = String(value);
-  const options = question.options ?? [];
+  const options = orEmpty(question.options);
   const index = options.findIndex((option) => option.value === raw);
   const level = index >= 0 ? index + 1 : Number(raw);
   const label = index >= 0
@@ -200,7 +201,7 @@ function mapGroupEntry(
 ): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   if (!isRecord(entry)) return result;
-  for (const child of group.questions ?? []) {
+  for (const child of orEmpty(group.questions)) {
     mapQuestion(result, child, entry[child.qid], resolvePhotoReference);
   }
   return result;

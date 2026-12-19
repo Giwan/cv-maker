@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import { errorText } from "../locales.ts";
-import { isPresent } from "../guards.ts";
+import { isPresent, orElse } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
@@ -19,9 +19,9 @@ function exportResultText(
     return strings.preview.exportSuccessText(result.path);
   }
   if (result.written) {
-    return strings.preview.exportSuccessText(result.fileName ?? "");
+    return strings.preview.exportSuccessText(orElse(result.fileName, ""));
   }
-  return strings.preview.exportDownloadStartedText(result.fileName ?? "");
+  return strings.preview.exportDownloadStartedText(orElse(result.fileName, ""));
 }
 
 export function usePdfExport(

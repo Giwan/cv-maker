@@ -1,6 +1,6 @@
 import { DOM_EVENT } from "../constants/dom-events.ts";
 import { useEffect, useState } from "preact/hooks";
-import { isPresent } from "../guards.ts";
+import { isPresent, orFalse } from "../guards.ts";
 
 function matchMedia(query: string): MediaQueryList | null {
   const candidate = (globalThis as {
@@ -11,7 +11,7 @@ function matchMedia(query: string): MediaQueryList | null {
 
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(
-    () => matchMedia(query)?.matches ?? false,
+    () => orFalse(matchMedia(query)?.matches),
   );
   useEffect(() => {
     const media = matchMedia(query);

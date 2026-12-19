@@ -16,6 +16,7 @@ import {
   isNonEmptyString,
   isPresent,
   isString,
+  orElse,
 } from "./guards.ts";
 import { PDF_EN_GB } from "./locales/pdf-en-GB.ts";
 import { PDF_NL_NL } from "./locales/pdf-nl-NL.ts";
@@ -60,7 +61,7 @@ export function pdfStringsFor(locale: Locale): PdfStrings {
 }
 
 function firstTextValue(text: Partial<Record<Locale, string>>): string {
-  return Object.values(text).find((value) => hasContent(value)) ?? "";
+  return orElse(Object.values(text).find((value) => hasContent(value)), "");
 }
 
 export function textInLocale(
@@ -69,7 +70,7 @@ export function textInLocale(
 ): string {
   if (isString(text)) return text;
   if (!isPresent(text)) return "";
-  return text[locale] ?? "";
+  return orElse(text[locale], "");
 }
 
 export function resolveText(

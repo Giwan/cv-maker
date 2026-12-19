@@ -2,7 +2,7 @@ import { isPresentMarker } from "../../answers.ts";
 import { isYearInputValid } from "../../application/answer-validation.ts";
 import { PRESENT } from "../../constants/answers.ts";
 import { MONTH_TOKENS } from "../../constants/months.ts";
-import { hasContent, isRecord } from "../../guards.ts";
+import { hasContent, isRecord, orElse } from "../../guards.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
 import type {
   PeriodDraft,
@@ -17,7 +17,7 @@ function emptyEndpoint(): PeriodEndpointDraft {
 }
 
 function endpointFromValue(value: unknown): PeriodEndpointDraft {
-  const raw = String(value ?? "").trim();
+  const raw = String(orElse(value, "")).trim();
   if (YEAR_MONTH.test(raw)) {
     return { month: raw.slice(5, 7), year: raw.slice(0, 4) };
   }

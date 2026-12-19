@@ -6,7 +6,13 @@ import {
   TESTED_DENO_VERSION,
 } from "../src/constants/app.ts";
 import { DESKTOP_CHECK, DIAGNOSTIC_STATUS } from "../src/constants/desktop.ts";
-import { assert, hasContent, isRecord, isString } from "../src/guards.ts";
+import {
+  assert,
+  hasContent,
+  isRecord,
+  isString,
+  orElse,
+} from "../src/guards.ts";
 import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
@@ -139,12 +145,20 @@ export function configDiagnostics(value: unknown): Diagnostic[] {
   const app = isRecord(desktop.app) ? desktop.app : {};
   const output = isRecord(desktop.output) ? desktop.output : {};
   return [
-    compare("Configuratienaam", String(app.name ?? ""), APP_NAME),
-    compare("Configuratie-id", String(app.identifier ?? ""), APP_IDENTIFIER),
-    compare("macOS-output", String(output.macos ?? ""), `./dist/${APP_NAME}`),
+    compare("Configuratienaam", String(orElse(app.name, "")), APP_NAME),
+    compare(
+      "Configuratie-id",
+      String(orElse(app.identifier, "")),
+      APP_IDENTIFIER,
+    ),
+    compare(
+      "macOS-output",
+      String(orElse(output.macos, "")),
+      `./dist/${APP_NAME}`,
+    ),
     compare(
       "Windows-output",
-      String(output.windows ?? ""),
+      String(orElse(output.windows, "")),
       `./dist/${APP_NAME}`,
     ),
   ];

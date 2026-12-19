@@ -1,5 +1,5 @@
 import { LOCALE_LAUNCH_PARAM, SUPPORTED_LOCALES } from "../constants/locale.ts";
-import { isPresent, isString } from "../guards.ts";
+import { isPresent, isString, orEmpty } from "../guards.ts";
 import { pickLocale } from "../locales.ts";
 import type { BrowserLocaleNavigator, Locale } from "../types/locale.ts";
 
@@ -16,7 +16,7 @@ function browserNavigator(): BrowserLocaleNavigator | undefined {
 
 function browserLanguages(): string[] {
   const navigator = browserNavigator();
-  return [...(navigator?.languages ?? []), navigator?.language].filter(
+  return [...orEmpty(navigator?.languages), navigator?.language].filter(
     isPresent,
   );
 }

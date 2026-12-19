@@ -2,7 +2,7 @@ import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { DUTCH_LOCALE } from "../constants/locale.ts";
 import { VALIDATION_ERROR } from "../constants/validation.ts";
-import { hasContent } from "../guards.ts";
+import { hasContent, orElse } from "../guards.ts";
 import { joinList } from "../text-list.ts";
 import { createImportSummaryParts, createStoredDateText } from "./ui-format.ts";
 import { monthOptions } from "./month-options.ts";
@@ -412,12 +412,12 @@ export const UI_NL_NL: UiStrings = {
     [VALIDATION_ERROR.translationMissing]: () =>
       "Vertaling mist of onvolledig.",
     [VALIDATION_ERROR.schemaVersion]: (params) =>
-      `Verwacht schemaVersion ${params?.expected ?? ""}.`,
+      `Verwacht schemaVersion ${orElse(params?.expected, "")}.`,
     [VALIDATION_ERROR.qidRequired]: () => "qid is verplicht.",
     [VALIDATION_ERROR.qidNotUnique]: (params) =>
-      `qid "${params?.qid ?? ""}" is niet uniek.`,
+      `qid "${orElse(params?.qid, "")}" is niet uniek.`,
     [VALIDATION_ERROR.unknownQuestionType]: (params) =>
-      `Onbekend vraagtype: ${params?.type ?? ""}.`,
+      `Onbekend vraagtype: ${orElse(params?.type, "")}.`,
     [VALIDATION_ERROR.mapRequired]: () =>
       "map is verplicht voor een niet-groep.",
     [VALIDATION_ERROR.optionsRequired]: () =>
@@ -448,9 +448,9 @@ export const UI_NL_NL: UiStrings = {
     [UI_ERROR.invalidQuestionsJson]: () =>
       "Dit bestand is geen geldige vragenlijst.",
     [UI_ERROR.invalidStoredQuestionSet]: (params) =>
-      `Ongeldig vragenbestand: ${params?.detail ?? ""}`,
+      `Ongeldig vragenbestand: ${orElse(params?.detail, "")}`,
     [UI_ERROR.invalidImportedQuestionSet]: (params) =>
-      `Deze vragenlijst klopt niet: ${params?.detail ?? ""}`,
+      `Deze vragenlijst klopt niet: ${orElse(params?.detail, "")}`,
     [UI_ERROR.pdfDamagedData]: () =>
       "De CV-gegevens in deze pdf zijn beschadigd.",
     [UI_ERROR.pdfNotCvMaker]: () => "Deze pdf is niet door CV-Maker gemaakt.",
@@ -479,7 +479,7 @@ export const UI_NL_NL: UiStrings = {
       "Opslaan via een dialoogvenster werkt hier niet.",
     [UI_ERROR.saveDialogFailed]: (params) =>
       `Het native opslaan-dialoogvenster is mislukt: ${
-        params?.detail ?? "onbekende fout"
+        orElse(params?.detail, "onbekende fout")
       }`,
     [UI_ERROR.saveDialogNoLocation]: () =>
       "Het opslaan-dialoogvenster gaf geen locatie terug.",

@@ -1,3 +1,5 @@
+import { orElse } from "./guards.ts";
+
 export function readEnv(name: string): string {
-  return Deno.env.get(name) ?? "";
+  return orElse(Deno.env.get(name), "");
 }

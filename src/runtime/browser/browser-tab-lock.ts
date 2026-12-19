@@ -1,5 +1,5 @@
 import { BROWSER_TAB_LOCK_NAME } from "../../constants/browser-tabs.ts";
-import { isPresent } from "../../guards.ts";
+import { isPresent, orEmpty } from "../../guards.ts";
 import type {
   BrowserLockManager,
   BrowserTabLockHandle,
@@ -59,7 +59,7 @@ async function heldByAnotherClient(
 ): Promise<boolean> {
   if (!isPresent(manager.query)) return false;
   const state = await manager.query();
-  return (state.held ?? []).some((lock) =>
+  return orEmpty(state.held).some((lock) =>
     Object.is(lock.name, BROWSER_TAB_LOCK_NAME)
   );
 }

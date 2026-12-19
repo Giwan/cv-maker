@@ -2,7 +2,7 @@ import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { BRITISH_ENGLISH_LOCALE } from "../constants/locale.ts";
 import { VALIDATION_ERROR } from "../constants/validation.ts";
-import { hasContent } from "../guards.ts";
+import { hasContent, orElse } from "../guards.ts";
 import { joinList } from "../text-list.ts";
 import { createImportSummaryParts, createStoredDateText } from "./ui-format.ts";
 import { monthOptions } from "./month-options.ts";
@@ -407,12 +407,12 @@ export const UI_EN_GB: UiStrings = {
     [VALIDATION_ERROR.translationMissing]: () =>
       "Translation missing or incomplete.",
     [VALIDATION_ERROR.schemaVersion]: (params) =>
-      `Expected schemaVersion ${params?.expected ?? ""}.`,
+      `Expected schemaVersion ${orElse(params?.expected, "")}.`,
     [VALIDATION_ERROR.qidRequired]: () => "qid is required.",
     [VALIDATION_ERROR.qidNotUnique]: (params) =>
-      `qid "${params?.qid ?? ""}" is not unique.`,
+      `qid "${orElse(params?.qid, "")}" is not unique.`,
     [VALIDATION_ERROR.unknownQuestionType]: (params) =>
-      `Unknown question type: ${params?.type ?? ""}.`,
+      `Unknown question type: ${orElse(params?.type, "")}.`,
     [VALIDATION_ERROR.mapRequired]: () => "map is required for a non-group.",
     [VALIDATION_ERROR.optionsRequired]: () =>
       "This question type needs options.",
@@ -441,9 +441,9 @@ export const UI_EN_GB: UiStrings = {
     [UI_ERROR.invalidQuestionsJson]: () =>
       "This file is not a valid question set.",
     [UI_ERROR.invalidStoredQuestionSet]: (params) =>
-      `Invalid question file: ${params?.detail ?? ""}`,
+      `Invalid question file: ${orElse(params?.detail, "")}`,
     [UI_ERROR.invalidImportedQuestionSet]: (params) =>
-      `This question set is not valid: ${params?.detail ?? ""}`,
+      `This question set is not valid: ${orElse(params?.detail, "")}`,
     [UI_ERROR.pdfDamagedData]: () => "The CV data in this PDF is damaged.",
     [UI_ERROR.pdfNotCvMaker]: () => "This PDF was not created by CV-Maker.",
     [UI_ERROR.pdfDifferentVersion]: () =>
@@ -468,7 +468,9 @@ export const UI_EN_GB: UiStrings = {
     [UI_ERROR.saveDialogUnavailable]: () =>
       "Saving via a dialog does not work here.",
     [UI_ERROR.saveDialogFailed]: (params) =>
-      `The native save dialog failed: ${params?.detail ?? "unknown error"}`,
+      `The native save dialog failed: ${
+        orElse(params?.detail, "unknown error")
+      }`,
     [UI_ERROR.saveDialogNoLocation]: () =>
       "The save dialog did not return a location.",
     [UI_ERROR.exportMissingPath]: () =>

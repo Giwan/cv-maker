@@ -1,5 +1,5 @@
 import { ANSWER_YES } from "../constants/answers.ts";
-import { hasContent, isEmpty } from "../guards.ts";
+import { hasContent, isEmpty, orEmpty } from "../guards.ts";
 import type { Ctx } from "../types/pdf.ts";
 import {
   CERTIFICATE_ITEM_GAP,
@@ -55,7 +55,7 @@ function drawContactSection(ctx: Ctx): void {
 }
 
 function drawSkillsSection(ctx: Ctx): void {
-  const skills = ctx.resume.skills ?? [];
+  const skills = orEmpty(ctx.resume.skills);
   if (isEmpty(skills)) return;
   drawSectionTitle(ctx, ctx.strings.sections.skills, LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
@@ -88,7 +88,7 @@ function drawLanguage(ctx: Ctx, language: Record<string, unknown>): void {
 }
 
 function drawLanguagesSection(ctx: Ctx): void {
-  const languages = ctx.resume.languages ?? [];
+  const languages = orEmpty(ctx.resume.languages);
   if (isEmpty(languages)) return;
   drawSectionTitle(ctx, ctx.strings.sections.languages, LEFT_X, LEFT_WIDTH, {
     ruleColor: SIDEBAR_RULE,
@@ -115,7 +115,7 @@ function drawCertificate(ctx: Ctx, certificate: Record<string, unknown>): void {
 }
 
 function drawCertificatesSection(ctx: Ctx): void {
-  const certificates = ctx.resume.certificates ?? [];
+  const certificates = orEmpty(ctx.resume.certificates);
   if (isEmpty(certificates)) return;
   drawSectionTitle(
     ctx,

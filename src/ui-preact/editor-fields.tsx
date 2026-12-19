@@ -2,7 +2,7 @@ import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { TRASH_ICON_PATH } from "../constants/icons.ts";
 import { scaffoldLocalisedText } from "../application/question-locales.ts";
 import { localeName, localisedGet, localisedSet } from "../locales.ts";
-import { hasContent, isEmpty, isString } from "../guards.ts";
+import { hasContent, isEmpty, isString, orElse } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import { useEditorLocales } from "./editor-locale-context.ts";
 import { controlValue } from "./dom-events.ts";
@@ -140,7 +140,7 @@ export function EditorLocalisedInput(
   const { locales, canonical } = useEditorLocales();
   const applyText = (locale: Locale, value: string) => {
     const base = scaffoldLocalisedText(
-      text ?? "",
+      orElse(text, ""),
       locales,
       canonical,
     );

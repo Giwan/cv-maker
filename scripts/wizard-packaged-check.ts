@@ -23,6 +23,7 @@ import {
   hasContent,
   isNonEmptyString,
   isPresent,
+  orElse,
 } from "../src/guards.ts";
 import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
@@ -154,13 +155,13 @@ async function wizardHttpProof(
   check("wizard 200", html.ok, String(html.status));
   check(
     "wizard content-type",
-    (html.headers.get(HTTP_HEADER.contentType) ?? "").includes(
+    orElse(html.headers.get(HTTP_HEADER.contentType), "").includes(
       CONTENT_TYPE.html,
     ),
   );
   check(
     "wizard html no-store",
-    (html.headers.get(HTTP_HEADER.cacheControl) ?? "").includes(
+    orElse(html.headers.get(HTTP_HEADER.cacheControl), "").includes(
       CACHE_CONTROL.noStore,
     ),
   );
@@ -177,23 +178,23 @@ async function wizardHttpProof(
   check("hashed asset 200", asset.ok, String(asset.status));
   check(
     "hashed asset content-type",
-    (asset.headers.get(HTTP_HEADER.contentType) ?? "").includes(
+    orElse(asset.headers.get(HTTP_HEADER.contentType), "").includes(
       CONTENT_TYPE.javascript,
     ),
   );
   check(
     "hashed asset immutable cache",
-    (asset.headers.get(HTTP_HEADER.cacheControl) ?? "").includes(
+    orElse(asset.headers.get(HTTP_HEADER.cacheControl), "").includes(
       CACHE_CONTROL.immutable,
     ),
   );
   const bytes = new Uint8Array(await asset.arrayBuffer());
-  const name = match[1].split("/").pop() ?? "";
+  const name = orElse(match[1].split("/").pop(), "");
   const expected = sizes.get(name);
   check(
     "hashed asset bytegrootte",
     isPresent(expected) && bytes.byteLength === expected,
-    `${bytes.byteLength} vs ${expected ?? "onbekend"}`,
+    `${bytes.byteLength} vs ${orElse(expected, "onbekend")}`,
   );
 
   await retiredPathProof(base, RETIRED_PROBE_PATH);

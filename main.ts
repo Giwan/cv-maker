@@ -23,7 +23,13 @@ import { clearConcept } from "./src/session.ts";
 import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
 import { localeOrDefault, stringsFor, urlWithLocale } from "./src/locales.ts";
-import { hasContent, isPresent, isRecord, isString } from "./src/guards.ts";
+import {
+  hasContent,
+  isPresent,
+  isRecord,
+  isString,
+  orElse,
+} from "./src/guards.ts";
 import { loopbackHttpUrl } from "./src/network.ts";
 import { hasPathTraversal } from "./src/paths.ts";
 import { contentTypeForPath } from "./src/static-assets.ts";
@@ -126,7 +132,7 @@ let activeUiLocale: Locale = DEFAULT_LOCALE;
 
 function localUrl(pathname: string): string {
   const address = readEnv(ENV_VAR.serveAddress);
-  const port = address.split(":").pop() ?? "";
+  const port = orElse(address.split(":").pop(), "");
   return loopbackHttpUrl(port, pathname);
 }
 

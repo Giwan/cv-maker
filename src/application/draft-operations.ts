@@ -1,6 +1,6 @@
 import { systemClock } from "../clock.ts";
 import { SCHEMA_VERSION } from "../constants/schema.ts";
-import { isEmpty } from "../guards.ts";
+import { isEmpty, orElse } from "../guards.ts";
 import type { Clock } from "../types/clock.ts";
 import type { QuestionSet } from "../types/questions.ts";
 import type { ConceptFile } from "../types/session.ts";
@@ -11,7 +11,7 @@ function copyDraft(draft: ConceptFile): ConceptFile {
 }
 
 function firstStepId(questions: QuestionSet): string {
-  return questions.steps[0]?.id ?? "";
+  return orElse(questions.steps[0]?.id, "");
 }
 
 export function createDraft(
