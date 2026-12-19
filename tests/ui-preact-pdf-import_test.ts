@@ -11,7 +11,7 @@ import {
   renderInto,
 } from "./preact-harness.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
-import { isPresent } from "../src/guards.ts";
+import { isPresent, isString } from "../src/guards.ts";
 import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
@@ -115,7 +115,7 @@ Deno.test("pdf import: the embedded photo survives the draft reset and stays loa
   const adopted = controller.snapshot().concept;
   const answer = adopted?.answers[QID.photo] as { file?: unknown } | undefined;
   const file = answer?.file;
-  if (typeof file !== "string") {
+  if (!isString(file)) {
     throw new Error("het concept mist een foto");
   }
   const stored = await photoPort.read(file);

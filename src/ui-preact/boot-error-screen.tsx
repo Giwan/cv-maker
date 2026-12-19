@@ -24,7 +24,7 @@ export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
       <Actions>
         <FilledButton
           label={strings.boot.retryLabel}
-          onClick={() => onRetry()}
+          onClick={onRetry}
         />
       </Actions>
     </NarrowScreen>

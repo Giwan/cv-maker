@@ -2,7 +2,13 @@ import { isRequiredQuestion } from "../../application/step-validation.ts";
 import { ARIA_ROLE } from "../../constants/ui.ts";
 import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
 import { useStrings } from "../locale-context.ts";
-import type { FieldCardProps } from "../../types/ui/fields.ts";
+import { hasMessage } from "../../guards.ts";
+import type {
+  FieldCardProps,
+  FieldHelpProps,
+  RequiredFieldNoticeProps,
+  RequiredIndicationProps,
+} from "../../types/ui/fields.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
 import { CvText } from "../cv-text.tsx";
 import { cardTitleId } from "./field-identity.ts";
@@ -16,6 +22,14 @@ import { FieldError } from "../primitives/field-error.tsx";
 function isWide(question: ResolvedQuestion): boolean {
   return isTextarea(question.type) || isPeriod(question.type) ||
     isGroup(question.type);
+}
+
+function groupRole(grouped: boolean) {
+  return grouped ? ARIA_ROLE.group : undefined;
+}
+
+function groupLabelledBy(grouped: boolean, titleId: string) {
+  return grouped ? titleId : undefined;
 }
 
 function cardClass(
@@ -38,8 +52,9 @@ export function cardDataQid(scope: string, qid: string): string {
   return `${scope}${qid}`;
 }
 
-function RequiredIndication() {
+function RequiredIndication({ question }: RequiredIndicationProps) {
   const strings = useStrings();
+  if (!isRequiredQuestion(question)) return null;
   return (
     <>
       <span aria-hidden="true" class="required-marker">
@@ -50,11 +65,25 @@ function RequiredIndication() {
   );
 }
 
+function FieldHelp({ help }: FieldHelpProps) {
+  if (!hasMessage(help)) return null;
+  return (
+    <CardHelp>
+      <CvText text={help} />
+    </CardHelp>
+  );
+}
+
+function RequiredFieldNotice({ visible }: RequiredFieldNoticeProps) {
+  const strings = useStrings();
+  if (!visible) return null;
+  return <FieldError>{strings.wizard.requiredFieldNotice}</FieldError>;
+}
+
 export function FieldCard(
   { question, filled, requiredError = false, scope = "", children }:
     FieldCardProps,
 ) {
-  const strings = useStrings();
   if (isConditionallyHidden(question.qid)) return null;
   const titleId = cardTitleId(scope, question.qid);
   const grouped = isGroup(question.type);
@@ -62,22 +91,16 @@ export function FieldCard(
     <div
       class={cardClass(question, filled, requiredError)}
       data-qid={cardDataQid(scope, question.qid)}
-      role={grouped ? ARIA_ROLE.group : undefined}
-      aria-labelledby={grouped ? titleId : undefined}
+      role={groupRole(grouped)}
+      aria-labelledby={groupLabelledBy(grouped, titleId)}
     >
       <CardHead>
         <div>
           <CardTitle id={titleId}>
             <CvText text={question.label} />
-            {isRequiredQuestion(question) ? <RequiredIndication /> : null}
+            <RequiredIndication question={question} />
           </CardTitle>
-          {question.help
-            ? (
-              <CardHelp>
-                <CvText text={question.help} />
-              </CardHelp>
-            )
-            : null}
+          <FieldHelp help={question.help} />
         </div>
         <span
           class="check"
@@ -88,13 +111,7 @@ export function FieldCard(
         </span>
       </CardHead>
       {children}
-      {requiredError
-        ? (
-          <FieldError>
-            {strings.wizard.requiredFieldNotice}
-          </FieldError>
-        )
-        : null}
+      <RequiredFieldNotice visible={requiredError} />
     </div>
   );
 }

@@ -43,6 +43,7 @@ export const ARIA_ROLE = {
   group: "group",
   progressbar: "progressbar",
   radiogroup: "radiogroup",
+  region: "region",
   status: "status",
   toolbar: "toolbar",
 } as const;

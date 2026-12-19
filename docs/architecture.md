@@ -296,6 +296,10 @@ choice/label/file-input markup, and shared class or ARIA values come from
 
 ### 2.6 The wizard - Preact production UI
 
+`ConfirmDialog` isolates the background while open. On close it removes `inert`
+only from elements it changed. `DialogError` and `DialogNotice` independently
+render feedback as an alert and a status message.
+
 `src/ui-preact/` is the production wizard since the cutover. `wizard-main.tsx`
 mounts `WizardApp` into `<main id="app">` of the built `index.html` (titled
 **CV-Maker**, embedding the exact legacy `styles.css` through the Vite build).
@@ -434,11 +438,13 @@ code-split PDF chunks, manifest and icons in one content-hashed cache.
 Navigations use the network first and fall back to the cached shell both on
 network failure and on non-success responses; hashed assets are cache-first.
 Activation deletes only older `cv-maker-` caches, never unrelated caches in the
-same origin. A new worker waits instead of interrupting work; the wizard offers
-a user-controlled **Vernieuwen** action that first flushes the save coordinator
-and waits for the browser-storage queue to settle (an in-flight
-`SAVING`/`CLEARING` transaction is not interrupted) and only then sends
-`SKIP_WAITING`; `controllerchange` reloads. The nested package keeps npm's
+same origin. A new worker waits instead of interrupting work; the wizard shows a
+dismissible update notice with a user-controlled refresh action. When answers
+are not in a current PDF export, the notice offers immediate export and requires
+explicit confirmation before a refresh that can lose them. Activation first
+flushes the save coordinator and waits for the browser-storage queue to settle
+(an in-flight `SAVING`/`CLEARING` transaction is not interrupted) and only then
+sends `SKIP_WAITING`; `controllerchange` reloads. The nested package keeps npm's
 lockfile ownership separate from `deno.lock`. `deno task pwa:check` rebuilds the
 artifact, verifies that HTML/manifest/worker references are relative, serves it
 locally under `/` and `/cv-maker/`, checks runtime assets there and scans the
@@ -669,8 +675,9 @@ The same source rules apply to the `.tsx` probe files; `tests/scan-tsx_test.ts`
 proves that scanner path with fixtures. The scanner also checks bare empty
 checks (`.length === 0`, `.filter(Boolean)`) and maintains a short list of
 permitted language-fact literals (`isWindows`, `isMacOs` in `src/platform.ts`).
-Violations fail with file, line number and rule. Full rules:
-[conventions.md](conventions.md) and briefly `AGENTS.md`.
+Violations fail with file, line number and rule. See the
+[full rules](conventions.md) and the
+[guide to composing pure functions](../AGENTS.md#compose-pure-functions).
 
 `tests/boundary-scan_test.ts` also scans static imports transitively. Under
 `src/application/`, imports from `src/ui*`, `deno-dom` or a DOM/framework

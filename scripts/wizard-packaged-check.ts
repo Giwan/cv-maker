@@ -18,7 +18,12 @@ import {
   HTTP_HEADER,
 } from "../src/constants/static-assets.ts";
 import { APP_BUNDLE_DIRECTORY } from "../src/constants/app-bundle.ts";
-import { assert, hasContent, isPresent } from "../src/guards.ts";
+import {
+  assert,
+  hasContent,
+  isNonEmptyString,
+  isPresent,
+} from "../src/guards.ts";
 import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
 import { isMacOs } from "../src/platform.ts";
@@ -248,7 +253,7 @@ async function runWebviewHarness(
     line.slice(line.indexOf(HARNESS_MARKER) + HARNESS_MARKER.length).trim(),
   ) as HarnessOutcome;
   const detail = [outcome.reason, JSON.stringify(outcome.state)]
-    .filter((part) => typeof part === "string" && hasContent(part))
+    .filter(isNonEmptyString)
     .join(" — ");
   check("WKWebView typen in de verpakte wizard", outcome.ok, detail);
 }

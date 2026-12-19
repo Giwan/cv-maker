@@ -190,12 +190,18 @@ use the same bytes. Runtime adapters supply input/output differences:
   `ObjectUrls.revoke(url)` releases it;
 - `PdfExportPort.exportPdf(concept)` returns `PdfExportResult | null`.
 
-`PdfExportResult` has `pageCount` plus optional `fileName`, `path` and
-`written`. Desktop supplies a native save-dialog adapter: confirmed save returns
-the real path; cancellation returns `null`. Browser export uses the File System
-Access save picker where available - the app writes bytes through the file
-handle and knows success/cancellation. Where the picker is absent, the app
-starts a blob download and honestly knows neither final path nor completion.
+`PdfExportResult` has `pageCount`, a required `written` completion flag plus
+optional `fileName` and `path`. `PdfExportPort.writesBeforeReturning` tells the
+UI whether a successful export from that port is already written, so update copy
+never promises an immediate refresh for a mere browser download. Desktop
+supplies a native save-dialog adapter: confirmed save returns the real path and
+`written: true`; cancellation returns `null`. Browser export uses the File
+System Access save picker where available - the app writes bytes through the
+file handle and knows success/cancellation. Where the picker is absent, the app
+starts a blob download with `written: false` and honestly knows neither final
+path nor completion. Because browsers can start that download asynchronously,
+the fallback keeps the object URL for a bounded post-click grace period; the
+grace period is not completion evidence.
 
 Preview state in `src/types/ui/preview.ts` is `rendering`, `ready` or `failed`.
 A ready preview owns an object URL and page count; preview bytes/URLs are
@@ -216,10 +222,23 @@ afterwards makes it stale and requires a fresh export. Finish itself does not
 silently save a PDF. Browser exports/downloads that already left the app are
 outside app control and are never claimed to be revoked.
 
-PWA update activation is storage-aware: **Vernieuwen** first calls `saveNow()`
-and waits for the storage queue to settle before sending `SKIP_WAITING`. The
-update does not delete user data; service-worker caches contain application
-assets only.
+PWA update activation is user-controlled, export-aware and storage-aware:
+
+- the update notice is dismissible and never blocks the wizard;
+- answers that are not in a successful export of the current draft are treated
+  as unexported, even when browser storage also holds them;
+- the notice offers **Pdf opslaan** for unexported answers where the runtime
+  supports export;
+- **Vernieuwen** with unexported answers first opens an explicit confirmation:
+  save the PDF and refresh, refresh without saving, or cancel. A completed
+  native/picker write refreshes immediately; a blob download first returns to
+  the notice so the user can check the download before choosing refresh;
+- activation first calls `saveNow()` and waits for the storage queue to settle
+  before sending `SKIP_WAITING`.
+
+The update does not delete user data; service-worker caches contain application
+assets only. Browser storage can preserve a remembered draft, but the exported
+PDF remains the reliable copy.
 
 ## 8. UI view-model contracts
 
@@ -228,7 +247,8 @@ context object:
 
 - `photo?: PhotoServices` - optional photo input/removal/rendering;
 - `preview?: PreviewServices` - render port plus object-url owner;
-- `exportServices?: ExportServices` - runtime export port;
+- `exportServices?: ExportServices` - runtime export port plus current-draft
+  export freshness;
 - `finish?: FinishServices` - clear stored data plus completion callback;
 - `storage?: StorageControlProps` - browser storage state and explicit
   remember/withdraw actions.
@@ -268,7 +288,9 @@ integration, but exported PDFs embed the bytes.
 
 ## 11. Resource ownership and lifecycle
 
-- Object URLs have one owner and are revoked on replacement, exit or finish.
+- Preview and photo object URLs have one owner and are revoked on replacement,
+  exit or finish; blob-download URLs use the bounded post-click grace period
+  from §6.
 - The browser photo port keeps memory-only bytes unless remembering is active;
   it is not a hidden persistent cache.
 - Timers, subscriptions, BroadcastChannel listeners and Web Lock handles are

@@ -1,6 +1,7 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assertEquals } from "./assert.ts";
+import { assert, assertEquals } from "./assert.ts";
+import { isString } from "../src/guards.ts";
 import {
   checkedOf,
   checkIn,
@@ -71,7 +72,7 @@ Deno.test("locale switcher: exposes both languages directly as a labelled radio 
     .map((label) => label.textContent);
   assertEquals(shortNames, ["NL", "EN"]);
   const groupNames = radios.map((radio) => radio.getAttribute("name"));
-  assertEquals(typeof groupNames[0], "string");
+  assert(isString(groupNames[0]));
   assertEquals(groupNames[0] === groupNames[1], true);
 });
 

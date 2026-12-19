@@ -16,6 +16,11 @@ import {
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { WizardApp } from "../src/ui-preact/wizard-app.tsx";
+import type {
+  PwaRegistration,
+  PwaServiceWorker,
+  PwaServiceWorkerContainer,
+} from "../src/types/pwa.ts";
 
 function must(element: Element | null, what: string): Element {
   if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
@@ -68,6 +73,51 @@ async function withDesktopBindings(run: () => Promise<void>): Promise<void> {
       delete target.bindings;
     } else {
       target.bindings = original;
+    }
+  }
+}
+
+function pwaUpdateHarness() {
+  const listeners = new Map<string, () => void>();
+  const worker: PwaServiceWorker = {
+    postMessage: () => {},
+  };
+  const registration: PwaRegistration = {
+    installing: null,
+    waiting: worker,
+    addEventListener: (type, listener) => listeners.set(type, listener),
+  };
+  const container: PwaServiceWorkerContainer = {
+    controller: {},
+    register: () => Promise.resolve(registration),
+    addEventListener: (type, listener) => listeners.set(type, listener),
+  };
+  return { container, listeners };
+}
+
+async function withPwaServiceWorker(
+  harness: ReturnType<typeof pwaUpdateHarness>,
+  run: () => Promise<void>,
+): Promise<void> {
+  const navigatorTarget = globalThis.navigator as unknown as Record<
+    string,
+    unknown
+  >;
+  const original = Object.getOwnPropertyDescriptor(
+    navigatorTarget,
+    "serviceWorker",
+  );
+  Object.defineProperty(navigatorTarget, "serviceWorker", {
+    value: harness.container,
+    configurable: true,
+  });
+  try {
+    await run();
+  } finally {
+    if (original) {
+      Object.defineProperty(navigatorTarget, "serviceWorker", original);
+    } else {
+      delete navigatorTarget.serviceWorker;
     }
   }
 }
@@ -216,6 +266,45 @@ Deno.test("wizard app desktop: an unload with answers stays silent because the f
     } finally {
       capture.restore();
     }
+  });
+});
+
+Deno.test("wizard app browser: the update notice can be dismissed without refreshing", async () => {
+  await withoutBindings(async () => {
+    const pwa = pwaUpdateHarness();
+    await withPwaServiceWorker(pwa, async () => {
+      const root = renderApp();
+      await flushEffects();
+      await enterWizard(root);
+      await flushEffects();
+
+      const notice = must(root.querySelector(".pwa-update"), "updatemelding");
+      assert(notice.textContent.includes(UI_NL_NL.pwa.title));
+      await clickIn(buttonWithText(root, UI_NL_NL.pwa.dismissAction));
+      assertEquals(root.querySelector(".pwa-update"), null);
+    });
+  });
+});
+
+Deno.test("wizard app browser: update activation suppresses the native unload warning", async () => {
+  await withoutBindings(async () => {
+    const pwa = pwaUpdateHarness();
+    await withPwaServiceWorker(pwa, async () => {
+      const capture = captureUnloadListeners();
+      try {
+        const root = renderApp();
+        await flushEffects();
+        await enterWizard(root);
+        await typeIn(must(firstField(root), "naamveld"), "Giwan");
+        assertEquals(capture.fire().prevented, true);
+
+        pwa.listeners.get("controllerchange")?.();
+
+        assertEquals(capture.fire().prevented, false);
+      } finally {
+        capture.restore();
+      }
+    });
   });
 });
 

@@ -6,11 +6,24 @@ import { QID } from "../constants/qids.ts";
 import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
+import { withValue } from "./dom-events.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
-import type { ExportServices, FinishServices } from "../types/ui/export.ts";
+import type { ExportServices } from "../types/ui/export.ts";
 import type {
+  ExportActionProps,
+  ExportErrorNoticeProps,
+  ExportStatusProps,
+  FinishCheckHintProps,
+  FinishConfirmDialogProps,
+  FinishControlProps,
+  FinishErrorNoticeProps,
+  FinishHintProps,
+  PhotoMissingNoticeProps,
+  PreviewActionBarProps,
+  PreviewErrorProps,
+  PreviewReadyProps,
   PreviewRenderState,
   PreviewScreenProps,
 } from "../types/ui/preview.ts";
@@ -19,11 +32,7 @@ import { CvText } from "./cv-text.tsx";
 import { Notice } from "./notice.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
-import {
-  hasCurrentExportForDraft,
-  hasExportForDraft,
-  usePdfExport,
-} from "./use-pdf-export.ts";
+import { usePdfExport } from "./use-pdf-export.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ErrorCard } from "./primitives/card.tsx";
@@ -48,9 +57,7 @@ function PreviewLoading() {
   return <Loading>{strings.preview.loadingText}</Loading>;
 }
 
-function PreviewError(
-  { message, onBack }: { message: string; onBack: () => void },
-) {
+function PreviewError({ message, onBack }: PreviewErrorProps) {
   const strings = useStrings();
   return (
     <>
@@ -66,6 +73,13 @@ function PreviewError(
   );
 }
 
+function shouldFlagMissingPhoto(
+  cancelled: boolean,
+  bytes: Uint8Array | null,
+): boolean {
+  return !cancelled && !isPresent(bytes);
+}
+
 function usePhotoMissing(
   concept: ConceptFile,
   photoPort: PhotoPort | undefined,
@@ -77,7 +91,7 @@ function usePhotoMissing(
     setMissing(false);
     if (!isPresent(file) || !isPresent(photoPort)) return;
     photoPort.read(file).then((bytes) => {
-      if (!cancelled && !isPresent(bytes)) setMissing(true);
+      if (shouldFlagMissingPhoto(cancelled, bytes)) setMissing(true);
     }).catch(() => {
       if (!cancelled) setMissing(true);
     });
@@ -88,8 +102,9 @@ function usePhotoMissing(
   return missing;
 }
 
-function PhotoMissingNotice() {
+function PhotoMissingNotice({ visible }: PhotoMissingNoticeProps) {
   const strings = useStrings();
+  if (!visible) return null;
   return (
     <Notice>
       <p>{strings.preview.photoMissingNotice}</p>
@@ -97,52 +112,91 @@ function PhotoMissingNotice() {
   );
 }
 
-function ExportStatus(
-  { status, succeeded }: { status: string; succeeded: boolean },
-) {
+function FinishCheckHint({ visible }: FinishCheckHintProps) {
   const strings = useStrings();
+  if (!visible) return null;
+  return <CardHelp>{strings.finish.checkBeforeFinishHint}</CardHelp>;
+}
+
+function ExportStatus({ status, succeeded }: ExportStatusProps) {
+  if (!isPresent(status)) return null;
   return (
     <div class="preview-feedback" role={ARIA_ROLE.status}>
       <p>
         <CvText text={status} />
       </p>
-      {succeeded
-        ? <CardHelp>{strings.finish.checkBeforeFinishHint}</CardHelp>
-        : null}
+      <FinishCheckHint visible={succeeded} />
     </div>
   );
 }
 
+function finishActionDisabled(busy: boolean, hint: string | null): boolean {
+  return busy || isPresent(hint);
+}
+
 function finishGateHint(
   concept: ConceptFile,
-  exportAvailable: boolean,
+  exportServices: ExportServices | undefined,
   strings: UiStrings,
 ): string | null {
-  if (!exportAvailable) return null;
-  if (hasCurrentExportForDraft(concept)) return null;
-  return hasExportForDraft(concept)
+  if (!isPresent(exportServices)) return null;
+  if (exportServices.hasCurrentExportForDraft(concept)) return null;
+  return exportServices.hasExportForDraft(concept)
     ? strings.finish.exportStaleHint
     : strings.finish.exportRequiredHint;
 }
 
+function FinishHint({ hint }: FinishHintProps) {
+  if (!isPresent(hint)) return null;
+  return (
+    <p class="preview-feedback card-help">
+      <CvText text={hint} />
+    </p>
+  );
+}
+
+function FinishErrorNotice({ error }: FinishErrorNoticeProps) {
+  if (!isPresent(error)) return null;
+  return (
+    <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
+      <CvText text={error} />
+    </p>
+  );
+}
+
+function FinishConfirmDialog(
+  { confirming, onConfirm, onCancel }: FinishConfirmDialogProps,
+) {
+  const strings = useStrings();
+  if (!confirming) return null;
+  return (
+    <ConfirmDialog
+      title={strings.finish.confirmTitle}
+      message={strings.finish.confirmMessage}
+      confirmLabel={strings.finish.confirmLabel}
+      cancelLabel={strings.finish.cancelLabel}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
 function FinishControl(
-  { finish, concept, exportAvailable }: {
-    finish: FinishServices;
-    concept: ConceptFile;
-    exportAvailable: boolean;
-  },
+  { finish, concept, exportServices }: FinishControlProps,
 ) {
   const strings = useStrings();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const hint = finishGateHint(concept, exportAvailable, strings);
+  if (!isPresent(finish)) return null;
+  const service = finish;
+  const hint = finishGateHint(concept, exportServices, strings);
 
   const confirmFinish = async () => {
     setBusy(true);
     setError(null);
     try {
-      await finish.clearStoredConcept();
+      await service.clearStoredConcept();
       setConfirming(false);
       finish.onFinished();
     } catch (cause) {
@@ -157,85 +211,63 @@ function FinishControl(
     <>
       <FilledButton
         label={strings.preview.finishLabel}
-        disabled={busy || isPresent(hint)}
-        onClick={() => setConfirming(true)}
+        disabled={finishActionDisabled(busy, hint)}
+        onClick={withValue(true, setConfirming)}
       />
-      {isPresent(hint)
-        ? (
-          <p class="preview-feedback card-help">
-            <CvText text={hint} />
-          </p>
-        )
-        : null}
-      {isPresent(error)
-        ? (
-          <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
-            <CvText text={error} />
-          </p>
-        )
-        : null}
-      {confirming
-        ? (
-          <ConfirmDialog
-            title={strings.finish.confirmTitle}
-            message={strings.finish.confirmMessage}
-            confirmLabel={strings.finish.confirmLabel}
-            cancelLabel={strings.finish.cancelLabel}
-            onConfirm={() => void confirmFinish()}
-            onCancel={() => setConfirming(false)}
-          />
-        )
-        : null}
+      <FinishHint hint={hint} />
+      <FinishErrorNotice error={error} />
+      <FinishConfirmDialog
+        confirming={confirming}
+        onConfirm={confirmFinish}
+        onCancel={withValue(false, setConfirming)}
+      />
     </>
   );
 }
 
+function ExportAction({ exportServices, busy, onExport }: ExportActionProps) {
+  const strings = useStrings();
+  if (!isPresent(exportServices)) return null;
+  return (
+    <TextButton
+      label={strings.preview.exportLabel}
+      disabled={busy}
+      onClick={onExport}
+    />
+  );
+}
+
+function ExportErrorNotice({ error }: ExportErrorNoticeProps) {
+  if (!isPresent(error)) return null;
+  return (
+    <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
+      <CvText text={error} />
+    </p>
+  );
+}
+
 function PreviewActionBar(
-  { concept, exportServices, finish, exportRun, onBack }: {
-    concept: ConceptFile;
-    exportServices: ExportServices | undefined;
-    finish: FinishServices | undefined;
-    exportRun: ReturnType<typeof usePdfExport>;
-    onBack: () => void;
-  },
+  { concept, exportServices, finish, exportRun, onBack }: PreviewActionBarProps,
 ) {
   const strings = useStrings();
   return (
     <div class="actions preview-actions">
       <TextButton label={strings.preview.backLabel} onClick={onBack} />
-      {isPresent(exportServices)
-        ? (
-          <TextButton
-            label={strings.preview.exportLabel}
-            disabled={exportRun.busy}
-            onClick={() => void exportRun.startExport()}
-          />
-        )
-        : null}
-      {isPresent(finish)
-        ? (
-          <FinishControl
-            finish={finish}
-            concept={concept}
-            exportAvailable={isPresent(exportServices)}
-          />
-        )
-        : null}
-      {isPresent(exportRun.status)
-        ? (
-          <ExportStatus
-            status={exportRun.status}
-            succeeded={exportRun.succeeded}
-          />
-        )
-        : null}
-      {isPresent(exportRun.error)
-        ? (
-          <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
-            <CvText text={exportRun.error} />
-          </p>
-        )
-        : null}
+      <ExportAction
+        exportServices={exportServices}
+        busy={exportRun.busy}
+        onExport={exportRun.startExport}
+      />
+      <FinishControl
+        finish={finish}
+        concept={concept}
+        exportServices={exportServices}
+      />
+      <ExportStatus
+        status={exportRun.status}
+        succeeded={exportRun.succeeded}
+      />
+      <ExportErrorNotice error={exportRun.error} />
     </div>
   );
 }
@@ -249,15 +281,7 @@ function PreviewReady(
     finish,
     photoMissing,
     onBack,
-  }: {
-    objectUrl: string;
-    pageCount: number;
-    concept: ConceptFile;
-    exportServices?: ExportServices;
-    finish?: FinishServices;
-    photoMissing: boolean;
-    onBack: () => void;
-  },
+  }: PreviewReadyProps,
 ) {
   const strings = useStrings();
   const exportRun = usePdfExport(concept, exportServices);
@@ -271,7 +295,7 @@ function PreviewReady(
         onBack={onBack}
       />
       <PageNotice pageCount={pageCount} />
-      {photoMissing ? <PhotoMissingNotice /> : null}
+      <PhotoMissingNotice visible={photoMissing} />
       <iframe
         class="preview-frame"
         src={objectUrl}

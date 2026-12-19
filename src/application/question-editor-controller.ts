@@ -30,12 +30,16 @@ function usedStepIds(set: QuestionSet): Set<string> {
   return new Set(set.steps.map((step) => step.id));
 }
 
+function isValidIdSuffix(suffix: string, value: number): boolean {
+  return hasContent(suffix) && Number.isSafeInteger(value);
+}
+
 function numericIdSuffix(id: string, prefix: string): number {
   const start = `${prefix}-`;
   if (!id.startsWith(start)) return 0;
   const suffix = id.slice(start.length);
   const value = Number(suffix);
-  return hasContent(suffix) && Number.isSafeInteger(value) ? value : 0;
+  return isValidIdSuffix(suffix, value) ? value : 0;
 }
 
 function generatedId(prefix: string, taken: Set<string>): string {

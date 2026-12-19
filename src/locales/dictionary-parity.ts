@@ -1,4 +1,4 @@
-import { hasContent, isRecord } from "../guards.ts";
+import { hasContent, isNonEmptyString, isRecord } from "../guards.ts";
 
 function childPath(path: string, key: string): string {
   return hasContent(path) ? `${path}.${key}` : key;
@@ -6,8 +6,7 @@ function childPath(path: string, key: string): string {
 
 function missingLeaf(reference: unknown, candidate: unknown): boolean {
   if (typeof reference !== typeof candidate) return true;
-  return typeof reference === "string" && hasContent(reference) &&
-    !hasContent(candidate);
+  return isNonEmptyString(reference) && !hasContent(candidate);
 }
 
 function missingArrayKeys(

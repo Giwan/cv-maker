@@ -1,5 +1,5 @@
 import { PAGES_PROJECT_BASE } from "../src/constants/artifacts.ts";
-import { assert, hasContent, isRecord } from "../src/guards.ts";
+import { assert, hasContent, isRecord, isString } from "../src/guards.ts";
 import {
   INDEX_HTML_FILE,
   SERVICE_WORKER_FILE,
@@ -33,7 +33,7 @@ function manifestReferences(manifest: Record<string, unknown>): string[] {
   if (!Array.isArray(icons)) return [];
   return icons.flatMap((icon) => {
     if (!isRecord(icon)) return [];
-    return typeof icon.src === "string" ? [icon.src.replace(/^\.\//, "")] : [];
+    return isString(icon.src) ? [icon.src.replace(/^\.\//, "")] : [];
   });
 }
 
@@ -50,12 +50,12 @@ function assertRelativeHtml(html: string): void {
 
 function assertRelativeManifest(manifest: Record<string, unknown>): void {
   assert(
-    typeof manifest.start_url === "string" &&
+    isString(manifest.start_url) &&
       manifest.start_url.startsWith("./"),
     "manifest.start_url is niet relatief.",
   );
   assert(
-    typeof manifest.scope === "string" && manifest.scope.startsWith("./"),
+    isString(manifest.scope) && manifest.scope.startsWith("./"),
     "manifest.scope is niet relatief.",
   );
   assert(

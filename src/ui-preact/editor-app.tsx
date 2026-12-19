@@ -11,14 +11,21 @@ import {
 import { ARIA_ROLE, TOAST_KIND } from "../constants/ui.ts";
 import { errorText, localeName, localisedGet } from "../locales.ts";
 import { hasContent, isPresent } from "../guards.ts";
-import type { LocaleTextGap } from "../types/locale.ts";
+import type { Locale, LocaleTextGap, UiStrings } from "../types/locale.ts";
 import type { QuestionSet } from "../types/questions.ts";
 import type {
+  AddLocaleOptionProps,
+  AddLocaleSelectProps,
   EditorAppProps,
+  EditorLocaleBarProps,
   EditorToast,
+  LocaleChipProps,
   QuestionEditorController,
+  QuestionEditorPort,
+  ToastNoticeProps,
 } from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
+import { controlValue } from "./dom-events.ts";
 import { questionEditorControllerOptions } from "./editor-controller-options.ts";
 import { EditorLocaleContext } from "./editor-locale-context.ts";
 import { EditorStep } from "./editor-step.tsx";
@@ -61,15 +68,57 @@ function completenessToast(
   return isPresent(text) ? { kind: TOAST_KIND.info, message: text } : null;
 }
 
-function EditorLocaleBar(
-  { questions, controller }: {
-    questions: QuestionSet;
-    controller: QuestionEditorController;
-  },
-) {
+function AddLocaleOption({ locale }: AddLocaleOptionProps) {
+  return <option value={locale}>{localeName(locale)}</option>;
+}
+
+function AddLocaleSelect({ locales, onAdd }: AddLocaleSelectProps) {
+  const strings = useStrings();
+  if (!hasContent(locales)) return null;
+  return (
+    <select
+      aria-label={strings.editor.localeLabel}
+      value=""
+      onChange={controlValue(onAdd)}
+    >
+      <option value="" disabled>
+        {strings.editor.addLocaleLabel}
+      </option>
+      {locales.map((locale) => (
+        <AddLocaleOption
+          key={locale}
+          locale={locale}
+        />
+      ))}
+    </select>
+  );
+}
+
+function localeChipSuffix(
+  locale: Locale,
+  canonicalLocale: Locale,
+  strings: UiStrings,
+): string {
+  return locale === canonicalLocale
+    ? ` (${strings.editor.canonicalLocaleTag})`
+    : "";
+}
+
+function LocaleChip({ locale, canonicalLocale }: LocaleChipProps) {
+  const strings = useStrings();
+  return (
+    <span class="editor-locale-chip">
+      {localeName(locale)}
+      {localeChipSuffix(locale, canonicalLocale, strings)}
+    </span>
+  );
+}
+
+function EditorLocaleBar({ questions, controller }: EditorLocaleBarProps) {
   const strings = useStrings();
   const declared = setDeclaredLocales(questions);
   const addable = addableLocales(questions);
+  const canonicalLocale = setCanonicalLocale(questions);
   const addLocale = (raw: string) => {
     const locale = addable.find((candidate) => candidate === raw);
     if (!isPresent(locale)) return;
@@ -81,38 +130,40 @@ function EditorLocaleBar(
         {strings.editor.localeLabel}:
       </span>
       {declared.map((locale) => (
-        <span class="editor-locale-chip" key={locale}>
-          {localeName(locale)}
-          {locale === setCanonicalLocale(questions)
-            ? ` (${strings.editor.canonicalLocaleTag})`
-            : ""}
-        </span>
+        <LocaleChip
+          key={locale}
+          locale={locale}
+          canonicalLocale={canonicalLocale}
+        />
       ))}
-      {hasContent(addable)
-        ? (
-          <select
-            aria-label={strings.editor.localeLabel}
-            value=""
-            onChange={(event) => addLocale(event.currentTarget.value)}
-          >
-            <option value="" disabled>
-              {strings.editor.addLocaleLabel}
-            </option>
-            {addable.map((locale) => (
-              <option key={locale} value={locale}>
-                {localeName(locale)}
-              </option>
-            ))}
-          </select>
-        )
-        : null}
+      <AddLocaleSelect locales={addable} onAdd={addLocale} />
       <span class="editor-hint">{strings.editor.localeEditHint}</span>
     </div>
   );
 }
 
+function editorPortReady(
+  port: QuestionEditorPort | null,
+  busy: boolean,
+): port is QuestionEditorPort {
+  return isPresent(port) && !busy;
+}
+
 function toastClass(toast: EditorToast): string {
   return `toast toast--visible toast--${toast.kind}`;
+}
+
+function ToastNotice({ toast }: ToastNoticeProps) {
+  if (!isPresent(toast)) return null;
+  return (
+    <div class={toastClass(toast)} role={ARIA_ROLE.status} aria-live="polite">
+      <CvText text={toast.message} />
+    </div>
+  );
+}
+
+function addEditorStep(controller: QuestionEditorController) {
+  return () => controller.addStep();
 }
 
 export function EditorApp({ port }: EditorAppProps) {
@@ -155,7 +206,8 @@ export function EditorApp({ port }: EditorAppProps) {
     completenessToast(set, strings.editor.completenessWarning);
 
   const save = async () => {
-    if (!isPresent(port) || !isPresent(controller) || busy) return;
+    if (!editorPortReady(port, busy)) return;
+    if (!isPresent(controller)) return;
     setBusy(true);
     try {
       const warning = warnIncomplete(controller.snapshot());
@@ -172,7 +224,8 @@ export function EditorApp({ port }: EditorAppProps) {
   };
 
   const exportQuestions = async () => {
-    if (!isPresent(port) || !isPresent(controller) || busy) return;
+    if (!editorPortReady(port, busy)) return;
+    if (!isPresent(controller)) return;
     setBusy(true);
     try {
       const warning = warnIncomplete(controller.snapshot());
@@ -191,7 +244,7 @@ export function EditorApp({ port }: EditorAppProps) {
   };
 
   const importQuestions = async (file: File) => {
-    if (!isPresent(port) || busy) return;
+    if (!editorPortReady(port, busy)) return;
     setBusy(true);
     try {
       const summary = await port.importQuestions(await file.text());
@@ -262,9 +315,9 @@ export function EditorApp({ port }: EditorAppProps) {
       <EditorLocaleBar questions={questions} controller={controller} />
       <EditorToolbar
         busy={busy}
-        onSave={() => void save()}
-        onExport={() => void exportQuestions()}
-        onImport={(file) => void importQuestions(file)}
+        onSave={save}
+        onExport={exportQuestions}
+        onImport={importQuestions}
       />
       <div class="editor-steps">
         {questions.steps.map((step, index) => (
@@ -280,20 +333,10 @@ export function EditorApp({ port }: EditorAppProps) {
         <TextButton
           label={strings.editor.addStep}
           iconPath={ADD_ICON_PATH}
-          onClick={() => controller.addStep()}
+          onClick={addEditorStep(controller)}
         />
       </Actions>
-      {isPresent(toast)
-        ? (
-          <div
-            class={toastClass(toast)}
-            role={ARIA_ROLE.status}
-            aria-live="polite"
-          >
-            <CvText text={toast.message} />
-          </div>
-        )
-        : null}
+      <ToastNotice toast={toast} />
     </EditorLocaleContext.Provider>
   );
 }

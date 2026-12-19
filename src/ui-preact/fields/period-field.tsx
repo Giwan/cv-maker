@@ -16,6 +16,22 @@ import {
   samePeriodDraft,
 } from "./period-shape.ts";
 
+function periodEndpointChange(
+  key: "van" | "tot",
+  draft: PeriodDraft,
+  apply: (next: PeriodDraft) => void,
+) {
+  return (endpoint: PeriodEndpointDraft) =>
+    apply({ ...draft, [key]: endpoint });
+}
+
+function hedenToggle(
+  draft: PeriodDraft,
+  apply: (next: PeriodDraft) => void,
+) {
+  return (checked: boolean) => apply({ ...draft, heden: checked });
+}
+
 export function PeriodField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
@@ -31,13 +47,6 @@ export function PeriodField(
     onAnswer(question.qid, report);
   };
 
-  const applyEndpoint = (
-    key: "van" | "tot",
-    endpoint: PeriodEndpointDraft,
-  ) => {
-    apply({ ...draft, [key]: endpoint });
-  };
-
   const hedenId = `${base}-heden`;
 
   return (
@@ -47,7 +56,7 @@ export function PeriodField(
         titleId={titleId}
         label={strings.fields.periodVanLabel}
         endpoint={draft.van}
-        onChange={(endpoint) => applyEndpoint("van", endpoint)}
+        onChange={periodEndpointChange("van", draft, apply)}
       />
       <PeriodEndpointField
         baseId={`${base}-tot`}
@@ -55,14 +64,14 @@ export function PeriodField(
         label={strings.fields.periodTotLabel}
         endpoint={draft.tot}
         disabled={draft.heden}
-        onChange={(endpoint) => applyEndpoint("tot", endpoint)}
+        onChange={periodEndpointChange("tot", draft, apply)}
       />
       <label class="choice period-heden" for={hedenId}>
         <CheckboxInput
           id={hedenId}
           checked={draft.heden}
           ariaLabelledby={`${titleId} ${hedenId}-label`}
-          onToggle={(checked) => apply({ ...draft, heden: checked })}
+          onToggle={hedenToggle(draft, apply)}
         />
         <span id={`${hedenId}-label`}>
           {strings.fields.periodHedenLabel}

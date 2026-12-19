@@ -5,33 +5,11 @@ import { useStrings } from "./locale-context.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type {
-  DraftExportSnapshot,
   ExportServices,
   PdfExportResult,
+  PdfExportRun,
 } from "../types/ui/export.ts";
-
-let lastExportSnapshot: DraftExportSnapshot | null = null;
-
-function answersJson(concept: ConceptFile): string {
-  return JSON.stringify(concept.answers);
-}
-
-function registerSuccessfulExport(concept: ConceptFile): void {
-  lastExportSnapshot = {
-    draftCreatedAt: concept.meta.createdAt,
-    answersJson: answersJson(concept),
-  };
-}
-
-export function hasExportForDraft(concept: ConceptFile): boolean {
-  return isPresent(lastExportSnapshot) &&
-    lastExportSnapshot.draftCreatedAt === concept.meta.createdAt;
-}
-
-export function hasCurrentExportForDraft(concept: ConceptFile): boolean {
-  return hasExportForDraft(concept) &&
-    lastExportSnapshot?.answersJson === answersJson(concept);
-}
+import { useMounted } from "./use-mounted.ts";
 
 function exportResultText(
   result: PdfExportResult,
@@ -49,15 +27,17 @@ function exportResultText(
 export function usePdfExport(
   concept: ConceptFile | null | undefined,
   exportServices: ExportServices | undefined,
-) {
+): PdfExportRun {
   const strings = useStrings();
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [succeeded, setSucceeded] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const startExport = async (): Promise<boolean> => {
-    if (!isPresent(concept) || !isPresent(exportServices)) return false;
+  const mounted = useMounted();
+
+  const startExport = async (): Promise<PdfExportResult | null> => {
+    if (!isPresent(concept) || !isPresent(exportServices)) return null;
     setBusy(true);
     setError(null);
     setStatus(null);
@@ -65,18 +45,21 @@ export function usePdfExport(
     try {
       const result = await exportServices.port.exportPdf(concept);
       if (!isPresent(result)) {
-        setStatus(strings.finish.exportCancelledText);
-        return false;
+        if (mounted.current) setStatus(strings.finish.exportCancelledText);
+        return null;
       }
-      registerSuccessfulExport(concept);
-      setStatus(exportResultText(result, strings));
-      setSucceeded(true);
-      return true;
+      if (mounted.current) {
+        setStatus(exportResultText(result, strings));
+        setSucceeded(true);
+      }
+      return result;
     } catch (cause) {
-      setError(strings.preview.exportFailedText(errorText(cause, strings)));
-      return false;
+      if (mounted.current) {
+        setError(strings.preview.exportFailedText(errorText(cause, strings)));
+      }
+      return null;
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 

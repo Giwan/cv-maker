@@ -5,7 +5,9 @@ import {
   EDITOR_UPLOAD_ICON_PATH,
 } from "../constants/icons.ts";
 import { useRef } from "preact/hooks";
+import { isPresent } from "../guards.ts";
 import { ARIA_ROLE, BUTTON_CLASS } from "../constants/ui.ts";
+import { activateControl } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import type { EditorToolbarProps } from "../types/ui/editor.ts";
 import { FilledButton, OutlinedButton } from "./primitives/text-button.tsx";
@@ -14,6 +16,11 @@ import { HiddenFileInput } from "./primitives/hidden-file-input.tsx";
 export function EditorToolbar(props: EditorToolbarProps) {
   const strings = useStrings();
   const importInput = useRef<HTMLInputElement | null>(null);
+  const importFile = (input: HTMLInputElement) => {
+    const file = input.files?.[0];
+    if (isPresent(file)) props.onImport(file);
+    input.value = "";
+  };
   return (
     <div
       class="editor-toolbar"
@@ -39,19 +46,13 @@ export function EditorToolbar(props: EditorToolbarProps) {
         iconSize={18}
         label={strings.editor.import}
         disabled={props.busy}
-        onClick={() => importInput.current?.click()}
+        onClick={activateControl(importInput)}
       />
       <HiddenFileInput
         id={EDITOR_IMPORT_INPUT_ID}
         inputRef={importInput}
         accept="application/json,.json"
-        onChange={(input) => {
-          const file = input.files?.[0];
-          if (file) {
-            props.onImport(file);
-          }
-          input.value = "";
-        }}
+        onChange={importFile}
       />
       <a class={BUTTON_CLASS.text} href="/">{strings.editor.wizard}</a>
     </div>

@@ -9,7 +9,7 @@ import type {
 } from "../application.ts";
 import type { ConceptFile } from "../session.ts";
 import type { UiStrings } from "../locale.ts";
-import type { ExportServices, FinishServices } from "./export.ts";
+import type { ExportServices, FinishServices, PdfExportRun } from "./export.ts";
 
 export interface PreviewServices {
   port: PdfRenderPort;
@@ -87,4 +87,70 @@ export type PreviewRenderState =
 
 export interface PageNoticeProps {
   pageCount: number;
+}
+
+export interface PreviewErrorProps {
+  message: string;
+  onBack: () => void;
+}
+
+export interface ExportStatusProps {
+  status?: string | null;
+  succeeded: boolean;
+}
+
+export interface FinishCheckHintProps {
+  visible: boolean;
+}
+
+export interface FinishHintProps {
+  hint?: string | null;
+}
+
+export interface FinishErrorNoticeProps {
+  error?: string | null;
+}
+
+export interface FinishConfirmDialogProps {
+  confirming: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface FinishControlProps {
+  finish?: FinishServices;
+  concept: ConceptFile;
+  exportServices?: ExportServices;
+}
+
+export interface ExportActionProps {
+  exportServices?: ExportServices;
+  busy: boolean;
+  onExport(): void;
+}
+
+export interface ExportErrorNoticeProps {
+  error?: string | null;
+}
+
+export interface PreviewActionBarProps {
+  concept: ConceptFile;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
+  exportRun: PdfExportRun;
+  onBack: () => void;
+}
+
+export interface PreviewReadyProps {
+  objectUrl: string;
+  pageCount: number;
+  concept: ConceptFile;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
+  photoMissing: boolean;
+  onBack: () => void;
+}
+
+export interface PhotoMissingNoticeProps {
+  visible: boolean;
 }

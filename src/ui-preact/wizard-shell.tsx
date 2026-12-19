@@ -13,10 +13,14 @@ import type { PreviewServices } from "../types/ui/preview.ts";
 import type {
   DrawerHeadProps,
   DrawerScrimProps,
+  PreviewToggleGateProps,
   ShellPreviewRailProps,
   ShellSidebarProps,
   ShellTopbarProps,
+  SidebarBackToStartProps,
   SidebarFootProps,
+  SidebarSiteLinkProps,
+  SidebarStorageProps,
   WizardShellProps,
   WizardStepProps,
 } from "../types/ui/wizard.ts";
@@ -55,7 +59,8 @@ function availableRailPreview(
   return isPresent(preview) ? preview : null;
 }
 
-function DrawerScrim({ onClose }: DrawerScrimProps) {
+function DrawerScrim({ open, onClose }: DrawerScrimProps) {
+  if (!open) return null;
   return <div class="drawer-scrim" aria-hidden="true" onClick={onClose} />;
 }
 
@@ -82,31 +87,60 @@ function hasSidebarFooterContent(props: SidebarFootProps): boolean {
     isPresent(props.siteHref);
 }
 
-function SidebarFoot(props: SidebarFootProps) {
+function SidebarStorage({ storage }: SidebarStorageProps) {
+  if (!isPresent(storage)) return null;
+  return <StorageControl {...storage} />;
+}
+
+function SidebarBackToStart(
+  { backToStart, concept, exportServices }: SidebarBackToStartProps,
+) {
+  if (!isPresent(backToStart)) return null;
+  return (
+    <BackToStart
+      needsConfirmation={backToStart.needsConfirmation}
+      onExit={backToStart.onExit}
+      concept={concept}
+      exportServices={exportServices}
+    />
+  );
+}
+
+function SidebarSiteLink({ href }: SidebarSiteLinkProps) {
   const strings = useStrings();
+  if (!isPresent(href)) return null;
+  return (
+    <a class={BUTTON_CLASS.text} href={href}>
+      {strings.common.siteLink}
+    </a>
+  );
+}
+
+function SidebarFoot(props: SidebarFootProps) {
   if (!hasSidebarFooterContent(props)) return null;
-  const { storage, backToStart, siteHref, concept, exportServices } = props;
   return (
     <div class="app-sidebar__foot">
-      {isPresent(storage) ? <StorageControl {...storage} /> : null}
-      {isPresent(backToStart)
-        ? (
-          <BackToStart
-            needsConfirmation={backToStart.needsConfirmation}
-            onExit={backToStart.onExit}
-            concept={concept}
-            exportServices={exportServices}
-          />
-        )
-        : null}
-      {isPresent(siteHref)
-        ? (
-          <a class={BUTTON_CLASS.text} href={siteHref}>
-            {strings.common.siteLink}
-          </a>
-        )
-        : null}
+      <SidebarStorage storage={props.storage} />
+      <SidebarBackToStart
+        backToStart={props.backToStart}
+        concept={props.concept}
+        exportServices={props.exportServices}
+      />
+      <SidebarSiteLink href={props.siteHref} />
     </div>
+  );
+}
+
+function PreviewToggleGate(
+  { show, open, onToggle, buttonRef }: PreviewToggleGateProps,
+) {
+  if (!show) return null;
+  return (
+    <PreviewToggle
+      open={open}
+      onToggle={onToggle}
+      buttonRef={buttonRef}
+    />
   );
 }
 
@@ -136,15 +170,12 @@ function ShellTopbar(
         />
       }
     >
-      {previewPanel.showToggle
-        ? (
-          <PreviewToggle
-            open={previewPanel.open}
-            onToggle={previewPanel.toggle}
-            buttonRef={previewPanel.toggleRef}
-          />
-        )
-        : null}
+      <PreviewToggleGate
+        show={previewPanel.showToggle}
+        open={previewPanel.open}
+        onToggle={previewPanel.toggle}
+        buttonRef={previewPanel.toggleRef}
+      />
       <WizardNavigation
         stepIndex={stepIndex}
         totalSteps={totalSteps}
@@ -169,7 +200,7 @@ function ShellSidebar(
 ) {
   return (
     <>
-      {drawer.open ? <DrawerScrim onClose={drawer.close} /> : null}
+      <DrawerScrim open={drawer.open} onClose={drawer.close} />
       <aside
         class={sidebarClass(drawer.open)}
         id={STEP_DRAWER_ID}

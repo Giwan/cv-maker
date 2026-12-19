@@ -1,10 +1,10 @@
 import { isPresent } from "../guards.ts";
-import type { SessionSnapshot } from "../types/application.ts";
 import { localeName } from "../locales.ts";
+import type { LocaleFallbackNoticeProps } from "../types/ui/locale.ts";
 import { useStrings, useUiLocale } from "./locale-context.ts";
 
 export function LocaleFallbackNotice(
-  { snapshot }: { snapshot: SessionSnapshot },
+  { snapshot }: LocaleFallbackNoticeProps,
 ) {
   const { locale } = useUiLocale();
   const strings = useStrings();

@@ -3,10 +3,13 @@ import { persistenceFailureCode } from "../application/browser-storage-predicate
 import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import { hasMessage, isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
-import type { StorageControlProps } from "../types/ui/wizard.ts";
+import type {
+  StorageControlProps,
+  WithdrawalDialogProps,
+} from "../types/ui/wizard.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
-import { FieldError } from "./primitives/field-error.tsx";
+import { ErrorNotice } from "./primitives/error-notice.tsx";
 
 function storageStateLabel(
   remembered: boolean,
@@ -28,6 +31,35 @@ function storageActionLabel(
     : strings.storage.rememberLabel;
 }
 
+function storageActionVariant(remembered: boolean): "text" | "outlined" {
+  return remembered ? "text" : "outlined";
+}
+
+function storageActionFor(
+  remembered: boolean,
+  askWithdrawal: () => void,
+  rememberOnDevice: () => void,
+): () => void {
+  return remembered ? askWithdrawal : rememberOnDevice;
+}
+
+function WithdrawalDialog(
+  { confirming, onConfirm, onCancel }: WithdrawalDialogProps,
+) {
+  const strings = useStrings();
+  if (!confirming) return null;
+  return (
+    <ConfirmDialog
+      title={strings.storage.withdrawTitle}
+      message={strings.storage.withdrawMessage}
+      confirmLabel={strings.storage.withdrawConfirmLabel}
+      cancelLabel={strings.storage.withdrawCancelLabel}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
 export function StorageControl(
   { state, onRemember, onTemporary }: StorageControlProps,
 ) {
@@ -46,7 +78,11 @@ export function StorageControl(
     setConfirming(false);
     void onTemporary();
   };
-  const requestStorageAction = remembered ? askWithdrawal : rememberOnDevice;
+  const requestStorageAction = storageActionFor(
+    remembered,
+    askWithdrawal,
+    rememberOnDevice,
+  );
   const actionLabel = storageActionLabel(remembered, busy, strings);
   return (
     <div class="storage-footnote" aria-live="polite">
@@ -54,30 +90,17 @@ export function StorageControl(
         {storageStateLabel(remembered, strings)}
       </p>
       <TextButton
-        variant={remembered ? "text" : "outlined"}
+        variant={storageActionVariant(remembered)}
         label={actionLabel}
         disabled={hasMessage(busy)}
         onClick={requestStorageAction}
       />
-      {hasMessage(persistenceError)
-        ? (
-          <FieldError>
-            {persistenceError}
-          </FieldError>
-        )
-        : null}
-      {confirming
-        ? (
-          <ConfirmDialog
-            title={strings.storage.withdrawTitle}
-            message={strings.storage.withdrawMessage}
-            confirmLabel={strings.storage.withdrawConfirmLabel}
-            cancelLabel={strings.storage.withdrawCancelLabel}
-            onConfirm={withdrawStorage}
-            onCancel={cancelWithdrawal}
-          />
-        )
-        : null}
+      <ErrorNotice error={persistenceError} />
+      <WithdrawalDialog
+        confirming={confirming}
+        onConfirm={withdrawStorage}
+        onCancel={cancelWithdrawal}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
+import { whenChecked } from "../dom-events.ts";
 import type { ChoiceInputProps } from "../../types/ui/fields.ts";
 
 export function RadioInput(
@@ -12,10 +13,8 @@ export function RadioInput(
       name={name}
       value={value}
       checked={checked}
-      onChange={(event) => {
-        if (event.currentTarget.checked) onSelect?.();
-      }}
-      onClick={() => onClickToggle?.()}
+      onChange={whenChecked(onSelect)}
+      onClick={onClickToggle}
     />
   );
 }

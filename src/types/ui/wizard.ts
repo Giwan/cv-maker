@@ -1,12 +1,22 @@
 import type { ComponentChildren, RefObject } from "preact";
-import type { SessionController } from "../application.ts";
-import type { BrowserStorageState } from "../browser-storage.ts";
+import type {
+  PhotoPort,
+  SaveCoordinator,
+  SessionController,
+} from "../application.ts";
+import type {
+  BrowserStorageCoordinator,
+  BrowserStorageState,
+} from "../browser-storage.ts";
+import type { BrowserTabCoordinator } from "../browser-tabs.ts";
 import type { ResolvedQuestion, ResolvedStep } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
 import type { PreviewPanel, StepDrawer } from "./panels.ts";
 import type { PreviewServices } from "./preview.ts";
+import type { StartPort } from "./start.ts";
+import type { ShutdownPort } from "./shutdown.ts";
 
 export interface StorageControlProps {
   state: BrowserStorageState;
@@ -58,9 +68,28 @@ export interface AppTopbarProps {
   children?: ComponentChildren;
 }
 
+export interface TopbarProgressProps {
+  step: WizardProgressProps | null;
+}
+
+export interface TopbarStepTextProps {
+  text: string | null;
+}
+
 export interface WizardProgressProps {
   stepIndex: number;
   totalSteps: number;
+}
+
+export interface RailStepDotProps {
+  current: boolean;
+}
+
+export interface RailStepItemProps {
+  step: ResolvedStep;
+  index: number;
+  current: boolean;
+  onGoToStep: (stepIndex: number) => void;
 }
 
 export interface StepRailProps {
@@ -89,7 +118,29 @@ export interface StepDrawerToggleProps {
 }
 
 export interface DrawerScrimProps {
+  open: boolean;
   onClose: () => void;
+}
+
+export interface PreviewToggleGateProps {
+  show: boolean;
+  open: boolean;
+  onToggle: () => void;
+  buttonRef: RefObject<HTMLButtonElement>;
+}
+
+export interface SidebarStorageProps {
+  storage?: StorageControlProps;
+}
+
+export interface SidebarBackToStartProps {
+  backToStart?: BackToStartProps;
+  concept: ConceptFile | null;
+  exportServices?: ExportServices;
+}
+
+export interface SidebarSiteLinkProps {
+  href?: string;
 }
 
 export interface DrawerHeadProps {
@@ -146,11 +197,61 @@ export interface MissingSummaryProps {
   onGoToStep: (stepIndex: number) => void;
 }
 
+export interface MissingSummaryGateProps {
+  visible: boolean;
+  groups?: MissingRequiredGroup[];
+  onGoToStep: (stepIndex: number) => void;
+}
+
+export interface MissingGroupLineProps {
+  group: MissingRequiredGroup;
+  onGoToStep: (stepIndex: number) => void;
+}
+
+export interface ArrivalNoticeProps {
+  text?: string | null;
+}
+
+export interface RequiredStepNoticeProps {
+  visible: boolean;
+}
+
+export interface StepIntroProps {
+  intro?: string;
+}
+
+export interface EmptyStepContentProps {
+  visible: boolean;
+  concept: ConceptFile | null;
+  preview?: PreviewServices;
+  exportServices?: ExportServices;
+  finish?: FinishServices;
+  photoPort?: PhotoPort;
+  onBack: () => void;
+}
+
 export interface BackToStartProps {
   needsConfirmation: boolean;
   onExit: () => void;
   concept?: ConceptFile | null;
   exportServices?: ExportServices;
+}
+
+export interface WithdrawalDialogProps {
+  confirming: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface ExitConfirmationDialogProps {
+  confirming: boolean;
+  offersSave: boolean;
+  busy: boolean;
+  error?: string | null;
+  notice?: string | null;
+  onConfirm(): void;
+  onCancel(): void;
+  onSave(): void;
 }
 
 export interface WizardShellProps {
@@ -186,6 +287,24 @@ export interface WizardProps {
 }
 
 export interface WizardRuntimeServices {
+  photo: PhotoServices | null;
+  preview: PreviewServices | null;
+  exportServices: ExportServices | null;
+}
+
+export interface SaveFailedNoticeProps {
+  failed: boolean;
+  text: string;
+}
+
+export interface AppSession {
+  controller: SessionController;
+  saveCoordinator: SaveCoordinator | null;
+  persistentByDefault: boolean;
+  browserStorage: BrowserStorageCoordinator | null;
+  tabCoordinator: BrowserTabCoordinator | null;
+  startPort: StartPort | null;
+  shutdownPort: ShutdownPort | null;
   photo: PhotoServices | null;
   preview: PreviewServices | null;
   exportServices: ExportServices | null;

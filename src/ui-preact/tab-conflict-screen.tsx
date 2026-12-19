@@ -2,9 +2,9 @@ import { useStrings } from "./locale-context.ts";
 import type { TabConflictScreenProps } from "../types/ui/tabs.ts";
 import { CvText } from "./cv-text.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
-import { useTabTakeover } from "./use-tab-takeover.ts";
+import { takeoverButtonLabel, useTabTakeover } from "./use-tab-takeover.ts";
 import { useDocumentTitle } from "./use-document-title.ts";
-import { FieldError } from "./primitives/field-error.tsx";
+import { TakeoverFailedNotice } from "./tab-taken-over-notice.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { Card } from "./primitives/card.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
@@ -36,11 +36,13 @@ export function TabConflictScreen(
       <Card>
         <Actions>
           <FilledButton
-            label={takeover.busy
-              ? strings.tabs.busyLabel
-              : strings.tabs.takeoverLabel}
+            label={takeoverButtonLabel(
+              takeover.busy,
+              strings.tabs.takeoverLabel,
+              strings,
+            )}
             disabled={takeover.busy}
-            onClick={() => void takeover.attemptTakeover()}
+            onClick={takeover.attemptTakeover}
           />
           <TextButton
             label={strings.tabs.browseLabel}
@@ -48,13 +50,7 @@ export function TabConflictScreen(
             onClick={onBrowseOnly}
           />
         </Actions>
-        {takeover.failed
-          ? (
-            <FieldError>
-              {strings.tabs.takeoverFailed}
-            </FieldError>
-          )
-          : null}
+        <TakeoverFailedNotice failed={takeover.failed} />
       </Card>
     </NarrowScreen>
   );

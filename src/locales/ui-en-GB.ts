@@ -381,9 +381,22 @@ export const UI_EN_GB: UiStrings = {
   },
   pwa: {
     title: "New version available",
-    body: "Your current work is kept. Refresh the app when it suits you.",
-    action: "Refresh",
-    pendingAction: "Waiting for saving to finish…",
+    emptyBody:
+      "There are no answers to lose. You can refresh when it suits you.",
+    unsavedBody:
+      "Refreshing can lose answers that are not in a saved PDF. Save the PDF first: it is the reliable copy you can reopen later.",
+    exportedBody:
+      "Your PDF is up to date. Check that the save or download finished before refreshing.",
+    saveAction: "Save PDF",
+    refreshAction: "Refresh",
+    dismissAction: "Not now",
+    savingAction: "Saving PDF…",
+    preparingAction: "Preparing refresh…",
+    confirmTitle: "Refresh without saving?",
+    confirmMessage:
+      "Your latest answers are not in a saved PDF. Save the PDF before refreshing, or refresh anyway and lose them.",
+    confirmSaveLabel: "Save PDF and refresh",
+    confirmRefreshLabel: "Refresh without saving",
   },
   locale: {
     label: "Language",

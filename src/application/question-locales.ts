@@ -1,7 +1,7 @@
 import { SUPPORTED_LOCALES } from "../constants/locale.ts";
 import { DEFAULT_QUESTION_SET_CANONICAL_LOCALE } from "../constants/questions.ts";
 import { isLocale, localeOrDefault } from "../locales.ts";
-import { hasContent, isPresent } from "../guards.ts";
+import { hasContent, isPresent, isString } from "../guards.ts";
 import type { Locale, LocaleTextGap, LocalisedText } from "../types/locale.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
 
@@ -25,7 +25,7 @@ export function scaffoldLocalisedText(
   locales: readonly Locale[],
   canonical: Locale,
 ): LocalisedText {
-  const map: Partial<Record<Locale, string>> = typeof text === "string"
+  const map: Partial<Record<Locale, string>> = isString(text)
     ? { [canonical]: text }
     : { ...text };
   for (const locale of locales) {
@@ -76,7 +76,14 @@ export function scaffoldSetLocale(
 }
 
 function hasLocaleEntry(text: LocalisedText, locale: Locale): boolean {
-  return typeof text === "string" || hasContent(text[locale]);
+  return isString(text) || hasContent(text[locale]);
+}
+
+function isMissingLocaleEntry(
+  text: LocalisedText | undefined,
+  locale: Locale,
+): boolean {
+  return isPresent(text) && !hasLocaleEntry(text, locale);
 }
 
 function pushTextGap(
@@ -86,7 +93,7 @@ function pushTextGap(
   text: LocalisedText | undefined,
   locale: Locale,
 ): void {
-  if (isPresent(text) && !hasLocaleEntry(text, locale)) {
+  if (isMissingLocaleEntry(text, locale)) {
     gaps.push({ path, locale, field });
   }
 }

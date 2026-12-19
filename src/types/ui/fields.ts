@@ -5,6 +5,7 @@ import type {
   GROUP_FOCUS,
 } from "../../constants/fields.ts";
 import type { ObjectUrls, PhotoPort } from "../application.ts";
+import type { ResolvedOption } from "../locale.ts";
 import type { ResolvedQuestion } from "../questions.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
@@ -37,6 +38,103 @@ export interface FieldCardProps {
   requiredError?: boolean;
   scope?: string;
   children: ComponentChildren;
+}
+
+export interface FieldHelpProps {
+  help?: string | null;
+}
+
+export interface RequiredIndicationProps {
+  question: ResolvedQuestion;
+}
+
+export interface RequiredFieldNoticeProps {
+  visible: boolean;
+}
+
+export interface PicklistCustomFormProps {
+  question: ResolvedQuestion;
+  scope: string;
+  onAdd(name: string): void;
+}
+
+export interface PicklistChoiceProps {
+  option: ResolvedOption;
+  id: string;
+  checked: boolean;
+  onToggle(checked: boolean): void;
+}
+
+export interface PicklistChoicesProps {
+  question: ResolvedQuestion;
+  scope: string;
+  selected: string[];
+  onSelect(option: string, checked: boolean): void;
+}
+
+export interface YearErrorProps {
+  question: ResolvedQuestion;
+  text: string;
+  touched: boolean;
+  id: string;
+}
+
+export interface PhotoPreviewState {
+  file: string;
+  url: string;
+}
+
+export interface PhotoPreviewProps {
+  url: string | null;
+}
+
+export interface PhotoRemoveButtonProps {
+  file: string | null;
+  onRemove(): void;
+}
+
+export interface PhotoErrorProps {
+  error: string | null;
+  loadFailed: boolean;
+  id: string;
+}
+
+export interface GroupAddButtonProps {
+  canAdd: boolean;
+  label: string;
+  onAdd(): void;
+}
+
+export interface GroupRemoveDialogProps {
+  removalIndex: number | null;
+  itemLabel: string;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface RatingClearButtonProps {
+  visible: boolean;
+  onClear(): void;
+}
+
+export interface RatingOptionProps {
+  option: ResolvedOption;
+  name: string;
+  index: number;
+  current: string;
+  onChoose(value: string): void;
+}
+
+export interface RadioOptionProps {
+  option: ResolvedOption;
+  name: string;
+  current: string;
+  onChoose(value: string): void;
+  onToggle(value: string): void;
+}
+
+export interface PlaceholderOptionProps {
+  placeholder?: string;
 }
 
 export interface ChoiceInputProps {

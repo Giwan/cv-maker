@@ -10,18 +10,19 @@ import {
   YEAR_PATTERN,
   YEARS_AHEAD,
 } from "../../constants/fields.ts";
-import { hasContent } from "../../guards.ts";
+import { hasContent, orElse } from "../../guards.ts";
 import { useStrings } from "../locale-context.ts";
-import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { controlValue } from "../dom-events.ts";
+import type {
+  AnswerFieldProps,
+  YearErrorProps,
+} from "../../types/ui/fields.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
 import { FieldError } from "../primitives/field-error.tsx";
 import { sameText, useLocalMirror } from "../use-local-mirror.ts";
 import { digitsOnly } from "./digits-only.ts";
+import { stringValue } from "./string-value.ts";
 import { cardTitleId, fieldErrorId, fieldInputId } from "./field-identity.ts";
-
-function initialText(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
 
 function minYear(question: ResolvedQuestion): number {
   return question.min ?? EARLIEST_YEAR;
@@ -43,6 +44,14 @@ function isInvalidYear(question: ResolvedQuestion, text: string): boolean {
   return hasContent(text) && !isYearInputValid(question, text);
 }
 
+function errorDescribedBy(showError: boolean, errorId: string) {
+  return showError ? errorId : undefined;
+}
+
+function ariaInvalidValue(showError: boolean): "true" | "false" {
+  return showError ? "true" : "false";
+}
+
 function errorVisible(
   question: ResolvedQuestion,
   text: string,
@@ -52,13 +61,23 @@ function errorVisible(
   return touched || isCompleteYear(text);
 }
 
+function YearError({ question, text, touched, id }: YearErrorProps) {
+  const strings = useStrings();
+  if (!errorVisible(question, text, touched)) return null;
+  return (
+    <FieldError id={id} role={ARIA_ROLE.status}>
+      {strings.fields.yearRangeErrorText(minYear(question), maxYear(question))}
+    </FieldError>
+  );
+}
+
 export function YearField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
   const strings = useStrings();
   const id = fieldInputId(scope, question.qid);
   const errorId = fieldErrorId(scope, question.qid);
-  const mirror = useLocalMirror(initialText(value), sameText);
+  const mirror = useLocalMirror(stringValue(value), sameText);
   const [touched, setTouched] = useState(false);
   const text = mirror.local;
   const showError = errorVisible(question, text, touched);
@@ -69,6 +88,7 @@ export function YearField(
     mirror.update(cleaned, reported);
     onAnswer(question.qid, reported);
   };
+  const markTouched = () => setTouched(true);
 
   return (
     <label class="field" for={id}>
@@ -78,25 +98,24 @@ export function YearField(
         inputmode={NUMERIC_INPUT_MODE}
         pattern={YEAR_PATTERN}
         maxlength={YEAR_INPUT_LENGTH}
-        placeholder={question.placeholder ?? strings.fields.yearPlaceholder}
+        placeholder={orElse(
+          question.placeholder,
+          strings.fields.yearPlaceholder,
+        )}
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
-        aria-describedby={showError ? errorId : undefined}
-        aria-invalid={showError ? "true" : "false"}
+        aria-describedby={errorDescribedBy(showError, errorId)}
+        aria-invalid={ariaInvalidValue(showError)}
         value={text}
-        onInput={(event) => handleInput(event.currentTarget.value)}
-        onBlur={() => setTouched(true)}
+        onInput={controlValue(handleInput)}
+        onBlur={markTouched}
       />
-      {showError
-        ? (
-          <FieldError id={errorId} role={ARIA_ROLE.status}>
-            {strings.fields.yearRangeErrorText(
-              minYear(question),
-              maxYear(question),
-            )}
-          </FieldError>
-        )
-        : null}
+      <YearError
+        question={question}
+        text={text}
+        touched={touched}
+        id={errorId}
+      />
     </label>
   );
 }

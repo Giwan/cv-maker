@@ -13,7 +13,8 @@ async function persistImportedPhoto(
   photo: PhotoInput | null,
   photoPort: PhotoPort | null | undefined,
 ): Promise<void> {
-  if (!isPresent(photo) || !isPresent(photoPort)) return;
+  if (!isPresent(photo)) return;
+  if (!isPresent(photoPort)) return;
   const saved = await photoPort.save(photo);
   concept.answers[QID.photo] = { file: saved.file, mime: saved.mime };
 }

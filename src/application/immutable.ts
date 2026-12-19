@@ -13,8 +13,12 @@ export function copyValue<T>(value: T): T {
   return copy as T;
 }
 
+function isFreezeExempt(value: unknown): boolean {
+  return value instanceof Uint8Array || !isNonNullObject(value);
+}
+
 export function freezeDeep<T>(value: T): T {
-  if (value instanceof Uint8Array || !isNonNullObject(value)) return value;
+  if (isFreezeExempt(value)) return value;
   const target = value as object;
   if (deeplyFrozen.has(target)) return value;
   if (Array.isArray(value)) {

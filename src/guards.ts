@@ -13,6 +13,10 @@ export function isError(value: unknown): value is Error {
   return value instanceof Error;
 }
 
+export function isString(value: unknown): value is string {
+  return typeof value === "string";
+}
+
 export function isNonNullObject(value: unknown): boolean {
   return typeof value === "object" && value !== null;
 }
@@ -23,14 +27,14 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function hasContent(value: unknown): boolean {
   if (value === undefined || value === null) return false;
-  if (typeof value === "string") return value.trim().length > 0;
+  if (isString(value)) return value.trim().length > 0;
   if (Array.isArray(value)) return value.length > 0;
   if (typeof value === "object") return Object.keys(value).length > 0;
   return true;
 }
 
 export function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && hasContent(value);
+  return isString(value) && hasContent(value);
 }
 
 export function hasMessage(value: string | null | undefined): value is string {
@@ -39,4 +43,23 @@ export function hasMessage(value: string | null | undefined): value is string {
 
 export function isEmpty(value: unknown): boolean {
   return !hasContent(value);
+}
+
+export function orEmpty<T>(items: T[] | null | undefined): T[] {
+  return items ?? [];
+}
+
+export function orElse<T>(
+  value: T | null | undefined,
+  fallback: T,
+): T {
+  return value ?? fallback;
+}
+
+export function orUndefined<T>(value: T | null | undefined): T | undefined {
+  return value ?? undefined;
+}
+
+export function orFalse(value: boolean | null | undefined): boolean {
+  return value ?? false;
 }

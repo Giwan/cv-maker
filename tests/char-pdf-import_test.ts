@@ -9,6 +9,7 @@ import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
 import { importCvPdf } from "../src/cv-import.ts";
+import { isString } from "../src/guards.ts";
 import { loadPhoto } from "../src/store/photos.ts";
 
 function pngAttachmentName(): string {
@@ -27,7 +28,7 @@ Deno.test("import adds a photo answer whenever a recognized photo attachment exi
       mime?: unknown;
     };
 
-    if (typeof answer.file !== "string") {
+    if (!isString(answer.file)) {
       throw new Error("foto-antwoord ontbreekt");
     }
     assert(

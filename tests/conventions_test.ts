@@ -7,6 +7,7 @@ import {
   findMisplacedTypes,
   findRawEmptyChecks,
   findRawStringComparisons,
+  findRawTypeChecks,
   findRepeatedDynamicImports,
   findRepeatedTechnicalLiterals,
   readSourceFiles,
@@ -218,6 +219,29 @@ Deno.test("de scanner herkent een kale leeg-check", () => {
       text:
         "export function hasContent(value) {\n  return value.length > 0;\n}",
     },
+  ]);
+  assertEquals(violations.length, 2);
+});
+
+Deno.test("typechecks gaan via predicaten", () => {
+  const violations = findRawTypeChecks(files);
+  assert(
+    violations.length === 0,
+    `Gebruik isString uit src/guards.ts:\n${describeViolations(violations)}`,
+  );
+});
+
+Deno.test("de scanner herkent een raw typeof-string check", () => {
+  const violations = findRawTypeChecks([
+    { path: "src/probe.ts", text: 'if (typeof value === "string") return;' },
+    { path: "src/probe.ts", text: 'if (typeof value !== "string") return;' },
+    {
+      path: "src/guards.ts",
+      text: "export function isString(value) {\n" +
+        '  return typeof value === "string";\n' +
+        "}",
+    },
+    { path: "src/probe.ts", text: 'if (typeof value === "object") return;' },
   ]);
   assertEquals(violations.length, 2);
 });

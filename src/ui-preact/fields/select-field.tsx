@@ -1,6 +1,17 @@
-import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { orEmpty } from "../../guards.ts";
+import type {
+  AnswerFieldProps,
+  PlaceholderOptionProps,
+} from "../../types/ui/fields.ts";
+import { answerInput } from "./answer-input.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
+import { OptionItem } from "../primitives/option-item.tsx";
 import { stringValue } from "./string-value.ts";
+
+function PlaceholderOption({ placeholder }: PlaceholderOptionProps) {
+  if (!placeholder) return null;
+  return <option value="">{placeholder}</option>;
+}
 
 export function SelectField(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
@@ -12,15 +23,11 @@ export function SelectField(
         id={id}
         aria-labelledby={cardTitleId(scope, question.qid)}
         value={stringValue(value)}
-        onChange={(event) => onAnswer(question.qid, event.currentTarget.value)}
+        onChange={answerInput(question.qid, onAnswer)}
       >
-        {question.placeholder
-          ? <option value="">{question.placeholder}</option>
-          : null}
-        {(question.options ?? []).map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
+        <PlaceholderOption placeholder={question.placeholder} />
+        {orEmpty(question.options).map((option) => (
+          <OptionItem key={option.value} option={option} />
         ))}
       </select>
     </label>

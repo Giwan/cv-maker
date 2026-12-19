@@ -1,12 +1,12 @@
 import { LOCALE_LAUNCH_PARAM, SUPPORTED_LOCALES } from "../constants/locale.ts";
-import { isPresent } from "../guards.ts";
+import { isPresent, isString } from "../guards.ts";
 import { pickLocale } from "../locales.ts";
 import type { BrowserLocaleNavigator, Locale } from "../types/locale.ts";
 
 function launchParamLocale(): string | null {
   const search = (globalThis as { location?: { search?: string } }).location
     ?.search;
-  if (typeof search !== "string") return null;
+  if (!isString(search)) return null;
   return new URLSearchParams(search).get(LOCALE_LAUNCH_PARAM);
 }
 

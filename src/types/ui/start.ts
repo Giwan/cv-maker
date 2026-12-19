@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import type { StoredDraftSummary } from "../browser-storage.ts";
 import type { ConceptFile, DecodedCvPdf } from "../session.ts";
 import type { UnknownSetQuestionCompatibility } from "../question-compatibility.ts";
@@ -42,4 +43,114 @@ export interface PdfOpenButtonProps {
   variant?: TextButtonVariant;
   iconPath?: string;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
+}
+
+export interface PdfImportErrorProps {
+  error?: string | null;
+}
+
+export interface SiteBackLinkProps {
+  siteHref?: string;
+}
+
+export interface StartMetaProps {
+  siteHref?: string;
+  webRuntime: boolean;
+}
+
+export interface StartHeaderProps {
+  siteHref?: string;
+  webRuntime: boolean;
+}
+
+export type LauncherCardTone = "primary" | "gold";
+
+export interface LauncherCardProps {
+  tone: LauncherCardTone;
+  eyebrow: string;
+  title: string;
+  iconPath: string;
+  children: ComponentChildren;
+}
+
+export interface NewCvCardProps {
+  stepCount?: number;
+  onActivate(): void;
+}
+
+export interface StepCountHintProps {
+  stepCount?: number;
+}
+
+export interface OpenPdfCardProps {
+  onOpenPdf: StartScreenProps["onOpenPdf"];
+}
+
+export interface ReadOnlyLauncherProps {
+  onTakeOver?: StartScreenProps["onTakeOver"];
+}
+
+export interface FactItemProps {
+  iconPath: string;
+  title: string;
+  children: ComponentChildren;
+}
+
+export interface PrivacyLinkProps {
+  href?: string;
+}
+
+export interface ReassuranceStripProps {
+  siteHref?: string;
+}
+
+export interface LegacyResumeCardProps {
+  storedConcept?: ConceptFile | null;
+  onResume: StartScreenProps["onResume"];
+  onWipe(): void;
+}
+
+export interface StoredDraftCardProps {
+  draft: StoredDraftSummary;
+  readOnly: boolean;
+  onResume: StartScreenProps["onResume"];
+  onDiscard(draftId: string): void;
+}
+
+export interface StoredDraftActionsProps {
+  readOnly: boolean;
+  draftId: string;
+  onResume(draftId?: string): Promise<void> | void;
+  onDiscard(draftId: string): void;
+}
+
+export interface ResumeSectionProps {
+  storedConcept: ConceptFile | null;
+  storedDrafts: StoredDraftSummary[];
+  readOnly: boolean;
+  onResume: StartScreenProps["onResume"];
+  onRequestDiscard(draftId: string): void;
+  onRequestWipe(): void;
+}
+
+export interface StartErrorNoticeProps {
+  error?: string | null;
+}
+
+export interface WipeConfirmDialogProps {
+  confirming: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface NewCvConfirmDialogProps {
+  confirming: boolean;
+  onConfirm(): void;
+  onCancel(): void;
+}
+
+export interface DiscardDraftDialogProps {
+  draftId?: string | null;
+  onConfirm(draftId: string): void;
+  onCancel(): void;
 }

@@ -9,7 +9,7 @@ import {
   focusedInHarness,
   renderInto,
 } from "./preact-harness.ts";
-import { DIALOG_KEY } from "../src/constants/ui.ts";
+import { BUTTON_CLASS, DIALOG_KEY } from "../src/constants/ui.ts";
 import { ConfirmDialog } from "../src/ui-preact/confirm-dialog.tsx";
 
 const CONTENT = {
@@ -100,6 +100,7 @@ Deno.test("dialog: exposes the modal dialog contract with title, message and two
   assertEquals(buttons.length, 2);
   assertEquals(buttons[0].textContent, CONTENT.cancelLabel);
   assertEquals(buttons[1].textContent, CONTENT.confirmLabel);
+  assertEquals(buttons[1].getAttribute("class"), BUTTON_CLASS.filled);
 });
 
 Deno.test("dialog: initial focus lands on the cancel button for the destructive confirm", async () => {
@@ -115,6 +116,7 @@ Deno.test("dialog: the background becomes inert while the dialog is open and res
     const [open, setOpen] = useState(true);
     return h("div", {}, [
       h("button", { id: "sibling" }, "buiten de dialoog"),
+      h("div", { id: "already-inert", inert: "inert" }),
       open
         ? h(
           ConfirmDialog as never,
@@ -128,6 +130,11 @@ Deno.test("dialog: the background becomes inert while the dialog is open and res
   const root = renderInto(doc, h(Harness as never, {}) as never);
   await flushEffects();
   const sibling = must(root.querySelector("#sibling"), "sibling");
+  const alreadyInert = must(
+    root.querySelector("#already-inert"),
+    "already inert",
+  );
+  assertEquals(alreadyInert.getAttribute("inert"), "inert");
   assertEquals(sibling.getAttribute("inert"), "");
   const panel = must(root.querySelector('[role="dialog"]'), "dialoog");
   assertEquals(panel.getAttribute("inert"), null);
@@ -135,6 +142,42 @@ Deno.test("dialog: the background becomes inert while the dialog is open and res
   await flushEffects();
   assertEquals(root.querySelector('[role="dialog"]'), null);
   assertEquals(sibling.getAttribute("inert"), null);
+  assertEquals(alreadyInert.getAttribute("inert"), "inert");
+});
+
+for (
+  const feedback of [
+    {},
+    { error: "Opslaan mislukt" },
+    { notice: "Even geduld" },
+    { error: "Opslaan mislukt", notice: "Even geduld" },
+  ]
+) {
+  Deno.test(`dialog: feedback roles for ${JSON.stringify(feedback)}`, async () => {
+    const { root } = renderDialog(feedback);
+    await flushEffects();
+    assertEquals(
+      root.querySelector('[role="alert"]')?.textContent,
+      feedback.error,
+    );
+    assertEquals(
+      root.querySelector('[role="status"]')?.textContent,
+      feedback.notice,
+    );
+  });
+}
+
+Deno.test("dialog: optional save button invokes its own action", async () => {
+  let saves = 0;
+  const save = { label: "Opslaan", onSave: () => saves++ };
+  const { root } = renderDialog({ save });
+  await flushEffects();
+  const [, confirm, button] = dialogButtons(root);
+  assertEquals(confirm.getAttribute("class"), BUTTON_CLASS.text);
+  assertEquals(button.getAttribute("class"), BUTTON_CLASS.filled);
+  assertEquals(button.textContent, save.label);
+  await clickIn(button);
+  assertEquals(saves, 1);
 });
 
 Deno.test("dialog: Escape cancels the dialog", async () => {

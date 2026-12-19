@@ -19,7 +19,7 @@ import {
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
 import { importCvPdf } from "../src/cv-import.ts";
-import { isEmpty } from "../src/guards.ts";
+import { isEmpty, isString } from "../src/guards.ts";
 import { renderPdf } from "../src/pdf.ts";
 import { extractPhoto, loadCvPdf } from "../src/pdf/data.ts";
 import { photoPath } from "../src/paths.ts";
@@ -131,7 +131,7 @@ Deno.test("import accepts corrupted photo bytes because only mime and size are c
     ]);
     const imported = await importCvPdf(bytes);
     const answer = imported.concept.answers[QID.photo] as { file?: unknown };
-    if (typeof answer.file !== "string") {
+    if (!isString(answer.file)) {
       throw new Error("foto-antwoord ontbreekt");
     }
 

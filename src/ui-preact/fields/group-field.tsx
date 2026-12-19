@@ -7,15 +7,20 @@ import {
   GROUP_FOCUS,
 } from "../../constants/fields.ts";
 import { UI_CLASS } from "../../constants/ui.ts";
-import { hasContent, isPresent, isRecord } from "../../guards.ts";
+import { hasContent, isPresent, isRecord, orEmpty } from "../../guards.ts";
 import { useStrings } from "../locale-context.ts";
 import type { UiStrings } from "../../types/locale.ts";
+import { withValue } from "../dom-events.ts";
 import type {
   AnswerFieldProps,
+  GroupAddButtonProps,
   GroupChildCardProps,
   GroupEntry,
   GroupFocusRequest,
   GroupInstanceProps,
+  GroupRemoveDialogProps,
+  GroupWriteAnswer,
+  SetAnswer,
 } from "../../types/ui/fields.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
 import { ConfirmDialog } from "../confirm-dialog.tsx";
@@ -36,6 +41,14 @@ import {
   writeReport,
 } from "./group-shape.ts";
 import { CardHelp } from "../primitives/card-help.tsx";
+
+function childAnswer(
+  index: number,
+  child: ResolvedQuestion,
+  onWrite: GroupWriteAnswer,
+): SetAnswer {
+  return (_qid, next) => onWrite(index, child, next);
+}
 
 function entryValue(entry: unknown, child: ResolvedQuestion): unknown {
   return isRecord(entry) ? entry[child.qid] : undefined;
@@ -67,7 +80,7 @@ function GroupChildCard(
         question={child}
         value={childValue}
         scope={scope}
-        onAnswer={(_qid, next) => onWrite(index, child, next)}
+        onAnswer={childAnswer(index, child, onWrite)}
       />
     </FieldCard>
   );
@@ -97,10 +110,10 @@ function GroupInstance(
           iconSize={18}
           label={strings.fields.groupRemoveLabel}
           ariaLabel={strings.fields.groupRemoveAriaLabel(itemLabel, position)}
-          onClick={() => onRemove(index)}
+          onClick={withValue(index, onRemove)}
         />
       </div>
-      {(question.questions ?? []).map((child) => (
+      {orEmpty(question.questions).map((child) => (
         <GroupChildCard
           key={child.qid}
           child={child}
@@ -112,6 +125,50 @@ function GroupInstance(
       ))}
     </div>
   );
+}
+
+function GroupAddButton({ canAdd, label, onAdd }: GroupAddButtonProps) {
+  if (!canAdd) return null;
+  return (
+    <TextButton
+      className={`text-button ${UI_CLASS.groupAdd}`}
+      iconPath={ADD_ICON_PATH}
+      iconSize={18}
+      label={label}
+      onClick={onAdd}
+    />
+  );
+}
+
+function GroupRemoveDialog(
+  { removalIndex, itemLabel, onConfirm, onCancel }: GroupRemoveDialogProps,
+) {
+  const strings = useStrings();
+  if (!isPresent(removalIndex)) return null;
+  return (
+    <ConfirmDialog
+      title={strings.fields.groupRemoveConfirmTitle(
+        itemLabel,
+        removalIndex + 1,
+      )}
+      message={strings.fields.groupRemoveConfirmMessage}
+      confirmLabel={strings.fields.groupRemoveLabel}
+      cancelLabel={strings.common.cancel}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
+  );
+}
+
+function canAddGroupEntry(count: number, max: number): boolean {
+  return count < max;
+}
+
+function groupAddLabel(
+  question: ResolvedQuestion,
+  strings: UiStrings,
+): string {
+  return question.addLabel ?? strings.fields.groupAddLabel;
 }
 
 export function GroupField(
@@ -196,32 +253,17 @@ export function GroupField(
           onRemove={requestRemove}
         />
       ))}
-      {entries.length < max
-        ? (
-          <TextButton
-            className={`text-button ${UI_CLASS.groupAdd}`}
-            iconPath={ADD_ICON_PATH}
-            iconSize={18}
-            label={question.addLabel ?? strings.fields.groupAddLabel}
-            onClick={add}
-          />
-        )
-        : null}
-      {isPresent(pendingRemoval)
-        ? (
-          <ConfirmDialog
-            title={strings.fields.groupRemoveConfirmTitle(
-              itemLabel,
-              pendingRemoval + 1,
-            )}
-            message={strings.fields.groupRemoveConfirmMessage}
-            confirmLabel={strings.fields.groupRemoveLabel}
-            cancelLabel={strings.common.cancel}
-            onConfirm={confirmRemoval}
-            onCancel={cancelRemoval}
-          />
-        )
-        : null}
+      <GroupAddButton
+        canAdd={canAddGroupEntry(entries.length, max)}
+        label={groupAddLabel(question, strings)}
+        onAdd={add}
+      />
+      <GroupRemoveDialog
+        removalIndex={pendingRemoval}
+        itemLabel={itemLabel}
+        onConfirm={confirmRemoval}
+        onCancel={cancelRemoval}
+      />
     </div>
   );
 }

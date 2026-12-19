@@ -1,6 +1,8 @@
+import { orElse } from "../../guards.ts";
 import { AUTOCOMPLETE_OFF } from "../../constants/fields.ts";
 import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
+import { answerInput } from "./answer-input.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
 import { stringValue } from "./string-value.ts";
 
@@ -14,13 +16,16 @@ export function TextField(
       <input
         id={id}
         type="text"
-        placeholder={question.placeholder ?? strings.fields.answerPlaceholder}
-        inputmode={question.inputMode ?? undefined}
-        maxlength={question.maxLength ?? undefined}
+        placeholder={orElse(
+          question.placeholder,
+          strings.fields.answerPlaceholder,
+        )}
+        inputmode={question.inputMode}
+        maxlength={question.maxLength}
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
         value={stringValue(value)}
-        onInput={(event) => onAnswer(question.qid, event.currentTarget.value)}
+        onInput={answerInput(question.qid, onAnswer)}
       />
     </label>
   );

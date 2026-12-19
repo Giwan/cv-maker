@@ -1,6 +1,7 @@
 import { QID } from "../constants/qids.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import { isGroup } from "../question-type.ts";
+import { stringValue } from "./fields/string-value.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
 
@@ -23,8 +24,7 @@ export function nameQuestion(questions: QuestionSet): Question {
 }
 
 export function nameAnswer(snapshot: SessionSnapshot): string {
-  const answer = snapshot.concept?.answers[QID.name];
-  return typeof answer === "string" ? answer : "";
+  return stringValue(snapshot.concept?.answers[QID.name]);
 }
 
 export function hasNameAnswer(snapshot: SessionSnapshot): boolean {

@@ -1,7 +1,9 @@
 import { WARNING_ICON_PATH } from "../constants/icons.ts";
 import { joinList } from "../text-list.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import type {
+  MissingGroupLineProps,
   MissingRequiredGroup,
   MissingSummaryProps,
 } from "../types/ui/wizard.ts";
@@ -13,17 +15,12 @@ function missingLabelsText(group: MissingRequiredGroup): string {
   return `: ${joinList(group.missing.map((question) => question.label))}`;
 }
 
-function MissingGroupLine(
-  { group, onGoToStep }: {
-    group: MissingRequiredGroup;
-    onGoToStep: (stepIndex: number) => void;
-  },
-) {
+function MissingGroupLine({ group, onGoToStep }: MissingGroupLineProps) {
   return (
     <li>
       <TextButton
         label={group.step.title}
-        onClick={() => onGoToStep(group.stepIndex)}
+        onClick={withValue(group.stepIndex, onGoToStep)}
       />
       <CvText text={missingLabelsText(group)} />
     </li>

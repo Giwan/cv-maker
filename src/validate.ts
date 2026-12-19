@@ -12,6 +12,7 @@ import {
   isNonEmptyString,
   isPresent,
   isRecord,
+  isString,
 } from "./guards.ts";
 import type { Locale } from "./types/locale.ts";
 import type {
@@ -57,10 +58,10 @@ function validLocalisedText(
   text: unknown,
   canonical: Locale,
 ): boolean {
-  if (typeof text === "string") return hasContent(text);
+  if (isString(text)) return hasContent(text);
   if (!isRecord(text)) return false;
   const entries = Object.entries(text);
-  if (!entries.every(([, value]) => typeof value === "string")) return false;
+  if (!entries.every(([, value]) => isString(value))) return false;
   return isNonEmptyString(text[canonical]);
 }
 
@@ -101,7 +102,7 @@ function validateQid(
   seen: Set<string>,
 ): void {
   const qid = question.qid;
-  if (typeof qid !== "string" || isEmpty(qid)) {
+  if (!isNonEmptyString(qid)) {
     addError(errors, `${path}.qid`, VALIDATION_ERROR.qidRequired);
   } else if (seen.has(qid)) {
     addError(errors, `${path}.qid`, VALIDATION_ERROR.qidNotUnique, { qid });
@@ -113,7 +114,7 @@ function validateQid(
 function validateQuestionType(
   { question, path, errors }: QuestionContext,
 ): void {
-  if (typeof question.type !== "string" || !KNOWN_TYPES.has(question.type)) {
+  if (!isString(question.type) || !KNOWN_TYPES.has(question.type)) {
     addError(errors, `${path}.type`, VALIDATION_ERROR.unknownQuestionType, {
       type: String(question.type),
     });
@@ -151,7 +152,7 @@ function validateQuestionTexts(
 
 function validateMap({ question, path, errors }: QuestionContext): void {
   if (isGroup(question.type)) return;
-  if (typeof question.map !== "string" || isEmpty(question.map)) {
+  if (!isNonEmptyString(question.map)) {
     addError(errors, `${path}.map`, VALIDATION_ERROR.mapRequired);
   }
 }
@@ -231,7 +232,7 @@ function validateStepMeta(
   errors: ValidationError[],
   canonical: Locale,
 ): void {
-  if (typeof step.id !== "string" || isEmpty(step.id)) {
+  if (!isNonEmptyString(step.id)) {
     addError(errors, `${path}.id`, VALIDATION_ERROR.idRequired);
   }
   validateLocalisedText(step.title, `${path}.title`, errors, canonical);
@@ -272,7 +273,7 @@ function validateQuestionSetMeta(
   canonical: Locale,
 ): void {
   validateSchemaVersion(value, errors);
-  if (typeof value.id !== "string" || isEmpty(value.id)) {
+  if (!isNonEmptyString(value.id)) {
     addError(errors, "id", VALIDATION_ERROR.idRequired);
   }
   if (typeof value.version !== "number" || !Number.isInteger(value.version)) {
@@ -305,7 +306,7 @@ export function validateConcept(value: unknown): ValidationError[] {
   }
   const errors: ValidationError[] = [];
   validateSchemaVersion(value, errors);
-  if (typeof value.questionsId !== "string") {
+  if (!isString(value.questionsId)) {
     addError(errors, "questionsId", VALIDATION_ERROR.questionsIdRequired);
   }
   if (typeof value.questionsVersion !== "number") {

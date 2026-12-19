@@ -7,7 +7,12 @@ import { urlWithLocale } from "../src/locales.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { browserWindowCtor } from "../src/desktop.ts";
 import { readEnv } from "../src/env.ts";
-import { assert, hasContent, isPresent } from "../src/guards.ts";
+import {
+  assert,
+  hasContent,
+  isNonEmptyString,
+  isPresent,
+} from "../src/guards.ts";
 import { unwrappedExecutionResult } from "../src/runtime/desktop/execute-js.ts";
 import { WIZARD_HARNESS_NAME } from "../src/constants/harness.ts";
 import type { BrowserWindow } from "../src/types/desktop.ts";
@@ -77,7 +82,7 @@ function sleep(ms: number): Promise<void> {
 
 function parseRound(raw: unknown): HarnessRound | null {
   const value = unwrappedExecutionResult(raw);
-  if (typeof value !== "string" || !hasContent(value)) return null;
+  if (!isNonEmptyString(value)) return null;
   try {
     return JSON.parse(value) as HarnessRound;
   } catch {

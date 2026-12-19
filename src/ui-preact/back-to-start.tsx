@@ -1,10 +1,63 @@
 import { useState } from "preact/hooks";
-import { isPresent } from "../guards.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
-import type { BackToStartProps } from "../types/ui/wizard.ts";
+import type {
+  BackToStartProps,
+  ExitConfirmationDialogProps,
+} from "../types/ui/wizard.ts";
+import type { ConfirmDialogSaveAction } from "../types/ui/export.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { usePdfExport } from "./use-pdf-export.ts";
+import { canExportConcept } from "./export-freshness.ts";
+
+function exitConfirmLabel(
+  offersSave: boolean,
+  strings: ReturnType<typeof useStrings>,
+): string {
+  return offersSave
+    ? strings.wizard.backToStartDiscardLabel
+    : strings.wizard.backToStartConfirmLabel;
+}
+
+function exitSaveAction(
+  offersSave: boolean,
+  onSave: () => void,
+  strings: ReturnType<typeof useStrings>,
+): ConfirmDialogSaveAction | undefined {
+  if (!offersSave) return undefined;
+  return { label: strings.wizard.backToStartSaveLabel, onSave };
+}
+
+function ExitConfirmationDialog(
+  {
+    confirming,
+    offersSave,
+    busy,
+    error,
+    notice,
+    onConfirm,
+    onCancel,
+    onSave,
+  }: ExitConfirmationDialogProps,
+) {
+  const strings = useStrings();
+  if (!confirming) return null;
+  return (
+    <ConfirmDialog
+      title={strings.wizard.backToStartConfirmTitle}
+      message={strings.wizard.backToStartMessage(offersSave)}
+      confirmLabel={exitConfirmLabel(offersSave, strings)}
+      cancelLabel={strings.wizard.backToStartCancelLabel}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+      save={exitSaveAction(offersSave, onSave, strings)}
+      busy={busy}
+      error={error}
+      notice={notice}
+    />
+  );
+}
 
 export function BackToStart(
   { needsConfirmation, onExit, concept, exportServices }: BackToStartProps,
@@ -12,7 +65,7 @@ export function BackToStart(
   const strings = useStrings();
   const [confirming, setConfirming] = useState(false);
   const exportRun = usePdfExport(concept, exportServices);
-  const offersSave = isPresent(concept) && isPresent(exportServices);
+  const offersSave = canExportConcept(concept, exportServices);
 
   const requestExit = () => {
     if (needsConfirmation) {
@@ -37,26 +90,16 @@ export function BackToStart(
         label={strings.wizard.backToStartLabel}
         onClick={requestExit}
       />
-      {confirming
-        ? (
-          <ConfirmDialog
-            title={strings.wizard.backToStartConfirmTitle}
-            message={strings.wizard.backToStartMessage(offersSave)}
-            confirmLabel={offersSave
-              ? strings.wizard.backToStartDiscardLabel
-              : strings.wizard.backToStartConfirmLabel}
-            cancelLabel={strings.wizard.backToStartCancelLabel}
-            onConfirm={confirmExit}
-            onCancel={() => setConfirming(false)}
-            saveLabel={offersSave
-              ? strings.wizard.backToStartSaveLabel
-              : undefined}
-            onSave={offersSave ? () => void saveAndExit() : undefined}
-            busy={exportRun.busy}
-            error={exportRun.error}
-          />
-        )
-        : null}
+      <ExitConfirmationDialog
+        confirming={confirming}
+        offersSave={offersSave}
+        busy={exportRun.busy}
+        error={exportRun.error}
+        notice={exportRun.status}
+        onConfirm={confirmExit}
+        onCancel={withValue(false, setConfirming)}
+        onSave={saveAndExit}
+      />
     </>
   );
 }

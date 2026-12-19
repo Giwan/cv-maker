@@ -2,6 +2,7 @@ import { useId } from "preact/hooks";
 import { SUPPORTED_LOCALES } from "../constants/locale.ts";
 import { localeLanguageCode, localeName } from "../locales.ts";
 import { ARIA_ROLE } from "../constants/ui.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings, useUiLocale } from "./locale-context.ts";
 import { RadioInput } from "./primitives/radio-input.tsx";
 import type { Locale } from "../types/locale.ts";
@@ -24,7 +25,7 @@ function LocaleChoice(
         name={groupName}
         value={option}
         checked={isActiveLocale(option, active)}
-        onSelect={() => onChoose(option)}
+        onSelect={withValue(option, onChoose)}
       />
       <span class="locale-switcher__text" lang={option}>
         <span class="locale-switcher__full">{localeName(option)}</span>

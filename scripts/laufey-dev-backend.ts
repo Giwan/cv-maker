@@ -9,7 +9,7 @@ import {
   macBundleExecutablePath,
   macBundleInfoPlistPath,
 } from "../src/app-bundle-paths.ts";
-import { assert, isPresent, isRecord } from "../src/guards.ts";
+import { assert, isPresent, isRecord, isString } from "../src/guards.ts";
 import { joinPath } from "../src/paths.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
 import {
@@ -64,7 +64,7 @@ export async function denoCacheDir(): Promise<string> {
   const info: unknown = JSON.parse(decodeProcessOutput(output.stdout));
   assert(isRecord(info), "deno info gaf geen cachemap terug.");
   const denoDir = info.denoDir;
-  assert(typeof denoDir === "string", "deno info gaf geen cachemap terug.");
+  assert(isString(denoDir), "deno info gaf geen cachemap terug.");
   return denoDir;
 }
 

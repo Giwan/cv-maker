@@ -5,6 +5,13 @@ import { useEscapeClose } from "./use-escape-close.ts";
 import { useFocusFollow } from "./use-focus-follow.ts";
 import { isPresent } from "../guards.ts";
 
+function canTrapPanelKeys(
+  open: boolean,
+  panel: HTMLElement | null,
+): panel is HTMLElement {
+  return open && isPresent(panel);
+}
+
 export function useStepDrawer(
   { narrow, onGoToStep }: StepDrawerOptions,
 ): StepDrawer {
@@ -32,8 +39,9 @@ export function useStepDrawer(
     onGoToStep(stepIndex);
   };
   const panelKeyDown = (event: KeyboardEvent) => {
-    if (!open || !isPresent(panelRef.current)) return;
-    trapTabKey(event, panelRef.current);
+    const panel = panelRef.current;
+    if (!canTrapPanelKeys(open, panel)) return;
+    trapTabKey(event, panel);
   };
 
   return {

@@ -1,4 +1,13 @@
 import { useState } from "preact/hooks";
+import type { UiStrings } from "../types/locale.ts";
+
+export function takeoverButtonLabel(
+  busy: boolean,
+  actionLabel: string,
+  strings: UiStrings,
+): string {
+  return busy ? strings.tabs.busyLabel : actionLabel;
+}
 
 export function useTabTakeover(onTakeOver: () => Promise<boolean>) {
   const [busy, setBusy] = useState(false);

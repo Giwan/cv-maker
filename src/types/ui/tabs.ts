@@ -16,9 +16,28 @@ export interface BrowseOnlyNoticeProps {
 }
 
 export interface TabTakenOverNoticeProps {
+  status?: BrowserTabStatus;
   concept: ConceptFile | null;
   exportServices?: ExportServices;
   onExit: () => Promise<void> | void;
+}
+
+export interface TakeoverFailedNoticeProps {
+  failed: boolean;
+}
+
+export interface TakeoverExportErrorProps {
+  error?: string | null;
+}
+
+export interface TakeoverExportStatusProps {
+  status?: string | null;
+}
+
+export interface TakeoverExportButtonProps {
+  available: boolean;
+  busy: boolean;
+  onExport(): void;
 }
 
 export type BrowserTabActivation = () => Promise<void>;

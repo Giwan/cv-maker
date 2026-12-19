@@ -173,6 +173,31 @@ Deno.test("pwa update: activation preparation waits for the storage queue to set
   assertEquals(finished, true);
 });
 
+Deno.test("pwa update: a synchronous flush failure does not skip storage settling", async () => {
+  let settled = false;
+  await flushBeforePwaUpdate(
+    () => {
+      throw new Error("save unavailable");
+    },
+    () => {
+      settled = true;
+      return Promise.resolve();
+    },
+  );
+
+  assertEquals(settled, true);
+});
+
+Deno.test("pwa update dialog: small viewports keep the confirmation reachable", async () => {
+  const styles = await text("src/ui/styles.css");
+  const backdrop = styles.match(/\.dialog-backdrop\s*\{[^}]+\}/)?.[0] ?? "";
+  const dialog = styles.match(/\.dialog\s*\{[^}]+\}/)?.[0] ?? "";
+
+  assert(backdrop.includes("overflow-y: auto"));
+  assert(dialog.includes("max-height: calc(100dvh - 32px)"));
+  assert(dialog.includes("overflow-y: auto"));
+});
+
 Deno.test("pwa artifact check: the repeatable root/subpath task is wired", async () => {
   const config = JSON.parse(await text("deno.json")) as {
     tasks: Record<string, string>;

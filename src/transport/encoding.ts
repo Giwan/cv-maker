@@ -1,5 +1,5 @@
 import { BYTES_KEY } from "../constants/transport.ts";
-import { isRecord } from "../guards.ts";
+import { isRecord, isString } from "../guards.ts";
 
 function isBytes(value: unknown): value is Uint8Array {
   return value instanceof Uint8Array;
@@ -41,8 +41,8 @@ export function decodeValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(decodeValue);
   if (isRecord(value)) {
     const record = value as Record<string, unknown>;
-    if (typeof record[BYTES_KEY] === "string") {
-      return fromBase64(record[BYTES_KEY] as string);
+    if (isString(record[BYTES_KEY])) {
+      return fromBase64(record[BYTES_KEY]);
     }
     const result: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(record)) {

@@ -1,9 +1,9 @@
 import { useStrings } from "./locale-context.ts";
 import type { BrowseOnlyNoticeProps } from "../types/ui/tabs.ts";
 import { TextButton } from "./primitives/text-button.tsx";
-import { useTabTakeover } from "./use-tab-takeover.ts";
+import { takeoverButtonLabel, useTabTakeover } from "./use-tab-takeover.ts";
+import { TakeoverFailedNotice } from "./tab-taken-over-notice.tsx";
 import { CardHelp } from "./primitives/card-help.tsx";
-import { FieldError } from "./primitives/field-error.tsx";
 import { Actions } from "./primitives/actions.tsx";
 
 export function BrowseOnlyNotice({ onTakeOver }: BrowseOnlyNoticeProps) {
@@ -14,20 +14,16 @@ export function BrowseOnlyNotice({ onTakeOver }: BrowseOnlyNoticeProps) {
       <CardHelp>{strings.tabs.browseNotice}</CardHelp>
       <Actions>
         <TextButton
-          label={takeover.busy
-            ? strings.tabs.busyLabel
-            : strings.tabs.takeoverShortLabel}
+          label={takeoverButtonLabel(
+            takeover.busy,
+            strings.tabs.takeoverShortLabel,
+            strings,
+          )}
           disabled={takeover.busy}
-          onClick={() => void takeover.attemptTakeover()}
+          onClick={takeover.attemptTakeover}
         />
       </Actions>
-      {takeover.failed
-        ? (
-          <FieldError>
-            {strings.tabs.takeoverFailed}
-          </FieldError>
-        )
-        : null}
+      <TakeoverFailedNotice failed={takeover.failed} />
     </>
   );
 }

@@ -1,17 +1,25 @@
+import type { RefObject } from "preact";
 import type { ConceptFile } from "../session.ts";
 
 export interface PdfExportResult {
   pageCount: number;
   fileName?: string;
   path?: string;
-  written?: boolean;
+  written: boolean;
 }
 
 export interface PdfExportPort {
+  writesBeforeReturning: boolean;
   exportPdf(concept: ConceptFile): Promise<PdfExportResult | null>;
 }
 
-export interface ExportServices {
+export interface ExportFreshness {
+  hasExportForDraft(concept: ConceptFile): boolean;
+  hasCurrentExportForDraft(concept: ConceptFile): boolean;
+  hasUnexportedAnswers(concept: ConceptFile): boolean;
+}
+
+export interface ExportServices extends ExportFreshness {
   port: PdfExportPort;
 }
 
@@ -20,17 +28,53 @@ export interface FinishServices {
   onFinished: () => void;
 }
 
-export interface ConfirmDialogProps {
+export interface ConfirmDialogSaveAction {
+  label: string;
+  onSave(): void;
+}
+
+export interface DialogContentProps {
   title: string;
   message: string;
-  confirmLabel: string;
-  cancelLabel: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-  saveLabel?: string;
-  onSave?: () => void;
-  busy?: boolean;
+}
+
+export interface DialogErrorProps {
   error?: string | null;
+}
+
+export interface DialogNoticeProps {
+  notice?: string | null;
+}
+
+export interface DialogSaveProps {
+  save?: ConfirmDialogSaveAction;
+  busy?: boolean;
+}
+
+export interface DialogChoices extends DialogSaveProps {
+  cancelLabel: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+export type DialogFeedbackProps = DialogErrorProps & DialogNoticeProps;
+
+export type ConfirmDialogProps =
+  & DialogContentProps
+  & DialogFeedbackProps
+  & DialogChoices;
+
+export interface DialogActionsProps extends DialogChoices {
+  cancelRef?: RefObject<HTMLButtonElement>;
+}
+
+export interface PdfExportRun {
+  status: string | null;
+  error: string | null;
+  succeeded: boolean;
+  busy: boolean;
+  startExport(): Promise<PdfExportResult | null>;
 }
 
 export interface DraftExportSnapshot {

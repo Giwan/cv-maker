@@ -1,6 +1,6 @@
 import { codedError } from "./coded-error.ts";
 import { VALIDATION_ERROR } from "./constants/validation.ts";
-import { isPresent, isRecord } from "./guards.ts";
+import { isPresent, isRecord, isString } from "./guards.ts";
 import type { CodedError, UiErrorCode } from "./types/errors.ts";
 import type {
   ValidationError,
@@ -13,7 +13,7 @@ const VALIDATION_ERROR_CODES: readonly string[] = Object.values(
 );
 
 function isValidationErrorCode(value: unknown): value is ValidationErrorCode {
-  return typeof value === "string" && VALIDATION_ERROR_CODES.includes(value);
+  return isString(value) && VALIDATION_ERROR_CODES.includes(value);
 }
 
 export function firstValidationError(
@@ -34,13 +34,17 @@ export function validationFailureError(
   return error;
 }
 
+function stringField(value: unknown): string | undefined {
+  return isString(value) ? value : undefined;
+}
+
 function validParams(value: unknown): ValidationErrorParams | undefined {
   if (!isRecord(value)) return undefined;
   const expected = typeof value.expected === "number"
     ? value.expected
     : undefined;
-  const qid = typeof value.qid === "string" ? value.qid : undefined;
-  const type = typeof value.type === "string" ? value.type : undefined;
+  const qid = stringField(value.qid);
+  const type = stringField(value.type);
   if (!isPresent(expected) && !isPresent(qid) && !isPresent(type)) {
     return undefined;
   }
@@ -53,7 +57,7 @@ function validParams(value: unknown): ValidationErrorParams | undefined {
 
 function decodedValidationError(value: unknown): ValidationError | null {
   if (!isRecord(value)) return null;
-  if (typeof value.path !== "string" || !isValidationErrorCode(value.code)) {
+  if (!isString(value.path) || !isValidationErrorCode(value.code)) {
     return null;
   }
   const params = validParams(value.params);

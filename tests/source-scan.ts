@@ -21,6 +21,11 @@ const ALLOWED_EMPTY_CHECKS: Record<string, string[]> = {
   "src/guards.ts": ["hasContent"],
 };
 
+const RAW_TYPEOF_STRING = /\btypeof\s+[\w$.[\]]+\s*[=!]==\s*"string"/;
+const ALLOWED_TYPE_CHECKS: Record<string, string[]> = {
+  "src/guards.ts": ["isString"],
+};
+
 const APPLICATION_IMPORT_ALLOWLIST: string[] = [];
 const APPLICATION_FORBIDDEN_PROJECT_FILES = [
   "src/env.ts",
@@ -279,6 +284,16 @@ export function findRawEmptyChecks(files: SourceFile[]): Violation[] {
       const name = enclosingFunction(line, state);
       if (!RAW_EMPTY_CHECK.test(line)) return false;
       return !(ALLOWED_EMPTY_CHECKS[file.path]?.includes(name) ?? false);
+    })
+  );
+}
+
+export function findRawTypeChecks(files: SourceFile[]): Violation[] {
+  return files.flatMap((file) =>
+    violationsOf(file, (line, _previous, state) => {
+      const name = enclosingFunction(line, state);
+      if (!RAW_TYPEOF_STRING.test(line)) return false;
+      return !(ALLOWED_TYPE_CHECKS[file.path]?.includes(name) ?? false);
     })
   );
 }

@@ -10,6 +10,7 @@ import {
 import { MIME_PNG } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { importCvPdf } from "../src/cv-import.ts";
+import { isString } from "../src/guards.ts";
 import { renderPdf } from "../src/pdf.ts";
 import { extractPhoto, loadCvPdf } from "../src/pdf/data.ts";
 import { loadPhoto } from "../src/store/photos.ts";
@@ -27,7 +28,7 @@ function assertUpdatedBetween(
   before: number,
   after: number,
 ): void {
-  if (typeof value !== "string") throw new Error("updatedAt is geen tekst");
+  if (!isString(value)) throw new Error("updatedAt is geen tekst");
   const timestamp = Date.parse(value);
   assert(!Number.isNaN(timestamp), "updatedAt is geen ISO-datetime");
   assert(timestamp >= before, "updatedAt ligt voor de import");
@@ -66,7 +67,7 @@ Deno.test("roundtrip preserves every synthetic answer including nested groups an
       file?: unknown;
       mime?: unknown;
     };
-    if (typeof answer.file !== "string") {
+    if (!isString(answer.file)) {
       throw new Error("de import maakte geen fotobestandsnaam");
     }
     assert(answer.file.startsWith("foto-"), "de foto krijgt een nieuwe naam");

@@ -1,5 +1,6 @@
 import type { ComponentChildren, RefObject } from "preact";
 import type { ARIA_ROLE } from "../../constants/ui.ts";
+import type { ResolvedOption } from "../locale.ts";
 
 export interface PrimitiveChildrenProps {
   children: ComponentChildren;
@@ -31,6 +32,17 @@ export type AriaAlertStatusRole =
 export interface FieldErrorProps extends PrimitiveChildrenProps {
   id?: string;
   role?: AriaAlertStatusRole;
+}
+
+export interface ErrorNoticeProps {
+  error?: string | null;
+  id?: string;
+  role?: AriaAlertStatusRole;
+}
+
+export interface ButtonIconProps {
+  path?: string;
+  size: number;
 }
 
 export interface IconProps {
@@ -77,4 +89,8 @@ export interface HiddenFileInputProps {
   accept: string;
   ariaDescribedBy?: string;
   onChange: (input: HTMLInputElement) => void;
+}
+
+export interface OptionItemProps {
+  option: ResolvedOption;
 }

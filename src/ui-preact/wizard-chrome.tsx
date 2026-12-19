@@ -7,10 +7,13 @@ import { BUTTON_TYPE, UI_CLASS } from "../constants/ui.ts";
 import { cssClassSelector } from "../css-selectors.ts";
 import { isPresent } from "../guards.ts";
 import type { UiStrings } from "../types/locale.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
-import { isFinalStep } from "./wizard-progress.ts";
+import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
 import type {
   PreviewToggleProps,
+  RailStepDotProps,
+  RailStepItemProps,
   StepDrawerToggleProps,
   StepRailProps,
   WizardNavigationProps,
@@ -34,6 +37,38 @@ function scrollCurrentIntoView(nav: HTMLElement | null): void {
   scroll?.call(current, { block: "nearest", inline: "nearest" });
 }
 
+function RailStepDot({ current }: RailStepDotProps) {
+  if (!current) return null;
+  return <span class="rail-step__dot" aria-hidden="true" />;
+}
+
+function isCurrentStep(index: number, stepIndex: number): boolean {
+  return index === stepIndex;
+}
+
+function RailStepItem(
+  { step, index, current, onGoToStep }: RailStepItemProps,
+) {
+  return (
+    <li>
+      <TextButton
+        className={railClass(current)}
+        label={step.title}
+        current={current}
+        onClick={withValue(index, onGoToStep)}
+      >
+        <span class="rail-step__number" aria-hidden="true">
+          {String(index + 1)}
+        </span>
+        <span class="rail-step__title">
+          <CvText text={step.title} />
+        </span>
+        <RailStepDot current={current} />
+      </TextButton>
+    </li>
+  );
+}
+
 export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
   const strings = useStrings();
   const navRef = useRef<HTMLElement | null>(null);
@@ -43,29 +78,15 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
   return (
     <nav aria-label={strings.wizard.stepsLabel} ref={navRef}>
       <ol class="step-rail">
-        {steps.map((step, index) => {
-          const current = index === stepIndex;
-          return (
-            <li key={step.id}>
-              <TextButton
-                className={railClass(current)}
-                label={step.title}
-                current={current}
-                onClick={() => onGoToStep(index)}
-              >
-                <span class="rail-step__number" aria-hidden="true">
-                  {String(index + 1)}
-                </span>
-                <span class="rail-step__title">
-                  <CvText text={step.title} />
-                </span>
-                {current
-                  ? <span class="rail-step__dot" aria-hidden="true" />
-                  : null}
-              </TextButton>
-            </li>
-          );
-        })}
+        {steps.map((step, index) => (
+          <RailStepItem
+            key={step.id}
+            step={step}
+            index={index}
+            current={isCurrentStep(index, stepIndex)}
+            onGoToStep={onGoToStep}
+          />
+        ))}
       </ol>
     </nav>
   );
@@ -137,12 +158,12 @@ function StepNavActions(
     <>
       <TextButton
         label={strings.wizard.previousLabel}
-        disabled={stepIndex === 0}
-        onClick={() => onGoToStep(stepIndex - 1)}
+        disabled={isFirstStep(stepIndex)}
+        onClick={withValue(stepIndex - 1, onGoToStep)}
       />
       <FilledButton
         label={nextText}
-        onClick={() => onGoToStep(stepIndex + 1)}
+        onClick={withValue(stepIndex + 1, onGoToStep)}
       >
         <span>
           <CvText text={nextText} />

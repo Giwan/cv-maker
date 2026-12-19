@@ -3,7 +3,11 @@ import { hasContent } from "../guards.ts";
 import { localisedGet } from "../locales.ts";
 import { useEditorLocales } from "./editor-locale-context.ts";
 import { useStrings } from "./locale-context.ts";
-import type { EditorStepProps } from "../types/ui/editor.ts";
+import type { LocalisedText } from "../types/locale.ts";
+import type {
+  EditorStepProps,
+  QuestionEditorController,
+} from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
 import {
   EditorGrid,
@@ -15,12 +19,54 @@ import { EditorQuestion } from "./editor-question.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
 
+function stepIdChange(
+  stepIndex: number,
+  controller: QuestionEditorController,
+) {
+  return (value: string) =>
+    controller.updateStep(stepIndex, (current) => {
+      current.id = value.trim();
+    });
+}
+
+function stepTitleChange(
+  stepIndex: number,
+  controller: QuestionEditorController,
+) {
+  return (value: LocalisedText | undefined) =>
+    controller.updateStep(stepIndex, (current) => {
+      if (value !== undefined) current.title = value;
+    });
+}
+
+function stepIntroChange(
+  stepIndex: number,
+  controller: QuestionEditorController,
+) {
+  return (value: LocalisedText | undefined) =>
+    controller.updateStep(stepIndex, (current) => {
+      if (value !== undefined) current.intro = value;
+      else delete current.intro;
+    });
+}
+
+function addStepQuestion(
+  stepIndex: number,
+  controller: QuestionEditorController,
+) {
+  return () => controller.addQuestion(stepIndex);
+}
+
 export function EditorStep(props: EditorStepProps) {
   const strings = useStrings();
   const { canonical } = useEditorLocales();
   const step = props.step;
   const title = localisedGet(step.title, canonical, canonical);
   const displayTitle = hasContent(title) ? title : strings.editor.noTitle;
+  const requestRemoveStep = () => {
+    if (!confirm(strings.editor.confirmRemoveStep(displayTitle))) return;
+    props.controller.removeStep(props.stepIndex);
+  };
   return (
     <details class="editor-step" open>
       <summary>
@@ -40,28 +86,18 @@ export function EditorStep(props: EditorStepProps) {
         <EditorTextInput
           label={strings.editor.stepIdLabel}
           value={step.id}
-          onInput={(value) =>
-            props.controller.updateStep(props.stepIndex, (current) => {
-              current.id = value.trim();
-            })}
+          onInput={stepIdChange(props.stepIndex, props.controller)}
         />
         <EditorLocalisedInput
           label={strings.editor.stepTitleLabel}
           text={step.title}
-          onChange={(value) =>
-            props.controller.updateStep(props.stepIndex, (current) => {
-              if (value !== undefined) current.title = value;
-            })}
+          onChange={stepTitleChange(props.stepIndex, props.controller)}
         />
         <EditorLocalisedInput
           label={strings.editor.stepIntroLabel}
           text={step.intro}
           optional
-          onChange={(value) =>
-            props.controller.updateStep(props.stepIndex, (current) => {
-              if (value !== undefined) current.intro = value;
-              else delete current.intro;
-            })}
+          onChange={stepIntroChange(props.stepIndex, props.controller)}
         />
       </EditorGrid>
       <div class="editor-questions">
@@ -76,19 +112,14 @@ export function EditorStep(props: EditorStepProps) {
         <TextButton
           label={strings.editor.addQuestion}
           iconPath={ADD_ICON_PATH}
-          onClick={() => props.controller.addQuestion(props.stepIndex)}
+          onClick={addStepQuestion(props.stepIndex, props.controller)}
         />
       </div>
       <Actions>
         <TextButton
           label={strings.editor.removeStep}
           iconPath={TRASH_ICON_PATH}
-          onClick={() => {
-            if (!confirm(strings.editor.confirmRemoveStep(displayTitle))) {
-              return;
-            }
-            props.controller.removeStep(props.stepIndex);
-          }}
+          onClick={requestRemoveStep}
         />
       </Actions>
     </details>

@@ -5,7 +5,13 @@ import {
   POWERSHELL_COMMAND,
   POWERSHELL_FLAG,
 } from "../src/constants/command.ts";
-import { assert, hasContent, isEmpty, isPresent } from "../src/guards.ts";
+import {
+  assert,
+  hasContent,
+  isEmpty,
+  isNonEmptyString,
+  isPresent,
+} from "../src/guards.ts";
 import { isMacOs, isWindows } from "../src/platform.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
 import { writeChecksums } from "./artifact-files.ts";
@@ -44,7 +50,7 @@ async function projectVersion(): Promise<string> {
     version?: unknown;
   };
   assert(
-    typeof config.version === "string" && hasContent(config.version),
+    isNonEmptyString(config.version),
     "deno.json bevat geen bruikbaar versienummer.",
   );
   return config.version;

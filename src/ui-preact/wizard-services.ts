@@ -12,6 +12,7 @@ import type {
   PdfRenderPort,
   PdfRenderViewProvider,
   PhotoPort,
+  TimeoutScheduler,
 } from "../types/application.ts";
 import type { Clock } from "../types/clock.ts";
 import type { PhotoServices } from "../types/ui/fields.ts";
@@ -19,6 +20,7 @@ import type { ExportServices, PdfExportPort } from "../types/ui/export.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
 import type { WizardRuntimeServices } from "../types/ui/wizard.ts";
 import { browserObjectUrls } from "./object-urls.ts";
+import { createExportServices } from "./export-freshness.ts";
 
 function photoServices(
   port: PhotoPort,
@@ -38,12 +40,13 @@ function previewServices(
 
 function exportServices(port: PdfExportPort | null): ExportServices | null {
   if (!isPresent(port)) return null;
-  return { port };
+  return createExportServices(port);
 }
 
 export function createWizardRuntimeServices(
   view: PdfRenderViewProvider,
   clock: Clock = systemClock,
+  scheduler?: TimeoutScheduler,
 ): WizardRuntimeServices {
   const urls = browserObjectUrls();
   const photoPort = createTranscodedPhotoPort(
@@ -52,7 +55,7 @@ export function createWizardRuntimeServices(
   const renderPort = createBindingsRenderPort(undefined, view) ??
     createBrowserRenderPort({ view, photoPort, clock });
   const exportPort = createBindingsExportPort(undefined, view) ??
-    createBrowserExportPort({ view, photoPort, urls, clock });
+    createBrowserExportPort({ view, photoPort, urls, clock, scheduler });
   return {
     photo: photoServices(photoPort, urls),
     preview: previewServices(renderPort, urls),

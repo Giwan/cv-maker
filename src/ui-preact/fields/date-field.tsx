@@ -1,6 +1,7 @@
 import { AUTOCOMPLETE_OFF } from "../../constants/fields.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { isPresent } from "../../guards.ts";
+import { answerInput } from "./answer-input.ts";
 import { cardTitleId, fieldInputId } from "./field-identity.ts";
 
 function dateValue(value: unknown): string {
@@ -19,7 +20,7 @@ export function DateField(
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
         value={dateValue(value)}
-        onInput={(event) => onAnswer(question.qid, event.currentTarget.value)}
+        onInput={answerInput(question.qid, onAnswer)}
       />
     </label>
   );

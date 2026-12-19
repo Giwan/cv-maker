@@ -2,9 +2,10 @@ import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { TRASH_ICON_PATH } from "../constants/icons.ts";
 import { scaffoldLocalisedText } from "../application/question-locales.ts";
 import { localeName, localisedGet, localisedSet } from "../locales.ts";
-import { hasContent, isEmpty } from "../guards.ts";
+import { hasContent, isEmpty, isString } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import { useEditorLocales } from "./editor-locale-context.ts";
+import { controlValue } from "./dom-events.ts";
 import { CheckboxInput } from "./primitives/checkbox-input.tsx";
 import { FieldLabel } from "./primitives/field-label.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
@@ -14,11 +15,15 @@ import type {
   EditorFieldProps,
   EditorGridProps,
   EditorInputProps,
+  EditorLocaleFieldProps,
   EditorLocalisedInputProps,
   EditorMetaProps,
+  EditorOptionLocaleInputProps,
+  EditorOptionRowProps,
   EditorOptionsInputProps,
   EditorSelectInputProps,
 } from "../types/ui/editor.ts";
+import { OptionItem } from "./primitives/option-item.tsx";
 
 export function EditorGrid({ children }: EditorGridProps) {
   return <div class="editor-grid">{children}</div>;
@@ -46,7 +51,7 @@ export function EditorTextInput(
         type="text"
         tabindex={WEBKIT_TABINDEX}
         value={value}
-        onInput={(event) => onInput(event.currentTarget.value)}
+        onInput={controlValue(onInput)}
       />
     </EditorField>
   );
@@ -61,7 +66,7 @@ export function EditorTextArea(
         rows={3}
         tabindex={WEBKIT_TABINDEX}
         value={value}
-        onInput={(event) => onInput(event.currentTarget.value)}
+        onInput={controlValue(onInput)}
       />
     </EditorField>
   );
@@ -89,12 +94,10 @@ export function EditorSelect(
       <select
         tabindex={WEBKIT_TABINDEX}
         value={value}
-        onChange={(event) => onChange(event.currentTarget.value)}
+        onChange={controlValue(onChange)}
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
+          <OptionItem key={option.value} option={option} />
         ))}
       </select>
     </EditorField>
@@ -102,44 +105,128 @@ export function EditorSelect(
 }
 
 function localisedTextIsEmpty(text: LocalisedText): boolean {
-  if (typeof text === "string") return isEmpty(text);
+  if (isString(text)) return isEmpty(text);
   return !Object.values(text).some((value) => hasContent(value));
+}
+
+function optionalLocalisedValue(
+  optional: boolean,
+  text: LocalisedText,
+): LocalisedText | undefined {
+  return optional && localisedTextIsEmpty(text) ? undefined : text;
+}
+
+function EditorLocaleField(
+  { locale, value, onText }: EditorLocaleFieldProps,
+) {
+  return (
+    <label class="editor-locale-field">
+      <span class="editor-locale-field__tag">
+        {localeName(locale)}
+      </span>
+      <input
+        type="text"
+        tabindex={WEBKIT_TABINDEX}
+        value={value}
+        onInput={localeTextInput(locale, onText)}
+      />
+    </label>
+  );
 }
 
 export function EditorLocalisedInput(
   { label, text, optional = false, onChange }: EditorLocalisedInputProps,
 ) {
   const { locales, canonical } = useEditorLocales();
-  const handleInput = (locale: Locale) => (event: Event) => {
-    const input = event.currentTarget as HTMLInputElement;
+  const applyText = (locale: Locale, value: string) => {
     const base = scaffoldLocalisedText(
       text ?? "",
       locales,
       canonical,
     );
-    const next = localisedSet(base, locale, canonical, input.value);
-    onChange(
-      optional && localisedTextIsEmpty(next) ? undefined : next,
-    );
+    const next = localisedSet(base, locale, canonical, value);
+    onChange(optionalLocalisedValue(optional, next));
   };
   return (
     <EditorField label={label}>
       <div class="editor-locale-fields">
         {locales.map((locale) => (
-          <label class="editor-locale-field" key={locale}>
-            <span class="editor-locale-field__tag">
-              {localeName(locale)}
-            </span>
-            <input
-              type="text"
-              tabindex={WEBKIT_TABINDEX}
-              value={localisedGet(text, locale, canonical)}
-              onInput={handleInput(locale)}
-            />
-          </label>
+          <EditorLocaleField
+            key={locale}
+            locale={locale}
+            value={localisedGet(text, locale, canonical)}
+            onText={applyText}
+          />
         ))}
       </div>
     </EditorField>
+  );
+}
+
+function optionTextAt(
+  index: number,
+  setText: (index: number, locale: Locale, value: string) => void,
+) {
+  return (locale: Locale, value: string) => setText(index, locale, value);
+}
+
+function optionRemove(
+  index: number,
+  remove: (index: number) => void,
+) {
+  return () => remove(index);
+}
+
+function localeTextInput(
+  locale: Locale,
+  onText: (locale: Locale, value: string) => void,
+) {
+  return controlValue((value) => onText(locale, value));
+}
+
+function EditorOptionLocaleInput(
+  { option, index, locale, canonical, onText }: EditorOptionLocaleInputProps,
+) {
+  const strings = useStrings();
+  return (
+    <input
+      type="text"
+      tabindex={WEBKIT_TABINDEX}
+      aria-label={`${strings.editor.optionIndexLabel(index)} — ${
+        localeName(locale)
+      }`}
+      value={localisedGet(option, locale, canonical)}
+      onInput={localeTextInput(locale, onText)}
+    />
+  );
+}
+
+function EditorOptionRow(
+  { option, index, locales, canonical, onText, onRemove }: EditorOptionRowProps,
+) {
+  const strings = useStrings();
+  return (
+    <div class="editor-option-row">
+      <span class="editor-option-row__index">
+        {strings.editor.optionIndexLabel(index)}
+      </span>
+      {locales.map((locale) => (
+        <EditorOptionLocaleInput
+          key={locale}
+          option={option}
+          index={index}
+          locale={locale}
+          canonical={canonical}
+          onText={onText}
+        />
+      ))}
+      <TextButton
+        label=""
+        ariaLabel={strings.editor.removeOptionAriaLabel}
+        iconPath={TRASH_ICON_PATH}
+        onClick={onRemove}
+      />
+    </div>
   );
 }
 
@@ -167,31 +254,15 @@ export function EditorOptionsInput(
     <EditorField label={strings.editor.optionsLabel}>
       <div class="editor-options">
         {options.map((option, index) => (
-          <div class="editor-option-row" key={index}>
-            <span class="editor-option-row__index">
-              {strings.editor.optionIndexLabel(index)}
-            </span>
-            {locales.map((locale) => (
-              <input
-                key={locale}
-                type="text"
-                tabindex={WEBKIT_TABINDEX}
-                aria-label={`${strings.editor.optionIndexLabel(index)} — ${
-                  localeName(locale)
-                }`}
-                value={localisedGet(option, locale, canonical)}
-                onInput={(event) =>
-                  setOptionText(index, locale, event.currentTarget.value)}
-              />
-            ))}
-            <TextButton
-              label=""
-              ariaLabel={strings.editor.removeOptionAriaLabel}
-              iconPath={TRASH_ICON_PATH}
-              onClick={() =>
-                removeOption(index)}
-            />
-          </div>
+          <EditorOptionRow
+            key={index}
+            option={option}
+            index={index}
+            locales={locales}
+            canonical={canonical}
+            onText={optionTextAt(index, setOptionText)}
+            onRemove={optionRemove(index, removeOption)}
+          />
         ))}
         <TextButton
           label={strings.editor.addOptionLabel}

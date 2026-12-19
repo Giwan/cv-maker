@@ -282,5 +282,8 @@ Deno.test("native wiring: main.ts keeps the close guard, the cvShutdown intent a
   assertIncludes(source, "confirmFallbackQuestion");
   const appSource = await Deno.readTextFile("src/ui-preact/wizard-app.tsx");
   assertIncludes(appSource, "CV_SHUTDOWN_GLOBAL");
-  assertIncludes(appSource, "createBindingsShutdownPort");
+  const sessionSource = await Deno.readTextFile(
+    "src/ui-preact/app-session.ts",
+  );
+  assertIncludes(sessionSource, "createBindingsShutdownPort");
 });

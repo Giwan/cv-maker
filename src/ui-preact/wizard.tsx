@@ -36,13 +36,31 @@ function addValidatedStepId(stepIds: string[], stepId: string): string[] {
   return stepIds.includes(stepId) ? stepIds : [...stepIds, stepId];
 }
 
+function shouldValidateCurrentStep(
+  targetIndex: number,
+  currentIndex: number,
+  missingRequired: boolean,
+): boolean {
+  return targetIndex > currentIndex && missingRequired;
+}
+
+function requiresExitConfirmation(
+  needsConfirmation: boolean,
+  answers: Record<string, unknown>,
+): boolean {
+  return needsConfirmation && hasContent(answers);
+}
+
 function exitPropsForAnswers(
   backToStart: BackToStartProps | undefined,
   answers: Record<string, unknown>,
 ): BackToStartProps | undefined {
   if (!isPresent(backToStart)) return undefined;
   return {
-    needsConfirmation: backToStart.needsConfirmation && hasContent(answers),
+    needsConfirmation: requiresExitConfirmation(
+      backToStart.needsConfirmation,
+      answers,
+    ),
     onExit: backToStart.onExit,
   };
 }
@@ -69,7 +87,13 @@ export function Wizard(
 
   const goToStep = (targetIndex: number) => {
     const missingRequired = hasMissingRequiredQuestions(step, answers);
-    if (targetIndex > snapshot.stepIndex && missingRequired) {
+    if (
+      shouldValidateCurrentStep(
+        targetIndex,
+        snapshot.stepIndex,
+        missingRequired,
+      )
+    ) {
       setValidatedStepIds((current) => addValidatedStepId(current, step.id));
     }
     const previousIndex = snapshot.stepIndex;

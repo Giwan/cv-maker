@@ -126,6 +126,11 @@ The question-type predicates are in `src/question-type.ts` and are shared by the
 Deno code and the Preact UI through ordinary imports. Adding a question type?
 Put the predicate there once and use it everywhere.
 
+Primitive `typeof` checks follow the same rule. `isString`, `isRecord` and
+friends live in `src/guards.ts`; write `isString(value)`, never
+`typeof value === "string"`. The scanner fails a raw `typeof … "string"`
+comparison outside `isString` itself.
+
 ### Empty checks become predicates
 
 Never ask "is this empty" with `.length` or truthiness - use `isEmpty`,
@@ -166,9 +171,9 @@ way when one emerges.
 ### Exceptions are reusable functions
 
 Sometimes a literal is not a data value but a fact of the language:
-`typeof x === "string"` or `Deno.build.os === "windows"`. Such a literal may
-remain, but only in a **named helper function** that the rest of the code
-reuses. The function is the exception, not a standalone line of code.
+`Deno.build.os === "windows"`. Such a literal may remain, but only in a **named
+helper function** that the rest of the code reuses. The function is the
+exception, not a standalone line of code.
 
 ```ts
 // src/platform.ts - the only place with OS strings.
@@ -232,6 +237,9 @@ If the same logic appears twice in the file, it becomes a named function. If it
 appears in two files, it moves to a shared location.
 
 ## 6. The UI remains layered
+
+Review [component composition](../AGENTS.md#compose-small-ui-components) inside
+private components as well as exported ones.
 
 The production interface lives in `src/ui-preact/` as small typed Preact
 components. Application state and use cases stay in `src/application/`, runtime
@@ -335,6 +343,9 @@ there.
 changing the expression. Membership is data, not logic. Put the candidates in an
 array derived from the source that already knows the answer.
 
+Checking an object and then its method is not membership. When either can be
+absent and no action is needed, use `element?.focus?.({ preventScroll: true })`.
+
 ```ts
 // Wrong: two branches duplicating what PHOTO_MIME_TYPES already knows.
 return name === photoAttachmentName(MIME_JPEG) ||
@@ -381,6 +392,10 @@ magical as comparison strings. They belong in `src/constants/` (for example
 place instead of spread across calls.
 
 ### Technical literals have one owner
+
+Use one constant for a DOM attribute across reads, writes and cleanup. Keep it
+in the module if only that module uses it. Name the decision to change an
+attribute in a predicate, even in a single loop guard.
 
 Command-line flags, file names, DOM event names, ARIA roles and DOM classes are
 also dependency knowledge. They live in constants such as `CLI_FLAG`,
@@ -450,6 +465,8 @@ belongs in a linked document, listed under a References section at the bottom.
 than repeat it.
 
 ## How we keep doing this
+
+Follow the [TDD cycle](../AGENTS.md#test-driven-development) for each behaviour.
 
 | Moment       | What you do                                               |
 | ------------ | --------------------------------------------------------- |

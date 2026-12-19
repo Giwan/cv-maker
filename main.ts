@@ -23,7 +23,7 @@ import { clearConcept } from "./src/session.ts";
 import { runSmokeTest } from "./src/selftest.ts";
 import { readEnv } from "./src/env.ts";
 import { localeOrDefault, stringsFor, urlWithLocale } from "./src/locales.ts";
-import { hasContent, isPresent, isRecord } from "./src/guards.ts";
+import { hasContent, isPresent, isRecord, isString } from "./src/guards.ts";
 import { loopbackHttpUrl } from "./src/network.ts";
 import { hasPathTraversal } from "./src/paths.ts";
 import { contentTypeForPath } from "./src/static-assets.ts";
@@ -60,7 +60,7 @@ function assetResponse(
   cacheControl: string = CACHE_CONTROL.noStore,
 ): Response {
   return new Response(
-    typeof body === "string" ? body : arrayBufferFromBytes(body),
+    isString(body) ? body : arrayBufferFromBytes(body),
     {
       headers: {
         [HTTP_HEADER.contentType]: contentType,

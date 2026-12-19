@@ -7,7 +7,13 @@ import {
   RESUME_META_VERSION,
 } from "./constants/resume.ts";
 import { isGroup, isTransform } from "./question-type.ts";
-import { hasContent, isEmpty, isNonEmptyString, isRecord } from "./guards.ts";
+import {
+  hasContent,
+  isEmpty,
+  isNonEmptyString,
+  isRecord,
+  isString,
+} from "./guards.ts";
 import { photoFileName } from "./media.ts";
 import { portablePhotoReference } from "./photo-reference.ts";
 import { contentLines } from "./text-lines.ts";
@@ -47,12 +53,16 @@ function setPath(
   current[parts[parts.length - 1]] = value;
 }
 
+function hasConcreteEndDate(value: unknown): boolean {
+  return isNonEmptyString(value) && !isPresentMarker(value);
+}
+
 const mapPeriod: ResumeMapper = (target, _question, value) => {
   if (!isRecord(value)) return true;
   if (isNonEmptyString(value.van)) {
     setPath(target, RESUME_FIELD.startDate, value.van);
   }
-  if (isNonEmptyString(value.tot) && !isPresentMarker(value.tot)) {
+  if (hasConcreteEndDate(value.tot)) {
     setPath(target, RESUME_FIELD.endDate, value.tot);
   }
   return true;
@@ -98,7 +108,8 @@ const mapPhoto: ResumeMapper = (
   resolvePhotoReference,
 ) => {
   const file = photoFileName(value);
-  if (!isNonEmptyString(file) || !isNonEmptyString(question.map)) return true;
+  if (!isNonEmptyString(file)) return true;
+  if (!isNonEmptyString(question.map)) return true;
   const reference = resolvePhotoReference(file);
   setPath(target, question.map, reference.image);
   setPhotoPath(target, question.map, reference.path);
@@ -135,7 +146,8 @@ function stringTransformValue(
   value: unknown,
 ): unknown {
   const transform = question.transform;
-  if (typeof value !== "string" || !isTransform(transform)) return value;
+  if (!isString(value)) return value;
+  if (!isTransform(transform)) return value;
   return STRING_TRANSFORM_MAPPERS[transform](value);
 }
 
@@ -176,9 +188,9 @@ const mapGroup: ResumeVoidMapper = (
   const entries = value
     .map((entry) => mapGroupEntry(question, entry, resolvePhotoReference))
     .filter((entry) => !isEmpty(entry));
-  if (hasContent(entries) && isNonEmptyString(question.map)) {
-    setPath(target, question.map, entries);
-  }
+  if (!hasContent(entries)) return;
+  if (!isNonEmptyString(question.map)) return;
+  setPath(target, question.map, entries);
 };
 
 function mapGroupEntry(

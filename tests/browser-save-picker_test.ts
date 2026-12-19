@@ -11,7 +11,7 @@ import {
   createSavePickerDestination,
 } from "../src/runtime/browser/browser-export-port.ts";
 import type { Clock } from "../src/types/clock.ts";
-import type { ObjectUrls } from "../src/types/application.ts";
+import type { ObjectUrls, TimeoutScheduler } from "../src/types/application.ts";
 import type { BrowserExportPortOptions } from "../src/types/runtime-browser.ts";
 import type { PdfExportInput } from "../src/types/storage.ts";
 import type {
@@ -157,12 +157,23 @@ async function withPickerInstalled(
   }
 }
 
+function immediateScheduler(): TimeoutScheduler {
+  return {
+    setTimeout: (callback) => {
+      callback();
+      return null;
+    },
+    clearTimeout: () => {},
+  };
+}
+
 function exportPortOptions(): BrowserExportPortOptions {
   return {
     view: fixtureRenderView(),
     photoPort: null,
     urls: fakeObjectUrls(),
     clock: fixedClock,
+    scheduler: immediateScheduler(),
   };
 }
 
@@ -176,6 +187,7 @@ Deno.test("browser export port: with the picker available the export writes thro
 
     const result = await port.exportPdf(fixtureConceptWithoutPhoto());
 
+    assertEquals(port.writesBeforeReturning, true);
     assertEquals(result, {
       pageCount: 1,
       fileName: "CV - Ada Example.pdf",
@@ -226,10 +238,11 @@ Deno.test("browser export port: without the picker the blob fallback claims no c
 
     const result = await port.exportPdf(fixtureConceptWithoutPhoto());
 
+    assertEquals(port.writesBeforeReturning, false);
     assertEquals(result, {
       pageCount: 1,
       fileName: expectedSuggestedName(),
+      written: false,
     });
-    assert(!Object.keys(result ?? {}).includes("written"));
   });
 });

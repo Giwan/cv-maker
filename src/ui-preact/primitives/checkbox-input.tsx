@@ -1,4 +1,6 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
+import { orFalse } from "../../guards.ts";
+import { controlChecked } from "../dom-events.ts";
 import type { ChoiceInputProps } from "../../types/ui/fields.ts";
 
 export function CheckboxInput(
@@ -11,9 +13,9 @@ export function CheckboxInput(
       id={id}
       value={value}
       checked={checked}
-      disabled={disabled === true}
+      disabled={orFalse(disabled)}
       aria-labelledby={ariaLabelledby}
-      onChange={(event) => onToggle?.(event.currentTarget.checked)}
+      onChange={controlChecked(onToggle)}
     />
   );
 }

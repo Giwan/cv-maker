@@ -13,10 +13,11 @@ export function createBindingsExportPort(
   if (!isPresent(exportSession)) return null;
   const exportWithCodec = codecBinding(exportSession);
   return {
+    writesBeforeReturning: true,
     exportPdf: async (concept) => {
       const result = await exportWithCodec(concept, view?.().locale);
       if (!isPresent(result)) return null;
-      return { pageCount: result.pageCount, path: result.path };
+      return { pageCount: result.pageCount, path: result.path, written: true };
     },
   };
 }

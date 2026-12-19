@@ -2,10 +2,29 @@ import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
 import { BUTTON_CLASS, BUTTON_TYPE } from "../../constants/ui.ts";
 import type {
   TextButtonProps,
+  TextButtonVariant,
   TextButtonVariantProps,
 } from "../../types/ui/fields.ts";
+import type { ButtonIconProps } from "../../types/ui/primitives.ts";
 import { CvText } from "../cv-text.tsx";
+import { isPresent } from "../../guards.ts";
 import { Icon } from "./icon.tsx";
+
+function ButtonIcon({ path, size }: ButtonIconProps) {
+  if (!isPresent(path)) return null;
+  return <Icon path={path} size={size} />;
+}
+
+function buttonClass(
+  className: string | undefined,
+  variant: TextButtonVariant,
+): string {
+  return className ?? BUTTON_CLASS[variant];
+}
+
+function ariaCurrentStep(current: boolean): "step" | undefined {
+  return current ? "step" : undefined;
+}
 
 export function TextButton(
   {
@@ -29,14 +48,14 @@ export function TextButton(
       type={type}
       id={id}
       tabindex={WEBKIT_TABINDEX}
-      class={className ?? BUTTON_CLASS[variant]}
+      class={buttonClass(className, variant)}
       aria-label={ariaLabel}
-      aria-current={current ? "step" : undefined}
+      aria-current={ariaCurrentStep(current)}
       disabled={disabled}
       ref={buttonRef}
-      onClick={() => onClick?.()}
+      onClick={onClick}
     >
-      {iconPath ? <Icon path={iconPath} size={iconSize} /> : null}
+      <ButtonIcon path={iconPath} size={iconSize} />
       {children ?? <CvText text={label} />}
     </button>
   );

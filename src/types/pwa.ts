@@ -1,3 +1,6 @@
+import type { SessionController } from "./application.ts";
+import type { ExportServices } from "./ui/export.ts";
+
 export interface PwaServiceWorker {
   state?: string;
   postMessage(message: unknown): void;
@@ -35,5 +38,61 @@ export interface PwaUpdateOptions {
 
 export interface PwaUpdateNoticeProps {
   controller: PwaUpdateController;
+  sessionController: SessionController;
+  exportServices?: ExportServices;
   busy?: boolean;
+  onDismiss(): void;
+}
+
+export interface PwaUpdateNoticeGateProps {
+  available: boolean;
+  dismissed: boolean;
+  controller: PwaUpdateController | null;
+  sessionController: SessionController;
+  exportServices?: ExportServices;
+  busy?: boolean;
+  onDismiss(): void;
+}
+
+export interface PwaUpdateActionsProps {
+  offersSave: boolean;
+  saveBusy: boolean;
+  refreshBusy: boolean;
+  refreshEmphasised: boolean;
+  focusRefresh: boolean;
+  onSave(): void;
+  onRefresh(): void;
+  onDismiss(): void;
+}
+
+export interface PwaUpdateFeedbackProps {
+  status: string | null;
+  error: string | null;
+}
+
+export interface PwaUpdateFeedbackErrorProps {
+  error?: string | null;
+}
+
+export interface PwaUpdateFeedbackStatusProps {
+  status?: string | null;
+}
+
+export interface PwaSaveButtonProps {
+  offersSave: boolean;
+  busy: boolean;
+  disabled: boolean;
+  onSave(): void;
+}
+
+export interface PwaUpdateConfirmDialogProps {
+  confirming: boolean;
+  exportAvailable: boolean;
+  refreshesAfterSave: boolean;
+  busy: boolean;
+  error: string | null;
+  notice: string | null;
+  onRefreshWithoutSaving(): void;
+  onCancel(): void;
+  onSave(): void;
 }

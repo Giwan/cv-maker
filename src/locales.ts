@@ -10,7 +10,13 @@ import { codedErrorDetail } from "./coded-error.ts";
 import { dictionaryFor } from "./locale-dictionary.ts";
 import { errorMessage } from "./error-message.ts";
 import { validationErrorFromDetail } from "./validation-error.ts";
-import { hasContent, isEmpty, isNonEmptyString, isPresent } from "./guards.ts";
+import {
+  hasContent,
+  isEmpty,
+  isNonEmptyString,
+  isPresent,
+  isString,
+} from "./guards.ts";
 import { PDF_EN_GB } from "./locales/pdf-en-GB.ts";
 import { PDF_NL_NL } from "./locales/pdf-nl-NL.ts";
 import { UI_EN_GB } from "./locales/ui-en-GB.ts";
@@ -34,7 +40,7 @@ const PDF_STRINGS: Record<Locale, PdfStrings> = {
 };
 
 export function isLocale(value: unknown): value is Locale {
-  return typeof value === "string" &&
+  return isString(value) &&
     (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
 
@@ -61,7 +67,7 @@ export function textInLocale(
   text: LocalisedText | undefined,
   locale: Locale,
 ): string {
-  if (typeof text === "string") return text;
+  if (isString(text)) return text;
   if (!isPresent(text)) return "";
   return text[locale] ?? "";
 }
@@ -71,7 +77,7 @@ export function resolveText(
   locale: Locale,
   fallback: Locale = DEFAULT_LOCALE,
 ): string {
-  if (typeof text === "string") return text;
+  if (isString(text)) return text;
   if (!isPresent(text)) return "";
   const direct = [text[locale], text[fallback], text[DEFAULT_LOCALE]].find(
     hasContent,
@@ -83,7 +89,7 @@ export function hasLocaleText(
   text: LocalisedText | undefined,
   locale: Locale,
 ): boolean {
-  if (typeof text === "string") return isNonEmptyString(text);
+  if (isString(text)) return isNonEmptyString(text);
   return isPresent(text) && isNonEmptyString(text[locale]);
 }
 
@@ -99,7 +105,7 @@ function asLocaleMap(
   text: LocalisedText | undefined,
   canonical: Locale,
 ): Partial<Record<Locale, string>> {
-  if (typeof text === "string") return { [canonical]: text };
+  if (isString(text)) return { [canonical]: text };
   return { ...(text ?? {}) };
 }
 
@@ -112,7 +118,7 @@ export function localisedSet(
   const map = asLocaleMap(text, canonical);
   if (isEmpty(value)) delete map[locale];
   else map[locale] = value;
-  if (locale === canonical && typeof text === "string") return value;
+  if (locale === canonical && isString(text)) return value;
   return map;
 }
 

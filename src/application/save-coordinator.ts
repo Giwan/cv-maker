@@ -12,11 +12,17 @@ function activeConcept(options: SaveCoordinatorOptions): ConceptFile | null {
   return options.controller.snapshot().concept;
 }
 
+function conceptHasSaveableAnswers(
+  concept: ConceptFile | null,
+): concept is ConceptFile {
+  return isPresent(concept) && hasContent(concept.answers);
+}
+
 function saveableConcept(
   options: SaveCoordinatorOptions,
 ): ConceptFile | null {
   const concept = activeConcept(options);
-  if (!isPresent(concept) || !hasContent(concept.answers)) return null;
+  if (!conceptHasSaveableAnswers(concept)) return null;
   return concept;
 }
 
@@ -39,7 +45,8 @@ export function createSaveCoordinator(
   async function writeActiveConcept(): Promise<void> {
     const state = options.controller.snapshot();
     const concept = saveableConcept(options);
-    if (!isPresent(concept) || state.revision === lastWrittenRevision) return;
+    if (!isPresent(concept)) return;
+    if (state.revision === lastWrittenRevision) return;
     try {
       await options.savePort.save(concept);
       lastWrittenRevision = state.revision;

@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import type { Locale, LocalisedText } from "../locale.ts";
-import type { Question, Step } from "../questions.ts";
+import type { Question, QuestionSet, Step } from "../questions.ts";
 import type {
   QuestionEditorController,
   QuestionEditorPort,
@@ -44,6 +44,32 @@ export interface EditorQuestionProps {
   controller: QuestionEditorController;
 }
 
+export interface EditorLocaleBarProps {
+  questions: QuestionSet;
+  controller: QuestionEditorController;
+}
+
+export interface AddLocaleSelectProps {
+  locales: Locale[];
+  onAdd(locale: string): void;
+}
+
+export interface ToastNoticeProps {
+  toast?: EditorToast | null;
+}
+
+export interface AllowCustomToggleProps {
+  question: Question;
+  onChange(checked: boolean): void;
+}
+
+export interface GroupChildrenProps {
+  visible: boolean;
+  questions: Question[];
+  location: QuestionLocation;
+  controller: QuestionEditorController;
+}
+
 export interface EditorLocales {
   locales: Locale[];
   canonical: Locale;
@@ -54,6 +80,38 @@ export interface EditorLocalisedInputProps {
   text: LocalisedText | undefined;
   optional?: boolean;
   onChange(text: LocalisedText | undefined): void;
+}
+
+export interface EditorOptionRowProps {
+  option: LocalisedText;
+  index: number;
+  locales: Locale[];
+  canonical: Locale;
+  onText(locale: Locale, value: string): void;
+  onRemove(): void;
+}
+
+export interface EditorOptionLocaleInputProps {
+  option: LocalisedText;
+  index: number;
+  locale: Locale;
+  canonical: Locale;
+  onText(locale: Locale, value: string): void;
+}
+
+export interface EditorLocaleFieldProps {
+  locale: Locale;
+  value: string;
+  onText(locale: Locale, value: string): void;
+}
+
+export interface AddLocaleOptionProps {
+  locale: Locale;
+}
+
+export interface LocaleChipProps {
+  locale: Locale;
+  canonicalLocale: Locale;
 }
 
 export interface EditorOptionsInputProps {

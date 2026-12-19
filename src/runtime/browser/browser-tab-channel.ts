@@ -2,7 +2,7 @@ import {
   BROWSER_TAB_CHANNEL_NAME,
   BROWSER_TAB_MESSAGE,
 } from "../../constants/browser-tabs.ts";
-import { isPresent } from "../../guards.ts";
+import { isNonNullObject, isPresent, isString } from "../../guards.ts";
 import type {
   BrowserBroadcastChannelConstructor,
   BrowserTabChannelPort,
@@ -20,10 +20,10 @@ function broadcastChannelConstructor():
 }
 
 function isTabMessage(value: unknown): value is BrowserTabMessage {
-  if (typeof value !== "object" || !isPresent(value)) return false;
+  if (!isNonNullObject(value)) return false;
   const candidate = value as BrowserTabMessage;
   return Object.values(BROWSER_TAB_MESSAGE).includes(candidate.type) &&
-    typeof candidate.sessionId === "string";
+    isString(candidate.sessionId);
 }
 
 export function createBrowserTabChannel(): BrowserTabChannelPort | null {

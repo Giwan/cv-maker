@@ -43,6 +43,9 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
   explicit opt-in per draft. Finishing is deliberately separate from export:
   enabled only after a successful export, confirms explicitly, then erases the
   draft.
+- PWA updates are user-controlled: the dismissible notice offers an immediate
+  PDF save and asks explicitly before a refresh that can lose unexported
+  answers.
 - One bundle serves both runtimes: the wizard on `/`, the question editor on
   `/beheer` (desktop only, it needs file bindings).
 - The public information site is static and bilingual: British English at the
@@ -105,9 +108,12 @@ Web bundle, release and checks:
 deno task verify
 ```
 
-Runs fmt-check, lint, type check and tests; the conventions scan is part of the
-test task ([docs/conventions.md](docs/conventions.md), [AGENTS.md](AGENTS.md)).
-Toolchain pins live in `web/package.json` and `web/package-lock.json`.
+Follow the [test-first workflow](AGENTS.md#test-driven-development) for features
+and fixes. `deno task verify` checks formatting, lint, types and tests,
+including the [conventions scan](docs/conventions.md). Review
+[component composition](AGENTS.md#compose-small-ui-components) and
+[technical literals](docs/conventions.md#technical-literals-have-one-owner)
+manually. Toolchain pins live in `web/package.json` and `web/package-lock.json`.
 
 ### Desktop identity on macOS
 

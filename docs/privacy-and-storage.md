@@ -159,9 +159,10 @@ Additional rows - import, restart, tab conflict and app update:
 | `TEMPORARY`/`REMEMBERED` | second tab chooses take over                         | the old writer flushes, then loses write ownership; its visible memory becomes read-only                                                                       | unchanged; write ownership moves                  |
 | `SAVING`/`CLEARING`      | second tab chooses take over                         | the takeover waits until the in-flight transaction completes; no interruption mid-transaction                                                                  | unchanged; write ownership moves after completion |
 | any state                | late write from abandoned tab or after clear         | reject writes after ownership loss; never restore cleared data                                                                                                 | unchanged                                         |
-| `TEMPORARY`/`REMEMBERED` | worker update available                              | notify only, never force reload during active session                                                                                                          | unchanged (with update notice)                    |
+| `TEMPORARY`/`REMEMBERED` | worker update available                              | notify only; the notice is dismissible and never force-loads during an active session                                                                          | unchanged (with update notice)                    |
 | `SAVING`/`CLEARING`      | worker update available                              | activation waits for a flush and the ordered storage queue; no interruption                                                                                    | unchanged; transaction completes                  |
-| any state                | user deliberately reloads after update notice        | new version loads; `REMEMBERED` drafts intact (IndexedDB is outside cache versioning)                                                                          | `EMPTY`                                           |
+| any state                | user chooses refresh with unexported answers         | explicit confirmation first: save the PDF and refresh, refresh without saving, or cancel; a mere blob download starts but never auto-refreshes                 | unchanged until the user chooses                  |
+| any state                | user deliberately reloads after update notice        | new version loads; `REMEMBERED` drafts are resumable because IndexedDB is outside cache versioning                                                             | `EMPTY`                                           |
 
 ### 4.2 Resuming
 
@@ -225,13 +226,21 @@ Additional rows - import, restart, tab conflict and app update:
 
 ### 4.5 App updates (service worker)
 
-- An available worker update is reported, never force-loaded during an active
-  session; no automatic `skipWaiting` interrupting entry work.
-- `REMEMBERED` drafts survive an app update because IndexedDB sits outside cache
-  versioning. The storage record carries `storageSchemaVersion`; no public
-  browser release exists, so migration of pre-release development records is out
-  of scope. A future public schema change requires a tested migration or an
-  honest “not readable” path before release - no silent corruption.
+- An available worker update is reported in a dismissible notice, never
+  force-loaded during an active session; no automatic `skipWaiting` interrupting
+  entry work.
+- The notice never presents browser storage as the backup. Answers that are not
+  in a successful export of the current draft are unexported for this flow, and
+  the notice offers an immediate PDF save where export is supported.
+- Refreshing with unexported answers requires explicit confirmation: save the
+  PDF and refresh, refresh without saving, or cancel. Editing after an export
+  makes that export stale for this decision.
+- `REMEMBERED` drafts normally survive an app update because IndexedDB sits
+  outside cache versioning, but the exported PDF remains the reliable copy. The
+  storage record carries `storageSchemaVersion`; no public browser release
+  exists, so migration of pre-release development records is out of scope. A
+  future public schema change requires a tested migration or an honest “not
+  readable” path before release - no silent corruption.
 - Activating an update first flushes pending saves and waits for the ordered
   storage queue. An in-flight transaction is atomic (one IndexedDB transaction
   for draft+photo) and is not interrupted.

@@ -5,3 +5,7 @@ export interface NoticeProps {
   ok?: boolean;
   children: ComponentChildren;
 }
+
+export interface NoticeIconProps {
+  path?: string;
+}

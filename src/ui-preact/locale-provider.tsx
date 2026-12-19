@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { ComponentChildren } from "preact";
 import { stringsFor } from "../locales.ts";
 import type { Locale } from "../types/locale.ts";
 import { publishNativeUiLocale } from "../runtime/desktop/bindings-locale-port.ts";
 import { detectLocale } from "./detect-locale.ts";
 import { UiLocaleContext } from "./locale-context.ts";
-import type { UiLocale } from "../types/ui/locale.ts";
+import type { UiLocale, UiLocaleProviderProps } from "../types/ui/locale.ts";
 
 function syncDocumentLocale(locale: Locale): void {
   const root = (globalThis as { document?: Document }).document
@@ -15,7 +14,7 @@ function syncDocumentLocale(locale: Locale): void {
 }
 
 export function UiLocaleProvider(
-  { children }: { children: ComponentChildren },
+  { children }: UiLocaleProviderProps,
 ) {
   const [locale, setLocale] = useState<Locale>(detectLocale);
 

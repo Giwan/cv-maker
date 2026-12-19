@@ -1,4 +1,5 @@
 import { UI_CLASS } from "../../constants/ui.ts";
+import { controlTarget } from "../dom-events.ts";
 import type { HiddenFileInputProps } from "../../types/ui/primitives.ts";
 
 export function HiddenFileInput(
@@ -14,7 +15,7 @@ export function HiddenFileInput(
       tabindex={-1}
       aria-hidden="true"
       aria-describedby={ariaDescribedBy}
-      onChange={(event) => onChange(event.currentTarget)}
+      onChange={controlTarget(onChange)}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { systemClock } from "../../clock.ts";
+import { systemScheduler } from "../../scheduler.ts";
 import { MIME_PDF } from "../../constants/media.ts";
 import { isPresent } from "../../guards.ts";
 import { exportPdfBaseName, pdfFileName } from "../../naming.ts";
@@ -25,6 +26,7 @@ import { installedDocumentWithBody } from "./browser-document.ts";
 import { conceptPhotoInput } from "./concept-photo-input.ts";
 
 const PICKER_START_IN_DOWNLOADS = "downloads";
+const DOWNLOAD_OBJECT_URL_GRACE_MS = 10_000;
 
 function isPickerCancellation(cause: unknown): boolean {
   return cause instanceof DOMException && cause.code === DOMException.ABORT_ERR;
@@ -61,6 +63,17 @@ function clickDownload(anchor: HTMLAnchorElement, doc: Document): void {
   }
 }
 
+function revokeAfterDownloadStart(
+  options: BrowserDownloadDestinationOptions,
+  objectUrl: string,
+): void {
+  const scheduler = options.scheduler ?? systemScheduler();
+  scheduler.setTimeout(
+    () => options.urls.revoke(objectUrl),
+    DOWNLOAD_OBJECT_URL_GRACE_MS,
+  );
+}
+
 function offerDownload(
   input: PdfExportInput,
   options: BrowserDownloadDestinationOptions,
@@ -72,9 +85,11 @@ function offerDownload(
       downloadAnchor(options.document, objectUrl, fileName),
       options.document,
     );
-  } finally {
+  } catch (cause) {
     options.urls.revoke(objectUrl);
+    throw cause;
   }
+  revokeAfterDownloadStart(options, objectUrl);
   return { fileName };
 }
 
@@ -141,8 +156,11 @@ function uiExportResult(
   exported: ExportedConceptPdf,
   pickerWritten: boolean,
 ): PdfExportResult {
-  const base = { pageCount: exported.pageCount, fileName: exported.fileName };
-  return pickerWritten ? { ...base, written: true } : base;
+  return {
+    pageCount: exported.pageCount,
+    fileName: exported.fileName,
+    written: pickerWritten,
+  };
 }
 
 async function exportInBrowser(
@@ -177,15 +195,18 @@ export function createBrowserExportPort(
   if (!isPresent(options.urls) || !isPresent(doc)) return null;
   const clock = options.clock ?? systemClock;
   const picker = installedSavePicker();
-  const destination = isPresent(picker)
+  const pickerAvailable = isPresent(picker);
+  const destination = pickerAvailable
     ? createSavePickerDestination(picker, clock)
     : createBrowserDownloadDestination({
       urls: options.urls,
       document: doc,
       clock,
+      scheduler: options.scheduler,
     });
   return {
+    writesBeforeReturning: pickerAvailable,
     exportPdf: (concept) =>
-      exportInBrowser(concept, options, destination, clock, isPresent(picker)),
+      exportInBrowser(concept, options, destination, clock, pickerAvailable),
   };
 }

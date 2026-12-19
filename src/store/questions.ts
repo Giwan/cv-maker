@@ -1,5 +1,5 @@
 import { UI_ERROR } from "../constants/errors.ts";
-import { assert, isEmpty } from "../guards.ts";
+import { assert, isEmpty, isPresent } from "../guards.ts";
 import { questionsPath } from "../paths.ts";
 import { defaultQuestions } from "../questions.ts";
 import { readJson, writeJsonAtomic } from "../storage.ts";
@@ -15,9 +15,13 @@ function assertValidQuestionSet(questions: QuestionSet): void {
   );
 }
 
+function storedSetIsUsable(stored: QuestionSet | null): stored is QuestionSet {
+  return isPresent(stored) && isEmpty(validateQuestionSet(stored));
+}
+
 export async function loadQuestions(): Promise<QuestionSet> {
   const stored = await readJson<QuestionSet>(questionsPath());
-  if (stored && isEmpty(validateQuestionSet(stored))) return stored;
+  if (storedSetIsUsable(stored)) return stored;
   return defaultQuestions();
 }
 

@@ -28,10 +28,22 @@ import { TextField } from "./text-field.tsx";
 import { YearField } from "./year-field.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
 
+const ANSWER_FIELD_CHECKS = [
+  isText,
+  isTextarea,
+  isYear,
+  isRadio,
+  isSelect,
+  isRating,
+  isPicklist,
+  isDate,
+  isPeriod,
+  isGroup,
+  isPhoto,
+];
+
 export function isAnswerFieldType(type: unknown): boolean {
-  return isText(type) || isTextarea(type) || isYear(type) || isRadio(type) ||
-    isSelect(type) || isRating(type) || isPicklist(type) || isDate(type) ||
-    isPeriod(type) || isGroup(type) || isPhoto(type);
+  return ANSWER_FIELD_CHECKS.some((check) => check(type));
 }
 
 export function AnswerField(props: AnswerFieldProps) {

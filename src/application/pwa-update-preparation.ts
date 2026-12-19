@@ -1,10 +1,17 @@
+async function ignoreFailure(
+  operation?: () => Promise<void>,
+): Promise<void> {
+  try {
+    await operation?.();
+  } catch {
+    return;
+  }
+}
+
 export async function flushBeforePwaUpdate(
   saveNow?: () => Promise<void>,
   settleStorage?: () => Promise<void>,
 ): Promise<void> {
-  try {
-    await saveNow?.().catch(() => undefined);
-  } finally {
-    await settleStorage?.().catch(() => undefined);
-  }
+  await ignoreFailure(saveNow);
+  await ignoreFailure(settleStorage);
 }

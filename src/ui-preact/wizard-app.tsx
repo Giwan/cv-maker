@@ -5,41 +5,21 @@ import {
   isConflictBrowserTabStatus,
   isReadOnlyBrowserTabStatus,
   isUnsupportedBrowserTabStatus,
-  isWritableBrowserTabStatus,
 } from "../application/browser-tab-predicates.ts";
-import { createSaveCoordinator } from "../application/save-coordinator.ts";
-import { createSessionController } from "../application/session-controller.ts";
 import { closeApplication } from "../application/shutdown-close.ts";
 import { flushBeforePwaUpdate } from "../application/pwa-update-preparation.ts";
 import { SCREEN } from "../constants/screens.ts";
 import { CV_SHUTDOWN_GLOBAL } from "../constants/shutdown.ts";
 import { errorText } from "../locales.ts";
 import { publicSiteHomeHrefFromApp } from "../public-site.ts";
-import { hasContent, isPresent } from "../guards.ts";
-import { defaultQuestions } from "../questions.ts";
-import {
-  createIndexedDbDraftStore,
-  hasIndexedDb,
-} from "../runtime/browser/browser-draft-store.ts";
-import { createBrowserStartPort } from "../runtime/browser/browser-start-port.ts";
-import { createBrowserStorageCoordinator } from "../runtime/browser/browser-storage-coordinator.ts";
-import { createBrowserPersistencePort } from "../runtime/browser/browser-persistence-port.ts";
-import { createBrowserTabChannel } from "../runtime/browser/browser-tab-channel.ts";
-import { createBrowserTabCoordinator } from "../runtime/browser/browser-tab-coordinator.ts";
-import { createBrowserTabLock } from "../runtime/browser/browser-tab-lock.ts";
-import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
-import {
-  createBindingsShutdownPort,
-  nativeConfirmWipe,
-} from "../runtime/desktop/bindings-shutdown-port.ts";
-import { createBindingsStartPort } from "../runtime/desktop/bindings-start-port.ts";
+import { hasContent, isPresent, orElse, orUndefined } from "../guards.ts";
+import { nativeConfirmWipe } from "../runtime/desktop/bindings-shutdown-port.ts";
 import type {
-  BrowserPhotoPort,
-  SaveCoordinator,
-  SessionController,
-} from "../types/application.ts";
-import type { PwaReloadLocation, PwaUpdateController } from "../types/pwa.ts";
-import type { BrowserTabCoordinator } from "../types/browser-tabs.ts";
+  PwaReloadLocation,
+  PwaUpdateController,
+  PwaUpdateNoticeGateProps,
+} from "../types/pwa.ts";
+import type { SessionController } from "../types/application.ts";
 import type {
   BrowserStorageCoordinator,
   BrowserStorageState,
@@ -49,7 +29,12 @@ import type { Locale } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { WizardScreen } from "../types/ui/screens.ts";
 import type { StartPort } from "../types/ui/start.ts";
-import { APP_VERSION } from "../version.ts";
+import type {
+  AppSession,
+  SaveFailedNoticeProps,
+  StorageControlProps,
+} from "../types/ui/wizard.ts";
+import { withValue } from "./dom-events.ts";
 import { BootErrorScreen, BootLoading } from "./boot-error-screen.tsx";
 import { PwaUpdateNotice } from "./pwa-update-notice.tsx";
 import { registerServiceWorkerUpdate } from "./register-service-worker.ts";
@@ -68,8 +53,8 @@ import { registerUnloadGuard } from "./unload-guard.ts";
 import { useStrings, useUiLocale } from "./locale-context.ts";
 import { useCurrent } from "./use-current.ts";
 import { Wizard } from "./wizard.tsx";
-import { createWizardRuntimeServices } from "./wizard-services.ts";
 import { FieldError } from "./primitives/field-error.tsx";
+import { createAppSession } from "./app-session.ts";
 
 function storedWithAnswers(concept: ConceptFile | null): ConceptFile | null {
   return hasContent(concept?.answers) ? concept : null;
@@ -95,6 +80,30 @@ function hasUnrememberedAnswers(
     !isRememberedStorageMode(browserStorage?.snapshot().storageMode);
 }
 
+function isPwaUpdateNoticeVisible(
+  available: boolean,
+  dismissed: boolean,
+  controller: PwaUpdateController | null,
+): controller is PwaUpdateController {
+  return available && !dismissed && isPresent(controller);
+}
+
+function shouldWarnBeforeUnload(
+  controller: SessionController,
+  browserStorage: BrowserStorageCoordinator | null,
+  updateReloading: () => boolean,
+): boolean {
+  if (updateReloading()) return false;
+  return hasUnrememberedAnswers(controller, browserStorage);
+}
+
+function canPreparePwaUpdate(
+  controller: PwaUpdateController | null,
+  preparing: boolean,
+): controller is PwaUpdateController {
+  return isPresent(controller) && !preparing;
+}
+
 function reloadPage(): void {
   (globalThis as { location?: PwaReloadLocation }).location?.reload();
 }
@@ -106,31 +115,67 @@ function siteHrefFor(
   return persistentByDefault ? undefined : publicSiteHomeHrefFromApp(locale);
 }
 
-function browserPhotoPortOf(
-  photo: { port: unknown } | null,
-  persistentByDefault: boolean,
-): BrowserPhotoPort | null {
-  if (persistentByDefault || !isPresent(photo)) return null;
-  return photo.port as BrowserPhotoPort;
+async function clearPersistedConcept(session: AppSession): Promise<void> {
+  session.saveCoordinator?.cancelPending();
+  if (isPresent(session.browserStorage)) {
+    await session.browserStorage.clearActiveStoredDraft();
+    return;
+  }
+  await session.startPort?.clearConcept();
 }
 
-function createBrowserStorage(
-  controller: SessionController,
-  photoPort: BrowserPhotoPort | null,
-  tabCoordinator: BrowserTabCoordinator | null,
-): BrowserStorageCoordinator | null {
-  if (!isPresent(photoPort) || !hasIndexedDb()) return null;
-  return createBrowserStorageCoordinator({
+function pwaNoticeControllerFor(
+  controller: PwaUpdateController | null,
+  applyUpdate: () => void,
+): PwaUpdateController | null {
+  return isPresent(controller) ? { applyUpdate } : null;
+}
+
+function draftDiscarderFor(
+  storage: BrowserStorageCoordinator | null,
+  discard: (draftId: string) => Promise<void>,
+): ((draftId: string) => Promise<void>) | undefined {
+  return isPresent(storage) ? discard : undefined;
+}
+
+function storageControlsFor(
+  state: BrowserStorageState | null,
+  storage: BrowserStorageCoordinator | null,
+): StorageControlProps | undefined {
+  if (!isPresent(state)) return undefined;
+  return {
+    state,
+    onRemember: () => storage?.chooseRemembered(),
+    onTemporary: () => storage?.chooseTemporary(),
+  };
+}
+
+function PwaUpdateNoticeGate(
+  {
+    available,
+    dismissed,
     controller,
-    store: createIndexedDbDraftStore(),
-    photoPort,
-    persistencePort: createBrowserPersistencePort(),
-    appVersion: APP_VERSION,
-    writerSessionId: () => tabCoordinator?.snapshot().sessionId ?? null,
-    canWrite: () =>
-      isPresent(tabCoordinator) &&
-      isWritableBrowserTabStatus(tabCoordinator.snapshot().status),
-  });
+    sessionController,
+    exportServices,
+    busy,
+    onDismiss,
+  }: PwaUpdateNoticeGateProps,
+) {
+  if (!isPwaUpdateNoticeVisible(available, dismissed, controller)) return null;
+  return (
+    <PwaUpdateNotice
+      controller={controller}
+      sessionController={sessionController}
+      exportServices={exportServices}
+      busy={busy}
+      onDismiss={onDismiss}
+    />
+  );
+}
+
+function SaveFailedNotice({ failed, text }: SaveFailedNoticeProps) {
+  if (!failed) return null;
+  return <FieldError>{text}</FieldError>;
 }
 
 export function WizardApp() {
@@ -152,62 +197,11 @@ export function WizardApp() {
     PwaUpdateController | null
   >(null);
   const [pwaUpdatePreparing, setPwaUpdatePreparing] = useState(false);
+  const [pwaUpdateDismissed, setPwaUpdateDismissed] = useState(false);
+  const pwaUpdateReloading = useRef(false);
+  const pwaUpdatePreparingRef = useRef(false);
   const returnScreen = useRef<WizardScreen>(SCREEN.start);
-  const [session] = useState(() => {
-    const questions = defaultQuestions();
-    const controller: SessionController = createSessionController({
-      questions,
-      appVersion: APP_VERSION,
-      locale,
-    });
-    const desktopSavePort = createBindingsSavePort();
-    const persistentByDefault = isPresent(desktopSavePort);
-    const view = () => {
-      const snapshot = controller.snapshot();
-      return { questions: snapshot.questions, locale: snapshot.locale };
-    };
-    const runtimeServices = createWizardRuntimeServices(view);
-    let saveCoordinator: SaveCoordinator | null = null;
-    const tabChannel = persistentByDefault ? null : createBrowserTabChannel();
-    const tabCoordinator = isPresent(tabChannel)
-      ? createBrowserTabCoordinator({
-        lock: createBrowserTabLock(),
-        channel: tabChannel,
-        flushPendingWrites: async () => {
-          await saveCoordinator?.saveNow();
-        },
-      })
-      : null;
-    const browserStorage = createBrowserStorage(
-      controller,
-      browserPhotoPortOf(runtimeServices.photo, persistentByDefault),
-      tabCoordinator,
-    );
-    const browserSavePort = isPresent(browserStorage)
-      ? { save: () => browserStorage.saveNow() }
-      : null;
-    const savePort = desktopSavePort ?? browserSavePort;
-    saveCoordinator = isPresent(savePort)
-      ? createSaveCoordinator({
-        controller,
-        savePort,
-        onSaved: () => setSaveFailed(false),
-        onError: () => setSaveFailed(true),
-      })
-      : null;
-    return {
-      controller,
-      saveCoordinator,
-      persistentByDefault,
-      browserStorage,
-      tabCoordinator,
-      startPort: createBindingsStartPort() ?? createBrowserStartPort(),
-      shutdownPort: createBindingsShutdownPort(),
-      photo: runtimeServices.photo,
-      preview: runtimeServices.preview,
-      exportServices: runtimeServices.exportServices,
-    };
-  });
+  const [session] = useState(() => createAppSession(locale, setSaveFailed));
 
   useEffect(() => {
     session.controller.setLocale(locale);
@@ -225,21 +219,26 @@ export function WizardApp() {
   });
 
   const applyPwaUpdate = () => {
-    if (!isPresent(pwaUpdateController) || pwaUpdatePreparing) return;
+    if (
+      !canPreparePwaUpdate(pwaUpdateController, pwaUpdatePreparingRef.current)
+    ) {
+      return;
+    }
+    pwaUpdatePreparingRef.current = true;
     setPwaUpdatePreparing(true);
     void flushBeforePwaUpdate(
       session.saveCoordinator?.saveNow,
       session.browserStorage?.settle,
     ).then(() => {
       pwaUpdateController.applyUpdate();
+      pwaUpdatePreparingRef.current = false;
       setPwaUpdatePreparing(false);
     });
   };
-  const pwaNoticeController: PwaUpdateController | null = isPresent(
-      pwaUpdateController,
-    )
-    ? { applyUpdate: applyPwaUpdate }
-    : null;
+  const pwaNoticeController = pwaNoticeControllerFor(
+    pwaUpdateController,
+    applyPwaUpdate,
+  );
   const claimActivation = tabOwnership.claimActivation;
   const takeOverTab = tabOwnership.takeOver;
   const browseOnly = tabOwnership.browseOnly;
@@ -253,13 +252,12 @@ export function WizardApp() {
     onOpened: setEntryNotice,
     openWizard: () => setScreen(SCREEN.wizard),
   });
-  const openPdf = pdfImport.openPdf;
   const pendingImportDialog = (
     <PendingImportDialog
       pendingImport={pdfImport.pendingImport}
       error={pdfImport.pendingImportError}
       busy={pdfImport.pendingImportBusy}
-      onContinue={() => void pdfImport.continuePendingImport()}
+      onContinue={pdfImport.continuePendingImport}
       onCancel={pdfImport.cancelPendingImport}
     />
   );
@@ -267,7 +265,10 @@ export function WizardApp() {
   useEffect(() => {
     const controller = registerServiceWorkerUpdate({
       onAvailable: () => setPwaUpdateAvailable(true),
-      onControlled: reloadPage,
+      onControlled: () => {
+        pwaUpdateReloading.current = true;
+        reloadPage();
+      },
     });
     setPwaUpdateController(controller);
   }, []);
@@ -332,7 +333,11 @@ export function WizardApp() {
         registerUnloadGuard(
           globalThis,
           () =>
-            hasUnrememberedAnswers(session.controller, session.browserStorage),
+            shouldWarnBeforeUnload(
+              session.controller,
+              session.browserStorage,
+              () => pwaUpdateReloading.current,
+            ),
         ),
       );
     }
@@ -363,16 +368,7 @@ export function WizardApp() {
     setShutdownError(null);
     const result = await closeApplication({
       close: (wipe) => port.close(wipe),
-      clearStoredConcept: async () => {
-        session.saveCoordinator?.cancelPending();
-        if (isPresent(session.browserStorage)) {
-          await session.browserStorage.clearActiveStoredDraft();
-          return;
-        }
-        if (isPresent(session.startPort)) {
-          await session.startPort.clearConcept();
-        }
-      },
+      clearStoredConcept: () => clearPersistedConcept(session),
       saveNow: session.saveCoordinator?.saveNow,
       confirmWipe: nativeConfirmWipe() ?? undefined,
       confirmQuestion: strings.shutdown.confirmQuestion,
@@ -405,19 +401,26 @@ export function WizardApp() {
   };
 
   const resumeStored = async (draftId?: string) => {
+    const resumeBrowserDraft = async (
+      storage: BrowserStorageCoordinator,
+      id: string,
+    ) => {
+      try {
+        const concept = await storage.resumeStoredDraft(id);
+        if (isPresent(concept)) setScreen(SCREEN.wizard);
+      } catch (cause) {
+        setBootError(errorText(cause, stringsRef.current));
+        setScreen(SCREEN.bootError);
+      }
+    };
     const activate = async () => {
       setEntryNotice(null);
-      if (isPresent(session.browserStorage) && isPresent(draftId)) {
-        try {
-          const concept = await session.browserStorage.resumeStoredDraft(
-            draftId,
-          );
-          if (isPresent(concept)) setScreen(SCREEN.wizard);
-        } catch (cause) {
-          setBootError(errorText(cause, stringsRef.current));
-          setScreen(SCREEN.bootError);
+      const storage = session.browserStorage;
+      if (isPresent(storage)) {
+        if (isPresent(draftId)) {
+          await resumeBrowserDraft(storage, draftId);
+          return;
         }
-        return;
       }
       if (!isPresent(storedConcept)) return;
       session.controller.adoptConcept(storedConcept);
@@ -462,14 +465,7 @@ export function WizardApp() {
   const startPort = session.startPort;
   const finish = isPresent(startPort)
     ? {
-      clearStoredConcept: async () => {
-        session.saveCoordinator?.cancelPending();
-        if (isPresent(session.browserStorage)) {
-          await session.browserStorage.clearActiveStoredDraft();
-          return;
-        }
-        await startPort.clearConcept();
-      },
+      clearStoredConcept: () => clearPersistedConcept(session),
       onFinished: () => {
         const complete = () => {
           setStoredConcept(null);
@@ -494,8 +490,8 @@ export function WizardApp() {
     return (
       <ScreenShell>
         <BootErrorScreen
-          message={bootError ?? ""}
-          onRetry={() => void boot(session.startPort)}
+          message={orElse(bootError, "")}
+          onRetry={withValue(session.startPort, boot)}
         />
       </ScreenShell>
     );
@@ -504,7 +500,7 @@ export function WizardApp() {
     return (
       <>
         <ScreenShell>
-          <DoneScreen onNew={startFresh} onOpenPdf={openPdf} />
+          <DoneScreen onNew={startFresh} onOpenPdf={pdfImport.openPdf} />
         </ScreenShell>
         {pendingImportDialog}
       </>
@@ -515,11 +511,9 @@ export function WizardApp() {
       <>
         <ScreenShell>
           <ShutdownScreen
-            hasAnswers={hasContent(
-              session.controller.snapshot().concept?.answers,
-            )}
+            hasAnswers={conceptHasAnswers(session.controller)}
             error={shutdownError}
-            onClose={(clear) => void closeWith(clear)}
+            onClose={closeWith}
             onBack={backFromShutdown}
           />
         </ScreenShell>
@@ -549,39 +543,40 @@ export function WizardApp() {
             stepCount={session.controller.snapshot().questions.steps.length}
             onNew={startFresh}
             onResume={resumeStored}
-            onDiscardDraft={isPresent(session.browserStorage)
-              ? discardStoredDraft
-              : undefined}
+            onDiscardDraft={draftDiscarderFor(
+              session.browserStorage,
+              discardStoredDraft,
+            )}
             onTakeOver={takeOverTab}
-            onOpenPdf={openPdf}
+            onOpenPdf={pdfImport.openPdf}
           />
         </ScreenShell>
         {pendingImportDialog}
       </>
     );
   }
+  const exportServices = orUndefined(session.exportServices);
   return (
     <>
-      {pwaUpdateAvailable && isPresent(pwaNoticeController)
-        ? (
-          <PwaUpdateNotice
-            controller={pwaNoticeController}
-            busy={pwaUpdatePreparing}
-          />
-        )
-        : null}
-      {saveFailed
-        ? <FieldError>{strings.wizard.saveFailedNotice}</FieldError>
-        : null}
-      {isReadOnlyBrowserTabStatus(browserTabState?.status)
-        ? (
-          <TabTakenOverNotice
-            concept={session.controller.snapshot().concept}
-            exportServices={session.exportServices ?? undefined}
-            onExit={exitAfterTakeover}
-          />
-        )
-        : null}
+      <PwaUpdateNoticeGate
+        available={pwaUpdateAvailable}
+        dismissed={pwaUpdateDismissed}
+        controller={pwaNoticeController}
+        sessionController={session.controller}
+        exportServices={exportServices}
+        busy={pwaUpdatePreparing}
+        onDismiss={withValue(true, setPwaUpdateDismissed)}
+      />
+      <SaveFailedNotice
+        failed={saveFailed}
+        text={strings.wizard.saveFailedNotice}
+      />
+      <TabTakenOverNotice
+        status={browserTabState?.status}
+        concept={session.controller.snapshot().concept}
+        exportServices={exportServices}
+        onExit={exitAfterTakeover}
+      />
       <div
         class="app-host"
         inert={isReadOnlyBrowserTabStatus(browserTabState?.status)}
@@ -598,17 +593,14 @@ export function WizardApp() {
           }}
           siteHref={siteHrefFor(session.persistentByDefault, locale)}
           arrivalNotice={entryNotice}
-          photo={session.photo ?? undefined}
-          preview={session.preview ?? undefined}
-          exportServices={session.exportServices ?? undefined}
+          photo={orUndefined(session.photo)}
+          preview={orUndefined(session.preview)}
+          exportServices={exportServices}
           finish={finish}
-          storage={isPresent(browserStorageState)
-            ? {
-              state: browserStorageState,
-              onRemember: () => session.browserStorage?.chooseRemembered(),
-              onTemporary: () => session.browserStorage?.chooseTemporary(),
-            }
-            : undefined}
+          storage={storageControlsFor(
+            browserStorageState,
+            session.browserStorage,
+          )}
         />
       </div>
     </>

@@ -3,6 +3,7 @@ import {
   QUESTION_TYPE,
   TRANSFORM_TYPES,
 } from "./constants/questions.ts";
+import { isString } from "./guards.ts";
 import type { Transform } from "./types/question-types.ts";
 
 function isType(type: unknown, expected: string): boolean {
@@ -45,9 +46,9 @@ export const isGroup = (type: unknown): boolean =>
 const OPTION_TYPES = new Set<string>(OPTION_QUESTION_TYPES);
 
 export const isOptionQuestion = (type: unknown): boolean =>
-  typeof type === "string" && OPTION_TYPES.has(type);
+  isString(type) && OPTION_TYPES.has(type);
 
 const TRANSFORM_TYPE_SET = new Set<string>(TRANSFORM_TYPES);
 
 export const isTransform = (value: unknown): value is Transform =>
-  typeof value === "string" && TRANSFORM_TYPE_SET.has(value);
+  isString(value) && TRANSFORM_TYPE_SET.has(value);

@@ -186,9 +186,10 @@ webview and stays the only renderer for preview and export:
 6. Runtime I/O sits behind browser/desktop ports; pure decode/render logic stays
    shared.
 7. Browser exports have no guaranteed final path, so `PdfExportResult.path` is
-   optional. Desktop native saves return a real path; browser picker writes know
-   success but not a portable path, and blob downloads know neither path nor
-   completion. See [pwa-contracts.md](pwa-contracts.md).
+   optional. `written` says whether the runtime knows the write completed.
+   Desktop native saves return a real path; browser picker writes know success
+   but not a portable path, and blob downloads know neither path nor completion.
+   See [pwa-contracts.md](pwa-contracts.md).
 
 ## 9. Static distribution and origin limits 📦
 

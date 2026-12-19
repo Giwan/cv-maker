@@ -32,8 +32,10 @@ Deno.test("bindings export port: a written native export exposes the chosen path
   });
   if (!port) throw new Error("exportport ontbreekt");
 
+  assertEquals(port.writesBeforeReturning, true);
   assertEquals(await port.exportPdf(conceptFixture()), {
     pageCount: 2,
     path: "/Users/example/Downloads/cv.pdf",
+    written: true,
   });
 });

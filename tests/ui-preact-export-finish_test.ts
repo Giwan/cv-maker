@@ -18,6 +18,7 @@ import type {
 } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 import type { ExportServices, FinishServices } from "../src/types/ui/export.ts";
+import { createExportServices } from "../src/ui-preact/export-freshness.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { PreviewScreen } from "../src/ui-preact/preview-screen.tsx";
 
@@ -82,31 +83,35 @@ function exportHarness(
     clears: 0,
     finished: 0,
   };
-  const exportServices: ExportServices = {
-    port: {
-      exportPdf: (input) => {
-        calls.exports.push(input);
-        if (exported.kind === "fail") {
-          return Promise.reject(new Error("schijf vol"));
-        }
-        if (exported.kind === "cancel") return Promise.resolve(null);
-        if (exported.kind === "written") {
-          return Promise.resolve({
-            pageCount: 1,
-            fileName: "CV - Giwan - 2026-02-03 0405.pdf",
-            written: true,
-          });
-        }
-        if (exported.kind === "download") {
-          return Promise.resolve({
-            pageCount: 1,
-            fileName: "CV - Giwan - 2026-02-03 0405.pdf",
-          });
-        }
-        return Promise.resolve({ pageCount: 1, path: "/tmp/CV - Giwan.pdf" });
-      },
+  const exportServices: ExportServices = createExportServices({
+    writesBeforeReturning: false,
+    exportPdf: (input) => {
+      calls.exports.push(input);
+      if (exported.kind === "fail") {
+        return Promise.reject(new Error("schijf vol"));
+      }
+      if (exported.kind === "cancel") return Promise.resolve(null);
+      if (exported.kind === "written") {
+        return Promise.resolve({
+          pageCount: 1,
+          fileName: "CV - Giwan - 2026-02-03 0405.pdf",
+          written: true,
+        });
+      }
+      if (exported.kind === "download") {
+        return Promise.resolve({
+          pageCount: 1,
+          fileName: "CV - Giwan - 2026-02-03 0405.pdf",
+          written: false,
+        });
+      }
+      return Promise.resolve({
+        pageCount: 1,
+        path: "/tmp/CV - Giwan.pdf",
+        written: true,
+      });
     },
-  };
+  });
   const finish: FinishServices = {
     clearStoredConcept: () => {
       calls.clears += 1;
@@ -402,11 +407,11 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
       calls.finished += 1;
     },
   };
-  const exportServices: ExportServices = {
-    port: {
-      exportPdf: () => Promise.resolve({ pageCount: 1, path: "/tmp/cv.pdf" }),
-    },
-  };
+  const exportServices: ExportServices = createExportServices({
+    writesBeforeReturning: true,
+    exportPdf: () =>
+      Promise.resolve({ pageCount: 1, path: "/tmp/cv.pdf", written: true }),
+  });
   const preview: PreviewServices = { port: tinyRenderPort(), urls: fakeUrls() };
   const doc = createPreactDocument();
   const root = renderInto(

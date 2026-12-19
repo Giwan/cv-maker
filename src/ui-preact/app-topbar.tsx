@@ -2,8 +2,12 @@ import { APP_BRAND_LABEL, ARIA_ROLE } from "../constants/ui.ts";
 import { isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import { LocaleSwitcher } from "./locale-switcher.tsx";
+import type { UiStrings } from "../types/locale.ts";
+import type { PrimitiveChildrenProps } from "../types/ui/primitives.ts";
 import type {
   AppTopbarProps,
+  TopbarProgressProps,
+  TopbarStepTextProps,
   WizardProgressProps,
 } from "../types/ui/wizard.ts";
 
@@ -11,10 +15,14 @@ function progressPercent(stepIndex: number, totalSteps: number): number {
   return Math.round(((stepIndex + 1) / totalSteps) * 100);
 }
 
-function TopbarProgress({ stepIndex, totalSteps }: WizardProgressProps) {
+function TopbarProgress({ step }: TopbarProgressProps) {
   const strings = useStrings();
-  const percent = progressPercent(stepIndex, totalSteps);
-  const stepText = strings.wizard.stepCountText(stepIndex, totalSteps);
+  if (!isPresent(step)) return null;
+  const percent = progressPercent(step.stepIndex, step.totalSteps);
+  const stepText = strings.wizard.stepCountText(
+    step.stepIndex,
+    step.totalSteps,
+  );
   return (
     <div
       class="topbar-progress"
@@ -37,38 +45,46 @@ function wizardStepOf(
   return { stepIndex: props.stepIndex, totalSteps: props.totalSteps };
 }
 
+function topbarStepText(
+  step: WizardProgressProps | null,
+  strings: UiStrings,
+): string | null {
+  return isPresent(step)
+    ? strings.wizard.stepCountText(step.stepIndex, step.totalSteps)
+    : null;
+}
+
+function TopbarLeading({ children }: PrimitiveChildrenProps) {
+  if (!isPresent(children)) return null;
+  return <>{children}</>;
+}
+
+function TopbarStepText({ text }: TopbarStepTextProps) {
+  if (!isPresent(text)) return null;
+  return (
+    <>
+      <span class="app-topbar__divider" aria-hidden="true" />
+      <span class="app-topbar__step">{text}</span>
+    </>
+  );
+}
+
 export function AppTopbar(props: AppTopbarProps) {
   const strings = useStrings();
   const step = wizardStepOf(props);
-  const stepText = isPresent(step)
-    ? strings.wizard.stepCountText(step.stepIndex, step.totalSteps)
-    : null;
+  const stepText = topbarStepText(step, strings);
   return (
     <header class="app-topbar">
-      {isPresent(props.leading) ? props.leading : null}
+      <TopbarLeading>{props.leading}</TopbarLeading>
       <div class="app-topbar__brand">
         <span class="app-topbar__name">{APP_BRAND_LABEL}</span>
-        {isPresent(stepText)
-          ? (
-            <>
-              <span class="app-topbar__divider" aria-hidden="true" />
-              <span class="app-topbar__step">{stepText}</span>
-            </>
-          )
-          : null}
+        <TopbarStepText text={stepText} />
       </div>
       <div class="app-topbar__actions">
         <LocaleSwitcher />
         {props.children}
       </div>
-      {isPresent(step)
-        ? (
-          <TopbarProgress
-            stepIndex={step.stepIndex}
-            totalSteps={step.totalSteps}
-          />
-        )
-        : null}
+      <TopbarProgress step={step} />
     </header>
   );
 }

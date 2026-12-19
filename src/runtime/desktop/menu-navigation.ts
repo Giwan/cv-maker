@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE } from "../../constants/locale.ts";
-import { isRecord } from "../../guards.ts";
+import { isRecord, isString } from "../../guards.ts";
 import { isLocale, urlWithLocale } from "../../locales.ts";
 import { unwrappedExecutionResult } from "./execute-js.ts";
 import type { BrowserWindow } from "../../types/desktop.ts";
@@ -7,7 +7,7 @@ import type { Locale } from "../../types/locale.ts";
 
 export function menuClickId(event: Event): string | undefined {
   if (!isRecord(event) || !isRecord(event.detail)) return undefined;
-  return typeof event.detail.id === "string" ? event.detail.id : undefined;
+  return isString(event.detail.id) ? event.detail.id : undefined;
 }
 
 const DOCUMENT_LOCALE_SCRIPT = 'document.documentElement.getAttribute("lang")';

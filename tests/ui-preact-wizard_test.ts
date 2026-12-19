@@ -34,6 +34,7 @@ import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
+import { createExportServices } from "../src/ui-preact/export-freshness.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 
 function makeQuestion(
@@ -723,22 +724,21 @@ function fakeExportServices(
   outcome: "success" | "cancelled" | "failure",
   exported: unknown[],
 ) {
-  return {
-    port: {
-      exportPdf: (concept: unknown): Promise<PdfExportResult | null> => {
-        exported.push(concept);
-        if (outcome === "cancelled") return Promise.resolve(null);
-        if (outcome === "failure") {
-          return Promise.reject(new Error("schijf vol"));
-        }
-        return Promise.resolve({
-          pageCount: 1,
-          fileName: "cv-test.pdf",
-          written: true,
-        });
-      },
+  return createExportServices({
+    writesBeforeReturning: true,
+    exportPdf: (concept): Promise<PdfExportResult | null> => {
+      exported.push(concept);
+      if (outcome === "cancelled") return Promise.resolve(null);
+      if (outcome === "failure") {
+        return Promise.reject(new Error("schijf vol"));
+      }
+      return Promise.resolve({
+        pageCount: 1,
+        fileName: "cv-test.pdf",
+        written: true,
+      });
     },
-  };
+  });
 }
 
 function renderWizardWithSave(outcome: "success" | "cancelled" | "failure") {

@@ -1,10 +1,10 @@
-import { isPresent } from "../guards.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import type { ShutdownScreenProps } from "../types/ui/shutdown.ts";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
-import { FieldError } from "./primitives/field-error.tsx";
+import { ErrorNotice } from "./primitives/error-notice.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import {
@@ -48,19 +48,19 @@ export function ShutdownScreen(
         <Actions stacked>
           <FilledButton
             label={strings.shutdown.wipeLabel}
-            onClick={() => onClose(true)}
+            onClick={withValue(true, onClose)}
           />
           <TextButton
             label={strings.shutdown.keepLabel}
-            onClick={() => onClose(false)}
+            onClick={withValue(false, onClose)}
           />
           <TextButton
             label={strings.shutdown.backLabel}
-            onClick={() => onBack()}
+            onClick={onBack}
           />
         </Actions>
       </Card>
-      {isPresent(error) ? <FieldError>{error}</FieldError> : null}
+      <ErrorNotice error={error} />
     </NarrowScreen>
   );
 }

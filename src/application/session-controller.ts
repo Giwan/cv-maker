@@ -26,6 +26,23 @@ function lastStepIndex(stepCount: number): number {
   return Math.max(0, stepCount - 1);
 }
 
+function isNoOpStepWithoutConcept(
+  concept: ConceptFile | null,
+  stepIndex: number,
+  target: number,
+): boolean {
+  return !isPresent(concept) && stepIndex === target;
+}
+
+function isAlreadyVisitingTarget(
+  concept: ConceptFile | null,
+  stepIndex: number,
+  target: number,
+  targetStepId: string,
+): boolean {
+  return stepIndex === target && concept?.ui.lastStepId === targetStepId;
+}
+
 export function createSessionController(
   options: SessionControllerOptions,
 ): SessionController {
@@ -126,8 +143,10 @@ export function createSessionController(
   function goToStep(nextStepIndex: number): void {
     const target = clampStepIndex(nextStepIndex);
     const targetStepId = questions().steps[target]?.id ?? "";
-    if (!isPresent(concept) && stepIndex === target) return;
-    if (stepIndex === target && concept?.ui.lastStepId === targetStepId) return;
+    if (isNoOpStepWithoutConcept(concept, stepIndex, target)) return;
+    if (isAlreadyVisitingTarget(concept, stepIndex, target, targetStepId)) {
+      return;
+    }
     stepIndex = target;
     if (isPresent(concept)) {
       concept = setLastStepId(touchUpdatedAt(concept, clock), targetStepId);

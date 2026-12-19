@@ -1,6 +1,7 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
+import { isString } from "../src/guards.ts";
 import {
   clickIn,
   createPreactDocument,
@@ -191,7 +192,7 @@ Deno.test("preact editor: save increments the version, stamps updatedAt and writ
   await clickIn(buttonWithText(root, EDITOR_COPY.save));
   assertEquals(calls.saves.length, 1);
   assertEquals(calls.saves[0].version, 4);
-  assert(typeof calls.saves[0].updatedAt === "string");
+  assert(isString(calls.saves[0].updatedAt));
   assertIncludes(root.textContent, EDITOR_COPY.saved);
 });
 

@@ -1,12 +1,11 @@
 import { useState } from "preact/hooks";
 import { errorText } from "../locales.ts";
-import { isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import type { DoneScreenProps } from "../types/ui/start.ts";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { FilledButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
-import { FieldError } from "./primitives/field-error.tsx";
+import { ErrorNotice } from "./primitives/error-notice.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import {
@@ -43,11 +42,11 @@ export function DoneScreen({ onNew, onOpenPdf }: DoneScreenProps) {
         <Actions>
           <FilledButton
             label={strings.done.newLabel}
-            onClick={() => void startNew()}
+            onClick={startNew}
           />
           <PdfOpenButton label={strings.done.openLabel} onOpenPdf={onOpenPdf} />
         </Actions>
-        {isPresent(error) ? <FieldError>{error}</FieldError> : null}
+        <ErrorNotice error={error} />
       </Card>
     </NarrowScreen>
   );

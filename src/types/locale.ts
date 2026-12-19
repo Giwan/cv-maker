@@ -332,9 +332,18 @@ export interface UiStrings {
   };
   pwa: {
     title: string;
-    body: string;
-    action: string;
-    pendingAction: string;
+    emptyBody: string;
+    unsavedBody: string;
+    exportedBody: string;
+    saveAction: string;
+    refreshAction: string;
+    dismissAction: string;
+    savingAction: string;
+    preparingAction: string;
+    confirmTitle: string;
+    confirmMessage: string;
+    confirmSaveLabel: string;
+    confirmRefreshLabel: string;
   };
   locale: {
     label: string;

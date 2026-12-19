@@ -386,10 +386,22 @@ export const UI_NL_NL: UiStrings = {
   },
   pwa: {
     title: "Nieuwe versie beschikbaar",
-    body:
-      "Je huidige werk blijft bewaard. Vernieuw de app wanneer het jou uitkomt.",
-    action: "Vernieuwen",
-    pendingAction: "Wachten tot opslaan klaar is…",
+    emptyBody:
+      "Er zijn geen antwoorden om te verliezen. Je kunt vernieuwen wanneer het jou uitkomt.",
+    unsavedBody:
+      "Vernieuwen kan antwoorden kwijtraken die nog niet in een opgeslagen pdf staan. Sla de pdf eerst op: dat is de betrouwbare kopie die je later opnieuw opent.",
+    exportedBody:
+      "Je pdf is up-to-date. Controleer voor het vernieuwen of het opslaan of downloaden is afgerond.",
+    saveAction: "Pdf opslaan",
+    refreshAction: "Vernieuwen",
+    dismissAction: "Nu niet",
+    savingAction: "Pdf wordt opgeslagen…",
+    preparingAction: "Vernieuwen wordt voorbereid…",
+    confirmTitle: "Vernieuwen zonder opslaan?",
+    confirmMessage:
+      "Je nieuwste antwoorden staan nog niet in een opgeslagen pdf. Sla de pdf op voordat je vernieuwt, of vernieuw toch en verlies ze.",
+    confirmSaveLabel: "Pdf opslaan en vernieuwen",
+    confirmRefreshLabel: "Zonder opslaan vernieuwen",
   },
   locale: {
     label: "Taal",

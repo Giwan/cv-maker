@@ -4,13 +4,24 @@ import {
   hasMissingRequiredQuestions,
   isRequiredQuestion,
 } from "../application/step-validation.ts";
+import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import { isFinalStep } from "./wizard-progress.ts";
-import { hasContent, isEmpty, isPresent } from "../guards.ts";
-import type { PhotoPort } from "../types/application.ts";
+import {
+  hasContent,
+  hasMessage,
+  isEmpty,
+  isPresent,
+  orEmpty,
+} from "../guards.ts";
 import type {
+  ArrivalNoticeProps,
+  EmptyStepContentProps,
+  MissingSummaryGateProps,
   QuestionCardProps,
+  RequiredStepNoticeProps,
   StepHeaderProps,
+  StepIntroProps,
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
@@ -73,6 +84,15 @@ function QuestionCard(
   );
 }
 
+function StepIntro({ intro }: StepIntroProps) {
+  if (!hasMessage(intro)) return null;
+  return (
+    <ScreenSubtitle>
+      <CvText text={intro} />
+    </ScreenSubtitle>
+  );
+}
+
 function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
   useDocumentTitle(title);
   return (
@@ -85,28 +105,24 @@ function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
           {stepIndex + 1} / {totalSteps}
         </span>
       </div>
-      {intro
-        ? (
-          <ScreenSubtitle>
-            <CvText text={intro} />
-          </ScreenSubtitle>
-        )
-        : null}
+      <StepIntro intro={intro} />
     </ScreenHeader>
   );
 }
 
 function EmptyStepContent(
-  { concept, preview, exportServices, finish, photoPort, onBack }: {
-    concept: WizardStepProps["concept"];
-    preview: WizardStepProps["preview"];
-    exportServices: WizardStepProps["exportServices"];
-    finish: WizardStepProps["finish"];
-    photoPort: PhotoPort | undefined;
-    onBack: () => void;
-  },
+  {
+    visible,
+    concept,
+    preview,
+    exportServices,
+    finish,
+    photoPort,
+    onBack,
+  }: EmptyStepContentProps,
 ) {
   const strings = useStrings();
+  if (!visible) return null;
   if (isPresent(concept) && isPresent(preview)) {
     return (
       <PreviewScreen
@@ -126,7 +142,8 @@ function EmptyStepContent(
   );
 }
 
-function ArrivalNotice({ text }: { text: string }) {
+function ArrivalNotice({ text }: ArrivalNoticeProps) {
+  if (!isPresent(text)) return null;
   return (
     <Notice iconPath={CHECK_ICON_PATH} ok>
       <p>
@@ -134,6 +151,19 @@ function ArrivalNotice({ text }: { text: string }) {
       </p>
     </Notice>
   );
+}
+
+function RequiredStepNotice({ visible }: RequiredStepNoticeProps) {
+  const strings = useStrings();
+  if (!visible) return null;
+  return <FieldError>{strings.wizard.requiredStepNotice}</FieldError>;
+}
+
+function MissingSummaryGate(
+  { visible, groups, onGoToStep }: MissingSummaryGateProps,
+) {
+  if (!visible) return null;
+  return <MissingSummary groups={orEmpty(groups)} onGoToStep={onGoToStep} />;
 }
 
 export function WizardStep(
@@ -155,7 +185,6 @@ export function WizardStep(
     onGoToStep,
   }: WizardStepProps,
 ) {
-  const strings = useStrings();
   const validationVisible = showRequiredErrors &&
     hasMissingRequiredQuestions(step, answers);
   const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
@@ -168,22 +197,13 @@ export function WizardStep(
         stepIndex={stepIndex}
         totalSteps={totalSteps}
       />
-      {isPresent(arrivalNotice) ? <ArrivalNotice text={arrivalNotice} /> : null}
-      {validationVisible
-        ? (
-          <FieldError>
-            {strings.wizard.requiredStepNotice}
-          </FieldError>
-        )
-        : null}
-      {summaryVisible
-        ? (
-          <MissingSummary
-            groups={missingRequired ?? []}
-            onGoToStep={onGoToStep}
-          />
-        )
-        : null}
+      <ArrivalNotice text={arrivalNotice} />
+      <RequiredStepNotice visible={validationVisible} />
+      <MissingSummaryGate
+        visible={summaryVisible}
+        groups={missingRequired}
+        onGoToStep={onGoToStep}
+      />
       <div class="cards">
         {step.questions.map((question) => (
           <QuestionCard
@@ -195,18 +215,15 @@ export function WizardStep(
             onAnswer={onAnswer}
           />
         ))}
-        {isEmpty(step.questions)
-          ? (
-            <EmptyStepContent
-              concept={concept}
-              preview={preview}
-              exportServices={exportServices}
-              finish={finish}
-              photoPort={photo?.port}
-              onBack={() => onGoToStep(stepIndex - 1)}
-            />
-          )
-          : null}
+        <EmptyStepContent
+          visible={isEmpty(step.questions)}
+          concept={concept}
+          preview={preview}
+          exportServices={exportServices}
+          finish={finish}
+          photoPort={photo?.port}
+          onBack={withValue(stepIndex - 1, onGoToStep)}
+        />
       </div>
       <StepFooterNavigation
         stepIndex={stepIndex}

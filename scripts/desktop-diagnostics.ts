@@ -6,7 +6,7 @@ import {
   TESTED_DENO_VERSION,
 } from "../src/constants/app.ts";
 import { DESKTOP_CHECK, DIAGNOSTIC_STATUS } from "../src/constants/desktop.ts";
-import { assert, hasContent, isRecord } from "../src/guards.ts";
+import { assert, hasContent, isRecord, isString } from "../src/guards.ts";
 import { macBundleExecutablePath } from "../src/app-bundle-paths.ts";
 import { joinPath } from "../src/paths.ts";
 import { decodeProcessOutput, pipedProcessOutput } from "../src/process-io.ts";
@@ -31,14 +31,14 @@ const BUNDLE_FIELDS = [
 
 function isBundle(value: unknown): value is BundleSnapshot {
   return isRecord(value) &&
-    BUNDLE_FIELDS.every((key) => typeof value[key] === "string");
+    BUNDLE_FIELDS.every((key) => isString(value[key]));
 }
 
 function isApplication(value: unknown): value is ApplicationSnapshot {
   return isBundle(value) && isRecord(value) &&
     Number.isSafeInteger(value.pid) && Number(value.pid) > 0 &&
-    typeof value.executablePath === "string" &&
-    typeof value.processName === "string" &&
+    isString(value.executablePath) &&
+    isString(value.processName) &&
     Number.isSafeInteger(value.windowCount) && Number(value.windowCount) >= 0;
 }
 

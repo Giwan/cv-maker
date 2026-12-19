@@ -4,11 +4,23 @@ import { MAX_PDF_BYTES } from "../constants/pdf.ts";
 import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
-import type { PdfOpenButtonProps } from "../types/ui/start.ts";
+import type {
+  PdfImportErrorProps,
+  PdfOpenButtonProps,
+} from "../types/ui/start.ts";
 import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { HiddenFileInput } from "./primitives/hidden-file-input.tsx";
+
+function ImportError({ error }: PdfImportErrorProps) {
+  if (!isPresent(error)) return null;
+  return (
+    <FieldError>
+      <CvText text={error} />
+    </FieldError>
+  );
+}
 
 export function PdfOpenButton(
   { label, variant, iconPath, onOpenPdf }: PdfOpenButtonProps,
@@ -50,15 +62,9 @@ export function PdfOpenButton(
       <HiddenFileInput
         inputRef={inputRef}
         accept={MIME_PDF}
-        onChange={(input) => void openBytes(input)}
+        onChange={openBytes}
       />
-      {isPresent(error)
-        ? (
-          <FieldError>
-            <CvText text={error} />
-          </FieldError>
-        )
-        : null}
+      <ImportError error={error} />
     </>
   );
 }

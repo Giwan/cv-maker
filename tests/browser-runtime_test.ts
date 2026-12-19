@@ -28,7 +28,7 @@ import { createBrowserRenderPort } from "../src/runtime/browser/browser-render-p
 import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
 import { createWizardRuntimeServices } from "../src/ui-preact/wizard-services.ts";
 import type { Clock } from "../src/types/clock.ts";
-import type { ObjectUrls } from "../src/types/application.ts";
+import type { ObjectUrls, TimeoutScheduler } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 
 const FIXED_MOMENT = new Date("2026-02-03T04:05:06.000Z");
@@ -145,7 +145,27 @@ function fakeObjectUrls() {
   return { urls, created, revoked };
 }
 
-function fakeDownloadDocument() {
+function manualScheduler() {
+  const callbacks: Array<() => void> = [];
+  const delays: number[] = [];
+  const scheduler: TimeoutScheduler = {
+    setTimeout: (callback, delayMs) => {
+      callbacks.push(callback);
+      delays.push(delayMs);
+      return callbacks.length;
+    },
+    clearTimeout: () => {},
+  };
+  const runNext = () => {
+    const callback = callbacks.shift();
+    if (!callback) return false;
+    callback();
+    return true;
+  };
+  return { scheduler, delays, runNext };
+}
+
+function fakeDownloadDocument(clickFails = false) {
   const anchors: Array<Record<string, unknown>> = [];
   const appended: unknown[] = [];
   const clicks: Array<Record<string, unknown>> = [];
@@ -158,7 +178,10 @@ function fakeDownloadDocument() {
     },
     createElement: () => {
       const anchor: Record<string, unknown> = { href: "", download: "" };
-      anchor.click = () => clicks.push(anchor);
+      anchor.click = () => {
+        if (clickFails) throw new Error("download geblokkeerd");
+        clicks.push(anchor);
+      };
       anchor.remove = () => removed.push(anchor);
       anchors.push(anchor);
       return anchor;
@@ -167,13 +190,15 @@ function fakeDownloadDocument() {
   return { doc, anchors, appended, clicks, removed };
 }
 
-Deno.test("browser download destination: clicks a timestamped pdf object-url download and revokes it", async () => {
+Deno.test("browser download destination: clicks a timestamped pdf object-url download and revokes it after the browser can start", async () => {
   const urls = fakeObjectUrls();
   const dom = fakeDownloadDocument();
+  const timer = manualScheduler();
   const destination = createBrowserDownloadDestination({
     urls: urls.urls,
     document: dom.doc,
     clock: fixedClock,
+    scheduler: timer.scheduler,
   });
   const bytes = new Uint8Array([37, 80, 68, 70]);
 
@@ -186,6 +211,9 @@ Deno.test("browser download destination: clicks a timestamped pdf object-url dow
   assertEquals(result, { fileName: expectedExportName() });
   assertEquals(urls.created.length, 1);
   assertIncludes(urls.created[0], MIME_PDF);
+  assertEquals(urls.revoked, []);
+  assertEquals(timer.delays, [10_000]);
+  assert(timer.runNext());
   assertEquals(urls.revoked, urls.created);
   assertEquals(dom.anchors.length, 1);
   assertEquals(dom.anchors[0].href, urls.created[0]);
@@ -193,6 +221,33 @@ Deno.test("browser download destination: clicks a timestamped pdf object-url dow
   assertEquals(dom.appended, dom.anchors);
   assertEquals(dom.clicks, dom.anchors);
   assertEquals(dom.removed, dom.anchors);
+});
+
+Deno.test("browser download destination: a failed click revokes the object url immediately", async () => {
+  const urls = fakeObjectUrls();
+  const dom = fakeDownloadDocument(true);
+  const timer = manualScheduler();
+  const destination = createBrowserDownloadDestination({
+    urls: urls.urls,
+    document: dom.doc,
+    clock: fixedClock,
+    scheduler: timer.scheduler,
+  });
+
+  let failure: unknown = null;
+  try {
+    await destination.exportPdf({
+      suggestedBaseName: "CV - Ada Example",
+      bytes: new Uint8Array([37, 80, 68, 70]),
+      pageCount: 2,
+    });
+  } catch (cause) {
+    failure = cause;
+  }
+
+  assert(failure instanceof Error);
+  assertEquals(urls.revoked, urls.created);
+  assertEquals(timer.delays, []);
 });
 
 Deno.test("memory photo port: an imported pdf photo is stored under a fresh resolvable reference", async () => {
@@ -263,9 +318,11 @@ Deno.test("wizard runtime composition: without bindings photo, preview and expor
   await withoutBindings(async () => {
     await captureAnchorClicks(async (clicked) => {
       createPreactDocument();
+      const timer = manualScheduler();
       const services = createWizardRuntimeServices(
         fixtureRenderView(),
         fixedClock,
+        timer.scheduler,
       );
       if (!services.photo || !services.preview || !services.exportServices) {
         throw new Error("browser-services ontbreken");
@@ -280,7 +337,9 @@ Deno.test("wizard runtime composition: without bindings photo, preview and expor
       assertEquals(exported, {
         pageCount: 1,
         fileName: expectedExportName(),
+        written: false,
       });
+      assert(timer.runNext());
       assertEquals(clicked.length, 1);
       assertEquals(
         (clicked[0] as unknown as { download: string }).download,
@@ -341,7 +400,11 @@ Deno.test("wizard runtime composition: installed desktop bindings keep precedenc
 
     assertEquals(saved.file, "desktop.png");
     assertEquals(rendered.pageCount, 7);
-    assertEquals(exported, { pageCount: 7, path: "/tmp/desktop.pdf" });
+    assertEquals(exported, {
+      pageCount: 7,
+      path: "/tmp/desktop.pdf",
+      written: true,
+    });
     assertEquals(calls, ["renderPdf", "exportSession"]);
   } finally {
     if (original === undefined) {

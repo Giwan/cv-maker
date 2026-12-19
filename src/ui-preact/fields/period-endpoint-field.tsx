@@ -5,10 +5,31 @@ import {
   YEAR_PATTERN,
 } from "../../constants/fields.ts";
 import { useStrings } from "../locale-context.ts";
-import type { PeriodEndpointFieldProps } from "../../types/ui/fields.ts";
+import type {
+  PeriodEndpointDraft,
+  PeriodEndpointFieldProps,
+} from "../../types/ui/fields.ts";
 import { digitsOnly } from "./digits-only.ts";
+import { controlValue } from "../dom-events.ts";
 import { FieldLabel } from "../primitives/field-label.tsx";
+import { OptionItem } from "../primitives/option-item.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
+
+function monthInput(
+  endpoint: PeriodEndpointDraft,
+  onChange: (next: PeriodEndpointDraft) => void,
+) {
+  return controlValue((month) => onChange({ ...endpoint, month }));
+}
+
+function yearInput(
+  endpoint: PeriodEndpointDraft,
+  onChange: (next: PeriodEndpointDraft) => void,
+) {
+  return controlValue((year) =>
+    onChange({ ...endpoint, year: digitsOnly(year) })
+  );
+}
 
 export function PeriodEndpointField(
   {
@@ -38,14 +59,11 @@ export function PeriodEndpointField(
             disabled={disabled}
             aria-labelledby={`${titleId} ${labelId} ${monthId}-label`}
             value={endpoint.month}
-            onChange={(event) =>
-              onChange({ ...endpoint, month: event.currentTarget.value })}
+            onChange={monthInput(endpoint, onChange)}
           >
             <option value="">{strings.fields.periodMonthLabel}</option>
             {strings.fields.monthOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+              <OptionItem key={option.value} option={option} />
             ))}
           </select>
         </label>
@@ -64,11 +82,7 @@ export function PeriodEndpointField(
             disabled={disabled}
             aria-labelledby={`${titleId} ${labelId} ${yearId}-label`}
             value={endpoint.year}
-            onInput={(event) =>
-              onChange({
-                ...endpoint,
-                year: digitsOnly(event.currentTarget.value),
-              })}
+            onInput={yearInput(endpoint, onChange)}
           />
         </label>
       </div>
