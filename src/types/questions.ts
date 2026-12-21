@@ -1,4 +1,5 @@
 import type { SCHEMA_VERSION } from "../constants/schema.ts";
+import type { STEP_FILL_STATE } from "../constants/wizard.ts";
 import type { Locale, LocalisedText, ResolvedOption } from "./locale.ts";
 import type {
   QuestionInputMode,
@@ -91,6 +92,9 @@ export interface AnswerCheckQuestion {
   max?: number;
   questions?: AnswerCheckQuestion[];
 }
+
+export type StepFillState =
+  (typeof STEP_FILL_STATE)[keyof typeof STEP_FILL_STATE];
 
 export interface QuestionSet {
   schemaVersion: typeof SCHEMA_VERSION;

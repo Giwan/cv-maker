@@ -40,6 +40,35 @@ export interface PreviewOverlayInput {
   wide: boolean;
 }
 
+export interface PreviewRailWidthBounds {
+  min: number;
+  max: number;
+}
+
+export interface PreviewRailWidthInput {
+  preferred: number | null;
+  viewportWidth: number;
+}
+
+export interface PreviewRailDrag {
+  startClientX: number;
+  startWidth: number;
+}
+
+export interface PreviewRailSize {
+  width: number;
+  bounds: PreviewRailWidthBounds;
+  separatorRef: RefObject<HTMLDivElement>;
+  beginResize: (event: PointerEvent) => void;
+  resizeKeyDown: (event: KeyboardEvent) => void;
+}
+
+export interface PreviewRailSeparatorProps {
+  size: PreviewRailSize;
+  label: string;
+  visible: boolean;
+}
+
 export interface LivePreviewStatus {
   objectUrl: string | null;
   pending: boolean;

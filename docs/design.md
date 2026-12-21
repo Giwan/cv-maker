@@ -205,7 +205,7 @@ Components refer to token names, never to hex codes.
 | `color.accent`               | `#FFD23F`, ink `#0F1A2B` | Selective accents only (e.g. the A4 badge, text selection)                                          |
 | `color.surface-desk`         | `#EFECE6`                | Page background, main column, preview rail background                                               |
 | `color.surface-panel`        | `#FFFFFF`                | Cards, dialogs, crisp paper surfaces                                                                |
-| `color.panel-trace`          | `#FFFFFF` at 55-60%      | Translucent chrome: top bar, step rail, preview side panel                                          |
+| `color.panel-trace`          | `#FFFFFF` at 55-60%      | Translucent chrome in the flow: top bar, step rail. Floating overlays stay opaque                   |
 | `color.surface-input`        | `#F5F3EE`                | Recessed inputs, neutral fills, progress track                                                      |
 | `color.surface-hover`        | `#EAE6DE`                | Hover state on neutral controls                                                                     |
 | `color.on-surface`           | `#181715`                | Question text, labels, headings                                                                     |
@@ -236,10 +236,17 @@ smaller body sizes are not ported.
   no shadow. No frame around a group.
 - Buttons: pill (`rounded-full`); primary = `primary`/`on-primary`, secondary =
   text or `surface-input` fill.
-- Chrome (top bar, step rail, preview side panel) uses translucent trace-paper
-  panels over the sand desk; cards and dialogs stay crisp white. Drop shadows
-  are forbidden — hierarchy comes from translucency, paper contrast and
-  hairlines.
+- Chrome (top bar, step rail) uses translucent trace-paper panels over the sand
+  desk; cards and dialogs stay crisp white. Drop shadows are forbidden —
+  hierarchy comes from translucency, paper contrast and hairlines.
+- Translucency only works over the uniform desk. When chrome leaves the flow and
+  floats over arbitrary content — the step-rail drawer below 900 px, the preview
+  rail below 1280 px — the surface switches to an opaque token: `surface-panel`
+  for the drawer, `surface-desk` for the preview rail.
+- Stacking is a named scale: `--z-preview-actions` (10) through `--z-skip-link`
+  (40) in `:root`; elements never take a numeric `z-index`. Scrims and backdrop
+  tints are tokens too: `--scrim` and `--selection` derive their hue from
+  `--on-surface` and `--gold` via `color-mix`.
 - Hover on neutral controls: `surface-hover`; state layers stay in `on-surface`
   (8% hover, 12% focus/pressed).
 

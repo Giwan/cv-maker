@@ -33,6 +33,7 @@ const LOWERCASE_HANDLER_PROPS = [
   "onblur",
   "onfocus",
   "onsubmit",
+  "onpointerdown",
 ];
 
 const VALUE_TAGS = new Set(["input", "textarea", "select"]);

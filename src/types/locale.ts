@@ -106,6 +106,8 @@ export interface UiStrings {
     previewLabel: string;
     requiredStepNotice: string;
     requiredFieldNotice: string;
+    stepRequiredDoneLabel: string;
+    stepAllFieldsLabel: string;
     saveFailedNotice: string;
     backToStartLabel: string;
     backToStartConfirmTitle: string;
@@ -184,6 +186,7 @@ export interface UiStrings {
     railSizeLabel: string;
     railToggleLabel: string;
     railCloseLabel: string;
+    railResizeLabel: string;
     railEmptyText: string;
     loadingText: string;
     errorBackLabel: string;

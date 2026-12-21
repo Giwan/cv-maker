@@ -130,9 +130,11 @@ Keep a value beside its validation and separate both from side effects.
    membership. Derive lists, types and accept strings from their source. Store
    external lookup keys as constants. Use one named loader per dynamic import
    specifier.
-8. **Use CSS tokens.** In `site/site.css`, define colours only in `:root` and
-   reference them with `var()`. Use `rem` role tokens for font sizes and `em`
-   for media queries.
+8. **Use CSS tokens.** In `site/site.css` and `src/ui/styles.css`, define
+   colours and `z-index` layers only in `:root` and reference them with `var()`.
+   Use `rem` role tokens for font sizes and `em` for media queries. Overlays
+   keep opaque surfaces: a `position: fixed` or `sticky` element must not have a
+   translucent background — the scanner fails the test.
 
 ## Exceptions are reusable functions
 

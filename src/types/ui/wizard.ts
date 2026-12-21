@@ -9,7 +9,11 @@ import type {
   BrowserStorageState,
 } from "../browser-storage.ts";
 import type { BrowserTabCoordinator } from "../browser-tabs.ts";
-import type { ResolvedQuestion, ResolvedStep } from "../questions.ts";
+import type {
+  ResolvedQuestion,
+  ResolvedStep,
+  StepFillState,
+} from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
 import type { ExportServices, FinishServices } from "./export.ts";
@@ -81,20 +85,27 @@ export interface WizardProgressProps {
   totalSteps: number;
 }
 
-export interface RailStepDotProps {
-  current: boolean;
+export interface RailStepStatusInfo {
+  iconPath: string;
+  label: string;
+}
+
+export interface RailStepStatusProps {
+  status: RailStepStatusInfo | null;
 }
 
 export interface RailStepItemProps {
   step: ResolvedStep;
   index: number;
   current: boolean;
+  fillState: StepFillState;
   onGoToStep: (stepIndex: number) => void;
 }
 
 export interface StepRailProps {
   steps: ResolvedStep[];
   stepIndex: number;
+  answers: Record<string, unknown>;
   onGoToStep: (stepIndex: number) => void;
 }
 
@@ -168,6 +179,7 @@ export interface ShellTopbarProps {
 export interface ShellSidebarProps {
   steps: ResolvedStep[];
   stepIndex: number;
+  answers: Record<string, unknown>;
   drawer: StepDrawer;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;

@@ -44,9 +44,22 @@ export const ARIA_ROLE = {
   progressbar: "progressbar",
   radiogroup: "radiogroup",
   region: "region",
+  separator: "separator",
   status: "status",
   toolbar: "toolbar",
 } as const;
+
+export const ARIA_ORIENTATION = {
+  horizontal: "horizontal",
+  vertical: "vertical",
+} as const;
+
+export const ARROW_KEY = {
+  left: "ArrowLeft",
+  right: "ArrowRight",
+} as const;
+
+export const FALLBACK_VIEWPORT_WIDTH_PX = 1280;
 
 export const DIALOG_KEY = {
   escape: "Escape",

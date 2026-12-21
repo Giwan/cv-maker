@@ -1,8 +1,14 @@
-import { ARROW_FORWARD_ICON_PATH, MENU_ICON_PATH } from "../constants/icons.ts";
+import {
+  ARROW_FORWARD_ICON_PATH,
+  DOUBLE_CHECK_ICON_PATH,
+  MENU_ICON_PATH,
+  SINGLE_CHECK_ICON_PATH,
+} from "../constants/icons.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_ID } from "../constants/preview.ts";
-import { STEP_DRAWER_ID } from "../constants/wizard.ts";
+import { STEP_DRAWER_ID, STEP_FILL_STATE } from "../constants/wizard.ts";
+import { stepFillState } from "../application/step-validation.ts";
 import { BUTTON_TYPE, UI_CLASS } from "../constants/ui.ts";
 import { cssClassSelector } from "../css-selectors.ts";
 import { isPresent } from "../guards.ts";
@@ -10,10 +16,12 @@ import type { UiStrings } from "../types/locale.ts";
 import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
+import type { StepFillState } from "../types/questions.ts";
 import type {
   PreviewToggleProps,
-  RailStepDotProps,
   RailStepItemProps,
+  RailStepStatusInfo,
+  RailStepStatusProps,
   StepDrawerToggleProps,
   StepRailProps,
   WizardNavigationProps,
@@ -37,9 +45,39 @@ function scrollCurrentIntoView(nav: HTMLElement | null): void {
   scroll?.call(current, { block: "nearest", inline: "nearest" });
 }
 
-function RailStepDot({ current }: RailStepDotProps) {
-  if (!current) return null;
-  return <span class="rail-step__dot" aria-hidden="true" />;
+function railStepStatus(
+  fillState: StepFillState,
+  strings: UiStrings,
+): RailStepStatusInfo | null {
+  const statuses: Record<StepFillState, RailStepStatusInfo | null> = {
+    [STEP_FILL_STATE.none]: null,
+    [STEP_FILL_STATE.required]: {
+      iconPath: SINGLE_CHECK_ICON_PATH,
+      label: strings.wizard.stepRequiredDoneLabel,
+    },
+    [STEP_FILL_STATE.full]: {
+      iconPath: DOUBLE_CHECK_ICON_PATH,
+      label: strings.wizard.stepAllFieldsLabel,
+    },
+  };
+  return statuses[fillState];
+}
+
+function railStepAriaLabel(
+  title: string,
+  status: RailStepStatusInfo | null,
+): string | undefined {
+  if (!isPresent(status)) return undefined;
+  return `${title} — ${status.label}`;
+}
+
+function RailStepStatus({ status }: RailStepStatusProps) {
+  if (!isPresent(status)) return null;
+  return (
+    <span class="rail-step__status">
+      <Icon path={status.iconPath} size={16} />
+    </span>
+  );
 }
 
 function isCurrentStep(index: number, stepIndex: number): boolean {
@@ -47,13 +85,16 @@ function isCurrentStep(index: number, stepIndex: number): boolean {
 }
 
 function RailStepItem(
-  { step, index, current, onGoToStep }: RailStepItemProps,
+  { step, index, current, fillState, onGoToStep }: RailStepItemProps,
 ) {
+  const strings = useStrings();
+  const status = railStepStatus(fillState, strings);
   return (
     <li>
       <TextButton
         className={railClass(current)}
         label={step.title}
+        ariaLabel={railStepAriaLabel(step.title, status)}
         current={current}
         onClick={withValue(index, onGoToStep)}
       >
@@ -63,13 +104,17 @@ function RailStepItem(
         <span class="rail-step__title">
           <CvText text={step.title} />
         </span>
-        <RailStepDot current={current} />
+        <span class="rail-step__meta">
+          <RailStepStatus status={status} />
+        </span>
       </TextButton>
     </li>
   );
 }
 
-export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
+export function StepRail(
+  { steps, stepIndex, answers, onGoToStep }: StepRailProps,
+) {
   const strings = useStrings();
   const navRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -84,6 +129,7 @@ export function StepRail({ steps, stepIndex, onGoToStep }: StepRailProps) {
             step={step}
             index={index}
             current={isCurrentStep(index, stepIndex)}
+            fillState={stepFillState(step, answers)}
             onGoToStep={onGoToStep}
           />
         ))}

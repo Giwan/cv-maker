@@ -1,5 +1,8 @@
 import type {
   CssColourScanState,
+  CssDeclaration,
+  CssRuleset,
+  CssStylesheetScanState,
   ImportReference,
   LiteralReference,
   ScanState,
@@ -189,6 +192,309 @@ function cssColourViolations(file: SourceFile): Violation[] {
 export function findHardcodedCssColours(files: SourceFile[]): Violation[] {
   return files.filter((file) => isCssFile(file.path)).flatMap(
     cssColourViolations,
+  );
+}
+
+function cssZIndexViolations(file: SourceFile): Violation[] {
+  const state: CssColourScanState = {
+    inRoot: false,
+    inCustomProperty: false,
+  };
+  return file.text.split("\n").flatMap((text, index) => {
+    const inTokenDefinition = trackCssColourScan(text, state);
+    return !inTokenDefinition && CSS_Z_INDEX_LITERAL.test(text)
+      ? [cssColourViolation(file, index, text)]
+      : [];
+  });
+}
+
+export function findLiteralZIndexes(files: SourceFile[]): Violation[] {
+  return files.filter((file) => isCssFile(file.path)).flatMap(
+    cssZIndexViolations,
+  );
+}
+
+const CSS_OVERLAY_POSITIONS = ["fixed", "sticky"];
+const CSS_OVERLAY_BACKGROUND_PROPERTIES = ["background", "background-color"];
+const CSS_Z_INDEX_LITERAL = /^\s*z-index\s*:\s*-?\d/;
+const ALLOWED_TRANSLUCENT_OVERLAYS: Record<string, string[]> = {
+  "src/ui/styles.css": [".drawer-scrim", ".dialog-backdrop"],
+};
+const CSS_AT_BLOCK_START = /^\s*@[\w-]+[^{]*\{/;
+const CSS_BLOCK_OPEN = /\{/;
+const CSS_BLOCK_CLOSE = /^\s*\}/;
+const CSS_DECLARATION = /^\s*([-\w]+)\s*:\s*(.*)$/;
+const CSS_DECLARATION_COMPLETE = /;\s*$/;
+const CSS_TOKEN_REFERENCE = /var\(\s*(--[\w-]+)\s*\)/g;
+const CSS_ROOT_SELECTOR = ":root";
+const CSS_TRANSPARENT_KEYWORD = /\btransparent\b/i;
+const CSS_ALPHA_SLASH = /\/\s*(\d*\.?\d+)\s*(%)?\s*\)/;
+const CSS_ALPHA_ARGUMENT = /\b[a-z]+\([^)]*,[^)]*,[^)]*,\s*(\d*\.?\d+)\s*\)/i;
+const CSS_HEX_WITH_ALPHA = /#([0-9a-f]{4}|[0-9a-f]{8})\b/i;
+
+function cssContextName(line: string): string {
+  return line.replace(CSS_BLOCK_OPEN, "").trim();
+}
+
+function closeDeclaration(state: CssStylesheetScanState): void {
+  if (state.openDeclaration !== null) {
+    state.ruleset?.declarations.push(state.openDeclaration);
+    state.openDeclaration = null;
+  }
+}
+
+function closeRuleset(state: CssStylesheetScanState): void {
+  if (state.ruleset !== null) {
+    closeDeclaration(state);
+    state.rulesets.push(state.ruleset);
+    state.ruleset = null;
+  }
+}
+
+function absorbDeclarationText(
+  state: CssStylesheetScanState,
+  line: string,
+  lineNumber: number,
+): void {
+  if (state.openDeclaration !== null) {
+    state.openDeclaration.value += ` ${line.replace(/;\s*$/, "").trim()}`;
+    if (CSS_DECLARATION_COMPLETE.test(line)) closeDeclaration(state);
+    return;
+  }
+  const match = CSS_DECLARATION.exec(line);
+  if (match === null) return;
+  const declaration: CssDeclaration = {
+    property: match[1],
+    value: match[2].replace(/;\s*$/, "").trim(),
+    line: lineNumber,
+    text: line.trim(),
+  };
+  state.openDeclaration = declaration;
+  if (CSS_DECLARATION_COMPLETE.test(line)) closeDeclaration(state);
+}
+
+function openRuleset(state: CssStylesheetScanState): void {
+  const selector = state.selectorParts.join(" ").replace(/\s+/g, " ").trim();
+  state.ruleset = { selector, context: [...state.context], declarations: [] };
+  state.selectorParts = [];
+}
+
+function scanStylesheetLine(
+  state: CssStylesheetScanState,
+  line: string,
+  lineNumber: number,
+): void {
+  const text = line.trim();
+  if (text === "") return;
+  if (state.ruleset !== null) {
+    if (CSS_BLOCK_CLOSE.test(text)) {
+      closeRuleset(state);
+    } else {
+      absorbDeclarationText(state, text, lineNumber);
+    }
+    return;
+  }
+  if (CSS_BLOCK_CLOSE.test(text)) {
+    state.context.pop();
+    return;
+  }
+  if (CSS_AT_BLOCK_START.test(text)) {
+    state.context.push(cssContextName(text));
+    state.selectorParts = [];
+    return;
+  }
+  if (CSS_DECLARATION_COMPLETE.test(text)) return;
+  const openAt = text.indexOf("{");
+  if (openAt === -1) {
+    state.selectorParts.push(text);
+    return;
+  }
+  state.selectorParts.push(text.slice(0, openAt));
+  openRuleset(state);
+  const rest = text.slice(openAt + 1).trim();
+  if (rest === "") return;
+  const closeAt = rest.indexOf("}");
+  const inline = (closeAt === -1 ? rest : rest.slice(0, closeAt)).trim();
+  if (inline !== "") absorbDeclarationText(state, inline, lineNumber);
+  if (closeAt !== -1) closeRuleset(state);
+}
+
+function stylesheetRulesets(file: SourceFile): CssRuleset[] {
+  const state: CssStylesheetScanState = {
+    context: [],
+    selectorParts: [],
+    ruleset: null,
+    openDeclaration: null,
+    rulesets: [],
+  };
+  file.text.split("\n").forEach((line, index) =>
+    scanStylesheetLine(state, line, index + 1)
+  );
+  return state.rulesets;
+}
+
+function customProperties(rulesets: CssRuleset[]): Map<string, string> {
+  const tokens = new Map<string, string>();
+  rulesets
+    .filter((ruleset) => ruleset.selector === CSS_ROOT_SELECTOR)
+    .flatMap((ruleset) => ruleset.declarations)
+    .filter((declaration) => declaration.property.startsWith("--"))
+    .forEach((declaration) =>
+      tokens.set(declaration.property, declaration.value)
+    );
+  return tokens;
+}
+
+function hexAlpha(digits: string): number {
+  const channel = digits.length === 8 ? digits.slice(6) : digits[3];
+  const scale = digits.length === 8 ? 255 : 15;
+  return parseInt(channel, 16) / scale;
+}
+
+function explicitAlpha(value: string): number | null {
+  const slash = CSS_ALPHA_SLASH.exec(value);
+  if (slash !== null) {
+    const amount = Number(slash[1]);
+    return slash[2] === "%" ? amount / 100 : amount;
+  }
+  const argument = CSS_ALPHA_ARGUMENT.exec(value);
+  if (argument !== null) return Number(argument[1]);
+  const hex = CSS_HEX_WITH_ALPHA.exec(value);
+  if (hex !== null) return hexAlpha(hex[1]);
+  return null;
+}
+
+function tokenIsTranslucent(
+  name: string,
+  tokens: Map<string, string>,
+  seen: Set<string>,
+): boolean {
+  if (seen.has(name)) return false;
+  seen.add(name);
+  const value = tokens.get(name) ?? "";
+  if (CSS_TRANSPARENT_KEYWORD.test(value)) return true;
+  const alpha = explicitAlpha(value);
+  if (alpha !== null) return alpha < 1;
+  return [...value.matchAll(CSS_TOKEN_REFERENCE)].some((reference) =>
+    tokenIsTranslucent(reference[1], tokens, seen)
+  );
+}
+
+function translucentTokenNames(tokens: Map<string, string>): Set<string> {
+  const names = new Set<string>();
+  tokens.forEach((_value, name) => {
+    if (tokenIsTranslucent(name, tokens, new Set())) names.add(name);
+  });
+  return names;
+}
+
+function isContextPrefix(prefix: string[], context: string[]): boolean {
+  return prefix.every((name, index) => context[index] === name);
+}
+
+function effectiveDeclarations(
+  rulesets: CssRuleset[],
+  selector: string,
+  context: string[],
+): Map<string, CssDeclaration> {
+  const merged = new Map<string, CssDeclaration>();
+  rulesets
+    .filter((ruleset) =>
+      ruleset.selector === selector && isContextPrefix(ruleset.context, context)
+    )
+    .flatMap((ruleset) => ruleset.declarations)
+    .forEach((declaration) => merged.set(declaration.property, declaration));
+  return merged;
+}
+
+function isOverlayPosition(value: string | undefined): boolean {
+  const position = value?.trim() ?? "";
+  return CSS_OVERLAY_POSITIONS.some((overlay) => position.startsWith(overlay));
+}
+
+function translucentBackgroundValue(
+  declaration: CssDeclaration,
+  translucent: Set<string>,
+): boolean {
+  if (CSS_TRANSPARENT_KEYWORD.test(declaration.value)) return true;
+  const alpha = explicitAlpha(declaration.value);
+  if (alpha !== null) return alpha < 1;
+  return [...declaration.value.matchAll(CSS_TOKEN_REFERENCE)].some(
+    (reference) => translucent.has(reference[1]),
+  );
+}
+
+function overlayViolationsInContext(
+  file: SourceFile,
+  rulesets: CssRuleset[],
+  context: string[],
+  translucent: Set<string>,
+  allowed: Record<string, string[]>,
+): Violation[] {
+  const exemptions = allowed[file.path] ?? [];
+  const selectors = new Set(rulesets.map((ruleset) => ruleset.selector));
+  return [...selectors].flatMap((selector) => {
+    if (exemptions.includes(selector)) return [];
+    const declarations = effectiveDeclarations(rulesets, selector, context);
+    if (!isOverlayPosition(declarations.get("position")?.value)) return [];
+    return CSS_OVERLAY_BACKGROUND_PROPERTIES.flatMap((property) => {
+      const declaration = declarations.get(property);
+      return declaration !== undefined &&
+          translucentBackgroundValue(declaration, translucent)
+        ? [{
+          path: file.path,
+          line: declaration.line,
+          text: declaration.text,
+        }]
+        : [];
+    });
+  });
+}
+
+function stylesheetContexts(rulesets: CssRuleset[]): string[][] {
+  const byKey = new Map<string, string[]>();
+  rulesets.forEach((ruleset) => {
+    byKey.set(JSON.stringify(ruleset.context), ruleset.context);
+  });
+  return [...byKey.values()];
+}
+
+function uniqueViolations(violations: Violation[]): Violation[] {
+  const seen = new Set<string>();
+  return violations
+    .filter((violation) => {
+      const key = `${violation.path}:${violation.line}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => a.line - b.line);
+}
+
+function translucentOverlayViolations(
+  file: SourceFile,
+  allowed: Record<string, string[]>,
+): Violation[] {
+  const rulesets = stylesheetRulesets(file);
+  const translucent = translucentTokenNames(customProperties(rulesets));
+  const violations = stylesheetContexts(rulesets).flatMap((context) =>
+    overlayViolationsInContext(
+      file,
+      rulesets,
+      context,
+      translucent,
+      allowed,
+    )
+  );
+  return uniqueViolations(violations);
+}
+
+export function findTranslucentOverlayBackgrounds(
+  files: SourceFile[],
+  allowed: Record<string, string[]> = ALLOWED_TRANSLUCENT_OVERLAYS,
+): Violation[] {
+  return files.filter((file) => isCssFile(file.path)).flatMap(
+    (file) => translucentOverlayViolations(file, allowed),
   );
 }
 

@@ -19,6 +19,7 @@ import {
   BRITISH_ENGLISH_LOCALE,
   DUTCH_LOCALE,
 } from "../src/constants/locale.ts";
+import { SHELL_NARROW_QUERY } from "../src/constants/ui.ts";
 import type { Locale } from "../src/types/locale.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import type {
@@ -30,6 +31,10 @@ import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import { LICENCE_QID } from "../src/constants/fields.ts";
+import {
+  DOUBLE_CHECK_ICON_PATH,
+  SINGLE_CHECK_ICON_PATH,
+} from "../src/constants/icons.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
@@ -81,7 +86,7 @@ function blockBetween(text: string, start: string, end: string): string {
 function narrowShellCss(css: string): string {
   return blockBetween(
     css,
-    "@media (max-width: 900px)",
+    `@media ${SHELL_NARROW_QUERY}`,
     "@media (max-width: 560px)",
   );
 }
@@ -428,6 +433,19 @@ Deno.test("preact wizard shell: the rail lists every default step with aria-curr
     root.querySelector('nav[aria-label="Stappen"]') !== null,
     true,
   );
+});
+
+Deno.test("preact wizard shell: the active rail step is a plain tab in the main pane colour without a dot", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  assertEquals(root.querySelector(".rail-step__dot"), null);
+  const css = await Deno.readTextFile("src/ui/styles.css");
+  const currentStep = blockBetween(
+    css,
+    ".step-rail .rail-step--current",
+    ".rail-step:focus-visible",
+  );
+  assertIncludes(currentStep, "background: var(--surface-desk)");
 });
 
 Deno.test("preact wizard shell: the progressbar exposes the legacy progress contract", async () => {
@@ -1100,4 +1118,52 @@ Deno.test("preact wizard shell: a closed drawer leaves Tab order untouched", asy
   focusIn(last);
   sidebar.dispatchEvent(keydownEvent("Tab"));
   assert(focusedInHarness() === last);
+});
+
+function railStatusIcon(step: Element): string | null {
+  return step.querySelector(".rail-step__status svg path")
+    ?.getAttribute("d") ?? null;
+}
+
+Deno.test("preact wizard shell: a fresh wizard shows no fill indicators in the rail", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+
+  assertEquals(root.querySelectorAll(".rail-step__status").length, 0);
+  assertEquals(railButtons(root)[0].getAttribute("aria-label"), null);
+});
+
+Deno.test("preact wizard shell: filling the required name marks the step with a single tick", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await fillName(root);
+
+  const contact = railButtons(root)[0];
+  assertEquals(railStatusIcon(contact), SINGLE_CHECK_ICON_PATH);
+  assertEquals(
+    contact.getAttribute("aria-label"),
+    "Contactgegevens — verplichte velden ingevuld",
+  );
+  assertEquals(root.querySelectorAll(".rail-step__status").length, 1);
+});
+
+Deno.test("preact wizard shell: filling every field upgrades the step to a double tick", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await fillName(root);
+  await clickIn(navButtons(root)[1]);
+  await typeIn(must(firstField(root), "samenvattingveld"), "Over mijzelf.");
+  await flushEffects();
+
+  const profile = railButtons(root)[1];
+  assertEquals(railStatusIcon(profile), DOUBLE_CHECK_ICON_PATH);
+  assertEquals(
+    profile.getAttribute("aria-label"),
+    "Profiel — alle velden ingevuld",
+  );
+  assertEquals(
+    railStatusIcon(railButtons(root)[0]),
+    SINGLE_CHECK_ICON_PATH,
+  );
+  assertEquals(root.querySelectorAll(".rail-step__status").length, 2);
 });

@@ -190,6 +190,7 @@ function ShellSidebar(
   {
     steps,
     stepIndex,
+    answers,
     drawer,
     storage,
     backToStart,
@@ -211,6 +212,7 @@ function ShellSidebar(
         <StepRail
           steps={steps}
           stepIndex={stepIndex}
+          answers={answers}
           onGoToStep={drawer.goToStepAndClose}
         />
         <SidebarFoot
@@ -310,6 +312,7 @@ export function WizardShell(
         <ShellSidebar
           steps={steps}
           stepIndex={stepIndex}
+          answers={answers}
           drawer={drawer}
           storage={storage}
           backToStart={backToStart}

@@ -104,6 +104,9 @@
   --border-paper: 1px solid var(--hairline);
   --rule-accent: 2px solid var(--brand);
   --focus-ring: 2px solid var(--brand);
+  --z-skip-link: 10;
+  --z-lightbox: 20;
+  --z-lightbox-panel: 1;
 }
 
 * {
@@ -136,7 +139,7 @@ img {
   position: absolute;
   inset-inline-start: var(--space-4);
   top: var(--space-2);
-  z-index: 10;
+  z-index: var(--z-skip-link);
   transform: translateY(-180%);
   border-radius: var(--radius-pill);
   background: var(--ink);
@@ -459,7 +462,7 @@ h3 {
 .lightbox {
   position: fixed;
   inset: 0;
-  z-index: 20;
+  z-index: var(--z-lightbox);
   display: none;
   align-items: center;
   justify-content: center;
@@ -478,7 +481,7 @@ h3 {
 
 .lightbox__panel {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-lightbox-panel);
   display: flex;
   flex-direction: column;
   width: min(100%, 560px);

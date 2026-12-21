@@ -3,6 +3,7 @@ import {
   describeViolations,
   findComments,
   findHardcodedCssColours,
+  findLiteralZIndexes,
   findMisplacedIconPaths,
   findMisplacedTypes,
   findRawEmptyChecks,
@@ -11,17 +12,22 @@ import {
   findRawTypeChecks,
   findRepeatedDynamicImports,
   findRepeatedTechnicalLiterals,
+  findTranslucentOverlayBackgrounds,
   readSourceFiles,
 } from "./source-scan.ts";
 import { findJsxViolations } from "./jsx-scan.ts";
 import { QUESTION_TYPES } from "../src/constants/questions.ts";
+import { SHELL_NARROW_QUERY } from "../src/constants/ui.ts";
+import { PREVIEW_RAIL_WIDE_QUERY } from "../src/constants/preview.ts";
 import { isAnswerFieldType } from "../src/ui-preact/fields/answer-field.tsx";
 
 const files = await readSourceFiles();
 
 Deno.test("browser code has no implicit persistent storage writes", () => {
   const forbidden = ["localStorage", "sessionStorage", "document.cookie"];
+  const storageOwners = ["src/ui-preact/local-storage.ts"];
   const offenders = files.filter((file) =>
+    !storageOwners.includes(file.path) &&
     forbidden.some((term) => file.text.includes(term))
   ).map((file) => file.path);
   assertEquals(offenders, []);
@@ -67,10 +73,12 @@ Deno.test("de scanner herkent commentaar", () => {
   assertEquals(violations.length, 2);
 });
 
-Deno.test("kleuren in site.css gaan via custom properties", async () => {
-  const css = await Deno.readTextFile("site/site.css");
+Deno.test("kleuren in de stylesheets gaan via custom properties", async () => {
+  const siteCss = await Deno.readTextFile("site/site.css");
+  const appCss = await Deno.readTextFile("src/ui/styles.css");
   const violations = findHardcodedCssColours([
-    { path: "site/site.css", text: css },
+    { path: "site/site.css", text: siteCss },
+    { path: "src/ui/styles.css", text: appCss },
   ]);
   assert(
     violations.length === 0,
@@ -103,6 +111,101 @@ Deno.test("de scanner herkent hardcoded css-kleuren", () => {
   ]);
 
   assertEquals(violations.map((violation) => violation.line), [7, 8, 9, 14]);
+});
+
+Deno.test("overlay-oppervlakken hebben een dekkende achtergrond", async () => {
+  const appCss = await Deno.readTextFile("src/ui/styles.css");
+  const siteCss = await Deno.readTextFile("site/site.css");
+  const violations = findTranslucentOverlayBackgrounds([
+    { path: "src/ui/styles.css", text: appCss },
+    { path: "site/site.css", text: siteCss },
+  ]);
+  assert(
+    violations.length === 0,
+    `Overlays (position: fixed of sticky) vragen een dekkende achtergrond; translucide tokens horen bij chrome in de flow:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent transparante overlay-achtergronden", () => {
+  const text = [
+    ":root {",
+    "  --trace: rgb(255 255 255 / 55%);",
+    "  --panel: #ffffff;",
+    "}",
+    ".rail {",
+    "  position: fixed;",
+    "  inset: 0;",
+    "  background: var(--trace);",
+    "}",
+    ".toast {",
+    "  position: sticky;",
+    "  background: var(--panel);",
+    "}",
+    ".flow {",
+    "  background: var(--trace);",
+    "}",
+    ".scrim {",
+    "  position: absolute;",
+    "  background: var(--trace);",
+    "}",
+    "@media (max-width: 40em) {",
+    "  .flow {",
+    "    position: fixed;",
+    "  }",
+    "}",
+    "@media (max-width: 40em) {",
+    "  .card {",
+    "    position: fixed;",
+    "    background: var(--trace);",
+    "    background: var(--panel);",
+    "  }",
+    "}",
+    ".ghost {",
+    "  position: fixed;",
+    "  background: rgb(255 255 255 / 50%);",
+    "}",
+    ".wash {",
+    "  position: fixed;",
+    "  background: color-mix(in srgb, var(--panel) 40%, transparent);",
+    "}",
+    ".veil {",
+    "  position: fixed;",
+    "  background: var(--trace);",
+    "}",
+  ].join("\n");
+  const violations = findTranslucentOverlayBackgrounds(
+    [{ path: "site/probe.css", text }],
+    { "site/probe.css": [".veil"] },
+  );
+
+  assertEquals(violations.map((violation) => violation.line), [8, 15, 35, 39]);
+});
+
+Deno.test("z-index-lagen gaan via custom properties", async () => {
+  const siteCss = await Deno.readTextFile("site/site.css");
+  const appCss = await Deno.readTextFile("src/ui/styles.css");
+  const violations = findLiteralZIndexes([
+    { path: "site/site.css", text: siteCss },
+    { path: "src/ui/styles.css", text: appCss },
+  ]);
+  assert(
+    violations.length === 0,
+    `Leg lagen in :root-custom-properties en gebruik var() in regels:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("media-query-constanten komen letterlijk voor in styles.css", async () => {
+  const css = await Deno.readTextFile("src/ui/styles.css");
+  for (const query of [SHELL_NARROW_QUERY, PREVIEW_RAIL_WIDE_QUERY]) {
+    assert(
+      css.includes(`@media ${query}`),
+      `De media-query ${query} uit de constants moet letterlijk in src/ui/styles.css staan.`,
+    );
+  }
 });
 
 Deno.test("geen losse stringvergelijkingen in de broncode", () => {

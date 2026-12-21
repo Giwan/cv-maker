@@ -345,7 +345,9 @@ columns because composite or long-form content needs the full measure; simple
 inputs stay half-width. The layout is a fixed **app shell**: the window never
 scrolls: a topbar (brand, step count, 2 px progress strip, Vorige/"Volgende:
 ‹title›", "Voorbeeld" toggle below 1280 px) and a 220 px sidebar rail (step list
-plus "Opnieuw" pinned to its bottom) stay fixed while only `.app-main` scrolls
+plus "Opnieuw" pinned to its bottom; each step shows a fill tick from
+`stepFillState` - single when required answers are done and the step has begun,
+double when every field is filled) stay fixed while only `.app-main` scrolls
 (`overflow-y: auto`; step changes scroll it back to the top). A `.app-host` flex
 wrapper between the app root and `.app-frame` preserves the bounded height
 chain, and `.app-main` is `position: relative` so off-screen hidden inputs stay
@@ -362,21 +364,26 @@ button or Escape. The × also closes the wide column: `wizard-shell` tracks the
 dismissal (`hiddenOnWide`) separately from the narrow overlay state, drops the
 `--open` class (the column collapses via `display: none`) and shows the toggle
 to reopen it. Losing preview availability resets the panel state, so the wide
-column reopens by default once the preview becomes available again. Focus
-follows the standard disclosure pattern for both the preview rail and the step
-drawer (`use-focus-follow.ts`): opening moves focus into the panel only when the
-toggle itself has focus, meaning the user just activated it. Closing returns
-focus to the toggle only when focus is inside the closing panel. Availability-
-or navigation-driven transitions therefore never steal focus from the form. The
-rail renders only while it is visible; closed means no PDF rendering at all.
-Below 900 px the sidebar leaves the flow and becomes a fixed fly-out drawer
-(`position: fixed`, translated off-canvas until `--drawer-open`): a menu button
-at the left of the topbar opens it over a scrim, and it closes on step
-selection, topbar previous/next navigation, scrim click, Escape or its × button.
-The drawer carries the whole sidebar, so the storage footnote and Opnieuw stay
-reachable on narrow screens. While the drawer is open it traps Tab inside the
-panel (`focus-trap.ts`, shared with `ConfirmDialog`), so keyboard users cannot
-Tab into the page behind the scrim.
+column reopens by default once the preview becomes available again. On wide
+screens the column's left edge carries a focusable `separator` handle: dragging
+it or using the arrow keys resizes the rail between 300 and 720 px (bounded by
+the space left for the shell), the width is written through a
+`--preview-rail-width` custom property and the chosen value persists in
+`localStorage` via `local-storage.ts`. The narrow overlay keeps its fixed width.
+Focus follows the standard disclosure pattern for both the preview rail and the
+step drawer (`use-focus-follow.ts`): opening moves focus into the panel only
+when the toggle itself has focus, meaning the user just activated it. Closing
+returns focus to the toggle only when focus is inside the closing panel.
+Availability- or navigation-driven transitions therefore never steal focus from
+the form. The rail renders only while it is visible; closed means no PDF
+rendering at all. Below 900 px the sidebar leaves the flow and becomes a fixed
+fly-out drawer (`position: fixed`, translated off-canvas until `--drawer-open`):
+a menu button at the left of the topbar opens it over a scrim, and it closes on
+step selection, topbar previous/next navigation, scrim click, Escape or its ×
+button. The drawer carries the whole sidebar, so the storage footnote and
+Opnieuw stay reachable on narrow screens. While the drawer is open it traps Tab
+inside the panel (`focus-trap.ts`, shared with `ConfirmDialog`), so keyboard
+users cannot Tab into the page behind the scrim.
 
 `src/application/save-coordinator.ts` subscribes to controller revisions and
 coordinates debounced writes (400 ms) through the injected `ConceptSavePort`

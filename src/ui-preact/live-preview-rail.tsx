@@ -1,6 +1,7 @@
 import { CLOSE_ICON_PATH } from "../constants/icons.ts";
 import { PREVIEW_RAIL_ID } from "../constants/preview.ts";
-import { ARIA_ROLE, BUTTON_CLASS } from "../constants/ui.ts";
+import { WEBKIT_TABINDEX } from "../constants/fields.ts";
+import { ARIA_ORIENTATION, ARIA_ROLE, BUTTON_CLASS } from "../constants/ui.ts";
 import { hasMessage, isPresent } from "../guards.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type {
@@ -8,6 +9,7 @@ import type {
   LivePreviewStatus,
   LivePreviewStatusProps,
   PreviewOverlayInput,
+  PreviewRailSeparatorProps,
 } from "../types/ui/preview.ts";
 import type { AriaAlertStatusRole } from "../types/ui/primitives.ts";
 import {
@@ -18,6 +20,7 @@ import { CvText } from "./cv-text.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useLivePreviewStatus } from "./use-live-preview-status.ts";
+import { usePreviewRailSize } from "./use-preview-rail-size.ts";
 import { useStrings } from "./locale-context.ts";
 
 function stageHintText(
@@ -76,6 +79,35 @@ function isOverlayPreviewOpen({ open, wide }: PreviewOverlayInput): boolean {
   return open && !wide;
 }
 
+function isResizableRail({ open, wide }: PreviewOverlayInput): boolean {
+  return open && wide;
+}
+
+function railWidthStyle(width: number) {
+  return { "--preview-rail-width": `${width}px` };
+}
+
+function PreviewRailSeparator(
+  { size, label, visible }: PreviewRailSeparatorProps,
+) {
+  if (!visible) return null;
+  return (
+    <div
+      class="preview-rail__resize"
+      role={ARIA_ROLE.separator}
+      aria-orientation={ARIA_ORIENTATION.vertical}
+      aria-valuemin={size.bounds.min}
+      aria-valuemax={size.bounds.max}
+      aria-valuenow={size.width}
+      aria-label={label}
+      tabindex={WEBKIT_TABINDEX}
+      ref={size.separatorRef}
+      onPointerDown={size.beginResize}
+      onKeyDown={size.resizeKeyDown}
+    />
+  );
+}
+
 export function LivePreviewRail(
   {
     concept,
@@ -94,33 +126,44 @@ export function LivePreviewRail(
     preview,
     strings,
   });
+  const size = usePreviewRailSize();
   useEscapeClose({
     active: isOverlayPreviewOpen({ open, wide }),
     onClose: onRequestClose,
   });
 
   return (
-    <aside
-      id={PREVIEW_RAIL_ID}
-      class={railClass(open)}
-      aria-label={strings.preview.railLabel}
-      ref={panelRef}
-    >
-      <div class="preview-rail__head">
-        <h2 class="preview-rail__title">{strings.preview.railLabel}</h2>
-        <span class="preview-rail__size">{strings.preview.railSizeLabel}</span>
-        <TextButton
-          className={`${BUTTON_CLASS.text} preview-rail__close`}
-          iconPath={CLOSE_ICON_PATH}
-          iconSize={18}
-          label=""
-          ariaLabel={strings.preview.railCloseLabel}
-          buttonRef={closeRef}
-          onClick={onRequestClose}
-        />
-      </div>
-      <PreviewStage status={status} />
-      <PreviewRailError status={status} />
-    </aside>
+    <>
+      <PreviewRailSeparator
+        size={size}
+        label={strings.preview.railResizeLabel}
+        visible={isResizableRail({ open, wide })}
+      />
+      <aside
+        id={PREVIEW_RAIL_ID}
+        class={railClass(open)}
+        aria-label={strings.preview.railLabel}
+        ref={panelRef}
+        style={railWidthStyle(size.width)}
+      >
+        <div class="preview-rail__head">
+          <h2 class="preview-rail__title">{strings.preview.railLabel}</h2>
+          <span class="preview-rail__size">
+            {strings.preview.railSizeLabel}
+          </span>
+          <TextButton
+            className={`${BUTTON_CLASS.text} preview-rail__close`}
+            iconPath={CLOSE_ICON_PATH}
+            iconSize={18}
+            label=""
+            ariaLabel={strings.preview.railCloseLabel}
+            buttonRef={closeRef}
+            onClick={onRequestClose}
+          />
+        </div>
+        <PreviewStage status={status} />
+        <PreviewRailError status={status} />
+      </aside>
+    </>
   );
 }

@@ -19,6 +19,27 @@ export interface CssColourScanState {
   inCustomProperty: boolean;
 }
 
+export interface CssDeclaration {
+  property: string;
+  value: string;
+  line: number;
+  text: string;
+}
+
+export interface CssRuleset {
+  selector: string;
+  context: string[];
+  declarations: CssDeclaration[];
+}
+
+export interface CssStylesheetScanState {
+  context: string[];
+  selectorParts: string[];
+  ruleset: CssRuleset | null;
+  openDeclaration: CssDeclaration | null;
+  rulesets: CssRuleset[];
+}
+
 export interface ImportReference {
   specifier: string;
   line: number;

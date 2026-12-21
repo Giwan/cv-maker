@@ -50,6 +50,11 @@ writes; OS/browser traces are honestly excluded above.
 
 ¹ App files means HTML/JS/CSS/icons/manifest.
 
+One non-draft write exists outside this matrix: the wide preview rail's width
+persists in `localStorage` (`preview-rail-width`) as a UI preference through
+`src/ui-preact/local-storage.ts`. It holds no personal data and is not covered
+by the draft consent flow.
+
 ### PDF attachments
 
 The export PDF embeds more than the visible page: the full draft data

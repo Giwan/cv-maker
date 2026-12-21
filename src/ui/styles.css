@@ -60,6 +60,16 @@
   --success: #17613a;
   --error: #b3261e;
   --warning: #7a4a00;
+  --selection: color-mix(in srgb, var(--gold) 45%, transparent);
+  --scrim: color-mix(in srgb, var(--on-surface) 32%, transparent);
+  --z-preview-actions: 10;
+  --z-preview-rail: 24;
+  --z-takeover: 25;
+  --z-notice: 26;
+  --z-scrim: 27;
+  --z-drawer: 28;
+  --z-dialog: 30;
+  --z-skip-link: 40;
   --radius: 8px;
   --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-display: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui,
@@ -87,7 +97,7 @@ body {
 }
 
 ::selection {
-  background: rgb(255 210 63 / 45%);
+  background: var(--selection);
 }
 
 #app {
@@ -116,7 +126,7 @@ body {
   position: fixed;
   top: 10px;
   left: 10px;
-  z-index: 40;
+  z-index: var(--z-skip-link);
   padding: 8px 14px;
   border-radius: var(--radius);
   background: var(--primary);
@@ -313,8 +323,8 @@ body {
 .drawer-scrim {
   position: fixed;
   inset: 0;
-  z-index: 27;
-  background: rgba(24, 23, 21, 0.32);
+  z-index: var(--z-scrim);
+  background: var(--scrim);
 }
 
 .app-sidebar__foot {
@@ -444,7 +454,7 @@ body {
 
 .step-rail .rail-step--current,
 .step-rail .rail-step--current:hover {
-  background: var(--surface-input);
+  background: var(--surface-desk);
   color: var(--on-surface);
 }
 
@@ -453,13 +463,17 @@ body {
   outline-offset: 2px;
 }
 
-.rail-step__dot {
+.rail-step__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
   margin-left: auto;
-  border-radius: 999px;
-  background: var(--primary);
+}
+
+.rail-step__status {
+  display: inline-flex;
+  color: var(--success);
 }
 
 .rail-step__number {
@@ -933,7 +947,7 @@ textarea:focus-visible {
 .preview-actions {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: var(--z-preview-actions);
   align-items: center;
   margin: 0 0 16px;
   padding: 8px 0;
@@ -991,7 +1005,7 @@ textarea:focus-visible {
   opacity: 0;
   pointer-events: none;
   transition: opacity 180ms ease, transform 180ms ease;
-  z-index: 26;
+  z-index: var(--z-notice);
 }
 
 .toast--visible {
@@ -1010,7 +1024,7 @@ textarea:focus-visible {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -1063,13 +1077,13 @@ textarea:focus-visible {
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 24;
+  z-index: var(--z-preview-rail);
   display: flex;
   flex-direction: column;
   gap: 12px;
   width: min(420px, 100vw);
   padding: 20px;
-  background: var(--panel-trace-strong);
+  background: var(--surface-desk);
   border-left: 1px solid var(--ink-hairline);
   transform: translateX(102%);
   visibility: hidden;
@@ -1149,6 +1163,25 @@ textarea:focus-visible {
   color: var(--error);
 }
 
+.preview-rail__resize {
+  flex: none;
+  width: 10px;
+  margin-left: -5px;
+  cursor: col-resize;
+  touch-action: none;
+  transition: box-shadow 120ms ease;
+}
+
+.preview-rail__resize:hover,
+.preview-rail__resize:active {
+  box-shadow: inset -2px 0 0 var(--primary);
+}
+
+.preview-rail__resize:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .preview-toggle {
   flex: none;
 }
@@ -1156,9 +1189,9 @@ textarea:focus-visible {
 @media (min-width: 1280px) {
   .preview-rail {
     position: static;
-    flex: 0 0 380px;
+    flex: 0 0 var(--preview-rail-width, 380px);
     display: none;
-    width: 380px;
+    width: var(--preview-rail-width, 380px);
     max-height: none;
     padding: 16px;
     background: var(--surface-desk);
@@ -1195,9 +1228,10 @@ textarea:focus-visible {
     top: 0;
     left: 0;
     bottom: 0;
-    z-index: 28;
+    z-index: var(--z-drawer);
     width: min(300px, 85vw);
     padding: 8px 16px 16px;
+    background: var(--surface-panel);
     transform: translateX(-102%);
     visibility: hidden;
     transition: transform 180ms ease, visibility 180ms ease;
@@ -1631,7 +1665,7 @@ textarea:focus-visible {
   position: fixed;
   top: 16px;
   left: 50%;
-  z-index: 25;
+  z-index: var(--z-takeover);
   display: flex;
   gap: 16px;
   align-items: flex-start;
@@ -1700,7 +1734,7 @@ textarea:focus-visible {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 26;
+  z-index: var(--z-notice);
   max-width: 420px;
 }
 
