@@ -394,23 +394,32 @@ edited. If anything has to be updated by hand, it was a copy.
 
 ### CSS values are tokens
 
-In `site/site.css` and `src/ui/styles.css`, colour literals live only in `:root`
-custom properties. Rules and component-level custom properties consume them with
-`var(...)`; a hard-coded hex, colour function or named colour outside `:root` is
-a violation. `transparent` and `currentColor` remain control values rather than
-palette choices. Stacking layers are tokens too: `z-index` takes a `--z-*`
-custom property, never a numeric literal, so the layering order stays readable
-in one place. Shared visual composites (site measure and gutter, pill radius,
-target size, uppercase tracking, motion, border and focus rules) are tokens for
-the same reason. Font sizes use semantic `rem` role tokens; pixel font sizes are
-a violation. Media-query thresholds use `em`, because custom properties do not
-apply inside media-query conditions. Shared spacing uses the numeric `--space-*`
-scale: `--space-1` is one 4 px base unit at the default root size. Icon sizes
-and repeated layout measures are tokens too. Local optical corrections may
-remain component values when they are not shared scale steps.
-`findHardcodedCssColours()` and `findLiteralZIndexes()` scan both stylesheets in
-the conventions test; `tests/public-site_test.ts` pins scalable typography,
-breakpoints and reduced motion.
+In `site/site.css` and `src/ui/app-styles.css`, colour literals live only in
+`:root` custom properties. Rules and component-level custom properties consume
+them with `var(...)`; a hard-coded hex, colour function or named colour outside
+`:root` is a violation. `transparent` and `currentColor` remain control values
+rather than palette choices. Stacking layers are tokens too: `z-index` takes a
+`--z-*` custom property, never a numeric literal, so the layering order stays
+readable in one place. Shared visual composites (site measure and gutter, pill
+radius, target size, uppercase tracking, motion, border and focus rules) are
+tokens for the same reason. Font sizes use semantic `rem` role tokens; pixel
+font sizes are a violation. Media-query thresholds use `em`, because custom
+properties do not apply inside media-query conditions.
+
+Shared spacing lives in `site/design-tokens.css`: the numeric `--space-*` steps
+sit on a 4 px base unit, and named fluid roles cover page gutters, hero
+separation and panel padding. In spacing declarations (`margin`, `padding`,
+`gap`, `row-gap`, `column-gap`, scroll-margin/padding and their logical
+longhands), each component must be `0`, `auto`, a CSS-wide keyword or a defined
+`var(--space-*)` token. Literal lengths, `calc()`/`clamp()` formulas and unknown
+`--space-*` names are violations. `--space-*` custom properties outside
+`site/design-tokens.css` may only compose other spacing tokens; literal lengths
+belong in the token file. Narrow exceptions are named selectors in
+`ALLOWED_SPACING_EXCEPTIONS`; the only current one is `.visually-hidden`.
+`findHardcodedCssColours()`, `findLiteralZIndexes()` and
+`findNonTokenSpacingValues()` scan the stylesheets in the conventions test;
+`tests/public-site_test.ts` pins scalable typography, breakpoints and reduced
+motion.
 
 ### Overlay surfaces stay opaque
 
@@ -419,9 +428,10 @@ thing behind them is the flat desk colour. A `position: fixed` or `sticky`
 element floats over arbitrary content instead, so its `background` must be
 opaque. Deliberately translucent layers (`.drawer-scrim`, `.dialog-backdrop`)
 are allow-listed in the scanner. `findTranslucentOverlayBackgrounds()` enforces
-the rule on `src/ui/styles.css` and `site/site.css`: for every media context it
-fails any overlay-positioned selector whose effective background is translucent
-— a `:root` token with alpha, a literal alpha colour or `transparent`.
+the rule on `src/ui/app-styles.css` and `site/site.css`: for every media context
+it fails any overlay-positioned selector whose effective background is
+translucent — a `:root` token with alpha, a literal alpha colour or
+`transparent`.
 
 ### Lookup keys are constants
 
@@ -523,12 +533,13 @@ nobody notices that the guard is broken.
 
 The scanner covers `src/`, `scripts/`, `main.ts` and `web/vite.config.js`,
 including the `.tsx` wizard files. It also scans `site/site.css` and
-`src/ui/styles.css` for hard-coded colours and `z-index` literals outside
-`:root`, and for translucent backgrounds on overlay-positioned selectors.
-`tests/` is deliberately exempted: a literal may appear in tests to pin down
-behaviour. The static inputs in `src/ui/` are scanned.
-`tests/boundary-scan_test.ts` separately guards the application/PDF import
-boundaries described in [architecture.md](architecture.md).
+`src/ui/app-styles.css` for hard-coded colours and `z-index` literals outside
+`:root`, for non-token margin/padding/gap values (`site/design-tokens.css`
+supplies the spacing definitions) and for translucent backgrounds on
+overlay-positioned selectors. `tests/` is deliberately exempted: a literal may
+appear in tests to pin down behaviour. The static inputs in `src/ui/` are
+scanned. `tests/boundary-scan_test.ts` separately guards the application/PDF
+import boundaries described in [architecture.md](architecture.md).
 
 Three more mechanical checks keep the UI readable. `tests/jsx-scan.ts` parses
 every `.tsx`/`.jsx` file with the TypeScript compiler and fails inline markup

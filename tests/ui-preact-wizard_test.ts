@@ -87,7 +87,7 @@ function narrowShellCss(css: string): string {
   return blockBetween(
     css,
     `@media ${SHELL_NARROW_QUERY}`,
-    "@media (max-width: 560px)",
+    "@media (max-width: 35em)",
   );
 }
 
@@ -402,14 +402,14 @@ async function fillName(root: Element): Promise<void> {
 }
 
 Deno.test("preact wizard layout: only the main column scrolls and it can shrink instead of forcing horizontal page scroll", async () => {
-  const css = await Deno.readTextFile("src/ui/styles.css");
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
   assert(css.includes(".app-main"));
   assert(css.includes("overflow-y: auto"));
   assert(css.includes("min-width: 0"));
 });
 
 Deno.test("preact wizard layout: below 900 px the sidebar becomes a fly-out drawer with a topbar toggle", async () => {
-  const css = await Deno.readTextFile("src/ui/styles.css");
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
   const narrow = narrowShellCss(css);
   assert(narrow.includes(".drawer-toggle"));
   assert(narrow.includes("display: inline-flex"));
@@ -439,7 +439,7 @@ Deno.test("preact wizard shell: the active rail step is a plain tab in the main 
   const { root } = renderWizard();
   await flushEffects();
   assertEquals(root.querySelector(".rail-step__dot"), null);
-  const css = await Deno.readTextFile("src/ui/styles.css");
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
   const currentStep = blockBetween(
     css,
     ".step-rail .rail-step--current",

@@ -82,8 +82,11 @@ the candidate name on the printed CV artifact.
   visual proof.
 - The web workspace target remains a three-zone grid: `220px` step rail,
   flexible form workspace and `380px` live preview on wide screens.
-- Spacing uses a 4 px base unit: 8, 12, 16, 24, 32 and 48 px are the common
-  steps, with generous outer margins and readable measures.
+- Spacing uses the shared `--space-*` scale in `site/design-tokens.css` on a 4
+  px base unit. Margin, padding and gap declarations use `var(--space-*)`, `0`,
+  `auto` or CSS-wide keywords; fluid roles such as page gutters, hero separation
+  and panel padding are named tokens rather than repeated `clamp()` formulas.
+  The conventions scanner rejects other spacing literals.
 
 ### Elevation, shape and motion
 
@@ -144,7 +147,7 @@ the browser uses the same breakpoints.
 
 | Width          | Layout                                                                                                                                                                                                                                                                                    |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** of 380 px on the right. All fixed except the main column.                                                                                                              |
+| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** on the right (380 px by default, resizable 300-720 px). All fixed except the main column.                                                                              |
 | 900–1279 px    | **Two zones:** step rail + main column. The preview is **not** shown beside the input; a "Voorbeeld" button in the top bar opens it as a side panel (see §9).                                                                                                                             |
 | < 900 px       | The rail leaves the layout and becomes a **fly-out drawer** from the left: a menu button at the left of the top bar opens the full sidebar (steps, storage control, Opnieuw) over a dimming scrim; it closes on step choice, scrim tap, Escape or ×. The preview stays behind the button. |
 | < 560 px       | Cards become one column; the top bar compacts (no Vorige - the drawer covers backward navigation - smaller buttons, truncated "Volgende" title).                                                                                                                                          |
@@ -158,13 +161,15 @@ have one coherent fly-out idiom instead of a second navigation pattern.
 The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
 button with a number and the title; the **active step carries a small cobalt dot
 at the end of the item** (`aria-current="step"`, `surface-input` background) —
-placed last so it never shifts the text. The rail footer at the bottom-left
-holds the quiet **storage control** (§4) above the **"Opnieuw" button**,
-separated by a hairline; in a plain browser a **"Terug naar de website"** link
-sits below it and returns to the information site — the way to leave the app.
-Because the drawer carries the whole sidebar, the footer stays reachable at
-every width. The rail is also visible on the preview screen, so that the
-customer can jump directly to a section from there.
+placed last so it never shifts the text. Once a step has begun it also shows a
+small **fill tick**: a single tick when the required answers are done, a double
+tick when every field is filled, so progress is visible without leaving the
+step. The rail footer at the bottom-left holds the quiet **storage control**
+(§4) above the **"Opnieuw" button**, separated by a hairline; in a plain browser
+a **"Terug naar de website"** link sits below it and returns to the information
+site — the way to leave the app. Because the drawer carries the whole sidebar,
+the footer stays reachable at every width. The rail is also visible on the
+preview screen, so that the customer can jump directly to a section from there.
 
 The start screen shares the same editorial language without the rail: a hero
 with a "Terug naar de website" link (web only) and a gold locality badge above
@@ -310,6 +315,12 @@ buttons stacked.
 - Full keyboard navigation; focus order card by card; visible focus outline in
   `primary`. The step rail consists of ordinary buttons with
   `aria-current="step"` on the active step.
+- A skip link at the start jumps focus straight to the main column, so keyboard
+  users bypass the rail and top bar in one Tab. Every step also repeats the
+  Vorige/Volgende navigation in a footer bar, so a long step never requires a
+  Shift+Tab journey back to the top.
+- Fly-out panels (step drawer, preview panel) keep Tab inside while open, so
+  focus cannot escape to the page behind the scrim.
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes
@@ -329,8 +340,9 @@ buttons stacked.
   Plus Jakarta Sans 600/700 with the OFL licence, the same files the public site
   uses under `site/fonts/`. Vite bundles them as local assets; no external font
   request is made or acceptable (see the offline/GDPR note above).
-- `src/ui/styles.css` contains the system tokens (§2); component classes refer
-  only to tokens.
+- `site/design-tokens.css` owns the shared `--space-*` scale and fluid spacing
+  roles. `src/ui/app-styles.css` and `site/site.css` consume it through their
+  stylesheet links and refer only to tokens.
 - Cards are small typed Preact field components behind the `AnswerField`
   dispatch; shared chrome (shell, rail, dialogs, buttons) lives in separate
   components.
@@ -378,15 +390,20 @@ output:
 
 **Placement:** on wide screens (≥ 1280 px) the preview lives in the right-hand
 **live preview rail** (380 px column in the fixed shell, A4 aspect) beside the
-main column. Its header shows the "Live voorbeeld" title with a quiet **A4
-badge** and the × close control. It shows the same real PDF render as the export
-— debounced on each change, with the previous render staying visible while the
-next one is generated. The rail **closes on wide screens too**: the × button
-collapses the column and the "Voorbeeld" toggle appears in the top bar to bring
-it back. When there is not enough screen real estate, the preview starts
+main column. The rail's left edge carries a drag handle: dragging it or using
+the arrow keys resizes the column between 300 and 720 px, and the chosen width
+persists on the device. Its header shows the "Live voorbeeld" title with a quiet
+**A4 badge** and the × close control. It shows the same real PDF render as the
+export — debounced on each change, with the previous render staying visible
+while the next one is generated. The rail **closes on wide screens too**: the ×
+button collapses the column and the "Voorbeeld" toggle appears in the top bar to
+bring it back. When there is not enough screen real estate, the preview starts
 **hidden behind that "Voorbeeld" button**: it opens the same rail as a fixed
 side panel. The panel closes with the familiar **× icon button** (aria-label
-"Sluiten") or — as a panel — Escape; focus returns to the toggle. The rail only
+"Sluiten") or, as a panel, Escape. Focus follows the standard disclosure
+pattern: it enters the panel only when the customer activated the toggle, and
+returns to the toggle only when it was inside the closing panel, so
+availability- or navigation-driven changes never steal focus. The rail only
 renders while it is actually visible — when the column or panel is closed, no
 PDF is generated.
 

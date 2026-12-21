@@ -57,6 +57,15 @@ Deno.test("public site template is a static localised page without scripts or fo
   assertIncludes(template, "%%ALTERNATE_LINKS%%");
   assertIncludes(template, "%%LANGUAGE_NAVIGATION%%");
   assertIncludes(template, 'href="#content"');
+  assertIncludes(
+    template,
+    'rel="stylesheet" href="%%PREFIX%%design-tokens.css"',
+  );
+  assertIncludes(template, 'rel="stylesheet" href="%%PREFIX%%site.css"');
+  assert(
+    template.indexOf("design-tokens.css") < template.indexOf("site.css"),
+    "De gedeelde spacing-tokens moeten voor site.css laden",
+  );
   assertIncludes(template, "script-src 'none'");
   assertIncludes(template, 'name="referrer" content="no-referrer"');
   assert(!template.includes("<script"));
@@ -264,13 +273,14 @@ Deno.test("public site buttons own their interactive foreground inside panels", 
 
 Deno.test("public site typography uses scalable role tokens", async () => {
   const css = await text("site/site.css");
+  const tokens = await text("site/design-tokens.css");
 
   assertIncludes(
-    css,
+    tokens,
     "--font-size-display: clamp(2.125rem, 0.25rem + 4.5vw, 3.25rem);",
   );
-  assertIncludes(css, "--font-size-body-medium: 0.875rem;");
-  assertIncludes(css, "--font-size-label-large: 0.8125rem;");
+  assertIncludes(tokens, "--font-size-body-medium: 0.875rem;");
+  assertIncludes(tokens, "--font-size-label-large: 0.8125rem;");
   assert(
     !/font-size:\s*[^;]*px/i.test(css),
     "Gebruik rem- of em-fontgroottes via de typografietokens",
@@ -279,10 +289,11 @@ Deno.test("public site typography uses scalable role tokens", async () => {
 
 Deno.test("public site layout uses shared scales and text-relative breakpoints", async () => {
   const css = await text("site/site.css");
+  const tokens = await text("site/design-tokens.css");
 
-  assertIncludes(css, "--space-4: 1rem;");
+  assertIncludes(tokens, "--space-4: 1rem;");
   assertIncludes(css, "--icon-size-md: 1.125rem;");
-  assertIncludes(css, "--preview-column: 360px;");
+  assertIncludes(css, "--preview-column: 22.5rem;");
   assertIncludes(css, "minmax(0, var(--preview-column))");
   assert(
     !/@media[^{]*\dpx/i.test(css),

@@ -1,0 +1,86 @@
+:root {
+  --primary: #144b94;
+  --primary-hover: #0f3a75;
+  --on-primary: #ffffff;
+  --gold: #ffd23f;
+  --on-gold: #0f1a2b;
+  --surface-desk: #efece6;
+  --surface-panel: #ffffff;
+  --surface-input: #f5f3ee;
+  --surface-hover: #eae6de;
+  --on-surface: #181715;
+  --on-surface-secondary: #5a5853;
+  --hairline: #e2dfd7;
+  --ink-hairline: rgb(24 23 21 / 10%);
+  --ink-hairline-strong: rgb(24 23 21 / 15%);
+  --panel-trace: rgb(255 255 255 / 55%);
+  --panel-trace-strong: rgb(255 255 255 / 60%);
+  --panel-trace-hover: rgb(255 255 255 / 80%);
+  --success: #17613a;
+  --warning: #7a4a00;
+
+  --space-micro: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-14: 3.5rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-page-inline: clamp(var(--space-6), 4vw, var(--space-10));
+  --space-hero-gap: clamp(var(--space-12), 7vw, var(--space-20));
+  --space-hero-block-start: clamp(var(--space-12), 6vw, var(--space-16));
+  --space-hero-block-end: clamp(var(--space-16), 7vw, var(--space-20));
+  --space-page-hero-block: clamp(var(--space-10), 6vw, var(--space-14));
+  --space-layout-gap: clamp(var(--space-8), 4vw, var(--space-14));
+  --space-panel-padding: clamp(var(--space-5), 3vw, var(--space-8));
+  --space-panel-padding-wide: clamp(var(--space-6), 3vw, var(--space-8));
+  --space-lightbox-padding: clamp(var(--space-4), 3vw, var(--space-8));
+
+  --font-size-display: clamp(2.125rem, 0.25rem + 4.5vw, 3.25rem);
+  --font-size-display-hero: clamp(2.125rem, 4vw, 3.25rem);
+  --font-size-headline-large: 1.75rem;
+  --font-size-headline-medium: 1.125rem;
+  --font-size-headline-small: 1.5rem;
+  --font-size-title-large: 1.625rem;
+  --font-size-title-medium: 0.9375rem;
+  --font-size-body-large: 1rem;
+  --font-size-body-medium: 0.875rem;
+  --font-size-body-small: 0.75rem;
+  --font-size-label-large: 0.8125rem;
+  --font-size-label-medium: 0.75rem;
+  --font-size-label-small: 0.6875rem;
+
+  --size-dot: 0.625rem;
+  --size-control-small: 2.125rem;
+  --size-control-medium: 2.25rem;
+  --size-touch-target: 2.75rem;
+  --size-topbar-compact: 3.25rem;
+  --size-avatar: 4.75rem;
+  --size-textarea-min: 6rem;
+  --size-preview-min: 25rem;
+
+  --measure-button-compact: 8.125rem;
+  --measure-button: 10.625rem;
+  --measure-sidebar: 13.75rem;
+  --measure-drawer: 18.75rem;
+  --measure-dialog: 26.25rem;
+  --measure-toast: 35rem;
+  --measure-card: 40rem;
+  --measure-narrow: 45rem;
+  --measure-takeover: 47.5rem;
+  --measure-wide: 70rem;
+
+  --radius-small: 0.75rem;
+  --radius-medium: 1rem;
+
+  --tracking-wide: 0.0375rem;
+  --tracking-upper: 0.0625rem;
+  --tracking-eyebrow: 0.06875rem;
+}

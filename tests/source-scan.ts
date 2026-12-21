@@ -214,11 +214,120 @@ export function findLiteralZIndexes(files: SourceFile[]): Violation[] {
   );
 }
 
+const CSS_SPACING_PROPERTY =
+  /^(?:margin|padding|gap|row-gap|column-gap|scroll-margin|scroll-padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?$/;
+const CSS_SPACING_KEYWORD =
+  /^(?:0|auto|inherit|initial|unset|revert|revert-layer)$/;
+const CSS_SPACING_TOKEN = /^var\((--space-[A-Za-z0-9-]+)\)$/;
+const CSS_LENGTH_LITERAL =
+  /\d*\.?\d+(?:px|rem|em|vw|vh|vmin|vmax|ch|ex|cm|mm|in|pt|pc|q|%)\b/i;
+const ALLOWED_SPACING_TOKEN_SOURCES = new Set(["site/design-tokens.css"]);
+const ALLOWED_SPACING_EXCEPTIONS: Record<string, string[]> = {
+  "src/ui/app-styles.css": [".visually-hidden"],
+};
+
+function isSpacingDeclaration(declaration: CssDeclaration): boolean {
+  return CSS_SPACING_PROPERTY.test(declaration.property);
+}
+
+function spacingComponents(value: string): string[] {
+  const components: string[] = [];
+  let current = "";
+  let depth = 0;
+  for (const char of value) {
+    if (char === "(") depth += 1;
+    if (char === ")") depth -= 1;
+    if (/\s/.test(char) && depth === 0) {
+      if (current !== "") components.push(current);
+      current = "";
+      continue;
+    }
+    current += char;
+  }
+  if (current !== "") components.push(current);
+  return components;
+}
+
+function spacingTokenName(component: string): string | null {
+  return CSS_SPACING_TOKEN.exec(component)?.[1] ?? null;
+}
+
+function isAllowedSpacingComponent(
+  component: string,
+  definedTokens: Set<string>,
+): boolean {
+  if (CSS_SPACING_KEYWORD.test(component)) return true;
+  const token = spacingTokenName(component);
+  return token !== null && definedTokens.has(token);
+}
+
+function definedSpacingTokens(files: SourceFile[]): Set<string> {
+  const tokens = new Set<string>();
+  files.filter((file) => isCssFile(file.path)).forEach((file) => {
+    customProperties(stylesheetRulesets(file)).forEach((_value, name) => {
+      if (name.startsWith("--space-")) tokens.add(name);
+    });
+  });
+  return tokens;
+}
+
+function isSpacingTokenAlias(
+  filePath: string,
+  declaration: CssDeclaration,
+): boolean {
+  return declaration.property.startsWith("--space-") &&
+    !ALLOWED_SPACING_TOKEN_SOURCES.has(filePath);
+}
+
+function isNonTokenSpacingDeclaration(
+  filePath: string,
+  declaration: CssDeclaration,
+  definedTokens: Set<string>,
+): boolean {
+  if (isSpacingDeclaration(declaration)) {
+    return spacingComponents(declaration.value).some(
+      (component) => !isAllowedSpacingComponent(component, definedTokens),
+    );
+  }
+  return isSpacingTokenAlias(filePath, declaration) &&
+    CSS_LENGTH_LITERAL.test(declaration.value);
+}
+
+function nonTokenSpacingViolations(
+  file: SourceFile,
+  allowed: Record<string, string[]>,
+  definedTokens: Set<string>,
+): Violation[] {
+  const exemptions = allowed[file.path] ?? [];
+  return stylesheetRulesets(file).flatMap((ruleset) => {
+    if (exemptions.includes(ruleset.selector)) return [];
+    return ruleset.declarations
+      .filter((declaration) =>
+        isNonTokenSpacingDeclaration(file.path, declaration, definedTokens)
+      )
+      .map((declaration) => ({
+        path: file.path,
+        line: declaration.line,
+        text: declaration.text,
+      }));
+  });
+}
+
+export function findNonTokenSpacingValues(
+  files: SourceFile[],
+  allowed: Record<string, string[]> = ALLOWED_SPACING_EXCEPTIONS,
+): Violation[] {
+  const definedTokens = definedSpacingTokens(files);
+  return files.filter((file) => isCssFile(file.path)).flatMap(
+    (file) => nonTokenSpacingViolations(file, allowed, definedTokens),
+  );
+}
+
 const CSS_OVERLAY_POSITIONS = ["fixed", "sticky"];
 const CSS_OVERLAY_BACKGROUND_PROPERTIES = ["background", "background-color"];
 const CSS_Z_INDEX_LITERAL = /^\s*z-index\s*:\s*-?\d/;
 const ALLOWED_TRANSLUCENT_OVERLAYS: Record<string, string[]> = {
-  "src/ui/styles.css": [".drawer-scrim", ".dialog-backdrop"],
+  "src/ui/app-styles.css": [".drawer-scrim", ".dialog-backdrop"],
 };
 const CSS_AT_BLOCK_START = /^\s*@[\w-]+[^{]*\{/;
 const CSS_BLOCK_OPEN = /\{/;
@@ -930,6 +1039,53 @@ export function findDomEventAccessViolations(
     if (file.path === DOM_EVENT_ACCESS_FILE) return [];
     return violationsOf(file, (line) => DOM_EVENT_ACCESS.test(line));
   });
+}
+
+const DOCS_DIR = "docs";
+const DOC_OVERVIEW_FILES = ["README.md", "AGENTS.md"];
+const DOC_LINE_BUDGET = 800;
+const DOC_LINE_BUDGETS: Record<string, number> = {
+  "docs/architecture.md": 500,
+};
+
+function docLineBudget(path: string): number {
+  return DOC_LINE_BUDGETS[path] ?? DOC_LINE_BUDGET;
+}
+
+function docLineCount(text: string): number {
+  const lines = text.split("\n");
+  return text.endsWith("\n") ? lines.length - 1 : lines.length;
+}
+
+function oversizedViolation(file: SourceFile): Violation[] {
+  const budget = docLineBudget(file.path);
+  const lines = docLineCount(file.text);
+  if (lines <= budget) return [];
+  return [{
+    path: file.path,
+    line: budget,
+    text: `${lines} lines (budget ${budget})`,
+  }];
+}
+
+export function findOversizedDocuments(files: SourceFile[]): Violation[] {
+  return files.flatMap(oversizedViolation);
+}
+
+export async function readDocumentFiles(): Promise<SourceFile[]> {
+  const files: SourceFile[] = [];
+  for await (const entry of Deno.readDir(new URL(`${DOCS_DIR}/`, ROOT))) {
+    if (!entry.isFile || !entry.name.endsWith(".md")) continue;
+    const path = `${DOCS_DIR}/${entry.name}`;
+    files.push({ path, text: await Deno.readTextFile(new URL(path, ROOT)) });
+  }
+  for (const name of DOC_OVERVIEW_FILES) {
+    files.push({
+      path: name,
+      text: await Deno.readTextFile(new URL(name, ROOT)),
+    });
+  }
+  return files;
 }
 
 export function describeViolations(violations: Violation[]): string {

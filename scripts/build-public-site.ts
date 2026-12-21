@@ -210,6 +210,10 @@ async function copyDirectory(source: URL, target: URL): Promise<void> {
 
 async function copyStaticFiles(): Promise<void> {
   await Deno.copyFile(
+    new URL("design-tokens.css", SITE_ROOT),
+    new URL("design-tokens.css", OUTPUT_ROOT),
+  );
+  await Deno.copyFile(
     new URL("site.css", SITE_ROOT),
     new URL("site.css", OUTPUT_ROOT),
   );

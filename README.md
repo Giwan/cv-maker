@@ -122,9 +122,9 @@ deno task desktop:doctor   # read-only diagnosis
 deno task desktop:check    # isolated startup check with temporary window
 ```
 
-Semantics and exit codes: `docs/architecture.md` §7. Smoke test through the real
-webview: `CV_SELFTEST=1 deno task dev` - for CI, point `CV_MAKER_DATA_DIR` and
-`CV_MAKER_EXPORT_DIR` at a temporary folder.
+Semantics and exit codes: `docs/desktop-verification.md`. Smoke test through the
+real webview: `CV_SELFTEST=1 deno task dev` - for CI, point `CV_MAKER_DATA_DIR`
+and `CV_MAKER_EXPORT_DIR` at a temporary folder.
 
 ## Cross-compiling
 
@@ -148,6 +148,7 @@ Targets, manual per-target builds, permissions and platform acceptance:
 | `docs/privacy-and-storage.md`        | privacy and storage contract                 |
 | `docs/pwa-contracts.md`              | session/runtime contracts                    |
 | `docs/pwa-verification.md`           | evidence per claim and open release evidence |
+| `docs/desktop-verification.md`       | desktop identity checks and packaged proof   |
 | `docs/public-site.md`                | public-site requirements/status              |
 | `docs/distribution.md`               | Pages/release requirements/status            |
 | `docs/institutional-distribution.md` | institutional distribution exploration       |

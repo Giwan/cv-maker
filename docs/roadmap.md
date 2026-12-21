@@ -1,7 +1,7 @@
 # Roadmap - CV-maker
 
 The pilot is finished and the PoC approved - the project continues. Code state:
-[architecture.md](architecture.md); design decisions: §9 of the
+[architecture.md](architecture.md); design decisions: §10 of the
 [data model](data-model.md).
 
 ## Pilot - finished

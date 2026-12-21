@@ -130,11 +130,12 @@ Keep a value beside its validation and separate both from side effects.
    membership. Derive lists, types and accept strings from their source. Store
    external lookup keys as constants. Use one named loader per dynamic import
    specifier.
-8. **Use CSS tokens.** In `site/site.css` and `src/ui/styles.css`, define
+8. **Use CSS tokens.** In `site/site.css` and `src/ui/app-styles.css`, define
    colours and `z-index` layers only in `:root` and reference them with `var()`.
-   Use `rem` role tokens for font sizes and `em` for media queries. Overlays
-   keep opaque surfaces: a `position: fixed` or `sticky` element must not have a
-   translucent background — the scanner fails the test.
+   Margin, padding and gap use the shared `--space-*` tokens from
+   `site/design-tokens.css`. Use `rem` role tokens for font sizes and `em` for
+   media queries. Overlays keep opaque surfaces: a `position: fixed` or `sticky`
+   element must not have a translucent background — the scanner fails the test.
 
 ## Exceptions are reusable functions
 
@@ -175,8 +176,8 @@ line number.
 ## Platform fact: the webview is WKWebView
 
 The desktop app runs in `laufey_webview`, which embeds WKWebView on macOS. The
-pitfalls are in `docs/architecture.md` (§2.5, §7); the two that affect testing
-are:
+pitfalls are in `docs/architecture.md` (§2.5) and
+`docs/desktop-verification.md`; the two that affect testing are:
 
 - Verify tab order structurally (DOM + tabindex attributes), not with simulated
   `KeyboardEvent`s - those never move the real focus. Real keystrokes can only
@@ -189,7 +190,7 @@ are:
 For changes to desktop branding, the launcher, backend preparation or Deno, run
 `deno task verify`, `deno task desktop:check` and `deno task desktop:doctor`.
 Task semantics, the Deno upgrade note and the naming checks live in
-`docs/architecture.md` §7 and `docs/roadmap.md`; do not restate them here.
+`docs/desktop-verification.md` and `docs/roadmap.md`; do not restate them here.
 
 - Native tasks require macOS/Swift; do not broaden the permissions of `verify`
   to run them as well. Never use Dock/LaunchServices resets as an automatic
@@ -197,14 +198,30 @@ Task semantics, the Deno upgrade note and the naming checks live in
 
 ## Updating documentation
 
-Are you changing behaviour or files? Update `README.md` (status, tasks,
-outstanding items), `docs/architecture.md` (as-built) and the relevant document
-in `docs/`. UI text lives in `src/locales/` dictionaries; documentation follows
-the language rule above.
+Are you changing behaviour or files? Update the document that **owns** the fact:
+`README.md` (status, tasks, outstanding items) or the relevant document in
+`docs/` (`README.md` indexes them). `docs/architecture.md` is the exception: it
+records only layer boundaries, runtime compositions and decisions, and links to
+the owning doc for everything else. UI text lives in `src/locales/`
+dictionaries; documentation follows the language rule above.
+
+Three rules keep the set readable:
+
+- **One fact, one home.** A fact lives in its owning document; everywhere else
+  links to it. Never retell a mechanism in a second document - when the two
+  disagree, the owner is right and the copy is a bug.
+- **Docs own the why.** Decisions, constraints, invariants and alternatives
+  belong in docs; the code already shows the what. Name landmark files and
+  modules for orientation, but do not transcribe function bodies, CSS classes or
+  parameter lists.
+- **Budgets are enforced.** The conventions test fails when
+  `docs/architecture.md` exceeds 500 lines or any other document in `docs/`,
+  `README.md` or `AGENTS.md` exceeds 800. Adding to a full document means
+  splitting or moving detail to the owner, not growing the file.
 
 Docs are quick overviews, not treatises: short sentences, bullets and small
 tables; no dense paragraphs. Keep only what a reader needs at a glance; move
 important detail into a linked document and list it under a References section.
-This applies doubly to `AGENTS.md` and `README.md`: both stay lean and point to
-`docs/` instead of duplicating it. Write and review all technical prose with the
-`technical-writing` skill (`~/.config/devin/skills/technical-writing/`).
+Write and review all technical prose with the `technical-writing` skill
+(`~/.config/devin/skills/technical-writing/`) and finish with its
+`reviewing-technical-prose` checklist.

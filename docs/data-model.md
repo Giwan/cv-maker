@@ -2,7 +2,7 @@
 
 _This document describes the data contracts as the code uses them: the questions
 file, the draft and the mapping to JSON Resume. Where files live and how the
-layers work together: [architecture.md](architecture.md). Design decisions: §9.
+layers work together: [architecture.md](architecture.md). Design decisions: §10.
 Browser storage and runtime contracts: [pwa-contracts.md](pwa-contracts.md) and
 [privacy-and-storage.md](privacy-and-storage.md)._
 
@@ -315,7 +315,25 @@ as questions; the data model already supports them.
 5. **Groups:** match on the group `qid`; within it on child `qid`. A changed
    child `qid` counts as a new question.
 
-## 8. Validation
+## 8. The CV export envelope
+
+An exported CV PDF carries the draft and photo as two embedded attachments, so
+it can be reopened for editing:
+
+- `cv-data.json` - the draft in a `CvExport` envelope (`kind` `cv-maker/cv`,
+  `schemaVersion`, `source`), following the `QuestionExport` pattern of §7.1.
+- `cv-foto.<ext>` - the raw photo bytes, more efficient than base64 in JSON.
+
+`src/pdf/data.ts` writes them with `doc.attach()`; reading traverses the
+`Names`/`EmbeddedFiles` tree of the PDF catalogue because pdf-lib has no public
+API for it. Only the flat name array that pdf-lib writes is supported; a
+deviating `kind` or `schemaVersion`, a missing or damaged attachment and
+oversized input each reject with their own coded error, resolved to dictionary
+text at the UI boundary. On import the question-set reference inside the
+envelope is classified first (matching / older version / unknown) before any
+adoption; the `qid` matching rules of §7.2 apply to the retained answers.
+
+## 9. Validation
 
 `src/validate.ts` validates when saving in the editor, on import and when
 reading the questions file and draft.
@@ -332,7 +350,7 @@ reading the questions file and draft.
   `steps[2].questions[1].options`) and nothing is written away. An invalid saved
   questions file falls back to the default set on loading.
 
-## 9. Decisions
+## 10. Decisions
 
 _The design decisions of the pilot. The Roadmap points here._
 

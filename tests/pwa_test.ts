@@ -49,6 +49,12 @@ Deno.test("pwa html: manifest, theme colour and apple icon are linked", async ()
   assert(html.includes('rel="manifest"'));
   assert(html.includes('name="theme-color"'));
   assert(html.includes('rel="apple-touch-icon"'));
+  assert(html.includes('href="../../site/design-tokens.css"'));
+  assert(html.includes('href="../ui/app-styles.css"'));
+  assert(
+    html.indexOf("design-tokens.css") < html.indexOf("../ui/app-styles.css"),
+    "De gedeelde spacing-tokens moeten voor app-styles.css laden",
+  );
 });
 
 Deno.test("pwa build: the service worker precaches the real hashed output", async () => {
@@ -189,12 +195,12 @@ Deno.test("pwa update: a synchronous flush failure does not skip storage settlin
 });
 
 Deno.test("pwa update dialog: small viewports keep the confirmation reachable", async () => {
-  const styles = await text("src/ui/styles.css");
+  const styles = await text("src/ui/app-styles.css");
   const backdrop = styles.match(/\.dialog-backdrop\s*\{[^}]+\}/)?.[0] ?? "";
   const dialog = styles.match(/\.dialog\s*\{[^}]+\}/)?.[0] ?? "";
 
   assert(backdrop.includes("overflow-y: auto"));
-  assert(dialog.includes("max-height: calc(100dvh - 32px)"));
+  assert(dialog.includes("max-height: calc(100dvh - var(--space-8))"));
   assert(dialog.includes("overflow-y: auto"));
 });
 

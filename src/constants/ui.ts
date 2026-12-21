@@ -29,7 +29,7 @@ export const BUTTON_CLASS = {
   outlined: "outlined-button",
 } as const;
 
-export const SHELL_NARROW_QUERY = "(max-width: 900px)";
+export const SHELL_NARROW_QUERY = "(max-width: 56.25em)";
 
 export const TOAST_KIND = {
   info: "info",

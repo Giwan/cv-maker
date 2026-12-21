@@ -6,6 +6,8 @@ import {
   findLiteralZIndexes,
   findMisplacedIconPaths,
   findMisplacedTypes,
+  findNonTokenSpacingValues,
+  findOversizedDocuments,
   findRawEmptyChecks,
   findRawFallbacks,
   findRawStringComparisons,
@@ -13,6 +15,7 @@ import {
   findRepeatedDynamicImports,
   findRepeatedTechnicalLiterals,
   findTranslucentOverlayBackgrounds,
+  readDocumentFiles,
   readSourceFiles,
 } from "./source-scan.ts";
 import { findJsxViolations } from "./jsx-scan.ts";
@@ -75,10 +78,10 @@ Deno.test("de scanner herkent commentaar", () => {
 
 Deno.test("kleuren in de stylesheets gaan via custom properties", async () => {
   const siteCss = await Deno.readTextFile("site/site.css");
-  const appCss = await Deno.readTextFile("src/ui/styles.css");
+  const appCss = await Deno.readTextFile("src/ui/app-styles.css");
   const violations = findHardcodedCssColours([
     { path: "site/site.css", text: siteCss },
-    { path: "src/ui/styles.css", text: appCss },
+    { path: "src/ui/app-styles.css", text: appCss },
   ]);
   assert(
     violations.length === 0,
@@ -114,10 +117,10 @@ Deno.test("de scanner herkent hardcoded css-kleuren", () => {
 });
 
 Deno.test("overlay-oppervlakken hebben een dekkende achtergrond", async () => {
-  const appCss = await Deno.readTextFile("src/ui/styles.css");
+  const appCss = await Deno.readTextFile("src/ui/app-styles.css");
   const siteCss = await Deno.readTextFile("site/site.css");
   const violations = findTranslucentOverlayBackgrounds([
-    { path: "src/ui/styles.css", text: appCss },
+    { path: "src/ui/app-styles.css", text: appCss },
     { path: "site/site.css", text: siteCss },
   ]);
   assert(
@@ -185,10 +188,10 @@ Deno.test("de scanner herkent transparante overlay-achtergronden", () => {
 
 Deno.test("z-index-lagen gaan via custom properties", async () => {
   const siteCss = await Deno.readTextFile("site/site.css");
-  const appCss = await Deno.readTextFile("src/ui/styles.css");
+  const appCss = await Deno.readTextFile("src/ui/app-styles.css");
   const violations = findLiteralZIndexes([
     { path: "site/site.css", text: siteCss },
-    { path: "src/ui/styles.css", text: appCss },
+    { path: "src/ui/app-styles.css", text: appCss },
   ]);
   assert(
     violations.length === 0,
@@ -198,12 +201,78 @@ Deno.test("z-index-lagen gaan via custom properties", async () => {
   );
 });
 
-Deno.test("media-query-constanten komen letterlijk voor in styles.css", async () => {
-  const css = await Deno.readTextFile("src/ui/styles.css");
+Deno.test("margin, padding en gap gaan via spacing-tokens", async () => {
+  const siteCss = await Deno.readTextFile("site/site.css");
+  const appCss = await Deno.readTextFile("src/ui/app-styles.css");
+  const tokens = await Deno.readTextFile("site/design-tokens.css");
+  const violations = findNonTokenSpacingValues([
+    { path: "site/site.css", text: siteCss },
+    { path: "src/ui/app-styles.css", text: appCss },
+    { path: "site/design-tokens.css", text: tokens },
+  ]);
+  assert(
+    violations.length === 0,
+    `Gebruik --space-* tokens, 0, auto of CSS-wide keywords:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent non-token spacing", () => {
+  const tokens = [
+    ":root {",
+    "  --space-4: 1rem;",
+    "  --space-8: 2rem;",
+    "}",
+  ].join("\n");
+  const text = [
+    ":root {",
+    "  --space-local: 13px;",
+    "}",
+    ".card {",
+    "  padding: 16px;",
+    "  margin: 0 auto;",
+    "  gap: var(--space-4);",
+    "}",
+    ".fluid {",
+    "  padding: clamp(var(--space-4), 3vw, var(--space-8));",
+    "}",
+    ".calc {",
+    "  margin: calc(100% - var(--space-4));",
+    "}",
+    ".unknown {",
+    "  margin: var(--space-missing);",
+    "}",
+    ".alias {",
+    "  padding: var(--space-local);",
+    "}",
+    ".hidden {",
+    "  margin: -1px;",
+    "}",
+  ].join("\n");
+  const violations = findNonTokenSpacingValues(
+    [
+      { path: "site/design-tokens.css", text: tokens },
+      { path: "site/probe.css", text },
+    ],
+    { "site/probe.css": [".hidden"] },
+  );
+
+  assertEquals(violations.map((violation) => violation.line), [
+    2,
+    5,
+    10,
+    13,
+    16,
+  ]);
+});
+
+Deno.test("media-query-constanten komen letterlijk voor in app-styles.css", async () => {
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
   for (const query of [SHELL_NARROW_QUERY, PREVIEW_RAIL_WIDE_QUERY]) {
     assert(
       css.includes(`@media ${query}`),
-      `De media-query ${query} uit de constants moet letterlijk in src/ui/styles.css staan.`,
+      `De media-query ${query} uit de constants moet letterlijk in src/ui/app-styles.css staan.`,
     );
   }
 });
@@ -443,4 +512,23 @@ Deno.test("de scanner herkent een kale fallback", () => {
     { path: "src/selftest.ts", text: 'const text = node.textContent ?? "";' },
   ]);
   assertEquals(violations.length, 4);
+});
+
+Deno.test("documenten blijven binnen hun regelbudget", async () => {
+  const violations = findOversizedDocuments(await readDocumentFiles());
+  assert(
+    violations.length === 0,
+    `Splits het document of verplaats detail naar de eigenaar:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("de scanner herkent een te lang document", () => {
+  const violations = findOversizedDocuments([
+    { path: "docs/architecture.md", text: "regel\n".repeat(501) },
+    { path: "docs/design.md", text: "regel\n".repeat(801) },
+    { path: "docs/design.md", text: "regel\n".repeat(400) },
+  ]);
+  assertEquals(violations.length, 2);
 });
