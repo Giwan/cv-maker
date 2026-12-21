@@ -6,7 +6,7 @@ layers work together: [architecture.md](architecture.md). Design decisions: §10
 Browser storage and runtime contracts: [pwa-contracts.md](pwa-contracts.md) and
 [privacy-and-storage.md](privacy-and-storage.md)._
 
-## 1. Purpose and starting points
+## 1. Purpose and starting points 🎯
 
 Three kinds of data, three contracts:
 
@@ -25,7 +25,7 @@ Starting points:
   IndexedDB records on the same device.
 - **Everything local.** No application network API, no external assets.
 
-## 2. Files and their roles
+## 2. Files and their roles 🗂️
 
 | File                                  | Role                              | Location                                          | Lifetime                          |
 | ------------------------------------- | --------------------------------- | ------------------------------------------------- | --------------------------------- |
@@ -44,7 +44,7 @@ Starting points:
 - `CV_MAKER_DATA_DIR` and `CV_MAKER_EXPORT_DIR` override the app-data and
   question-export paths.
 
-## 3. `cv-vragen.json` - question definitions
+## 3. `cv-vragen.json` - question definitions 📋
 
 The format is the `QuestionSet` from `src/types/questions.ts`; the default set
 in `src/questions.ts` is the example of a valid set.
@@ -129,7 +129,7 @@ checkbox for an ongoing period.
 - The draft preserves `{ id, version }` of the questions used (§4). On a
   deviating version the app reuses answers by `qid` (§7).
 
-## 4. `.concept.json` - session state
+## 4. `.concept.json` - session state 💾
 
 ### 4.1 Form
 
@@ -206,7 +206,7 @@ checkbox for an ongoing period.
 - **Finishing:** “Afronden en gegevens wissen” removes the active stored draft
   and the photo after explicit confirmation.
 
-## 5. Mapping to JSON Resume
+## 5. Mapping to JSON Resume 🔗
 
 `src/resume.ts` reads `answers` + `cv-vragen.json` and produces one JSON Resume
 document; the PDF generator renders it. The mapping is generic: `map` is a path
@@ -254,7 +254,7 @@ becomes a `{ name }` in `skills[]`.
 - **`additionalProperties`:** the JSON Resume schema allows extra fields; own
   additions live under `custom` and are ignored by the PDF.
 
-## 6. Default set
+## 6. Default set ✅
 
 Seven steps (`src/questions.ts`):
 
@@ -275,7 +275,7 @@ Deliberately **not** in the default set: `profiles`, `projects`, `awards`,
 `publications`, `volunteer`, `interests`, `references`. They can be added later
 as questions; the data model already supports them.
 
-## 7. Import and export of questions
+## 7. Import and export of questions 📥
 
 ### 7.1 Export form
 
@@ -315,7 +315,7 @@ as questions; the data model already supports them.
 5. **Groups:** match on the group `qid`; within it on child `qid`. A changed
    child `qid` counts as a new question.
 
-## 8. The CV export envelope
+## 8. The CV export envelope 📄
 
 An exported CV PDF carries the draft and photo as two embedded attachments, so
 it can be reopened for editing:
@@ -333,7 +333,7 @@ text at the UI boundary. On import the question-set reference inside the
 envelope is classified first (matching / older version / unknown) before any
 adoption; the `qid` matching rules of §7.2 apply to the retained answers.
 
-## 9. Validation
+## 9. Validation 🧪
 
 `src/validate.ts` validates when saving in the editor, on import and when
 reading the questions file and draft.
@@ -350,7 +350,7 @@ reading the questions file and draft.
   `steps[2].questions[1].options`) and nothing is written away. An invalid saved
   questions file falls back to the default set on loading.
 
-## 10. Decisions
+## 10. Decisions ✅
 
 _The design decisions of the pilot. The Roadmap points here._
 

@@ -30,7 +30,7 @@ text:
 | ⚠️ No encryption/vault claim              | Stored drafts in IndexedDB or the app data directory are not encrypted. Other users of the same browser profile/OS account, and extensions, may read them.                                                                                                   |
 | ⚠️ No certification claim                 | Open source and local processing improve verifiability but are not GDPR certification or a security audit.                                                                                                                                                   |
 
-## 2. Data matrix
+## 2. Data matrix 💾
 
 Per data kind: where it lives, for how long, whether it crosses the network and
 how it is cleared. “App write activity” means what the application itself
@@ -55,7 +55,7 @@ persists in `localStorage` (`preview-rail-width`) as a UI preference through
 `src/ui-preact/local-storage.ts`. It holds no personal data and is not covered
 by the draft consent flow.
 
-### PDF attachments
+### PDF attachments 📄
 
 The export PDF embeds more than the visible page: the full draft data
 (`cvExportEnvelope` in `src/pdf/data.ts`) **and** the original photo bytes,
@@ -74,7 +74,7 @@ visible-content-only variant is a later product choice, out of scope now.
 - The app cannot know who is at the device; there is no authentication, and that
   is deliberate. The limit is communicated, not hidden.
 
-## 3. Temporary ↔ remembered: consent per draft
+## 3. Temporary ↔ remembered: consent per draft 🔐
 
 1. **Temporary is the default.** Every new draft - including one imported from
    PDF - starts temporary. No global setting auto-remembers.
@@ -277,7 +277,7 @@ Additional rows - import, restart, tab conflict and app update:
 Deployment details of the dedicated custom domain remain owner actions (see
 [distribution.md](distribution.md)).
 
-## 6. Relationship to the existing code
+## 6. Relationship to the existing code 🗂️
 
 - Desktop: `.concept.json` and photo files are persistent local application data
   (`src/store/concept.ts`, `src/store/photos.ts`), cleared only after explicit
@@ -295,7 +295,7 @@ Deployment details of the dedicated custom domain remain owner actions (see
 - Question-set storage (editor) remains configuration, outside the consent flow,
   and is not conflated with personal-data storage in the UI.
 
-## References
+## References 📖
 
 - MDN - Storage quotas and eviction criteria:
   `https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria`

@@ -6,7 +6,7 @@
 > localisation ([localisation.md](localisation.md)) so institutions submit a
 > stable multilingual `QuestionSet` format.
 
-## Goal and constraints
+## Goal and constraints 🎯
 
 Institutions need their workstations to use a centrally managed question set.
 The proposed distribution uses static files and reviewed git submissions,
@@ -18,7 +18,7 @@ without accounts or a backend processing CV content.
 | Institution subpath | Institution question set on shared hosting | Maintainer reviews and publishes; offline clients may retain an older version |
 | Fork/self-host      | Institution controls its own deployment    | Institution merges upstream, rebuilds and redeploys                           |
 
-## Institution context through the URL
+## Institution context through the URL 🔗
 
 Proposed routing uses `<app-base>/<institution>/`. In the combined artefact,
 `<app-base>` is `<site-base>/app/`, giving `/app/<institution>/` on a custom
@@ -41,7 +41,7 @@ requires real-browser verification. The current public manifest scopes the whole
 app subtree, so co-installation and link capture with overlapping institution
 scopes need testing.
 
-## Technical prerequisites
+## Technical prerequisites 🧩
 
 ### Question loading and compatibility
 
@@ -122,7 +122,7 @@ separate origins where institutions require a browser security boundary.
   institution-specific; changing it requires checking every shared write and
   takeover operation.
 
-## Proposed build and validation boundary
+## Proposed build and validation boundary 🧪
 
 A proposed source layout is `institutions/<slug>/`, containing reviewed question
 JSON and data-only metadata. The build would validate inputs, emit institution
@@ -151,7 +151,7 @@ missing configuration, cross-institution drafts/PDFs and tab takeover. Record
 real-browser installation, overlapping manifest scope and update evidence
 separately; current checks do not establish these proposed behaviours.
 
-## Publication and self-hosting
+## Publication and self-hosting 📦
 
 Proposed rollout: an institution exports its questions, submits a PR, and the
 maintainer reviews and publishes the static artefact. Clients use the approved
@@ -170,7 +170,7 @@ Self-hosted builds need the matching deployment base and worker scope. Run
 plus checks on the actual deployment. Follow [distribution.md](distribution.md)
 for hosting limits and release evidence.
 
-## Product and governance decisions
+## Product and governance decisions ✅
 
 - Is configuration limited to questions, or does it include approved branding?
 - What should users see when institution configuration is removed, renamed or
@@ -180,7 +180,7 @@ for hosting limits and release evidence.
 - Which draft-list and tab-ownership policy supports shared workstations?
   Confirm it alongside the technical changes above.
 
-## References
+## References 📖
 
 - [roadmap.md](roadmap.md) - central question management
 - [distribution.md](distribution.md) - hosting, base paths and release evidence

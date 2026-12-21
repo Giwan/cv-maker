@@ -7,7 +7,7 @@
 > distribution so institutions build on a stable multilingual `QuestionSet`
 > format.
 
-## Goal and constraints
+## Goal and constraints 🎯
 
 Non-Dutch-speaking clients should use the wizard and read the public site in
 their own language, and institutions should author question sets in more than
@@ -37,7 +37,7 @@ sets asynchronously and submits them through a reviewed pipeline; changing the
 | 2     | Public site (`site/`, `build-pages-artifact.ts`)             | 1          |
 | 3     | Institutional distribution on the multilingual format        | 1          |
 
-## Invariants
+## Invariants ✅
 
 These hold across the whole design and drive the implementation plan:
 
@@ -62,7 +62,7 @@ These hold across the whole design and drive the implementation plan:
   boundaries in `tests/source-scan.ts` stay green; the UI hook lives under
   `src/ui-preact/`.
 
-## Phase 1 implementation plan
+## Phase 1 implementation plan 🗺️
 
 Ordered, testable steps. Each lands green under `deno task verify`.
 
@@ -248,7 +248,7 @@ Ordered, testable steps. Each lands green under `deno task verify`.
 - Document the dictionary-as-data convention in `conventions.md`; update
   `architecture.md` and `README.md` as the steps land.
 
-## Phase 2 - public site (landed)
+## Phase 2 - public site (landed) ✅
 
 `site/pages/<locale>/*.html` contains one static fragment set per locale,
 assembled by [`build-public-site.ts`](../scripts/build-public-site.ts) and then
@@ -265,7 +265,7 @@ template renders the correct `lang`, `hreflang` alternates, visible language
 navigation and localised chrome. App links carry `?lang=` into `pickLocale`, and
 the app's link back to the site follows the active locale.
 
-## Phase 3 - distribution on the multilingual format
+## Phase 3 - distribution on the multilingual format 📦
 
 With the schema stable, implement
 [institutional-distribution.md](institutional-distribution.md): async
@@ -274,7 +274,7 @@ persistence and institution ID protection, subpath routing and on-demand service
 worker caching. Institution submissions declare supported locales per set; the
 review checks extend to translation completeness.
 
-## Product decisions
+## Product decisions ✅
 
 Decided for Phases 1 and 2:
 
@@ -301,7 +301,7 @@ Still open:
 - Non-WinAnsi scripts need embedded fonts (`@pdf-lib/fontkit` plus a TTF/OTF
   subset) - a separate project, not Phase 1.
 
-## Non-goals and costs
+## Non-goals and costs ⚠️
 
 - No RTL layout work; WinAnsi-covering locales only (see constraints).
 - No runtime translation requests: every string ships in the artefact, so each
@@ -312,7 +312,7 @@ Still open:
 - Phases 1 and 2 cover `nl-NL` and `en-GB` only; further locales are dictionary,
   fragment and route additions, not architecture changes.
 
-## References
+## References 📖
 
 - [institutional-distribution.md](institutional-distribution.md) - Phase 3
   design exploration

@@ -171,7 +171,7 @@ result. Screenshots or recordings may contain synthetic fixtures only.
 A release claim may be published only when its row has real evidence. Local
 implementation success is necessary but not sufficient for these rows.
 
-## References
+## References 📖
 
 - MDN - Storage quotas and eviction:
   `https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria`

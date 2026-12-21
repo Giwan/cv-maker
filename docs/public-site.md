@@ -7,7 +7,7 @@
 Legend: 🎯 goal · ✅ implemented/decided · ⚠️ caveat/honest limit · 🔒 privacy ·
 📦 distribution · 🧪 verification · 🧩 architecture
 
-## 🎯 Goal and core message
+## Goal and core message 🎯
 
 A static site explains plainly what CV Maker does, where data remains and what
 is built/tested. It earns trust through evidence, not sales.
@@ -27,7 +27,7 @@ is built/tested. It earns trust through evidence, not sales.
   `/app/`), but a path is no storage boundary on a shared origin - see
   [distribution.md](distribution.md).
 
-## Audiences and pages
+## Audiences and pages 👥
 
 | Audience                                   | Needs                                                                        |
 | ------------------------------------------ | ---------------------------------------------------------------------------- |
@@ -48,7 +48,7 @@ Seven implemented pages:
 | Evidence/source   | MIT licence, repository, architecture, contracts, verification, risks                     |
 | FAQ/contact       | common questions; reporting-route placeholder until the owner chooses it, no backend form |
 
-## 🔒 Privacy evidence, not rhetoric
+## Privacy evidence, not rhetoric 🔒
 
 Every privacy sentence needs status plus evidence.
 
@@ -67,7 +67,7 @@ anonymity, unperformed audit/certification/penetration testing, immunity through
 open source, completed browser downloads, or storage isolation by path/cache
 prefix.
 
-## Honest enterprise status
+## Honest enterprise status ⚠️
 
 Say explicitly: no portal, central client database, synchronisation, accounts,
 roles, SSO or audit dashboard exists. Central question management is future
@@ -78,7 +78,7 @@ change the MIT licence. Unsigned/unnotarised builds may trigger platform
 warnings - a distribution limitation, not proof of unsafe content. A named
 reviewer approves institutional copy before publication.
 
-## Open-source credibility and downloads
+## Open-source credibility and downloads 📦
 
 Open source makes source, tags, release artefacts and build instructions
 checkable; host, supply-chain and device risks remain. “Reproducible” requires
@@ -177,7 +177,7 @@ shares the same tokens and font pairing.
   `<use>`; page fragments never inline drawings. Icon paths derive from Material
   Symbols (Apache-2.0); fonts and the illustration are OFL/original.
 
-## Content requirements and out of scope
+## Content requirements and out of scope 📋
 
 - Plain Dutch or British English accessible HTML: logical headings, contrast,
   keyboard operation, useful alt text and a correct `lang` attribute per page.
@@ -197,7 +197,7 @@ A/B tests or social embeds; real testimonials; unsupported compliance claims;
 site-driven automatic updates; a second wizard; job advice, vacancy matching or
 CV assessment; deployment itself.
 
-## First-version acceptance
+## First-version acceptance ✅
 
 1. Core pages work statically under the base path; links point to the release.
 2. Every claim has status/evidence; enterprise capabilities and limits are

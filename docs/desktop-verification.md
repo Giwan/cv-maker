@@ -4,14 +4,14 @@ _How the packaged macOS identity and the packaged wizard bundle are proven. Why
 the desktop exists and how the layers fit: [architecture.md](architecture.md);
 release flow: `README.md`._
 
-## The smoke test
+## The smoke test 🧪
 
 `CV_SELFTEST=1` is a static import in `main.ts`, so `deno desktop` includes it
 in the compiled runtime. It navigates the wizard to `nl-NL` before driving it
 because its interaction fixtures use the Dutch labels; broader start-screen
 interaction remains manual platform evidence.
 
-## Identity checks
+## Identity checks 🖥️
 
 `desktop:doctor` reads configuration and available bundles, and has
 `desktop-inspect.swift` examine registered project instances through
@@ -39,7 +39,7 @@ to stop it. After confirmed shutdown the temporary directory is removed; on
 clean-up failure it is retained and the task fails. SIGINT/SIGTERM route through
 the same clean-up.
 
-## Exit codes
+## Exit codes ✅
 
 `desktop:doctor` exits 0 when the configuration and all found bundles are
 correct and at least one active project instance matches; exit 1 follows on any
@@ -57,7 +57,7 @@ produces an actionable error, not a hidden production build. Native tasks
 require macOS; outside macOS no native success is implied. `verify` retains its
 existing permissions and does not start a GUI.
 
-## Packaged wizard proof
+## Packaged wizard proof 📦
 
 Three runtime facts matter for harnesses:
 
@@ -89,7 +89,7 @@ isolated `.concept.json` so the debounced autosave through `saveConcept` is
 proven end to end. Only its own child processes are stopped; the temporary
 directory is removed and the rename reverted in `finally`.
 
-## Regression tests
+## Regression tests 🔁
 
 `tests/desktop-diagnostics_test.ts` covers incomplete reports, configuration
 drift, no/multiple instances and false-positive process metadata. The separate

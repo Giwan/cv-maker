@@ -47,7 +47,7 @@ flowchart TD
 | Public information site    | Explains the tool, privacy boundaries, download verification, enterprise status. Static, own build boundary and output.                                                             | May share small metadata and visual tokens; never session state, photo storage or wizard bundle. Linking shares no data: no shared login, no CV content in URLs. |
 | Future organisation portal | Requirements and boundaries only; deferred.                                                                                                                                         | App and site must not depend on it; release 1 must not block on it.                                                                                              |
 
-## 3. Implemented composition
+## 3. Implemented composition 🧩
 
 ```mermaid
 flowchart TD
@@ -69,7 +69,7 @@ The editor UI is shared source but its file port is desktop-only; without
 desktop bindings it renders an honest unavailable state rather than a browser
 storage fallback.
 
-## 4. Folder responsibilities
+## 4. Folder responsibilities 🗂️
 
 | Implemented path                           | Responsibility                                                                                                 | Explicit boundary                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -110,7 +110,7 @@ convention rules), PWA source/build scans and browser-storage coordinator tests.
 and scans it for `/api`; the real offline browser/device matrix remains external
 evidence.
 
-## 6. Runtime composition
+## 6. Runtime composition 🔀
 
 ### 6.1 Browser/PWA
 
@@ -153,7 +153,7 @@ as production (`deno task dev:web`); the desktop shell serves the embedded copy.
 This removes the risk that a production browser build silently depends on a
 development endpoint.
 
-## 7. Role of Deno, Vite, Pages, Fresh, Astro
+## 7. Role of Deno, Vite, Pages, Fresh, Astro 🛠️
 
 | Technology         | Suitable for                                                                                    | Not suitable / not proven                                                                                          |
 | ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -206,7 +206,7 @@ webview and stays the only renderer for preview and export:
 ⚠️ Signing and notarisation are release evidence for the owner; they are not
 architecture blockers.
 
-## 10. Top risks and countermeasures
+## 10. Top risks and countermeasures ⚠️
 
 | Risk                                           | Countermeasure                                                                            |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------- |

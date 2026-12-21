@@ -29,7 +29,7 @@ flowchart TD
   render and download services. Optional services are nullable in UI props
   instead of being guessed from user agents.
 
-## 2. Session controller contract
+## 2. Session controller contract 🔗
 
 `src/types/application.ts` defines the active-session boundary:
 
@@ -62,7 +62,7 @@ The controller does not save by itself. `SaveCoordinator`
 flushes on accepted step changes, orders asynchronous saves through a queue and
 can be explicitly flushed with `saveNow()`.
 
-## 3. Browser storage contract
+## 3. Browser storage contract 💾
 
 `src/types/browser-storage.ts` is authoritative. Intent and mode are separate:
 
@@ -133,7 +133,7 @@ exclusion is a hard requirement, not an optimisation. The operation queue is per
 coordinator instance and preserves user-action order; timers cancelled before a
 clear may not recreate the record.
 
-## 4. Tab ownership contract
+## 4. Tab ownership contract 🔀
 
 `src/types/browser-tabs.ts` and `src/constants/browser-tabs.ts` define one
 active writer per origin. Lock and BroadcastChannel are both named
@@ -163,7 +163,7 @@ browser level, after which another tab can complete an explicit takeover.
 Unsupported primitives block active editing honestly - no silent fallback to
 unsafe multi-writer behaviour.
 
-## 5. Question-set compatibility contract
+## 5. Question-set compatibility contract 🔗
 
 `src/types/question-compatibility.ts` classifies an imported or resumed draft
 against the active set:
@@ -180,7 +180,7 @@ answers whose `qid` no longer exists remain preserved but are not rendered.
 Cancelling discards the import. Imported browser drafts always start temporary
 until the separate storage opt-in.
 
-## 6. PDF, preview and export contracts
+## 6. PDF, preview and export contracts 📄
 
 The shared render path remains `renderPdf` in `src/pdf.ts`; preview and export
 use the same bytes. Runtime adapters supply input/output differences:
@@ -207,7 +207,7 @@ Preview state in `src/types/ui/preview.ts` is `rendering`, `ready` or `failed`.
 A ready preview owns an object URL and page count; preview bytes/URLs are
 managed resources, not a second persistent copy.
 
-## 7. Clear and finish action matrix
+## 7. Clear and finish action matrix ✅
 
 | User action                        | In-memory draft | Stored copy                         | Preview/photo object URLs | Pending save timers |
 | ---------------------------------- | --------------- | ----------------------------------- | ------------------------- | ------------------- |
@@ -240,7 +240,7 @@ The update does not delete user data; service-worker caches contain application
 assets only. Browser storage can preserve a remembered draft, but the exported
 PDF remains the reliable copy.
 
-## 8. UI view-model contracts
+## 8. UI view-model contracts 🧩
 
 Wizard props in `src/types/ui/wizard.ts` are narrow service bundles, not a broad
 context object:
@@ -257,7 +257,7 @@ Desktop and browser can omit unsupported services without pretending the
 capability exists. Dialog props are explicit and controlled; UI copy comes from
 the active locale dictionary.
 
-## 9. Version and compatibility contracts
+## 9. Version and compatibility contracts 🔖
 
 Three versions are deliberately separate:
 
@@ -274,7 +274,7 @@ development records (no public browser release exists, so migration is out of
 scope). Any future public schema change must add a tested migration or an honest
 incompatibility path before release.
 
-## 10. Transport and binary boundaries
+## 10. Transport and binary boundaries 🔗
 
 Desktop bindings transport typed commands/results between webview and Deno.
 Browser composition calls the same application/domain use cases directly. There
@@ -286,7 +286,7 @@ URLs, never as base64-in-draft JSON. The portable in-draft photo reference is
 `cv-photo:<file>`; desktop may additionally expose a `file://` path for native
 integration, but exported PDFs embed the bytes.
 
-## 11. Resource ownership and lifecycle
+## 11. Resource ownership and lifecycle ♻️
 
 - Preview and photo object URLs have one owner and are revoked on replacement,
   exit or finish; blob-download URLs use the bounded post-click grace period
@@ -300,7 +300,7 @@ integration, but exported PDFs embed the bytes.
 - `beforeunload` is only a best-effort warning/flush hook. Durability comes from
   normal debounced and explicit saves.
 
-## 12. Non-goals
+## 12. Non-goals ⚠️
 
 These contracts deliberately do not provide:
 
@@ -312,7 +312,7 @@ These contracts deliberately do not provide:
 - organisation-portal authentication or authorisation;
 - automatic migration of pre-release development drafts.
 
-## 13. Remaining verification boundary
+## 13. Remaining verification boundary 🧪
 
 The contracts are implemented and covered by the automated/local evidence in
 [pwa-verification.md](pwa-verification.md). What remains open is not a contract

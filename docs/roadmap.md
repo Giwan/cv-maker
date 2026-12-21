@@ -4,7 +4,7 @@ The pilot is finished and the PoC approved - the project continues. Code state:
 [architecture.md](architecture.md); design decisions: §10 of the
 [data model](data-model.md).
 
-## Pilot - finished
+## Pilot - finished ✅
 
 | Step | Content                             | Status                                                            |
 | ---- | ----------------------------------- | ----------------------------------------------------------------- |
@@ -16,7 +16,7 @@ The pilot is finished and the PoC approved - the project continues. Code state:
 | 6    | Cross-compile + distribution        | ⏳ partly - builds cross-compile, not yet tested on real machines |
 | 7    | PoC demonstration                   | ✅ carried out; PoC approved                                      |
 
-## Browser, PWA and open source - repository implementation complete
+## Browser, PWA and open source - repository implementation complete 🧩
 
 The same Preact wizard runs as a static browser/PWA and in the desktop app; the
 question editor ships in the same bundle (desktop-only file bindings). Browser
@@ -44,7 +44,7 @@ Windows/WebView2 hardware verification, signing/notarisation, actual GitHub
 Releases, and the manual native UX pass (Cmd+Tab, menu, close). See
 [pwa-verification.md](pwa-verification.md) §9.
 
-## Still to do
+## Still to do 🗺️
 
 | # | Feature                                              | Status                                  | Depends on |
 | - | ---------------------------------------------------- | --------------------------------------- | ---------- |
@@ -59,7 +59,7 @@ DOCX export is dropped: an exported PDF embeds the draft (`cv-data.json`), so
 "Bestaande CV openen" already gives the user an editable path back into the
 wizard.
 
-### 1. Localisation
+### 1. Localisation 🌐
 
 > Design and current behaviour: [localisation.md](localisation.md). Phases 1 and
 > 2 landed: the app, PDF, editor and public site ship `nl-NL` and `en-GB`;
@@ -71,7 +71,7 @@ lives in locale dictionaries, the static public site has matching fragment sets
 and routes, and `qid`s stay language-independent so answers and PDF import
 survive language switches.
 
-### 2. Central question management (example UWV)
+### 2. Central question management (example UWV) 🏢
 
 > Enterprise context: separate future exploration, no framework/backend choice
 > yet, not a release-1 blocker. Honest external communication:
@@ -97,7 +97,7 @@ set requires an explicit choice before answers are adopted by `qid`. Browser
 imports always start temporary and are remembered only after the explicit
 storage choice.
 
-### 4. Multiple templates
+### 4. Multiple templates 🎨
 
 > Later priority. Localisation (1) lands first.
 
@@ -106,7 +106,7 @@ and rendering are already separate; a template becomes its own renderer behind
 `renderSession`. To be designed: template registration, where the client or
 management chooses one, and per-template preview.
 
-### 5. Finish and test the Windows version
+### 5. Finish and test the Windows version 🖥️
 
 > **Deferred.** The PWA gives Windows users the same wizard in the browser, so a
 > native Windows build is not currently required. Kept here in case a desktop
@@ -146,7 +146,7 @@ For Windows, taskbar/Alt+Tab, icon, window title and quitting are assessed
 separately on real hardware. This list stays open until observations are
 recorded.
 
-### 6. E-mail with PDF before erasing
+### 6. E-mail with PDF before erasing 📧
 
 > **Deferred.** The privacy-first direction deliberately chooses no backend and
 > no sending of CV answers, photos or PDF content to a server. Original
@@ -169,7 +169,7 @@ To be designed:
 - **Order:** mail and confirm success first, only then erase. A failed send must
   not erase the draft.
 
-### Smaller v2 ideas
+### Smaller v2 ideas 💡
 
 - 24-hour privacy timer: the app closes after at most 24 hours and erases the
   data.

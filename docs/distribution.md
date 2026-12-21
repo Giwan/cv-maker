@@ -10,7 +10,7 @@ Repository implementation does not authorise pushing publicly, enabling Pages,
 publishing Releases, configuring DNS, adding signing credentials or changing
 account settings. Those need separate owner permission.
 
-## 🎯 Goals
+## Goals 🎯
 
 - Static web app/PWA plus public site, built by GitHub Actions for GitHub Pages.
 - Desktop apps as downloadable macOS/Windows artefacts on GitHub Releases.
@@ -22,7 +22,7 @@ account settings. Those need separate owner permission.
 can be compared; it does not prove identical hosting or remove
 supply-chain/device risk.
 
-## 🧩 Architecture
+## Architecture 🧩
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ Fixed boundaries:
 - Deno remains used for development, verification, orchestration and the desktop
   runtime.
 
-## 📦 Origins and base path
+## Origins and base path 📦
 
 | Form                   | Example                               | Consequence                              |
 | ---------------------- | ------------------------------------- | ---------------------------------------- |
@@ -65,7 +65,7 @@ Fixed boundaries:
   not copy root-absolute development URLs blindly; test each in-scope
   sub-path/root/custom-domain form.
 
-## Service worker, cache, update, rollback
+## Service worker, cache, update, rollback 🔄
 
 | Area        | Rule                                                                                      |
 | ----------- | ----------------------------------------------------------------------------------------- |
@@ -79,7 +79,7 @@ Fixed boundaries:
 Real Pages cache behaviour must be tested on real hosting; arbitrary cache
 headers are not assumed.
 
-## ⚠️ Pages header and rewrite limits
+## Pages header and rewrite limits ⚠️
 
 GitHub Pages has no general custom response headers or server rewrites. Do not
 assume SPA history fallback, server handling of non-existent deep paths, or
@@ -125,7 +125,7 @@ are pinned by commit SHA with minimum job permissions.
 Public PR code never deploys production. Secrets are job-scoped and unavailable
 to untrusted fork/PR workflows.
 
-## Desktop packaging
+## Desktop packaging 📦
 
 - Artefact names are unambiguous: `CV-Maker-v1.2.3-macOS-arm64.zip`, optional
   `.dmg`, `CV-Maker-v1.2.3-Windows-x64.zip`, `SHA256SUMS.txt`,
@@ -151,7 +151,7 @@ to untrusted fork/PR workflows.
 ❓ Signing/notarisation is deferred to the final release phase. Certificates and
 secrets never enter the repository.
 
-## Checksums, release identity, self-hosting
+## Checksums, release identity, self-hosting 🔐
 
 - Every desktop release needs `SHA256SUMS.txt`, exact tag/commit, version, date,
   platform labels, verification instructions, release notes, limitations and
@@ -164,7 +164,7 @@ secrets never enter the repository.
   responsibility to the hoster and does not prove equivalence to the official
   release.
 
-## 🧪 Pre-publication verification
+## Pre-publication verification 🧪
 
 Record evidence that:
 
@@ -184,7 +184,7 @@ requires protected environments, minimum workflow rights, job-scoped secrets and
 explicit approval. Rollback or artefact deletion needs explicit consideration
 once users may depend on a version.
 
-## References
+## References 📖
 
 - [pwa-verification.md](pwa-verification.md) - open external evidence
 - [roadmap.md](roadmap.md) - release-phase summary

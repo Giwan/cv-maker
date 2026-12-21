@@ -15,7 +15,7 @@ The functional scope is built and locally verified; what remains is owner-only
 release evidence. Progress, acceptance criteria and future plans live in
 [docs/roadmap.md](docs/roadmap.md).
 
-## Quick start
+## Quick start 🚀
 
 ```sh
 deno task dev        # desktop app with HMR, hot-swaps on save
@@ -26,7 +26,7 @@ Both build the wizard bundle first. `dev` opens the desktop window - close a
 running instance first. `dev:web` serves the same bundle without desktop
 bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
 
-## What it does
+## What it does ✅
 
 - Seven-step wizard in British English or Dutch (one-tap switcher in the topbar;
   the PDF follows the same language): contact, profile, work experience,
@@ -55,7 +55,7 @@ Depth: [docs/data-model.md](docs/data-model.md),
 [docs/design.md](docs/design.md),
 [docs/privacy-and-storage.md](docs/privacy-and-storage.md).
 
-## Tasks
+## Tasks 🛠️
 
 Daily work needs three tasks; the rest are pipeline stages for site, desktop and
 release work.
@@ -102,7 +102,7 @@ Web bundle, release and checks:
 | `deno task fmt`              | `deno fmt`                                         |
 | `deno task sample`           | Sample PDF with dummy text                         |
 
-## Verification
+## Verification 🧪
 
 ```sh
 deno task verify
@@ -115,7 +115,7 @@ including the [conventions scan](docs/conventions.md). Review
 [technical literals](docs/conventions.md#technical-literals-have-one-owner)
 manually. Toolchain pins live in `web/package.json` and `web/package-lock.json`.
 
-### Desktop identity on macOS
+### Desktop identity on macOS 🖥️
 
 ```sh
 deno task desktop:doctor   # read-only diagnosis
@@ -126,7 +126,7 @@ Semantics and exit codes: `docs/desktop-verification.md`. Smoke test through the
 real webview: `CV_SELFTEST=1 deno task dev` - for CI, point `CV_MAKER_DATA_DIR`
 and `CV_MAKER_EXPORT_DIR` at a temporary folder.
 
-## Cross-compiling
+## Cross-compiling 📦
 
 ```sh
 deno task build:all        # all targets; backends downloaded and SHA-256-verified
@@ -136,7 +136,7 @@ deno task release:package  # versioned zip/dmg plus checksums in dist/release
 Targets, manual per-target builds, permissions and platform acceptance:
 [docs/distribution.md](docs/distribution.md).
 
-## Documentation
+## Documentation 📖
 
 | Document                             | Content                                      |
 | ------------------------------------ | -------------------------------------------- |

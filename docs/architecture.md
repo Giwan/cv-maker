@@ -12,7 +12,7 @@ Proposed institutional routing and its implementation gaps are recorded in
 [institutional-distribution.md](institutional-distribution.md), outside this
 as-built overview.
 
-## 1. The big picture
+## 1. The big picture 🧭
 
 CV-maker has two runtime compositions around one shared application and domain.
 No database, no network application API and no server-side CV processing exists
@@ -43,7 +43,7 @@ The separation is deliberate: the webview knows no file paths and the Deno side
 knows no DOM. They communicate only through the handler contract in
 `src/bindings.ts`.
 
-## 2. The layers
+## 2. The layers 🧱
 
 | Layer             | Files                                                                                                        | Responsibility                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
@@ -360,7 +360,7 @@ links and locale alternates and serves the artifact from both `/` and
 review. This is local artifact evidence only; real Pages headers, DNS,
 deployment and installation evidence remain external release checks.
 
-## 3. The main flows
+## 3. The main flows 🔀
 
 **Start-up.** On desktop the wizard boots through the start port (`loadState`):
 the façade reads the questions file and the draft. In a browser with IndexedDB
@@ -412,7 +412,7 @@ and back-to-the-wizard actions in the active locale; the first two save first
 and then call `closeApp` with `clear` true and false respectively. Without a
 webview or on error, the app falls back to a localised `confirm()` question.
 
-## 4. Where the data lives
+## 4. Where the data lives 💾
 
 | What                  | Where                                                                                                  | Lifetime                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- |
@@ -428,7 +428,7 @@ production CV save dialog. Desktop writing is atomic, so a crash does not
 produce half a draft. Browser writes use one IndexedDB transaction across the
 draft and photo object stores.
 
-## 5. File map
+## 5. File map 🗂️
 
 Directories and landmark files; the layer table above names the rest.
 
@@ -454,7 +454,7 @@ assets/icons/        generated app icons for macOS and Windows
 docs/                this set of documents
 ```
 
-## 6. Conventions and enforcement
+## 6. Conventions and enforcement ✅
 
 `tests/conventions_test.ts` and the scanner in `tests/source-scan.ts` enforce
 the code conventions mechanically: types in `src/types/`, compared strings in
@@ -469,7 +469,7 @@ project modules. Component tests run on the patched deno-dom harness in
 evidence. Full rules: [conventions.md](conventions.md) and
 [AGENTS.md](../AGENTS.md).
 
-## 7. Verification
+## 7. Verification 🧪
 
 Tasks and working method: `README.md`. Automation boundary: tests cover the pure
 logic (mapping, validation, storage, transport, PDF layout) and the conventions;
@@ -481,7 +481,7 @@ Desktop identity checks (`desktop:check`, `desktop:doctor`), the packaged wizard
 proof (`wizard:packaged`) and their exit codes:
 [desktop-verification.md](desktop-verification.md).
 
-## References
+## References 📖
 
 | Document                                           | Contents                                                   |
 | -------------------------------------------------- | ---------------------------------------------------------- |

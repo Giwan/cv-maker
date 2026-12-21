@@ -4,7 +4,7 @@ These rules apply to all code in this project. Several are checked automatically
 by `tests/conventions_test.ts`; the rest are in the review checklist at the
 bottom.
 
-## 1. Small functions with clear names
+## 1. Small functions with clear names 🧠
 
 A function does one thing and is named after what it does. As a result, the
 parent function reads like a story: `renderPdf` retrieves the photo, sets up the
@@ -31,13 +31,13 @@ never a bare `backwards`. The mechanics that answer the question (`event.key`,
 `event.shiftKey`, `document.activeElement`) live inside the predicate; callers
 see the question, not the inspection.
 
-## 2. One responsibility per file
+## 2. One responsibility per file 🗂️
 
 Filenames say what they contain. `src/pdf/header.ts` draws the band, and nothing
 else. `src/store/photos.ts` stores photos, and nothing else. If a function does
 not fit the filename, it belongs in another file.
 
-## 3. All standalone types in `src/types/`
+## 3. All standalone types in `src/types/` 📐
 
 `type` and `interface` definitions never appear inline in a `.ts` file. They
 live per domain in `src/types/`; everything else imports them. One source of
@@ -67,7 +67,7 @@ export type QuestionType = (typeof QUESTION_TYPE)[keyof typeof QUESTION_TYPE];
 This rule is checked: `findMisplacedTypes()` in `tests/source-scan.ts` scans all
 `.ts` and `.tsx` files outside `src/types/`.
 
-## 4. Strings you compare against belong in `src/constants/`
+## 4. Strings you compare against belong in `src/constants/` 🔤
 
 Every string that is compared in more than one place is a constant. That applies
 to question types, screen names, answer values, MIME types and environment
@@ -237,7 +237,7 @@ owner in `src/constants/` first.
 `typeof` checks are not an exception: they compare against a fact of the
 language that the language itself already knows, and the scanner skips them.
 
-## 5. Reuse comes before new code
+## 5. Reuse comes before new code ♻️
 
 Before writing something inline, first check whether a helper already exists.
 The fixed locations:
@@ -254,7 +254,7 @@ The fixed locations:
 If the same logic appears twice in the file, it becomes a named function. If it
 appears in two files, it moves to a shared location.
 
-## 6. The UI remains layered
+## 6. The UI remains layered 🧩
 
 Review [component composition](../AGENTS.md#compose-small-ui-components) inside
 private components as well as exported ones.
@@ -275,7 +275,7 @@ modules - never `node:`, `jsr:`, `npm:` or other framework packages, and never
 `src/env.ts`, `src/paths.ts`, `src/platform.ts`, `src/storage.ts` or
 `src/ui.ts`. `tests/boundary-scan_test.ts` enforces both rules.
 
-## 7. No comments in the code
+## 7. No comments in the code 🚫
 
 A comment is a signal that the code is not clear enough. If you feel the urge to
 explain something, create a small function with a clear name. The function name
@@ -295,7 +295,7 @@ and directory structure do that work. `tests/conventions_test.ts` scans `src/`,
 `scripts/`, `main.ts` and the Vite build config for comment lines; a violation
 fails the test with the file and line number.
 
-## 8. One level of abstraction per function
+## 8. One level of abstraction per function 🪜
 
 A function states _what_ happens; _how_ that works gets its own name. That also
 applies within a loop. How you step through the items (index arithmetic, walking
@@ -333,7 +333,7 @@ mechanics. `.filter(isPresent)` is also a type narrowing: after the filter, the
 tuples are guaranteed to be present and `new Map(pairs)` typechecks without
 casts.
 
-## 9. Do not repeat ceremony and knowledge
+## 9. Do not repeat ceremony and knowledge 🔁
 
 ### Validations are predicates plus `assert`
 
@@ -430,7 +430,7 @@ opaque. Deliberately translucent layers (`.drawer-scrim`, `.dialog-backdrop`)
 are allow-listed in the scanner. `findTranslucentOverlayBackgrounds()` enforces
 the rule on `src/ui/app-styles.css` and `site/site.css`: for every media context
 it fails any overlay-positioned selector whose effective background is
-translucent — a `:root` token with alpha, a literal alpha colour or
+translucent - a `:root` token with alpha, a literal alpha colour or
 `transparent`.
 
 ### Lookup keys are constants
@@ -505,7 +505,7 @@ The scanner fails repeated dynamic import specifiers within one source file. It
 also fails technical string literals repeated across at least three script entry
 points; `typeof` facts and import specifiers remain exempt.
 
-## 10. Documentation is a quick overview
+## 10. Documentation is a quick overview 📖
 
 Docs are read for orientation, not studied cover to cover. Keep them short:
 short sentences, bullets and small tables instead of dense paragraphs. A
@@ -514,7 +514,7 @@ belongs in a linked document, listed under a References section at the bottom.
 `AGENTS.md` and `README.md` stay leanest of all: they point to `docs/` rather
 than repeat it.
 
-## How we keep doing this
+## How we keep doing this ✅
 
 Follow the [TDD cycle](../AGENTS.md#test-driven-development) for each behaviour.
 
