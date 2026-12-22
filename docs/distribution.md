@@ -187,6 +187,6 @@ once users may depend on a version.
 ## References 📖
 
 - [pwa-verification.md](pwa-verification.md) - open external evidence
-- [roadmap.md](roadmap.md) - release-phase summary
+- [roadmap-planning.md](roadmap-planning.md) - release-phase summary
 - [pwa-architecture.md](pwa-architecture.md) - worker and caching design
 - [architecture.md](architecture.md) - desktop runtime and bindings

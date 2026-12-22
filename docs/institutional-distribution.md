@@ -182,7 +182,8 @@ for hosting limits and release evidence.
 
 ## References 📖
 
-- [roadmap.md](roadmap.md) - central question management
+- [central-question-management.md](roadmap/open/central-question-management.md)
+  - central question management
 - [distribution.md](distribution.md) - hosting, base paths and release evidence
 - [pwa-architecture.md](pwa-architecture.md) - runtime and origin boundaries
 - [pwa-contracts.md](pwa-contracts.md) - storage, export and update contracts

@@ -190,7 +190,8 @@ pitfalls are in `docs/architecture.md` (§2.5) and
 For changes to desktop branding, the launcher, backend preparation or Deno, run
 `deno task verify`, `deno task desktop:check` and `deno task desktop:doctor`.
 Task semantics, the Deno upgrade note and the naming checks live in
-`docs/desktop-verification.md` and `docs/roadmap.md`; do not restate them here.
+`docs/desktop-verification.md` and `docs/roadmap-planning.md`; do not restate
+them here.
 
 - Native tasks require macOS/Swift; do not broaden the permissions of `verify`
   to run them as well. Never use Dock/LaunchServices resets as an automatic

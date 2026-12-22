@@ -322,4 +322,4 @@ Still open:
   contracts the locale choice must respect
 - [pwa-contracts.md](pwa-contracts.md) - browser storage contracts
 - [conventions.md](conventions.md) - code conventions and the source scan
-- [roadmap.md](roadmap.md) - where this sits among open items
+- [roadmap-planning.md](roadmap-planning.md) - where this sits among open items

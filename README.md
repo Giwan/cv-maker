@@ -13,7 +13,7 @@ The CV follows the [JSON Resume](https://jsonresume.org/schema) schema
 
 The functional scope is built and locally verified; what remains is owner-only
 release evidence. Progress, acceptance criteria and future plans live in
-[docs/roadmap.md](docs/roadmap.md).
+[docs/roadmap-planning.md](docs/roadmap-planning.md).
 
 ## Quick start 🚀
 
@@ -141,7 +141,8 @@ Targets, manual per-target builds, permissions and platform acceptance:
 | Document                             | Content                                      |
 | ------------------------------------ | -------------------------------------------- |
 | `docs/architecture.md`               | layers, transports, data flow                |
-| `docs/roadmap.md`                    | progress and follow-up roadmap               |
+| `docs/roadmap-planning.md`           | progress and follow-up roadmap               |
+| `docs/roadmap/`                      | completed overview and per-item detail files |
 | `docs/data-model.md`                 | files, `qid`s, mapping                       |
 | `docs/design.md`                     | design and styling                           |
 | `docs/pwa-architecture.md`           | browser/desktop runtime architecture         |

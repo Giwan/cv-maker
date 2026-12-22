@@ -100,4 +100,5 @@ drift, no/multiple instances and false-positive process metadata. The separate
 path resolution and is expected to fail. `tests/desktop-branding_test.ts` pins
 the dev-bundle identity: besides the process name, check `bundleURL` and the
 file display name. No automatic step assesses the visible Cmd+Tab name, Dock
-icons or the application menu; manual acceptance is in [roadmap.md](roadmap.md).
+icons or the application menu; manual acceptance is in
+[windows-verification.md](roadmap/v2/windows-verification.md).
