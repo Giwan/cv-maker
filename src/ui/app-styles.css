@@ -264,43 +264,19 @@ body {
 
 .topbar-progress {
   position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
+  left: 0;
+  right: 0;
   bottom: 0;
-  height: var(--space-2);
+  height: 1px;
+  background: var(--hairline);
 }
 
-.topbar-progress__segments {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-1);
-  width: 100%;
+.topbar-progress__fill {
+  display: block;
   height: 100%;
-}
-
-.topbar-progress__segment {
-  flex: 1;
-  height: var(--space-1);
-  background: var(--surface-panel);
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  transition: height 220ms ease, background-color 220ms ease,
-    border-color 220ms ease;
-}
-
-.topbar-progress__segment--complete {
   background: var(--primary);
-  border-color: var(--primary);
-}
-
-.topbar-progress__segment--current {
-  height: var(--space-2);
-  background: var(--gold);
-  border-color: var(--primary);
-}
-
-.topbar-progress__segment--upcoming {
-  background: var(--surface-input);
+  transform-origin: left;
+  transition: transform 200ms ease;
 }
 
 .app-body {

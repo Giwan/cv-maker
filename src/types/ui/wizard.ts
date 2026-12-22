@@ -77,11 +77,6 @@ export interface TopbarProgressProps {
   step: WizardProgressProps | null;
 }
 
-export interface ProgressSegmentProps {
-  index: number;
-  stepIndex: number;
-}
-
 export interface TopbarStepTextProps {
   text: string | null;
 }

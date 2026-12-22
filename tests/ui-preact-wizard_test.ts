@@ -454,7 +454,7 @@ Deno.test("preact wizard shell: the active rail step shares the main background 
   assertIncludes(currentStep, "border-left: var(--space-3) solid");
 });
 
-Deno.test("preact wizard shell: the segmented progressbar preserves the accessible progress contract", async () => {
+Deno.test("preact wizard shell: the topbar progressbar preserves the accessible progress contract", async () => {
   const { root } = renderWizard();
   await flushEffects();
   const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
@@ -466,26 +466,24 @@ Deno.test("preact wizard shell: the segmented progressbar preserves the accessib
     root.querySelector(".app-topbar__step")?.textContent,
     "Stap 1 van 7",
   );
-  const segments = [...bar.querySelectorAll(".topbar-progress__segment")];
-  assertEquals(segments.length, 7);
-  assert(segments[0].classList.contains("topbar-progress__segment--current"));
-  assert(segments[1].classList.contains("topbar-progress__segment--upcoming"));
-  assertEquals(
-    bar.querySelector(".topbar-progress__segments")?.getAttribute(
-      "aria-hidden",
-    ),
-    "true",
+  const fill = must(
+    bar.querySelector(".topbar-progress__fill"),
+    "voortgangvulling",
   );
-  assertEquals(bar.querySelector(".topbar-progress-bar"), null);
+  assertEquals(fill.getAttribute("aria-hidden"), "true");
+  assertIncludes(styleOf(fill).cssText ?? "", "scaleX(0.14)");
 });
 
-Deno.test("preact wizard shell: five of seven steps has four complete segments and one current segment", async () => {
+Deno.test("preact wizard shell: five of seven steps fills the hairline to seventy-one percent", async () => {
   const { controller, root } = renderWizard();
   await flushEffects();
   controller.goToStep(4);
   await flushEffects();
   const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
-  const segments = [...bar.querySelectorAll(".topbar-progress__segment")];
+  const fill = must(
+    bar.querySelector(".topbar-progress__fill"),
+    "voortgangvulling",
+  );
 
   assertEquals(bar.getAttribute("aria-valuenow"), "71");
   assertEquals(bar.getAttribute("aria-valuetext"), "Stap 5 van 7");
@@ -493,18 +491,7 @@ Deno.test("preact wizard shell: five of seven steps has four complete segments a
     root.querySelector(".app-topbar__step")?.textContent,
     "Stap 5 van 7",
   );
-  assertEquals(segments.length, 7);
-  assert(
-    segments.slice(0, 4).every((segment) =>
-      segment.classList.contains("topbar-progress__segment--complete")
-    ),
-  );
-  assert(segments[4].classList.contains("topbar-progress__segment--current"));
-  assert(
-    segments.slice(5).every((segment) =>
-      segment.classList.contains("topbar-progress__segment--upcoming")
-    ),
-  );
+  assertIncludes(styleOf(fill).cssText ?? "", "scaleX(0.71)");
 });
 
 Deno.test("preact wizard shell: focus lands on the screen title after render", async () => {
