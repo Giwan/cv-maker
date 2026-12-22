@@ -1,3 +1,5 @@
+import type { Handlers } from "./bindings.ts";
+
 export interface MenuItem {
   item?: {
     label: string;
@@ -37,3 +39,21 @@ export interface BrowserWindowOptions {
 export type BrowserWindowConstructor = new (
   options?: BrowserWindowOptions,
 ) => BrowserWindow;
+
+export interface DesktopAppOptions {
+  windowConstructor: BrowserWindowConstructor;
+  handlers: Handlers;
+  port: number | string;
+  selftestEnabled?: boolean;
+  confirmFallback?: (question: string) => boolean;
+  clearStoredConcept?: () => Promise<void>;
+  runSelftest?: (target: BrowserWindow) => Promise<void>;
+  schedule?: (callback: () => void, delayMs: number) => unknown;
+}
+
+export interface DesktopApp {
+  window: BrowserWindow;
+  localUrl(pathname: string): string;
+  closeApp(clear: boolean): Promise<void>;
+  requestShutdown(): Promise<void>;
+}

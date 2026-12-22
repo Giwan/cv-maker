@@ -1,5 +1,7 @@
 export const UI_ERROR = {
   invalidConcept: "invalid-concept",
+  invalidTransportData: "invalid-transport-data",
+  runtimeUnavailable: "runtime-unavailable",
   invalidUiLocale: "invalid-ui-locale",
   missingConcept: "missing-concept",
   invalidQuestionsJson: "invalid-questions-json",
@@ -17,6 +19,7 @@ export const UI_ERROR = {
   photoEncodeFailed: "photo-encode-failed",
   indexedDbUnavailable: "indexeddb-unavailable",
   storageWriteFailed: "storage-write-failed",
+  storageReadFailed: "storage-read-failed",
   storageClearFailed: "storage-clear-failed",
   writeOwnershipLost: "write-ownership-lost",
   activeDraftDiscard: "active-draft-discard",

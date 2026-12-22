@@ -1,4 +1,3 @@
-import { useState } from "preact/hooks";
 import {
   ARROW_BACK_ICON_PATH,
   ARROW_FORWARD_ICON_PATH,
@@ -9,7 +8,6 @@ import {
   SAVE_ICON_PATH,
   UPLOAD_FILE_ICON_PATH,
 } from "../constants/icons.ts";
-import { errorText } from "../locales.ts";
 import { publicSitePrivacyHrefFromApp } from "../public-site.ts";
 import { withValue } from "./dom-events.ts";
 import { useStrings, useUiLocale } from "./locale-context.ts";
@@ -43,6 +41,7 @@ import { CvText } from "./cv-text.tsx";
 import { PdfOpenButton } from "./pdf-open-button.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
+import { useStartScreenActions } from "./use-start-screen-actions.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { Icon } from "./primitives/icon.tsx";
@@ -430,49 +429,19 @@ export function StartScreen(
   }: StartScreenProps,
 ) {
   const strings = useStrings();
-  const [error, setError] = useState<string | null>(null);
-  const [confirmingWipe, setConfirmingWipe] = useState(false);
-  const [confirmingNew, setConfirmingNew] = useState(false);
-  const [discardingDraftId, setDiscardingDraftId] = useState<string | null>(
-    null,
-  );
-
-  const startNew = async () => {
-    setError(null);
-    try {
-      await onNew();
-    } catch (cause) {
-      setError(strings.start.wipeFailedText(errorText(cause, strings)));
-    }
-  };
-
-  const discardDraft = async (draftId: string) => {
-    setDiscardingDraftId(null);
-    setError(null);
-    try {
-      await onDiscardDraft?.(draftId);
-    } catch (cause) {
-      setError(strings.start.wipeFailedText(errorText(cause, strings)));
-    }
-  };
-
-  const requestNew = () => {
-    if (isPresent(storedConcept)) {
-      setConfirmingNew(true);
-      return;
-    }
-    void startNew();
-  };
-
-  const confirmWipe = () => {
-    setConfirmingWipe(false);
-    void startNew();
-  };
-
-  const confirmNew = () => {
-    setConfirmingNew(false);
-    void startNew();
-  };
+  const {
+    error,
+    confirmingWipe,
+    confirmingNew,
+    discardingDraftId,
+    setConfirmingWipe,
+    setConfirmingNew,
+    setDiscardingDraftId,
+    requestNew,
+    confirmWipe,
+    confirmNew,
+    discardDraft,
+  } = useStartScreenActions({ storedConcept, onNew, onDiscardDraft });
 
   return (
     <div class="start">

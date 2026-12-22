@@ -3,6 +3,7 @@ import {
   STORAGE_MODE,
 } from "../constants/browser-storage.ts";
 import type {
+  BrowserStorageState,
   FailedPersistenceStatus,
   PersistenceKind,
   PersistenceStatus,
@@ -16,6 +17,13 @@ export function isRememberedStorageMode(
   mode: StorageMode | null | undefined,
 ): boolean {
   return mode === STORAGE_MODE.remembered;
+}
+
+export function isMemoryOnlyStorage(
+  persistentByDefault: boolean,
+  state: BrowserStorageState | null,
+): boolean {
+  return !persistentByDefault && !isRememberedStorageMode(state?.storageMode);
 }
 
 export function isFailedPersistence(

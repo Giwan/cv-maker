@@ -441,6 +441,10 @@ export const UI_EN_GB: UiStrings = {
   errors: {
     [UI_ERROR.invalidUiLocale]: () => "Invalid UI locale.",
     [UI_ERROR.invalidConcept]: () => "Invalid concept.",
+    [UI_ERROR.invalidTransportData]: () =>
+      "The application data could not be decoded.",
+    [UI_ERROR.runtimeUnavailable]: () =>
+      "The desktop runtime is unavailable or incomplete.",
     [UI_ERROR.missingConcept]: () => "There is no active CV yet.",
     [UI_ERROR.invalidQuestionsJson]: () =>
       "This file is not a valid question set.",
@@ -465,6 +469,7 @@ export const UI_EN_GB: UiStrings = {
     [UI_ERROR.indexedDbUnavailable]: () =>
       "This browser cannot store your data.",
     [UI_ERROR.storageWriteFailed]: () => "Saving to this device failed.",
+    [UI_ERROR.storageReadFailed]: () => "Reading your saved data failed.",
     [UI_ERROR.storageClearFailed]: () => "Clearing your saved data failed.",
     [UI_ERROR.writeOwnershipLost]: () => "This tab can now only watch.",
     [UI_ERROR.activeDraftDiscard]: () =>

@@ -448,6 +448,10 @@ export const UI_NL_NL: UiStrings = {
   errors: {
     [UI_ERROR.invalidUiLocale]: () => "Ongeldige gebruikersinterface-taal.",
     [UI_ERROR.invalidConcept]: () => "Ongeldig concept.",
+    [UI_ERROR.invalidTransportData]: () =>
+      "De toepassingsgegevens konden niet worden gedecodeerd.",
+    [UI_ERROR.runtimeUnavailable]: () =>
+      "De desktopruntime is niet beschikbaar of onvolledig.",
     [UI_ERROR.missingConcept]: () => "Er is nog geen actieve CV.",
     [UI_ERROR.invalidQuestionsJson]: () =>
       "Dit bestand is geen geldige vragenlijst.",
@@ -474,6 +478,8 @@ export const UI_NL_NL: UiStrings = {
       "Deze browser kan je gegevens niet bewaren.",
     [UI_ERROR.storageWriteFailed]: () =>
       "Opslaan op dit apparaat is niet gelukt.",
+    [UI_ERROR.storageReadFailed]: () =>
+      "Lezen van je bewaarde gegevens is niet gelukt.",
     [UI_ERROR.storageClearFailed]: () =>
       "Het wissen van je bewaarde gegevens is niet gelukt.",
     [UI_ERROR.writeOwnershipLost]: () => "Dit tabblad mag nu alleen meekijken.",

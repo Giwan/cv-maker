@@ -45,11 +45,17 @@ export interface SessionControllerOptions {
 
 export interface ConceptSavePort {
   save(concept: ConceptFile): Promise<void>;
+  hasPersistentDraft?(concept: ConceptFile): boolean;
 }
 
 export interface TimeoutScheduler {
   setTimeout(callback: () => void, delayMs: number): unknown;
   clearTimeout(handle: unknown): void;
+}
+
+export interface SaveHistory {
+  draftCreatedAt: string | null;
+  hasPersistentAnswers: boolean;
 }
 
 export interface SaveCoordinatorOptions {

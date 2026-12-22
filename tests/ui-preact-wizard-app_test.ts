@@ -15,6 +15,8 @@ import {
 } from "./preact-harness.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import { detectRuntime } from "../src/runtime/detect-runtime.ts";
+import { appSessionFactory } from "../src/ui-preact/app-session.ts";
 import { WizardApp } from "../src/ui-preact/wizard-app.tsx";
 import type {
   PwaRegistration,
@@ -36,7 +38,8 @@ function buttonWithText(root: Element, text: string): Element {
 
 function renderApp() {
   const doc = createPreactDocument();
-  return renderInto(doc, h(WizardApp as never, {}) as never);
+  const createSession = appSessionFactory(detectRuntime());
+  return renderInto(doc, h(WizardApp as never, { createSession }) as never);
 }
 
 function onStartScreen(root: Element): boolean {
@@ -65,6 +68,8 @@ async function withDesktopBindings(run: () => Promise<void>): Promise<void> {
     saveConcept: () => Promise.resolve({ ok: true }),
     loadState: () => Promise.resolve({ concept: null }),
     clearConcept: () => Promise.resolve({ ok: true }),
+    closeApp: () => Promise.resolve({ ok: true }),
+    setUiLocale: () => Promise.resolve({ ok: true }),
   };
   try {
     await run();

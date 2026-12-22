@@ -47,7 +47,8 @@ knows no DOM. They communicate only through the handler contract in
 
 | Layer             | Files                                                                                                        | Responsibility                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| Entry point       | `main.ts`                                                                                                    | Window, menu, router, server, shutdown policy             |
+| Entry point       | `main.ts`                                                                                                    | HTTP routing and static bundle serving                    |
+| Desktop lifecycle | `src/runtime/desktop/desktop-app.ts`                                                                         | Window, menu, locale, close guard and selftest            |
 | Contract          | `src/bindings.ts`, `src/types/bindings.ts`                                                                   | The list of handlers, defined once                        |
 | Transport         | `src/transport/`                                                                                             | Calls and binary data across the boundary                 |
 | Façade and domain | `src/session.ts`, `src/store/`, `src/exporter.ts`, `src/resume.ts`, `src/questions-io.ts`, `src/validate.ts` | Storage, mapping, export, question management             |
@@ -60,10 +61,11 @@ knows no DOM. They communicate only through the handler contract in
 ### 2.1 Entry point - `main.ts`
 
 `main.ts` first determines whether a `BrowserWindow` constructor is available
-(`src/desktop.ts`). If so, it is a desktop build: the window is constructed,
-handlers registered, menu and close confirmation installed, and `CV_SELFTEST=1`
-pins the wizard to `nl-NL` and attempts the smoke test (§7). If not, browser
-development mode.
+(`src/desktop.ts`). On desktop it starts the HTTP server and delegates the
+window, bindings, menu, close confirmation and selftest to `createDesktopApp()`
+in `src/runtime/desktop/desktop-app.ts`. The composition receives the actual
+bound TCP port, so native navigation targets the server that is really
+listening. Without a window constructor it remains browser development mode.
 
 `Deno.serve(handle)` serves the built UI in both cases. The router tries the
 Preact pages `/` and `/beheer`, then immutable bundle assets below `/assets/`,
@@ -75,7 +77,7 @@ the legacy editor, the development `POST /api` transport) answer 404. The server
 contains no business logic: every desktop action goes through a native binding.
 `Deno.serve` reads `DENO_SERVE_ADDRESS` strictly as `tcp:host:port`.
 
-Two special cases live in `main.ts` rather than in the handler set:
+Desktop-specific cases live in `desktop-app.ts`, outside the HTTP router:
 
 - `closeApp` closes the window and toggles `allowClose` so the `close` listener
   does not ask for confirmation again.
@@ -83,7 +85,8 @@ Two special cases live in `main.ts` rather than in the handler set:
   the application menu in that language. Invalid input rejects with a coded
   `invalid-ui-locale` error.
 - The close prompt first tries `window.cvShutdown()` in the webview (the in-app
-  screen); only on failure does it fall back to `confirm()`.
+  screen); a missing or unsuccessful hook, or an execution failure, falls back
+  to `confirm()`.
 
 `deno task dev` starts `scripts/dev-desktop.ts`. On macOS,
 `scripts/laufey-dev-backend.ts` creates a project-specific copy of Deno's
@@ -120,18 +123,11 @@ application use cases locally.
 
 #### Binary data
 
-The bridge transports JSON and cannot pass a `Uint8Array`. Both transports wrap
-bytes as `{ __bytes: "<base64>" }` (`__bytes` in `src/constants/transport.ts`):
-
-- webview adapter: `encodeValue()` before the call, `decodeValue()` on the
-  result through the typed binding ports;
-- Deno: `decodeValue()` on arguments, `encodeValue()` on the result
-  (`src/transport/encoding.ts`).
-
-Photo bytes for the preview and PDF bytes for the export therefore survive the
-JSON bridge. `src/binary.ts` copies byte arrays into ordinary `ArrayBuffer` or
-`Blob` values at the browser, HTTP and digest boundaries, so those boundaries do
-not need type casts or shared mutable buffers.
+Byte envelopes and reserved-key escaping are owned by
+[pwa-contracts.md](pwa-contracts.md) §10. `src/transport/encoding.ts` keeps byte
+arrays and user objects distinct across the JSON bridge; `src/binary.ts` copies
+bytes into ordinary `ArrayBuffer` or `Blob` values at browser, HTTP and digest
+boundaries.
 
 ### 2.3 Façade and domain
 
@@ -259,15 +255,14 @@ simulated key presses.
 `src/ui-preact/` is the production wizard. `wizard-main.tsx` mounts `WizardApp`
 into `<main id="app">` of the built `index.html` on `/` (titled **CV-Maker**,
 embedding `styles.css` and the shared `site/design-tokens.css` through the Vite
-build). `WizardApp` composes the framework-independent session controller from
-`src/application/` with runtime ports and owns the screen state: boot (loading,
-error with retry, start), wizard, done and native shutdown.
-`src/ui-preact/wizard-services.ts` chooses the desktop binding adapters
-(`src/runtime/desktop/bindings-*.ts`: save, start, photo, render, export,
-shutdown) first and otherwise composes the browser adapters from
-`src/runtime/browser/`. Whichever photo port wins is wrapped by
-`createTranscodedPhotoPort`, which re-encodes large images to bounded JPEGs as a
-pure optimisation and never rejects saving a valid photo. Components do not know
+build). `wizard-main.tsx` detects the runtime once and injects an
+`AppSessionFactory`; incomplete desktop capabilities show the boot error rather
+than falling back to browser ports. `WizardApp` composes focused boot,
+lifecycle, PWA, shutdown, import and action hooks; `wizard-app-router.tsx` owns
+screen routing. `app-session.ts` owns the controller and save-port composition.
+`wizard-services.ts` selects explicit browser or desktop adapters. The selected
+photo port is wrapped by `createTranscodedPhotoPort`, which re-encodes large
+images to bounded JPEGs without rejecting a valid photo. Components do not know
 which runtime implements the ports; PDF import, preview and export load through
 dynamic `import()` so `pdf-lib` stays out of the entry chunk.
 
@@ -275,6 +270,7 @@ Landmarks inside `src/ui-preact/`:
 
 | File                                                                 | Owns                                                                 |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `wizard-app.tsx`, `wizard-app-router.tsx`, focused `use-*.ts` hooks  | composition root, named screen routes and state ownership            |
 | `wizard.tsx`, `wizard-shell`, `wizard-chrome.tsx`, `wizard-step.tsx` | step rendering, app frame, step rail and step content                |
 | `app-topbar.tsx`, `screen-shell.tsx`                                 | topbar; the same brand-only shell on start/done/shutdown/editor      |
 | `live-preview-*`                                                     | the preview rail, its render/object-URL cycle and status transitions |
@@ -302,7 +298,8 @@ debounced write (400 ms) through the injected `ConceptSavePort`, writes
 immediately on an accepted step change and flushes pending saves on
 `beforeunload` via `registerLifecycleFlush`. With IndexedDB available the
 browser composition adds the draft store and storage coordinator behind the same
-ports.
+`ConceptSavePort`; browser storage writes the supplied concept rather than
+re-reading the controller.
 
 Shell layout, breakpoints, drawer and preview-rail behaviour:
 [design.md](design.md) §1 and §9. Browser storage consent, single-writer tab
@@ -406,11 +403,12 @@ file via `saveQuestions`, and exports/imports via `exportQuestions` /
 its unavailable state because those file bindings do not exist. The `qid` reuse
 rules on import are in [data-model.md](data-model.md).
 
-**Closing.** The window listener in `main.ts` blocks `close` and calls
-`window.cvShutdown()`. The shutdown screen offers wipe-and-close, save-and-close
-and back-to-the-wizard actions in the active locale; the first two save first
-and then call `closeApp` with `clear` true and false respectively. Without a
-webview or on error, the app falls back to a localised `confirm()` question.
+**Closing.** The window listener in `src/runtime/desktop/desktop-app.ts` blocks
+`close` and calls `window.cvShutdown()`. The shutdown screen offers
+wipe-and-close, save-and-close and back-to-the-wizard actions in the active
+locale; the first two save first and then call `closeApp` with `clear` true and
+false respectively. When the webview hook is missing or unsuccessful, or
+execution fails, the app falls back to a localised `confirm()` question.
 
 ## 4. Where the data lives 💾
 
@@ -433,7 +431,7 @@ draft and photo object stores.
 Directories and landmark files; the layer table above names the rest.
 
 ```
-main.ts              entry point: window, menu, router, static bundle serving
+main.ts              entry point: HTTP router and static bundle serving
 deno.json            tasks, app metadata, permissions, imports
 schema.json          JSON Resume schema
 src/application/     pure draft, validation, session and PDF use cases

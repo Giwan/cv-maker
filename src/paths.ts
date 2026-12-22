@@ -1,7 +1,10 @@
+import { codedError } from "./coded-error.ts";
 import { ENV_VAR } from "./constants/environment.ts";
+import { UI_ERROR } from "./constants/errors.ts";
 import { CONCEPT_FILE } from "./constants/files.ts";
 import { readEnv } from "./env.ts";
-import { hasContent } from "./guards.ts";
+import { assert, hasContent } from "./guards.ts";
+import { isSafePhotoFileName } from "./media.ts";
 import { isMacOs, isWindows, pathSeparator } from "./platform.ts";
 
 export function joinPath(...parts: string[]): string {
@@ -64,6 +67,7 @@ export function questionsPath(): string {
 }
 
 export function photoPath(name: string): string {
+  assert(isSafePhotoFileName(name), codedError(UI_ERROR.invalidConcept));
   return joinPath(appDataDir(), name);
 }
 

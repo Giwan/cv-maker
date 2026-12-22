@@ -15,7 +15,7 @@ import { isPresent } from "../guards.ts";
 import type { UiStrings } from "../types/locale.ts";
 import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
-import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
+import { isCurrentStep, isFinalStep, isFirstStep } from "./wizard-progress.ts";
 import type { StepFillState } from "../types/questions.ts";
 import type {
   PreviewToggleProps,
@@ -78,10 +78,6 @@ function RailStepStatus({ status }: RailStepStatusProps) {
       <Icon path={status.iconPath} size={16} />
     </span>
   );
-}
-
-function isCurrentStep(index: number, stepIndex: number): boolean {
-  return index === stepIndex;
 }
 
 function RailStepItem(

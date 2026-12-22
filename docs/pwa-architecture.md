@@ -69,6 +69,13 @@ The editor UI is shared source but its file port is desktop-only; without
 desktop bindings it renders an honest unavailable state rather than a browser
 storage fallback.
 
+`wizard-main.tsx` detects the runtime once through
+`src/runtime/detect-runtime.ts`. Missing or empty bindings select the browser;
+non-empty bindings select desktop and must include `saveConcept`, `loadState`,
+`clearConcept`, `closeApp` and `setUiLocale`. `app-session.ts` and
+`wizard-services.ts` then compose the ports explicitly. Optional desktop render,
+export and photo ports remain nullable and never fall back to browser adapters.
+
 ## 4. Folder responsibilities 🗂️
 
 | Implemented path                           | Responsibility                                                                                                 | Explicit boundary                                                    |
@@ -142,9 +149,11 @@ dialog**, defaulting to OS Downloads; application menu, quit confirmation,
 editor navigation; WKWebView/WebView2 accessibility. Windows verification
 remains real-hardware evidence.
 
-⚠️ `main.ts` keeps desktop shell responsibilities only: window/menu lifecycle,
-routing and serving the embedded static bundle. The Vite output is embedded via
-`--include dist/web`; there is no legacy editor route or `/api` fallback.
+`main.ts` owns HTTP routing and static serving.
+`src/runtime/desktop/desktop-app.ts` owns the window, menu, close confirmation,
+locale and selftest, and receives the actual bound server port. The Vite output
+is embedded via `--include dist/web`; there is no legacy editor route or `/api`
+fallback.
 
 ### 6.3 Retired browser-dev transport
 

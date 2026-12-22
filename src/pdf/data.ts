@@ -216,9 +216,20 @@ export async function loadCvPdf(
   return { doc, envelope: parseEnvelope(raw) };
 }
 
+function photoInputFromAttachment(
+  name: string,
+  bytes: Uint8Array,
+): PhotoInput | null {
+  if (!isPhotoAttachmentName(name)) return null;
+  const mime = mimeForFile(name);
+  if (!isPresent(mime)) return null;
+  return { bytes, mime };
+}
+
 export function extractPhoto(doc: PDFDocument): PhotoInput | null {
   for (const [name, bytes] of embeddedAttachments(doc)) {
-    if (isPhotoAttachmentName(name)) return { bytes, mime: mimeForFile(name) };
+    const photo = photoInputFromAttachment(name, bytes);
+    if (isPresent(photo)) return photo;
   }
   return null;
 }

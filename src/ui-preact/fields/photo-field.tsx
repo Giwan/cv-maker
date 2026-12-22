@@ -11,8 +11,8 @@ import {
 } from "../../constants/photo.ts";
 import { ARIA_ROLE } from "../../constants/ui.ts";
 import { errorText } from "../../locales.ts";
-import { isPresent, isRecord, isString } from "../../guards.ts";
-import { mimeForFile, photoFileName } from "../../media.ts";
+import { isPresent } from "../../guards.ts";
+import { photoReference } from "../../media.ts";
 import { useStrings } from "../locale-context.ts";
 import { activateControl } from "../dom-events.ts";
 import { focusById } from "../dom-focus.ts";
@@ -33,11 +33,6 @@ import {
   fieldErrorId,
   prefixedFieldId,
 } from "./field-identity.ts";
-
-function photoMime(value: unknown, file: string): string {
-  const mime = isRecord(value) ? value.mime : null;
-  return isString(mime) ? mime : mimeForFile(file);
-}
 
 function chosenFile(input: HTMLInputElement): ChosenFile | null {
   return input.files?.[0] ?? null;
@@ -121,8 +116,9 @@ export function PhotoField(
   const [error, setError] = useState<string | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [preview, setPreview] = useState<PhotoPreviewState | null>(null);
-  const file = photoFileName(value);
-  const mime = isPresent(file) ? photoMime(value, file) : null;
+  const reference = photoReference(value);
+  const file = reference?.file ?? null;
+  const mime = reference?.mime ?? null;
   const inputId = prefixedFieldId(PHOTO_INPUT_PREFIX, scope, question.qid);
   const triggerId = `${inputId}-${PHOTO_CHOOSE_SUFFIX}`;
   const errorId = fieldErrorId(scope, question.qid);

@@ -1,11 +1,13 @@
-import { APP_BRAND_LABEL, ARIA_ROLE } from "../constants/ui.ts";
+import { APP_BRAND_LABEL, ARIA_ROLE, UI_CLASS } from "../constants/ui.ts";
 import { isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import { LocaleSwitcher } from "./locale-switcher.tsx";
+import { isCompletedStep, isCurrentStep } from "./wizard-progress.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type { PrimitiveChildrenProps } from "../types/ui/primitives.ts";
 import type {
   AppTopbarProps,
+  ProgressSegmentProps,
   TopbarProgressProps,
   TopbarStepTextProps,
   WizardProgressProps,
@@ -13,6 +15,31 @@ import type {
 
 function progressPercent(stepIndex: number, totalSteps: number): number {
   return Math.round(((stepIndex + 1) / totalSteps) * 100);
+}
+
+function stepIndices(totalSteps: number): number[] {
+  return Array.from({ length: totalSteps }, (_, index) => index);
+}
+
+function progressSegmentStateClass(
+  index: number,
+  stepIndex: number,
+): string {
+  if (isCompletedStep(index, stepIndex)) {
+    return UI_CLASS.progressSegmentComplete;
+  }
+  if (isCurrentStep(index, stepIndex)) return UI_CLASS.progressSegmentCurrent;
+  return UI_CLASS.progressSegmentUpcoming;
+}
+
+function progressSegmentClass(index: number, stepIndex: number): string {
+  return `${UI_CLASS.progressSegment} ${
+    progressSegmentStateClass(index, stepIndex)
+  }`;
+}
+
+function ProgressSegment({ index, stepIndex }: ProgressSegmentProps) {
+  return <span class={progressSegmentClass(index, stepIndex)} />;
 }
 
 function TopbarProgress({ step }: TopbarProgressProps) {
@@ -23,6 +50,7 @@ function TopbarProgress({ step }: TopbarProgressProps) {
     step.stepIndex,
     step.totalSteps,
   );
+  const indices = stepIndices(step.totalSteps);
   return (
     <div
       class="topbar-progress"
@@ -33,7 +61,15 @@ function TopbarProgress({ step }: TopbarProgressProps) {
       aria-valuetext={stepText}
       aria-label={strings.wizard.progressLabel}
     >
-      <div class="topbar-progress-bar" style={{ width: `${percent}%` }} />
+      <span class={UI_CLASS.progressSegments} aria-hidden="true">
+        {indices.map((index) => (
+          <ProgressSegment
+            key={index}
+            index={index}
+            stepIndex={step.stepIndex}
+          />
+        ))}
+      </span>
     </div>
   );
 }

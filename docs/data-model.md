@@ -17,8 +17,9 @@ Three kinds of data, three contracts:
 
 Starting points:
 
-- **Answers are stored by `qid`**, not as JSON Resume. Same `qid` = same
-  question, so input survives a new questions file.
+- **Answers are stored by `qid` within their question scope**, not as JSON
+  Resume. Top-level qids identify one question; group child qids are nested per
+  entry, so input survives a new questions file.
 - **One source of truth per datum.** The question definition determines label,
   type and CV place; session state contains only answers.
 - **No server database.** Desktop uses JSON files; opted-in browser drafts use
@@ -115,8 +116,9 @@ checkbox for an ongoing period.
   generated question and step identifiers use one above the highest numeric
   suffix rather than filling gaps left by removal.
 - **Top level:** pattern `^[a-z0-9]+(\.[a-z0-9]+)*$` (e.g. `basics.name`).
-- **Child of a group:** only the last segment (e.g. `position`), unique within
-  the group. The group provides the context.
+- **Child of a group:** only the last segment (e.g. `position`), unique among
+  siblings in that group. Independent groups and entries may reuse it because
+  answers are nested per entry.
 - **Moving** a question between steps: `qid` stays the same.
 - **Removing** a question: the `qid` lapses; the answer stays preserved in the
   draft (no silent erasing).
@@ -190,11 +192,19 @@ checkbox for an ongoing period.
 - For a desktop photo the file itself is in the app data folder; the draft
   preserves only file name and MIME type. In the browser the bytes stay in
   memory or in the opted-in IndexedDB photo record.
+- Photo reads prefer the stored answer MIME type. A recognised filename
+  extension is only a fallback for older drafts; an unknown extension without
+  metadata is ignored.
+- Photo references are safe basenames, not paths. Separators and `.` or `..` are
+  rejected at the path boundary and ignored when reading answer references, so
+  an imported answer cannot escape the app data directory.
 
 ### 4.3 Autosave and recovery
 
 - **Debounce:** 400 ms after the last change.
 - **Save on step change:** an accepted step change flushes immediately.
+- **Empty answers:** clearing the last answer after a persistent save writes the
+  empty answer set; a fresh or never-saved empty draft remains unsaved.
 - **Desktop:** write to `.concept.json.tmp`, then `rename` to `.concept.json`;
   the draft exists persistently by default.
 - **Browser:** the same `ConceptFile` is held in memory by default. Only after
@@ -341,6 +351,11 @@ reading the questions file and draft.
 - **Required fields:** `schemaVersion`, `id`, `version`, `steps`; per step `id`,
   `title`, `questions`; per question `qid`, `type`, `label`; `map` for
   non-groups.
+- **Concept shape:** `schemaVersion`, `questions` with a non-empty `id` and
+  integer `version`, record `answers`, non-empty `ui.lastStepId`, and non-empty
+  `meta.createdAt`, `meta.updatedAt` and `meta.appVersion`. PDF import validates
+  this shape before adoption and reports `pdf-damaged-data` without mutating the
+  active draft.
 - **Uniqueness:** `qid` unique within the set (top level) or within the group.
 - **Known types:** unknown `type` = error.
 - **Options:** `radio`, `select`, `picklist` and `rating` have at least one

@@ -1,7 +1,7 @@
 import { isWritableBrowserTabStatus } from "../application/browser-tab-predicates.ts";
 import { createSaveCoordinator } from "../application/save-coordinator.ts";
 import { createSessionController } from "../application/session-controller.ts";
-import { isPresent } from "../guards.ts";
+import { isPresent, orElse } from "../guards.ts";
 import { defaultQuestions } from "../questions.ts";
 import { APP_VERSION } from "../version.ts";
 import {
@@ -14,6 +14,10 @@ import { createBrowserPersistencePort } from "../runtime/browser/browser-persist
 import { createBrowserTabChannel } from "../runtime/browser/browser-tab-channel.ts";
 import { createBrowserTabCoordinator } from "../runtime/browser/browser-tab-coordinator.ts";
 import { createBrowserTabLock } from "../runtime/browser/browser-tab-lock.ts";
+import {
+  assertRuntimeCapabilities,
+  desktopBindings,
+} from "../runtime/detect-runtime.ts";
 import { createBindingsSavePort } from "../runtime/desktop/bindings-save-port.ts";
 import { createBindingsShutdownPort } from "../runtime/desktop/bindings-shutdown-port.ts";
 import { createBindingsStartPort } from "../runtime/desktop/bindings-start-port.ts";
@@ -24,7 +28,8 @@ import type {
 } from "../types/application.ts";
 import type { BrowserTabCoordinator } from "../types/browser-tabs.ts";
 import type { Locale } from "../types/locale.ts";
-import type { AppSession } from "../types/ui/wizard.ts";
+import type { RuntimeComposition } from "../types/runtime.ts";
+import type { AppSession, AppSessionFactory } from "../types/ui/wizard.ts";
 import { createWizardRuntimeServices } from "./wizard-services.ts";
 
 function browserPhotoPortOf(
@@ -64,19 +69,24 @@ function createBrowserStorage(
 export function createAppSession(
   locale: Locale,
   onSaveState: (failed: boolean) => void,
+  runtime: RuntimeComposition,
 ): AppSession {
+  assertRuntimeCapabilities(runtime);
+  const bindings = desktopBindings(runtime);
+  const persistentByDefault = isPresent(bindings);
   const controller: SessionController = createSessionController({
     questions: defaultQuestions(),
     appVersion: APP_VERSION,
     locale,
   });
-  const desktopSavePort = createBindingsSavePort();
-  const persistentByDefault = isPresent(desktopSavePort);
+  const desktopSavePort = persistentByDefault
+    ? createBindingsSavePort(bindings)
+    : null;
   const view = () => {
     const snapshot = controller.snapshot();
     return { questions: snapshot.questions, locale: snapshot.locale };
   };
-  const runtimeServices = createWizardRuntimeServices(view);
+  const runtimeServices = createWizardRuntimeServices(view, runtime);
   let saveCoordinator: SaveCoordinator | null = null;
   const tabChannel = persistentByDefault ? null : createBrowserTabChannel();
   const tabCoordinator = isPresent(tabChannel)
@@ -88,15 +98,12 @@ export function createAppSession(
       },
     })
     : null;
-  const browserStorage = createBrowserStorage(
+  const browserStorage = persistentByDefault ? null : createBrowserStorage(
     controller,
     browserPhotoPortOf(runtimeServices.photo, persistentByDefault),
     tabCoordinator,
   );
-  const browserSavePort = isPresent(browserStorage)
-    ? { save: () => browserStorage.saveNow() }
-    : null;
-  const savePort = desktopSavePort ?? browserSavePort;
+  const savePort = persistentByDefault ? desktopSavePort : browserStorage;
   saveCoordinator = isPresent(savePort)
     ? createSaveCoordinator({
       controller,
@@ -111,10 +118,23 @@ export function createAppSession(
     persistentByDefault,
     browserStorage,
     tabCoordinator,
-    startPort: createBindingsStartPort() ?? createBrowserStartPort(),
-    shutdownPort: createBindingsShutdownPort(),
+    startPort: persistentByDefault
+      ? createBindingsStartPort(bindings)
+      : createBrowserStartPort(),
+    shutdownPort: persistentByDefault
+      ? createBindingsShutdownPort(orElse(bindings?.closeApp, null))
+      : null,
     photo: runtimeServices.photo,
     preview: runtimeServices.preview,
     exportServices: runtimeServices.exportServices,
+  };
+}
+
+export function appSessionFactory(
+  runtime: RuntimeComposition,
+): AppSessionFactory {
+  assertRuntimeCapabilities(runtime);
+  return function createSession(locale, onSaveState) {
+    return createAppSession(locale, onSaveState, runtime);
   };
 }

@@ -1,6 +1,8 @@
 import { h } from "preact";
 import { assertEquals } from "./assert.ts";
 import {
+  FIXTURE_PHOTO_FILE,
+  fixtureConcept,
   fixtureConceptWithoutPhoto,
   pdfWithConcept,
   TINY_PNG,
@@ -11,7 +13,7 @@ import {
   renderInto,
 } from "./preact-harness.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
-import { isPresent, isString } from "../src/guards.ts";
+import { assert as assertPresent, isPresent, isString } from "../src/guards.ts";
 import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
@@ -57,10 +59,12 @@ async function importHarness() {
   });
   const events: string[] = [];
   const inner = createMemoryPhotoPort(fixedClock);
+  let failNextPhotoSave = false;
   const photoPort: BrowserPhotoPort = {
     ...inner,
     save: async (input) => {
       events.push("save");
+      if (failNextPhotoSave) throw new Error("foto opslaan mislukt");
       return await inner.save(input);
     },
     clear: () => {
@@ -75,6 +79,12 @@ async function importHarness() {
     appVersion: APP_VERSION,
     clock: fixedClock,
   });
+  function saveCurrentDraft(): Promise<void> {
+    const concept = controller.snapshot().concept;
+    assertPresent(concept, "Expected a concept");
+    return browserStorage.save(concept);
+  }
+
   const holder: { current: PdfImportFlow | null } = { current: null };
   const opened: string[] = [];
   renderInto(
@@ -84,7 +94,7 @@ async function importHarness() {
         controller,
         photoPort,
         browserStorage,
-        saveNow: () => browserStorage.saveNow(),
+        saveNow: saveCurrentDraft,
         claimActivation: () => Promise.resolve(true),
         onOpened: (notice) => opened.push(notice),
         openWizard: () => {},
@@ -93,7 +103,16 @@ async function importHarness() {
     }) as never,
   );
   await flushEffects();
-  return { holder, controller, photoPort, events, opened };
+  return {
+    holder,
+    controller,
+    photoPort,
+    events,
+    opened,
+    failPhotoSave: () => {
+      failNextPhotoSave = true;
+    },
+  };
 }
 
 Deno.test("pdf import: the embedded photo survives the draft reset and stays loadable", async () => {
@@ -123,5 +142,36 @@ Deno.test("pdf import: the embedded photo survives the draft reset and stays loa
     throw new Error("de foto is na de import niet meer op te laden");
   }
   assertEquals([...stored], [...TINY_PNG]);
-  assertEquals(events, ["clear", "save"]);
+  assertEquals(events, ["save", "clear"]);
+});
+
+Deno.test("pdf import: a photo-save failure leaves the previous draft and photo untouched", async () => {
+  const { holder, controller, photoPort, events, failPhotoSave } =
+    await importHarness();
+  const previous = fixtureConcept();
+  controller.adoptConcept(previous);
+  photoPort.seed(FIXTURE_PHOTO_FILE, { bytes: TINY_PNG, mime: MIME_PNG });
+  failPhotoSave();
+  const questions = defaultQuestions();
+  const imported = fixtureConceptWithoutPhoto();
+  imported.questions = { id: questions.id, version: questions.version };
+  const bytes = await pdfWithConcept(imported, [
+    { name: pngAttachmentName(), bytes: TINY_PNG, mime: MIME_PNG },
+  ]);
+  const flow = holder.current;
+  assertPresent(flow, "Expected an import flow");
+
+  let failed = false;
+  try {
+    await flow.openPdf(bytes);
+  } catch {
+    failed = true;
+  }
+
+  assertEquals(failed, true);
+  assertEquals(controller.snapshot().concept, previous);
+  const preserved = await photoPort.read(FIXTURE_PHOTO_FILE);
+  assertPresent(preserved, "Expected the previous photo to remain");
+  assertEquals([...preserved], [...TINY_PNG]);
+  assertEquals(events, ["save"]);
 });

@@ -2,7 +2,7 @@ import {
   DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
   QUESTION_TYPES,
 } from "./constants/questions.ts";
-import { SCHEMA_VERSION } from "./constants/schema.ts";
+import { CONCEPT_META_FIELDS, SCHEMA_VERSION } from "./constants/schema.ts";
 import { VALIDATION_ERROR } from "./constants/validation.ts";
 import { localeOrDefault } from "./locales.ts";
 import { isGroup, isOptionQuestion } from "./question-type.ts";
@@ -16,6 +16,7 @@ import {
   orElse,
 } from "./guards.ts";
 import type { Locale } from "./types/locale.ts";
+import type { ConceptFile } from "./types/session.ts";
 import type {
   QuestionContext,
   ValidationError,
@@ -283,7 +284,7 @@ function validateQuestionSetMeta(
   if (!isNonEmptyString(value.id)) {
     addError(errors, "id", VALIDATION_ERROR.idRequired);
   }
-  if (typeof value.version !== "number" || !Number.isInteger(value.version)) {
+  if (!isInteger(value.version)) {
     addError(errors, "version", VALIDATION_ERROR.versionInteger);
   }
   validateLocalisedText(value.title, "title", errors, canonical);
@@ -307,24 +308,67 @@ export function validateQuestionSet(value: unknown): ValidationError[] {
   return errors;
 }
 
+function isInteger(value: unknown): boolean {
+  return typeof value === "number" && Number.isInteger(value);
+}
+
+function validateConceptQuestions(
+  value: unknown,
+  errors: ValidationError[],
+): void {
+  if (!isRecord(value)) {
+    addError(errors, "questions", VALIDATION_ERROR.conceptObject);
+    return;
+  }
+  if (!isNonEmptyString(value.id)) {
+    addError(errors, "questions.id", VALIDATION_ERROR.questionsIdRequired);
+  }
+  if (!isInteger(value.version)) {
+    addError(
+      errors,
+      "questions.version",
+      VALIDATION_ERROR.questionsVersionRequired,
+    );
+  }
+}
+
+function validateConceptUi(value: unknown, errors: ValidationError[]): void {
+  if (!isRecord(value)) {
+    addError(errors, "ui", VALIDATION_ERROR.conceptObject);
+    return;
+  }
+  if (!isNonEmptyString(value.lastStepId)) {
+    addError(errors, "ui.lastStepId", VALIDATION_ERROR.conceptObject);
+  }
+}
+
+function validateConceptMeta(value: unknown, errors: ValidationError[]): void {
+  if (!isRecord(value)) {
+    addError(errors, "meta", VALIDATION_ERROR.conceptObject);
+    return;
+  }
+  for (const field of CONCEPT_META_FIELDS) {
+    if (!isNonEmptyString(value[field])) {
+      addError(errors, `meta.${field}`, VALIDATION_ERROR.conceptObject);
+    }
+  }
+}
+
 export function validateConcept(value: unknown): ValidationError[] {
   if (!isRecord(value)) {
     return [validationError("", VALIDATION_ERROR.conceptObject)];
   }
   const errors: ValidationError[] = [];
   validateSchemaVersion(value, errors);
-  if (!isString(value.questionsId)) {
-    addError(errors, "questionsId", VALIDATION_ERROR.questionsIdRequired);
-  }
-  if (typeof value.questionsVersion !== "number") {
-    addError(
-      errors,
-      "questionsVersion",
-      VALIDATION_ERROR.questionsVersionRequired,
-    );
-  }
+  validateConceptQuestions(value.questions, errors);
   if (!isRecord(value.answers)) {
     addError(errors, "answers", VALIDATION_ERROR.answersObject);
   }
+  validateConceptUi(value.ui, errors);
+  validateConceptMeta(value.meta, errors);
   return errors;
+}
+
+export function isValidConcept(value: unknown): value is ConceptFile {
+  return isEmpty(validateConcept(value));
 }

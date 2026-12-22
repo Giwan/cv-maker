@@ -60,8 +60,6 @@ export function useBrowserTabOwnership(
     pendingActivation.current = null;
     if (isPresent(activation)) {
       await activation();
-    } else {
-      await tabCoordinator.releaseActive();
     }
     return true;
   };

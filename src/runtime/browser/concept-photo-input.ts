@@ -1,6 +1,6 @@
+import { allowedPhotoReference } from "../../application/photo-validation.ts";
 import { QID } from "../../constants/qids.ts";
 import { isPresent } from "../../guards.ts";
-import { mimeForFile, photoFileName } from "../../media.ts";
 import type { PhotoPort } from "../../types/application.ts";
 import type { PhotoInput } from "../../types/pdf.ts";
 import type { ConceptFile } from "../../types/session.ts";
@@ -21,9 +21,9 @@ export async function conceptPhotoInput(
   photoPort: PhotoPort | null,
 ): Promise<PhotoInput | undefined> {
   if (!isPresent(photoPort)) return undefined;
-  const file = photoFileName(concept.answers[QID.photo]);
-  if (!isPresent(file)) return undefined;
-  const bytes = await readPhotoBytes(photoPort, file);
+  const reference = allowedPhotoReference(concept.answers[QID.photo]);
+  if (!isPresent(reference)) return undefined;
+  const bytes = await readPhotoBytes(photoPort, reference.file);
   if (!isPresent(bytes)) return undefined;
-  return { bytes, mime: mimeForFile(file) };
+  return { bytes, mime: reference.mime };
 }

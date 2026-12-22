@@ -6,7 +6,9 @@ import {
   questionCompatibility,
 } from "../application/question-compatibility.ts";
 import { errorText } from "../locales.ts";
+import { QID } from "../constants/qids.ts";
 import { isPresent } from "../guards.ts";
+import { photoReference } from "../media.ts";
 import { useStrings } from "./locale-context.ts";
 import type { DecodedCvPdf } from "../types/session.ts";
 import type {
@@ -33,10 +35,10 @@ export function usePdfImport(options: PdfImportFlowOptions): PdfImportFlow {
   ): Promise<void> => {
     const { persistDecodedPdfImport } = await loadPdfImportModule();
     const questions = options.controller.snapshot().questions;
-    await options.browserStorage?.prepareImportedDraft();
-    const concept = conceptUsingQuestionSet(
-      await persistDecodedPdfImport(decoded, options.photoPort),
-      questions,
+    const persisted = await persistDecodedPdfImport(decoded, options.photoPort);
+    const concept = conceptUsingQuestionSet(persisted, questions);
+    await options.browserStorage?.prepareImportedDraft(
+      photoReference(concept.answers[QID.photo]),
     );
     options.controller.adoptConcept(concept);
     await options.saveNow?.();

@@ -6,10 +6,13 @@ release flow: `README.md`._
 
 ## The smoke test 🧪
 
-`CV_SELFTEST=1` is a static import in `main.ts`, so `deno desktop` includes it
-in the compiled runtime. It navigates the wizard to `nl-NL` before driving it
-because its interaction fixtures use the Dutch labels; broader start-screen
-interaction remains manual platform evidence.
+`src/runtime/desktop/desktop-app.ts` statically imports the smoke test and
+`main.ts` includes that composition, so `deno desktop` includes it in the
+compiled runtime. It navigates the wizard to `nl-NL` before driving it because
+its interaction fixtures use the Dutch labels; broader start-screen interaction
+remains manual platform evidence. Close-guard regression tests cover execution
+failure and an unsuccessful or absent `cvShutdown` result, so a cleanly
+evaluated missing hook cannot bypass the native fallback.
 
 ## Identity checks 🖥️
 

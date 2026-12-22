@@ -60,7 +60,17 @@ The controller surface is intentionally small:
 The controller does not save by itself. `SaveCoordinator`
 (`src/application/save-coordinator.ts`) observes changes, debounces 400 ms,
 flushes on accepted step changes, orders asynchronous saves through a queue and
-can be explicitly flushed with `saveNow()`.
+can be explicitly flushed with `saveNow()`. Each port write receives the concept
+from the same snapshot used for the revision decision; a port never re-reads the
+controller to select a different draft. A rejected write leaves the revision
+unwritten so an explicit retry can attempt the same snapshot again. Save history
+is scoped to the draft creation timestamp: clearing the last answer after a
+persistent save persists an empty answer set, while a fresh or never-saved empty
+draft remains unsaved. A port may expose `hasPersistentDraft(concept)` to
+identify an already persisted draft, including direct opt-in or resume writes
+outside the coordinator. Browser temporary no-ops do not mark answers
+persistent; ports without this capability retain the normal persistent-write
+default.
 
 ## 3. Browser storage contract 💾
 
@@ -91,11 +101,16 @@ details.
 
 The coordinator exposes actions, not raw IndexedDB:
 
-- `prepareNewDraft()` / `prepareImportedDraft()` start temporary drafts;
+- `prepareNewDraft()` / `prepareImportedDraft(photo?)` start temporary drafts;
+  import preservation reads the saved photo before reset and seeds it back, or
+  aborts before reset when that read fails;
 - `chooseRemembered()` opts in and returns whether persistence succeeded;
 - `chooseTemporary()` withdraws consent, deletes the stored copy first and keeps
   in-memory work;
-- `saveNow()` enqueues a persistence attempt (temporary = successful no-op);
+- `save(concept)` enqueues the supplied concept (temporary = successful no-op);
+  a failed remembered write rejects so `SaveCoordinator` can retry it, and draft
+  identity and consent commit only after the store write succeeds; automatic
+  snapshot and revision decisions remain with `SaveCoordinator`;
 - `settle()` waits for the ordered storage queue;
 - `resumeStoredDraft(draftId)` loads a stored draft and photo;
 - `discardStoredDraft(draftId)` deletes a non-active stored draft;
@@ -118,10 +133,11 @@ persistence control rather than pretending remembering is possible.
 
 A draft save and its photo write are one IndexedDB transaction; either part
 failing rolls back both. The first successful remembered write triggers a
-best-effort `navigator.storage.persist()` where supported; the result is not
-shown as a guarantee and never changes the storage mode. No cookie, localStorage
-or sessionStorage is used - the source scan in `tests/conventions_test.ts`
-enforces this.
+best-effort `navigator.storage.persist()` where supported; a failed first write
+does not commit draft identity or consume that request. The result is not shown
+as a guarantee and never changes the storage mode. No cookie, localStorage or
+sessionStorage is used - the source scan in `tests/conventions_test.ts` enforces
+this.
 
 ### 3.2 Writer ownership and ordering
 
@@ -156,12 +172,13 @@ ignored.
 A takeover waits for the old writer to release: at most 15 attempts × 100 ms
 (1.5 s budget). Before releasing, the old writer flushes pending saves. Its
 visible in-memory draft is not destroyed: the UI makes it inert and offers a
-final PDF download of that visible stand, but further writes are blocked.
-Choosing **Naar het beginscherm** then clears the memory state. `browseOnly()`
-never claims the lock. Closing or crashing a writer releases the Web Lock at
-browser level, after which another tab can complete an explicit takeover.
-Unsupported primitives block active editing honestly - no silent fallback to
-unsafe multi-writer behaviour.
+final PDF download of that visible stand, but further writes are blocked. An
+explicit takeover without a pending activation keeps the new writer lock instead
+of releasing it immediately. Choosing **Naar het beginscherm** then clears the
+memory state. `browseOnly()` never claims the lock. Closing or crashing a writer
+releases the Web Lock at browser level, after which another tab can complete an
+explicit takeover. Unsupported primitives block active editing honestly - no
+silent fallback to unsafe multi-writer behaviour.
 
 ## 5. Question-set compatibility contract 🔗
 
@@ -282,9 +299,15 @@ is no production `/api` endpoint and the built browser bundle is scanned for
 `/api` references.
 
 Photo and PDF bytes cross boundaries as bytes (`Uint8Array`) or managed object
-URLs, never as base64-in-draft JSON. The portable in-draft photo reference is
-`cv-photo:<file>`; desktop may additionally expose a `file://` path for native
-integration, but exported PDFs embed the bytes.
+URLs, never as base64-in-draft JSON. Desktop transport uses exact single-key
+`{ __bytes: "<base64>" }` envelopes. User objects containing `__bytes` or
+`__literal` are wrapped in a single-key `{ __literal: { ... } }` envelope so
+their fields round-trip without being mistaken for transport metadata. Invalid
+base64 raises the coded `invalid-transport-data` error.
+
+The portable in-draft photo reference is `cv-photo:<file>`; desktop may
+additionally expose a `file://` path for native integration, but exported PDFs
+embed the bytes.
 
 ## 11. Resource ownership and lifecycle ♻️
 
@@ -295,6 +318,8 @@ integration, but exported PDFs embed the bytes.
   it is not a hidden persistent cache.
 - Timers, subscriptions, BroadcastChannel listeners and Web Lock handles are
   disposed with their coordinator/component.
+- Boot and service-worker callbacks check active or mounted state before
+  applying late results; cleanup invalidates those callbacks first.
 - A persisted `pageshow` after bfcache restoration refreshes the stored-draft
   index; it does not silently mutate the active draft.
 - `beforeunload` is only a best-effort warning/flush hook. Durability comes from

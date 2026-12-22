@@ -26,6 +26,8 @@ import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createBrowserDownloadDestination } from "../src/runtime/browser/browser-export-port.ts";
 import { createBrowserRenderPort } from "../src/runtime/browser/browser-render-port.ts";
 import { createMemoryPhotoPort } from "../src/runtime/browser/memory-photo-port.ts";
+import { conceptPhotoInput } from "../src/runtime/browser/concept-photo-input.ts";
+import { detectRuntime } from "../src/runtime/detect-runtime.ts";
 import { createWizardRuntimeServices } from "../src/ui-preact/wizard-services.ts";
 import type { Clock } from "../src/types/clock.ts";
 import type { ObjectUrls, TimeoutScheduler } from "../src/types/application.ts";
@@ -71,6 +73,28 @@ Deno.test("memory photo port: save, read and remove round-trip photo bytes", asy
   await port.remove(saved.file);
   assertEquals(await port.read(saved.file), null);
   assertEquals([...(await port.read(replacement.file) ?? [])], [...TINY_PNG]);
+});
+
+Deno.test("browser photo input: stored answer metadata wins over a legacy extension", async () => {
+  const port = createMemoryPhotoPort(fixedClock);
+  const file = "legacy-photo.jpg";
+  port.seed(file, { bytes: TINY_PNG, mime: MIME_PNG });
+  const concept = conceptWithPhoto(file, MIME_PNG);
+
+  const input = await conceptPhotoInput(concept, port);
+
+  assertEquals(input?.mime, MIME_PNG);
+  assertEquals([...(input?.bytes ?? [])], [...TINY_PNG]);
+});
+
+Deno.test("browser photo input: an unknown extension without stored metadata is ignored", async () => {
+  const port = createMemoryPhotoPort(fixedClock);
+  const file = "legacy-photo.gif";
+  port.seed(file, { bytes: TINY_PNG, mime: MIME_PNG });
+  const concept = fixtureConceptWithoutPhoto();
+  concept.answers[QID.photo] = { file };
+
+  assertEquals(await conceptPhotoInput(concept, port), undefined);
 });
 
 Deno.test("memory photo port: stored bytes are snapshots instead of mutable input references", async () => {
@@ -321,6 +345,7 @@ Deno.test("wizard runtime composition: without bindings photo, preview and expor
       const timer = manualScheduler();
       const services = createWizardRuntimeServices(
         fixtureRenderView(),
+        detectRuntime(),
         fixedClock,
         timer.scheduler,
       );
@@ -354,6 +379,7 @@ Deno.test("wizard runtime composition: without object-url support the browser se
     await withoutCreateObjectURL(() => {
       const services = createWizardRuntimeServices(
         fixtureRenderView(),
+        detectRuntime(),
         fixedClock,
       );
       assertEquals(services.photo, null);
@@ -385,6 +411,7 @@ Deno.test("wizard runtime composition: installed desktop bindings keep precedenc
     createPreactDocument();
     const services = createWizardRuntimeServices(
       fixtureRenderView(),
+      detectRuntime(),
       fixedClock,
     );
     if (!services.photo || !services.preview || !services.exportServices) {

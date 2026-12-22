@@ -1,36 +1,18 @@
 import { arrayBufferFromBytes } from "./src/binary.ts";
-import { createHandlers, registerBindings } from "./src/bindings.ts";
-import { APP_NAME } from "./src/constants/app.ts";
-import { BINDING } from "./src/constants/bindings.ts";
-import { MENU_ID, PAGE, PREACT_PAGES } from "./src/constants/menu.ts";
+import { createHandlers } from "./src/bindings.ts";
 import { APP_BUNDLE_INDEX } from "./src/constants/app-bundle.ts";
-import { ENV_VAR, SELFTEST_ENABLED } from "./src/constants/environment.ts";
 import { HTTP_STATUS } from "./src/constants/http.ts";
+import { LOCALE_LAUNCH_PARAM } from "./src/constants/locale.ts";
+import { PREACT_PAGES } from "./src/constants/menu.ts";
 import {
   APP_BUNDLE_CONTENT_TYPES,
   CACHE_CONTROL,
   CONTENT_TYPE,
   HTTP_HEADER,
 } from "./src/constants/static-assets.ts";
-import { bridgeHandler } from "./src/transport/bridge.ts";
-import {
-  DEFAULT_LOCALE,
-  DUTCH_LOCALE,
-  LOCALE_LAUNCH_PARAM,
-} from "./src/constants/locale.ts";
 import { browserWindowCtor } from "./src/desktop.ts";
-import { clearConcept } from "./src/session.ts";
-import { runSmokeTest } from "./src/selftest.ts";
-import { readEnv } from "./src/env.ts";
-import { localeOrDefault, stringsFor, urlWithLocale } from "./src/locales.ts";
-import {
-  hasContent,
-  isPresent,
-  isRecord,
-  isString,
-  orElse,
-} from "./src/guards.ts";
-import { loopbackHttpUrl } from "./src/network.ts";
+import { assert, hasContent, isPresent, isString } from "./src/guards.ts";
+import { localeOrDefault, stringsFor } from "./src/locales.ts";
 import { hasPathTraversal } from "./src/paths.ts";
 import { contentTypeForPath } from "./src/static-assets.ts";
 import {
@@ -39,13 +21,7 @@ import {
   readAppAsset,
   readAppAssetBytes,
 } from "./src/app-assets.ts";
-import { applicationMenu } from "./src/runtime/desktop/application-menu.ts";
-import {
-  menuClickId,
-  navigateWithWindowLocale,
-} from "./src/runtime/desktop/menu-navigation.ts";
-import { uiLocaleFromBindingInput } from "./src/runtime/desktop/ui-locale-binding.ts";
-import type { BrowserWindow, MenuItem } from "./src/types/desktop.ts";
+import { createDesktopApp } from "./src/runtime/desktop/desktop-app.ts";
 import type { Locale } from "./src/types/locale.ts";
 
 const handlers = createHandlers();
@@ -126,121 +102,6 @@ async function serveWizardAsset(pathname: string): Promise<Response | null> {
   }
 }
 
-let win: BrowserWindow | null = null;
-let allowClose = false;
-let activeUiLocale: Locale = DEFAULT_LOCALE;
-
-function localUrl(pathname: string): string {
-  const address = readEnv(ENV_VAR.serveAddress);
-  const port = orElse(address.split(":").pop(), "");
-  return loopbackHttpUrl(port, pathname);
-}
-
-async function closeApp(clear: boolean): Promise<void> {
-  if (clear) await clearConcept();
-  allowClose = true;
-  win?.close();
-}
-
-async function requestShutdown(): Promise<void> {
-  if (!win) {
-    await closeApp(true);
-    return;
-  }
-  try {
-    await win.executeJs("window.cvShutdown && window.cvShutdown()");
-  } catch {
-    const clear = confirm(
-      stringsFor(activeUiLocale).shutdown.confirmFallbackQuestion,
-    );
-    await closeApp(clear);
-  }
-}
-
-function navigateMenuPage(target: BrowserWindow, pathname: string): void {
-  void navigateWithWindowLocale(target, localUrl(pathname)).catch((error) => {
-    console.warn("Menu navigation failed:", error);
-  });
-}
-
-function menuActions(): Record<string, (target: BrowserWindow) => void> {
-  return {
-    [MENU_ID.beheer]: (target) => navigateMenuPage(target, PAGE.beheer),
-    [MENU_ID.wizard]: (target) => navigateMenuPage(target, PAGE.wizard),
-    [MENU_ID.quit]: () => void requestShutdown(),
-  };
-}
-
-function activeApplicationMenu(): MenuItem[] {
-  return applicationMenu(stringsFor(activeUiLocale).menu);
-}
-
-function installMenu(target: BrowserWindow): void {
-  try {
-    target.setApplicationMenu(activeApplicationMenu());
-  } catch (error) {
-    console.warn("Application menu unavailable:", error);
-    return;
-  }
-  const actions = menuActions();
-  target.addEventListener("menuclick", (event: Event) => {
-    const id = menuClickId(event);
-    if (!isPresent(id)) return;
-    actions[id]?.(target);
-  });
-}
-
-function installLocaleBinding(target: BrowserWindow): void {
-  target.bind(
-    BINDING.setUiLocale,
-    bridgeHandler((input: unknown) => {
-      activeUiLocale = uiLocaleFromBindingInput(input);
-      target.setApplicationMenu(activeApplicationMenu());
-      return { ok: true as const };
-    }),
-  );
-}
-
-function installCloseGuard(target: BrowserWindow): void {
-  target.addEventListener("close", (event: Event) => {
-    if (allowClose) return;
-    event.preventDefault();
-    void requestShutdown();
-  });
-}
-
-function maybeRunSelftest(target: BrowserWindow): void {
-  if (readEnv(ENV_VAR.selftest) !== SELFTEST_ENABLED) return;
-  setTimeout(async () => {
-    target.navigate(urlWithLocale(localUrl(PAGE.wizard), DUTCH_LOCALE));
-    await runSmokeTest(target);
-    allowClose = true;
-    target.close();
-  }, 3000);
-}
-
-function requestsClear(input: unknown): boolean {
-  const clear = isRecord(input) ? input.clear : false;
-  return typeof clear === "boolean" ? clear : false;
-}
-
-function setupWindow(ctor: NonNullable<typeof WindowCtor>): void {
-  win = new ctor({ title: APP_NAME, width: 1120, height: 900 });
-  registerBindings(win, handlers);
-  installCloseGuard(win);
-  installMenu(win);
-  installLocaleBinding(win);
-  win.bind(
-    BINDING.closeApp,
-    bridgeHandler(async (input: unknown) => {
-      const clear = requestsClear(input);
-      await closeApp(clear);
-      return { ok: true as const };
-    }),
-  );
-  maybeRunSelftest(win);
-}
-
 async function handle(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const locale = localeOrDefault(url.searchParams.get(LOCALE_LAUNCH_PARAM));
@@ -249,6 +110,18 @@ async function handle(request: Request): Promise<Response> {
     notFound(locale);
 }
 
-if (WindowCtor) setupWindow(WindowCtor);
+function serverPort(server: Deno.HttpServer): number {
+  const address = server.addr;
+  assert("port" in address, "Expected a TCP server address");
+  return address.port;
+}
 
-Deno.serve(handle);
+const server = Deno.serve(handle);
+
+if (WindowCtor) {
+  createDesktopApp({
+    windowConstructor: WindowCtor,
+    handlers,
+    port: serverPort(server),
+  });
+}

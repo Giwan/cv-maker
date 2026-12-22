@@ -132,15 +132,17 @@ heading and a card grid underneath; the group itself has no frame.
 The wizard uses a **fixed application shell**: the window never scrolls. A quiet
 **top bar** stays at the top, a **step rail** stays on the left, and only the
 **main column** scrolls, like familiar desktop apps. The top bar holds the
-brand, the step count ("Stap N van 7"), a 2 px progress strip along its bottom
-edge, the language switcher, the "Voorbeeld" toggle and the Vorige/"Volgende:
-‹title›" buttons. The language switcher is a quiet segmented radio pair, not a
-dropdown: both available endonyms stay visible and the inactive language is one
-direct tap away. Below 560 px the pair compacts to `NL` / `EN` so the bar keeps
-room for navigation. The brand-only top bar appears on every screen (start,
-wizard, preview, done, editor), so the app always feels like one application. A
-thin wrapper keeps the flex height chain intact between the app root and the
-shell.
+brand, the step count ("Stap N van 7"), a segmented progress indicator along its
+bottom edge, the language switcher, the "Voorbeeld" toggle and the
+Vorige/"Volgende: ‹title›" buttons. One segment represents each step: completed
+segments are `primary`, the current segment is gold and taller, and upcoming
+segments use `surface-input`. The language switcher is a quiet segmented radio
+pair, not a dropdown: both available endonyms stay visible and the inactive
+language is one direct tap away. Below 560 px the pair compacts to `NL` / `EN`
+so the bar keeps room for navigation. The brand-only top bar appears on every
+screen (start, wizard, preview, done, editor), so the app always feels like one
+application. A thin wrapper keeps the flex height chain intact between the app
+root and the shell.
 
 Desktop-first application; the desktop window is 1120 × 900 px by default and
 the browser uses the same breakpoints.
@@ -153,18 +155,21 @@ the browser uses the same breakpoints.
 | < 560 px       | Cards become one column; the top bar compacts (no Vorige - the drawer covers backward navigation - smaller buttons, truncated "Volgende" title).                                                                                                                                          |
 
 Below 900 px the top bar hides the "Stap N van 7" text (the in-content "N / 7"
-counter keeps that information) and long "Volgende" titles truncate with an
-ellipsis, so the bar never overflows. The drawer mirrors the preview panel
-exactly: the same slide-over interaction from the other side, so narrow screens
-have one coherent fly-out idiom instead of a second navigation pattern.
+counter keeps that information) while the segmented indicator remains visible.
+Long "Volgende" titles truncate with an ellipsis, so the bar never overflows.
+The drawer mirrors the preview panel exactly: the same slide-over interaction
+from the other side, so narrow screens have one coherent fly-out idiom instead
+of a second navigation pattern.
 
 The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
-button with a number and the title; the **active step carries a small cobalt dot
-at the end of the item** (`aria-current="step"`, `surface-input` background),
-placed last so it never shifts the text. Once a step has begun it also shows a
-small **fill tick**: a single tick when the required answers are done, a double
-tick when every field is filled, so progress is visible without leaving the
-step. The rail footer at the bottom-left holds the quiet **storage control**
+button with a number and the title; the **active step is a connected paper tab**
+(`aria-current="step"`): a full `surface-desk` background matching the main
+column, a complete `hairline` border and a small folded corner. The shared
+background connects the tab to the main column; the border and fold preserve the
+selected shape without relying on colour alone. Once a step has begun it also
+shows a small **fill tick**: a single tick when the required answers are done, a
+double tick when every field is filled, so progress is visible without leaving
+the step. The rail footer at the bottom-left holds the quiet **storage control**
 (§4) above the **"Opnieuw" button**, separated by a hairline; in a plain browser
 a **"Terug naar de website"** link sits below it and returns to the information
 site - the way to leave the app. Because the drawer carries the whole sidebar,
@@ -180,8 +185,8 @@ between the launcher and the strip, constrained to the same measure as the hero.
 
 Each wizard screen header shows the step title with a quiet **"N / 7" counter**
 on the right and a hairline rule below - matching the reference's in-content
-header. Progress itself lives only in the top bar (step count + strip), so it is
-never shown twice.
+header. The visual progress indicator lives only in the top bar; the in-content
+"N / 7" counter is a compact text label, not a second indicator.
 
 The wizard uses the **Macaw & Sand** tokens in §2: cobalt primary, gold accents,
 trace-paper chrome and the self-hosted Inter / Plus Jakarta Sans pairing bundled
@@ -208,8 +213,8 @@ Components refer to token names, never to hex codes.
 | `color.primary-hover`        | `#0F3A75`                | Hover/pressed state of the primary button                                                           |
 | `color.on-primary`           | `#FFFFFF`                | Text/icons on primary                                                                               |
 | `color.accent`               | `#FFD23F`, ink `#0F1A2B` | Selective accents only (e.g. the A4 badge, text selection)                                          |
-| `color.surface-desk`         | `#EFECE6`                | Page background, main column, preview rail background                                               |
-| `color.surface-panel`        | `#FFFFFF`                | Cards, dialogs, crisp paper surfaces                                                                |
+| `color.surface-desk`         | `#EFECE6`                | Page background, main column, preview rail background and the selected step tab                     |
+| `color.surface-panel`        | `#FFFFFF`                | Cards, dialogs and crisp paper surfaces                                                             |
 | `color.panel-trace`          | `#FFFFFF` at 55-60%      | Translucent chrome in the flow: top bar, step rail. Floating overlays stay opaque                   |
 | `color.surface-input`        | `#F5F3EE`                | Recessed inputs, neutral fills, progress track                                                      |
 | `color.surface-hover`        | `#EAE6DE`                | Hover state on neutral controls                                                                     |
@@ -242,8 +247,10 @@ smaller body sizes are not ported.
 - Buttons: pill (`rounded-full`); primary = `primary`/`on-primary`, secondary =
   text or `surface-input` fill.
 - Chrome (top bar, step rail) uses translucent trace-paper panels over the sand
-  desk; cards and dialogs stay crisp white. Drop shadows are forbidden because
-  hierarchy comes from translucency, paper contrast and hairlines.
+  desk; cards and dialogs stay crisp white. The selected rail item shares the
+  main column's `surface-desk` background, with a full `hairline` border and a
+  folded corner, never a shadow. Drop shadows are forbidden because hierarchy
+  comes from translucency, paper contrast and hairlines.
 - Translucency only works over the uniform desk. When chrome leaves the flow and
   floats over arbitrary content - the step-rail drawer below 900 px, the preview
   rail below 1280 px - the surface switches to an opaque token: `surface-panel`
@@ -287,7 +294,7 @@ smaller body sizes are not ported.
 | Photo            | **Avatar** + **Neutral pill button**                | Round preview 64 px, button "Foto kiezen" (`surface-input` fill, `surface-hover` on hover); removal via the `close` symbol on the preview. Half-width card, so that the contact grid has no empty cell.                                   |
 | Primary action   | **Filled pill button**                              | Container `primary`, label `on-primary`, hover `primary-hover`                                                                                                                                                                            |
 | Secondary action | **Text button**                                     | Label in `on-surface-secondary`, hover `on-surface`                                                                                                                                                                                       |
-| Progress         | **Linear progress indicator** + **step rail**       | Hairline track (`surface-input`), bar `primary`; percentage = proportion of completed cards. On the left (desktop) or above (narrow) is the clickable step rail, so that the customer can jump directly.                                  |
+| Progress         | **Segmented step indicator** + **step rail**        | One segment per step: completed `primary`, current gold and taller, upcoming `surface-input`; percentage = current step number / total steps. The clickable step rail sits on the left (desktop) or in the drawer (narrow).               |
 
 State layers everywhere: hover 8%, focus/pressed 12%, in `on-surface` (on cards)
 or `primary` (on selections and buttons).
@@ -310,11 +317,13 @@ buttons stacked.
 - Contrast: `on-surface` (`#181715`) on white ≈ 15:1; `primary` (`#144B94`) on
   white ≈ 8:1 - WCAG AA achieved. `on-surface-secondary` (`#5A5853`) on white ≈
   7:1, also AA.
-- The check is never the only information carrier: `aria-label="Ingevuld"` + the
-  progress bar report the status to screen readers.
+- The check is never the only information carrier: `aria-label="Ingevuld"` and
+  the segmented progressbar report the status to screen readers. Segment
+  graphics are `aria-hidden`; the progressbar keeps the numeric step text.
 - Full keyboard navigation; focus order card by card; visible focus outline in
   `primary`. The step rail consists of ordinary buttons with
-  `aria-current="step"` on the active step.
+  `aria-current="step"` on the active step. Its full border and folded corner
+  preserve the selected shape without colour alone.
 - A skip link at the start jumps focus straight to the main column, so keyboard
   users bypass the rail and top bar in one Tab. Every step also repeats the
   Vorige/Volgende navigation in a footer bar, so a long step never requires a

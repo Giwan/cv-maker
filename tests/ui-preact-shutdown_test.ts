@@ -273,15 +273,22 @@ Deno.test("bindings shutdown port: without the desktop binding the port is absen
   assertEquals(createBindingsShutdownPort(null), null);
 });
 
-Deno.test("native wiring: main.ts keeps the close guard, the cvShutdown intent and the fallback", async () => {
-  const source = await Deno.readTextFile("main.ts");
+Deno.test("native wiring: the desktop app keeps the close guard, the cvShutdown intent and the fallback", async () => {
+  const source = await Deno.readTextFile(
+    "src/runtime/desktop/desktop-app.ts",
+  );
   assertIncludes(source, 'target.addEventListener("close"');
   assertIncludes(source, "event.preventDefault()");
-  assertIncludes(source, "window.cvShutdown && window.cvShutdown()");
+  assertIncludes(source, "CV_SHUTDOWN_SCRIPT");
   assertIncludes(source, "BINDING.closeApp");
   assertIncludes(source, "confirmFallbackQuestion");
-  const appSource = await Deno.readTextFile("src/ui-preact/wizard-app.tsx");
-  assertIncludes(appSource, "CV_SHUTDOWN_GLOBAL");
+  const mainSource = await Deno.readTextFile("main.ts");
+  assertIncludes(mainSource, "createDesktopApp");
+  assertIncludes(mainSource, "serverPort(server)");
+  const shutdownSource = await Deno.readTextFile(
+    "src/ui-preact/use-shutdown.ts",
+  );
+  assertIncludes(shutdownSource, "CV_SHUTDOWN_GLOBAL");
   const sessionSource = await Deno.readTextFile(
     "src/ui-preact/app-session.ts",
   );

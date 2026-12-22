@@ -1,8 +1,12 @@
-import type { SessionController } from "./application.ts";
+import type {
+  BrowserPhotoPort,
+  ConceptSavePort,
+  SessionController,
+} from "./application.ts";
 import type { Clock } from "./clock.ts";
-import type { BrowserPhotoPort } from "./application.ts";
 import type { UiErrorCode } from "./errors.ts";
 import type { ConceptFile } from "./session.ts";
+import type { StoredPhotoReference } from "./storage.ts";
 import type {
   PERSISTENCE_KIND,
   STORAGE_INTENT,
@@ -18,6 +22,12 @@ export interface StoredDraftSummary {
   hasPhoto: boolean;
   answerCount: number;
   storageSchemaVersion: number;
+}
+
+export interface DraftWriteIdentity {
+  draftId: string;
+  consentedAt: string;
+  appVersion: string;
 }
 
 export interface StoredDraft {
@@ -91,15 +101,15 @@ export interface BrowserStorageState {
 
 export type BrowserStorageListener = (state: BrowserStorageState) => void;
 
-export interface BrowserStorageCoordinator {
+export interface BrowserStorageCoordinator extends ConceptSavePort {
+  hasPersistentDraft(concept: ConceptFile): boolean;
   snapshot(): BrowserStorageState;
   subscribe(listener: BrowserStorageListener): () => void;
   refreshDrafts(): Promise<void>;
   prepareNewDraft(): Promise<void>;
-  prepareImportedDraft(): Promise<void>;
+  prepareImportedDraft(photo?: StoredPhotoReference | null): Promise<void>;
   chooseRemembered(): Promise<boolean>;
   chooseTemporary(): Promise<boolean>;
-  saveNow(): Promise<void>;
   settle(): Promise<void>;
   resumeStoredDraft(draftId: string): Promise<ConceptFile | null>;
   discardStoredDraft(draftId: string): Promise<void>;

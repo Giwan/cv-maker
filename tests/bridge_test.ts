@@ -7,8 +7,11 @@ import {
 } from "./char-pdf-fixtures.ts";
 import { bridgeHandler } from "../src/transport/bridge.ts";
 import { decodeValue, encodeValue } from "../src/transport/encoding.ts";
+import { codedErrorDetail } from "../src/coded-error.ts";
+import { BYTES_KEY, LITERAL_KEY } from "../src/constants/transport.ts";
 import { deletePhoto, loadPhoto, savePhoto } from "../src/store/photos.ts";
 import { photoPath } from "../src/paths.ts";
+import { photoFileName } from "../src/media.ts";
 import { importPdfDraft } from "../src/application/pdf-import.ts";
 import { createBindingsPhotoPort } from "../src/runtime/desktop/bindings-photo-port.ts";
 import { createBindingsRenderPort } from "../src/runtime/desktop/bindings-render-port.ts";
@@ -159,4 +162,62 @@ Deno.test("the transport encoder round-trips nested byte values", () => {
     decodeValue(encodeValue(nested)),
     decodeValue(encodeValue(nested)),
   );
+});
+
+Deno.test("photoFileName ignores traversal names and preserves safe basenames", () => {
+  assertEquals(photoFileName("../outside.png"), null);
+  assertEquals(photoFileName({ file: "..\\outside.png" }), null);
+  assertEquals(photoFileName("folder/photo.png"), null);
+  assertEquals(photoFileName("fixture-photo.png"), "fixture-photo.png");
+  assertEquals(photoFileName("foto-test.png"), "foto-test.png");
+});
+
+Deno.test("photoPath rejects unsafe direct binding names", () => {
+  for (
+    const name of [
+      "../outside.png",
+      "..\\outside.png",
+      "/tmp/outside.png",
+      "folder/photo.png",
+      "..",
+    ]
+  ) {
+    let rejected = false;
+    try {
+      photoPath(name);
+    } catch {
+      rejected = true;
+    }
+    assert(rejected, `expected ${name} to be rejected`);
+  }
+});
+
+Deno.test("the transport encoder preserves literal byte-key objects", () => {
+  const withSibling = { [BYTES_KEY]: "aGVsbG8=", other: 1 };
+  const exact = { [BYTES_KEY]: "aGVsbG8=" };
+  const reservedLiteral = { [LITERAL_KEY]: { [BYTES_KEY]: "aGVsbG8=" } };
+
+  assertEquals(decodeValue(encodeValue(withSibling)), withSibling);
+  assertEquals(decodeValue(encodeValue(exact)), exact);
+  assertEquals(decodeValue(encodeValue(reservedLiteral)), reservedLiteral);
+});
+
+Deno.test("the transport decoder keeps legacy binary envelopes", () => {
+  const decoded = decodeValue({ [BYTES_KEY]: "aGVsbG8=" });
+
+  if (!(decoded instanceof Uint8Array)) {
+    throw new Error("expected legacy bytes");
+  }
+  assertEquals([...decoded], [104, 101, 108, 108, 111]);
+});
+
+Deno.test("the transport decoder reports invalid base64 as a coded error", () => {
+  let code: unknown = null;
+  try {
+    decodeValue({ [BYTES_KEY]: "%%%" });
+  } catch (error) {
+    code = codedErrorDetail(error)?.code;
+  }
+
+  assertEquals(code, "invalid-transport-data");
 });

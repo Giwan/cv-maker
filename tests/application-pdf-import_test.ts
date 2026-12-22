@@ -39,6 +39,18 @@ Deno.test("pdf-import: a valid cv-pdf decodes into a concept with its answers", 
   assertEquals(concept.answers[QID.photo], undefined);
 });
 
+Deno.test("pdf-import: a structurally invalid concept fails as damaged data", async () => {
+  const source = fixtureConceptWithoutPhoto();
+  const bytes = await pdfWithConcept({
+    ...source,
+    questions: { id: "", version: source.questions.version },
+  });
+
+  const message = await errorMessage(() => importPdfDraft(bytes));
+
+  assertEquals(message, "De CV-gegevens in deze pdf zijn beschadigd.");
+});
+
 Deno.test("pdf-import: an embedded photo is persisted through the photo port and referenced in the answers", async () => {
   const source = fixtureConceptWithoutPhoto();
   const bytes = await pdfWithConcept(source, [

@@ -1,7 +1,7 @@
 import { isPresent } from "../../guards.ts";
-import type { Handlers } from "../../types/bindings.ts";
+import type { RuntimeBindings } from "../../types/runtime.ts";
 
-export function installedBindings(): Partial<Handlers> | null {
-  const candidate = (globalThis as { bindings?: Partial<Handlers> }).bindings;
+export function installedBindings(): RuntimeBindings | null {
+  const candidate = (globalThis as { bindings?: RuntimeBindings }).bindings;
   return isPresent(candidate) ? candidate : null;
 }

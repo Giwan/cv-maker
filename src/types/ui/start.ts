@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { Dispatch, StateUpdater } from "preact/hooks";
 import type { StoredDraftSummary } from "../browser-storage.ts";
 import type { ConceptFile, DecodedCvPdf } from "../session.ts";
 import type { UnknownSetQuestionCompatibility } from "../question-compatibility.ts";
@@ -21,6 +22,26 @@ export interface StartScreenProps {
   onDiscardDraft?: (draftId: string) => Promise<void>;
   onTakeOver?: () => Promise<boolean>;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
+}
+
+export interface StartScreenActionsOptions {
+  storedConcept: ConceptFile | null;
+  onNew: StartScreenProps["onNew"];
+  onDiscardDraft: StartScreenProps["onDiscardDraft"];
+}
+
+export interface StartScreenActions {
+  error: string | null;
+  confirmingWipe: boolean;
+  confirmingNew: boolean;
+  discardingDraftId: string | null;
+  setConfirmingWipe: Dispatch<StateUpdater<boolean>>;
+  setConfirmingNew: Dispatch<StateUpdater<boolean>>;
+  setDiscardingDraftId: Dispatch<StateUpdater<string | null>>;
+  requestNew(): void;
+  confirmWipe(): void;
+  confirmNew(): void;
+  discardDraft(draftId: string): Promise<void>;
 }
 
 export interface BootErrorScreenProps {

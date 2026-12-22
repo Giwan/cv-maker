@@ -156,7 +156,7 @@ Deno.test("import rejects an oversized photo attachment with the photo size mess
   });
 });
 
-Deno.test("readPhotoFor derives the mime type from the file extension instead of the answer", async () => {
+Deno.test("readPhotoFor trusts the stored answer mime for a legacy file extension", async () => {
   await withTempDirs(async () => {
     const file = "fixture-wrong-extension.jpg";
     await Deno.writeFile(photoPath(file), TINY_PNG);
@@ -164,7 +164,7 @@ Deno.test("readPhotoFor derives the mime type from the file extension instead of
     concept.answers[QID.photo] = { file, mime: MIME_PNG };
 
     const photo = await readPhotoFor(concept);
-    assertEquals(photo?.mime, MIME_JPEG);
+    assertEquals(photo?.mime, MIME_PNG);
     assertEquals([...(photo?.bytes ?? [])], [...TINY_PNG]);
   });
 });

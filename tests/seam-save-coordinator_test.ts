@@ -9,6 +9,7 @@ import type {
   TimeoutScheduler,
 } from "../src/types/application.ts";
 import type { ConceptFile } from "../src/types/session.ts";
+import type { Clock } from "../src/types/clock.ts";
 
 const DEBOUNCE = 400;
 
@@ -51,17 +52,18 @@ async function flushMicrotasks(rounds = 30): Promise<void> {
   for (let index = 0; index < rounds; index++) await null;
 }
 
-function controllerFixture(): SessionController {
+function controllerFixture(clock?: Clock): SessionController {
   const controller = createSessionController({
     questions: defaultQuestions(),
     appVersion: "save-test",
+    clock,
   });
   controller.startNewConcept();
   return controller;
 }
 
-function coordinatorFixture(savePort?: ConceptSavePort) {
-  const controller = controllerFixture();
+function coordinatorFixture(savePort?: ConceptSavePort, draftClock?: Clock) {
+  const controller = controllerFixture(draftClock);
   const clock = fakeScheduler();
   const saved: ConceptFile[] = [];
   const successes: boolean[] = [];
@@ -123,6 +125,37 @@ Deno.test("save coordinator: clearing the last answer before the debounce settle
   clock.advance(DEBOUNCE * 2);
   await flushMicrotasks();
   assertEquals(saved.length, 0);
+});
+
+Deno.test("save coordinator: clearing the last answer after a successful save persists the empty answers", async () => {
+  const { controller, coordinator, saved } = coordinatorFixture();
+  controller.setAnswer(QID.name, "Giwan");
+  await coordinator.saveNow();
+
+  controller.removeAnswer(QID.name);
+  await coordinator.saveNow();
+
+  assertEquals(saved.length, 2);
+  assertEquals(saved[1].answers, {});
+  coordinator.dispose();
+});
+
+Deno.test("save coordinator: a fresh empty draft does not inherit the previous draft's save history", async () => {
+  let moment = new Date("2026-01-01T00:00:00.000Z");
+  const draftClock: Clock = { now: () => new Date(moment) };
+  const { controller, coordinator, saved } = coordinatorFixture(
+    undefined,
+    draftClock,
+  );
+  controller.setAnswer(QID.name, "Giwan");
+  await coordinator.saveNow();
+  moment = new Date("2026-01-01T00:00:01.000Z");
+
+  controller.startNewConcept();
+  await coordinator.saveNow();
+
+  assertEquals(saved.length, 1);
+  coordinator.dispose();
 });
 
 Deno.test("save coordinator: saveNow cancels the pending debounce and writes immediately", async () => {

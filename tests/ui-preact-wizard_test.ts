@@ -435,20 +435,26 @@ Deno.test("preact wizard shell: the rail lists every default step with aria-curr
   );
 });
 
-Deno.test("preact wizard shell: the active rail step is a plain tab in the main pane colour without a dot", async () => {
+Deno.test("preact wizard shell: the active rail step shares the main background and keeps its folded corner", async () => {
   const { root } = renderWizard();
   await flushEffects();
   assertEquals(root.querySelector(".rail-step__dot"), null);
   const css = await Deno.readTextFile("src/ui/app-styles.css");
+  const main = blockBetween(css, ".app-main {", ".narrow {");
   const currentStep = blockBetween(
     css,
-    ".step-rail .rail-step--current",
+    '.step-rail .rail-step[aria-current="step"]',
     ".rail-step:focus-visible",
   );
+  assertIncludes(main, "background: var(--surface-desk)");
   assertIncludes(currentStep, "background: var(--surface-desk)");
+  assertIncludes(currentStep, "border-color: var(--hairline)");
+  assertIncludes(currentStep, 'content: ""');
+  assertIncludes(currentStep, "border-top: var(--space-3) solid");
+  assertIncludes(currentStep, "border-left: var(--space-3) solid");
 });
 
-Deno.test("preact wizard shell: the progressbar exposes the legacy progress contract", async () => {
+Deno.test("preact wizard shell: the segmented progressbar preserves the accessible progress contract", async () => {
   const { root } = renderWizard();
   await flushEffects();
   const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
@@ -460,11 +466,45 @@ Deno.test("preact wizard shell: the progressbar exposes the legacy progress cont
     root.querySelector(".app-topbar__step")?.textContent,
     "Stap 1 van 7",
   );
-  const fill = must(
-    bar.querySelector(".topbar-progress-bar"),
-    "voortgangsbalk",
+  const segments = [...bar.querySelectorAll(".topbar-progress__segment")];
+  assertEquals(segments.length, 7);
+  assert(segments[0].classList.contains("topbar-progress__segment--current"));
+  assert(segments[1].classList.contains("topbar-progress__segment--upcoming"));
+  assertEquals(
+    bar.querySelector(".topbar-progress__segments")?.getAttribute(
+      "aria-hidden",
+    ),
+    "true",
   );
-  assertEquals(styleOf(fill).width, "14%");
+  assertEquals(bar.querySelector(".topbar-progress-bar"), null);
+});
+
+Deno.test("preact wizard shell: five of seven steps has four complete segments and one current segment", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  controller.goToStep(4);
+  await flushEffects();
+  const bar = must(root.querySelector('[role="progressbar"]'), "voortgang");
+  const segments = [...bar.querySelectorAll(".topbar-progress__segment")];
+
+  assertEquals(bar.getAttribute("aria-valuenow"), "71");
+  assertEquals(bar.getAttribute("aria-valuetext"), "Stap 5 van 7");
+  assertEquals(
+    root.querySelector(".app-topbar__step")?.textContent,
+    "Stap 5 van 7",
+  );
+  assertEquals(segments.length, 7);
+  assert(
+    segments.slice(0, 4).every((segment) =>
+      segment.classList.contains("topbar-progress__segment--complete")
+    ),
+  );
+  assert(segments[4].classList.contains("topbar-progress__segment--current"));
+  assert(
+    segments.slice(5).every((segment) =>
+      segment.classList.contains("topbar-progress__segment--upcoming")
+    ),
+  );
 });
 
 Deno.test("preact wizard shell: focus lands on the screen title after render", async () => {

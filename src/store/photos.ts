@@ -1,4 +1,5 @@
 import {
+  allowedPhotoReference,
   isAllowedPhotoMime,
   isWithinPhotoSize,
 } from "../application/photo-validation.ts";
@@ -6,8 +7,8 @@ import { codedError } from "../coded-error.ts";
 import { systemClock } from "../clock.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { QID } from "../constants/qids.ts";
-import { assert } from "../guards.ts";
-import { extensionForMime, mimeForFile, photoFileName } from "../media.ts";
+import { assert, isPresent } from "../guards.ts";
+import { extensionForMime } from "../media.ts";
 import { appDataDir, photoPath } from "../paths.ts";
 import { ensureDir, removeFile } from "../storage.ts";
 import type { Clock } from "../types/clock.ts";
@@ -53,11 +54,11 @@ export async function deletePhoto(name: string): Promise<void> {
 export async function readPhotoFor(
   concept: ConceptFile,
 ): Promise<PhotoInput | undefined> {
-  const file = photoFileName(concept.answers?.[QID.photo]);
-  if (!file) return undefined;
+  const reference = allowedPhotoReference(concept.answers?.[QID.photo]);
+  if (!isPresent(reference)) return undefined;
   try {
-    const bytes = await Deno.readFile(photoPath(file));
-    return { bytes, mime: mimeForFile(file) };
+    const bytes = await Deno.readFile(photoPath(reference.file));
+    return { bytes, mime: reference.mime };
   } catch {
     return undefined;
   }

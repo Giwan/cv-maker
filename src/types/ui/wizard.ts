@@ -1,4 +1,5 @@
 import type { ComponentChildren, RefObject } from "preact";
+import type { Locale } from "../locale.ts";
 import type {
   PhotoPort,
   SaveCoordinator,
@@ -74,6 +75,11 @@ export interface AppTopbarProps {
 
 export interface TopbarProgressProps {
   step: WizardProgressProps | null;
+}
+
+export interface ProgressSegmentProps {
+  index: number;
+  stepIndex: number;
 }
 
 export interface TopbarStepTextProps {
@@ -320,4 +326,13 @@ export interface AppSession {
   photo: PhotoServices | null;
   preview: PreviewServices | null;
   exportServices: ExportServices | null;
+}
+
+export type AppSessionFactory = (
+  locale: Locale,
+  onSaveState: (failed: boolean) => void,
+) => AppSession;
+
+export interface WizardAppProps {
+  createSession: AppSessionFactory;
 }

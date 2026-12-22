@@ -36,6 +36,20 @@ export interface PwaUpdateOptions {
   onControlled(): void;
 }
 
+export interface PwaUpdateLifecycleOptions {
+  saveNow?: () => Promise<void>;
+  settleStorage?: () => Promise<void>;
+}
+
+export interface PwaUpdateLifecycle {
+  available: boolean;
+  dismissed: boolean;
+  controller: PwaUpdateController | null;
+  busy: boolean;
+  isReloading(): boolean;
+  dismiss(): void;
+}
+
 export interface PwaUpdateNoticeProps {
   controller: PwaUpdateController;
   sessionController: SessionController;
