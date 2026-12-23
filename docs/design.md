@@ -397,14 +397,20 @@ output:
 
 ### Template variants
 
-The layout above is the `classic` template and the default. Two variants reuse
+The layout above is the `classic` template and the default. Eight variants reuse
 the same renderer with a different theme (palette and layout settings):
 
-| Id              | Difference from `classic`                           |
-| --------------- | --------------------------------------------------- |
-| `classic`       | None; matches the reference image.                  |
-| `classic-right` | Sidebar, photo and columns mirrored to the right.   |
-| `teal`          | Teal band and accents, lighter sidebar, 96 pt band. |
+| Id               | Difference from `classic`                           |
+| ---------------- | --------------------------------------------------- |
+| `classic`        | None; matches the reference image.                  |
+| `classic-right`  | Sidebar, photo and columns mirrored to the right.   |
+| `teal`           | Teal band and accents, lighter sidebar, 96 pt band. |
+| `teal-right`     | `teal` with the sidebar on the right.               |
+| `burgundy`       | Burgundy band and accents, warm-grey sidebar.       |
+| `burgundy-right` | `burgundy` with the sidebar on the right.           |
+| `forest`         | Forest-green band and accents, sage sidebar.        |
+| `forest-right`   | `forest` with the sidebar on the right.             |
+| `minimal`        | Light linen band, charcoal accents, 96 pt band.     |
 
 The client picks a variant on the template page, opened with the "Template"
 button in the sidebar footer; it is never a wizard step. The page replaces the

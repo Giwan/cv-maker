@@ -1,6 +1,6 @@
 # Multiple templates
 
-> Built: the architecture and three variants of the current design. A visual
+> Built: the architecture and nine variants of the current design. A visual
 > check in the running desktop app is still open. Advanced templates with their
 > own renderer come later.
 
@@ -10,17 +10,17 @@ a variant, and a later template only adds its own renderer.
 
 ## Decisions
 
-| Topic        | Decision                                                                                                                            |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Variant      | A set of colours and layout settings fed into the existing renderer.                                                                |
-| Variants     | `classic` (default, navy band, grey sidebar left), `classic-right` (sidebar right), `teal` (teal accent, light sidebar, slim band). |
-| Default      | `classic`; its rendered output stays identical to the previous PDF.                                                                 |
-| Choice       | Template page opened from the sidebar footer, never a wizard step. Hidden before a draft exists.                                    |
-| Storage      | `concept.ui.templateId`; embedded in the PDF with the draft. Missing or unknown id falls back to `classic`.                         |
-| Resume data  | The id stays out of JSON Resume; the export remains schema-clean.                                                                   |
-| Editor       | `/beheer` has no template control in this phase.                                                                                    |
-| Architecture | Registry entry `{ id, labelKey, render, theme }`; `TemplateTheme` travels through `Ctx`.                                            |
-| Names        | Locale dictionaries (en-GB, nl-NL). No public-site change.                                                                          |
+| Topic        | Decision                                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Variant      | A set of colours and layout settings fed into the existing renderer.                                             |
+| Variants     | Palette and layout variants of the current design; the shipped set is listed in [design.md](../../design.md) §8. |
+| Default      | `classic`; its rendered output stays identical to the previous PDF.                                              |
+| Choice       | Template page opened from the sidebar footer, never a wizard step. Hidden before a draft exists.                 |
+| Storage      | `concept.ui.templateId`; embedded in the PDF with the draft. Missing or unknown id falls back to `classic`.      |
+| Resume data  | The id stays out of JSON Resume; the export remains schema-clean.                                                |
+| Editor       | `/beheer` has no template control in this phase.                                                                 |
+| Architecture | Registry entry `{ id, labelKey, render, theme }`; `TemplateTheme` travels through `Ctx`.                         |
+| Names        | Locale dictionaries (en-GB, nl-NL). No public-site change.                                                       |
 
 ## Non-goals
 

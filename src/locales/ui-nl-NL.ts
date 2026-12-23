@@ -423,6 +423,12 @@ export const UI_NL_NL: UiStrings = {
       [TEMPLATE_ID.classic]: "Klassiek",
       [TEMPLATE_ID.classicRight]: "Klassiek – zijbalk rechts",
       [TEMPLATE_ID.teal]: "Petrol",
+      [TEMPLATE_ID.tealRight]: "Petrol – zijbalk rechts",
+      [TEMPLATE_ID.burgundy]: "Bordeaux",
+      [TEMPLATE_ID.burgundyRight]: "Bordeaux – zijbalk rechts",
+      [TEMPLATE_ID.forest]: "Bos",
+      [TEMPLATE_ID.forestRight]: "Bos – zijbalk rechts",
+      [TEMPLATE_ID.minimal]: "Minimal",
     },
   },
   validation: {

@@ -68,7 +68,7 @@ Deno.test("template: de knop staat in de zijbalk en heet Sjabloon", async () => 
   );
 });
 
-Deno.test("template: de knop opent een sjabloonpagina met de drie opties", async () => {
+Deno.test("template: de knop opent een sjabloonpagina met alle opties", async () => {
   const { root } = await renderWizard();
   await clickIn(templateButton(root));
   await flushEffects();
@@ -76,7 +76,10 @@ Deno.test("template: de knop opent een sjabloonpagina met de drie opties", async
   assertEquals(titleOf(root), "Sjabloon");
   const radios = radiosIn(root);
   assertEquals(radios.map(inputValue), [...TEMPLATE_IDS]);
-  assertEquals(radios.map(checkedOf), [true, false, false]);
+  assertEquals(
+    radios.map(checkedOf),
+    TEMPLATE_IDS.map((_, index) => index === 0),
+  );
   assertEquals(
     templateButton(root).getAttribute("aria-current"),
     "page",

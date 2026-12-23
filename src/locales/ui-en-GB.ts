@@ -418,6 +418,12 @@ export const UI_EN_GB: UiStrings = {
       [TEMPLATE_ID.classic]: "Classic",
       [TEMPLATE_ID.classicRight]: "Classic – sidebar right",
       [TEMPLATE_ID.teal]: "Teal",
+      [TEMPLATE_ID.tealRight]: "Teal – sidebar right",
+      [TEMPLATE_ID.burgundy]: "Burgundy",
+      [TEMPLATE_ID.burgundyRight]: "Burgundy – sidebar right",
+      [TEMPLATE_ID.forest]: "Forest",
+      [TEMPLATE_ID.forestRight]: "Forest – sidebar right",
+      [TEMPLATE_ID.minimal]: "Minimal",
     },
   },
   validation: {

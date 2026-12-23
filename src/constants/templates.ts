@@ -2,6 +2,12 @@ export const TEMPLATE_ID = {
   classic: "classic",
   classicRight: "classic-right",
   teal: "teal",
+  tealRight: "teal-right",
+  burgundy: "burgundy",
+  burgundyRight: "burgundy-right",
+  forest: "forest",
+  forestRight: "forest-right",
+  minimal: "minimal",
 } as const;
 
 export const TEMPLATE_IDS = Object.values(TEMPLATE_ID);

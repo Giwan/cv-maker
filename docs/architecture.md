@@ -200,15 +200,15 @@ names accept that clock for deterministic tests.
 `src/pdf.ts` is only the entry point; the template lives in `src/pdf/`, one file
 per responsibility:
 
-| File                                | Draws                                               |
-| ----------------------------------- | --------------------------------------------------- |
-| `theme.ts`, `layout.ts`             | Colours, paper size, band, sidebar, columns         |
-| `header.ts`, `photo.ts`, `fonts.ts` | Header band, name, job title, round photo, fonts    |
-| `text.ts`, `section.ts`             | Text, dates, wrapping, section headings and bullets |
-| `leftColumn.ts`                     | Contact, skills, languages, certificates            |
-| `rightColumn.ts`                    | Profile, work experience, education                 |
-| `pagination.ts`                     | New page when the cursor reaches the bottom         |
-| `data.ts`                           | Embedded attachments: draft JSON and photo          |
+| File                                               | Responsibility                                    |
+| -------------------------------------------------- | ------------------------------------------------- |
+| `templates/`                                       | Variant registry: theme and renderer per template |
+| `*-specs.ts`, `layout.ts`                          | Draw specs and geometry as functions of the theme |
+| `draw.ts`, `text-draw.ts`                          | The only modules that issue pdf-lib draw calls    |
+| `header.ts`, `section.ts`                          | Compose specs into page chrome and sections       |
+| `leftColumn.ts`, `rightColumn.ts`                  | Sidebar content and main-column content           |
+| `text.ts`, `text-wrap.ts`                          | Text values, dates and line wrapping              |
+| `photo.ts`, `fonts.ts`, `pagination.ts`, `data.ts` | Photo, fonts, page breaks, embedded attachments   |
 
 Preview and export use the same `renderSession()` and therefore the same
 `pdf-lib` code; there is no second, simplified preview renderer.

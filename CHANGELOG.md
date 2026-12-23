@@ -1,5 +1,13 @@
 # Changes
 
+## More PDF template variants
+
+- The template roster grows from three to nine: `teal-right`, `burgundy`,
+  `burgundy-right`, `forest`, `forest-right` and `minimal` join `classic`,
+  `classic-right` and `teal`. Each colour family comes in a left- and
+  right-sidebar variant; `minimal` is a light linen-band design. Names are
+  localised in both UI dictionaries.
+
 ## Multiple PDF templates
 
 - The PDF now ships in three variants - `classic` (the default, with output
