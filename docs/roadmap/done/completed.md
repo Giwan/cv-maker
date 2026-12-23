@@ -41,7 +41,8 @@ artefact are built and locally validated.
 Open items are owner-only/external evidence, not unfinished implementation: real
 Pages deployment and custom origin, the real-device install/update matrix,
 Windows/WebView2 hardware verification, signing/notarisation, actual GitHub
-Releases, and the manual native UX pass (Cmd+Tab, menu, close). See
+Releases, the manual native UX pass (Cmd+Tab, menu, close) and the template
+visual check in the running desktop app. See
 [pwa-verification.md](../../pwa-verification.md) §9.
 
 ## Built features
@@ -53,3 +54,8 @@ Releases, and the manual native UX pass (Cmd+Tab, menu, close). See
   embedded attachments (`cv-data.json` plus the photo); "Bestaande CV openen"
   restores answers and photo as a draft with question-set compatibility checks.
   See [data-model.md](../../data-model.md).
+- **Multiple PDF templates** - `classic` (default), `classic-right` and `teal`
+  share one renderer through a theme registry; the client picks a variant on a
+  template page from the sidebar footer and the id travels inside the draft and
+  exported PDF. See [design.md](../../design.md) §8 and
+  [multiple-templates.md](multiple-templates.md).

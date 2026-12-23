@@ -11,5 +11,5 @@ function fitsOnPage(ctx: Ctx, needed: number): boolean {
 export function ensureSpace(ctx: Ctx, needed: number): void {
   if (fitsOnPage(ctx, needed)) return;
   ctx.page = ctx.doc.addPage([A4.width, A4.height]);
-  drawPageChrome(ctx, HEADER_STYLE.slim);
+  ctx.y = drawPageChrome(ctx, HEADER_STYLE.slim);
 }

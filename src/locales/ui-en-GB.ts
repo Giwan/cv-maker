@@ -1,3 +1,4 @@
+import { TEMPLATE_ID } from "../constants/templates.ts";
 import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { BRITISH_ENGLISH_LOCALE } from "../constants/locale.ts";
@@ -406,6 +407,18 @@ export const UI_EN_GB: UiStrings = {
     label: "Language",
     fallbackNotice: (localeLabel) =>
       `The questions are only available in ${localeLabel}.`,
+  },
+  template: {
+    openLabel: "Template",
+    pageTitle: "Template",
+    pageIntro: "Choose how your CV looks. The preview updates straight away.",
+    groupLabel: "Template",
+    backLabel: "Back to the questions",
+    names: {
+      [TEMPLATE_ID.classic]: "Classic",
+      [TEMPLATE_ID.classicRight]: "Classic – sidebar right",
+      [TEMPLATE_ID.teal]: "Teal",
+    },
   },
   validation: {
     [VALIDATION_ERROR.translationMissing]: () =>

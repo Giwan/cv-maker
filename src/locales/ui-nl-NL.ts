@@ -1,3 +1,4 @@
+import { TEMPLATE_ID } from "../constants/templates.ts";
 import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { DUTCH_LOCALE } from "../constants/locale.ts";
@@ -411,6 +412,18 @@ export const UI_NL_NL: UiStrings = {
     label: "Taal",
     fallbackNotice: (localeLabel) =>
       `De vragen zijn alleen in ${localeLabel} beschikbaar.`,
+  },
+  template: {
+    openLabel: "Sjabloon",
+    pageTitle: "Sjabloon",
+    pageIntro: "Kies hoe je cv eruitziet. Het voorbeeld past zich direct aan.",
+    groupLabel: "Sjabloon",
+    backLabel: "Terug naar de vragen",
+    names: {
+      [TEMPLATE_ID.classic]: "Klassiek",
+      [TEMPLATE_ID.classicRight]: "Klassiek – zijbalk rechts",
+      [TEMPLATE_ID.teal]: "Petrol",
+    },
   },
   validation: {
     [VALIDATION_ERROR.translationMissing]: () =>

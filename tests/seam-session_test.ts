@@ -1,4 +1,5 @@
 import { assert, assertEquals } from "./assert.ts";
+import { TEMPLATE_ID } from "../src/constants/templates.ts";
 import { fixtureQuestions } from "./char-pdf-fixtures.ts";
 import { codedErrorDetail } from "../src/coded-error.ts";
 import { UI_ERROR } from "../src/constants/errors.ts";
@@ -255,4 +256,29 @@ Deno.test("unsubscribed listeners no longer receive snapshots", () => {
   subject.setAnswer("basics.name", "Ada");
 
   assertEquals(revisions, [1]);
+});
+
+Deno.test("setTemplate stores the template on the draft and republishes", () => {
+  const subject = controller();
+  subject.startNewConcept();
+  const before = subject.snapshot().revision;
+
+  subject.setTemplate(TEMPLATE_ID.classicRight);
+
+  assertEquals(
+    subject.snapshot().concept?.ui.templateId,
+    TEMPLATE_ID.classicRight,
+  );
+  assertEquals(subject.snapshot().revision, before + 1);
+});
+
+Deno.test("setTemplate without an active concept throws", () => {
+  const subject = controller();
+  let threw = false;
+  try {
+    subject.setTemplate(TEMPLATE_ID.teal);
+  } catch {
+    threw = true;
+  }
+  assert(threw, "verwacht een fout zonder concept");
 });

@@ -26,6 +26,13 @@ function ariaCurrentStep(current: boolean): "step" | undefined {
   return current ? "step" : undefined;
 }
 
+function ariaCurrentFor(
+  current: boolean,
+  currentPage: boolean,
+): "step" | "page" | undefined {
+  return currentPage ? "page" : ariaCurrentStep(current);
+}
+
 export function TextButton(
   {
     type = BUTTON_TYPE.button,
@@ -38,6 +45,7 @@ export function TextButton(
     ariaLabel,
     disabled = false,
     current = false,
+    currentPage = false,
     children,
     buttonRef,
     onClick,
@@ -50,7 +58,7 @@ export function TextButton(
       tabindex={WEBKIT_TABINDEX}
       class={buttonClass(className, variant)}
       aria-label={ariaLabel}
-      aria-current={ariaCurrentStep(current)}
+      aria-current={ariaCurrentFor(current, currentPage)}
       disabled={disabled}
       ref={buttonRef}
       onClick={onClick}

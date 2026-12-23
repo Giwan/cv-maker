@@ -12,12 +12,14 @@ import type {
 } from "../types/application.ts";
 import type { Locale } from "../types/locale.ts";
 import type { ConceptFile } from "../types/session.ts";
+import type { TemplateId } from "../types/template.ts";
 import type { ResolvedQuestionSet } from "../types/questions.ts";
 import {
   createDraft,
   removeAnswer as removeDraftAnswer,
   setAnswer as setDraftAnswer,
   setLastStepId,
+  setTemplateId,
   touchUpdatedAt,
 } from "./draft-operations.ts";
 import { copyValue, freezeDeep } from "./immutable.ts";
@@ -140,6 +142,11 @@ export function createSessionController(
     publish();
   }
 
+  function setTemplate(templateId: TemplateId): void {
+    concept = stampDraft(setTemplateId(requireConcept(), templateId));
+    publish();
+  }
+
   function goToStep(nextStepIndex: number): void {
     const target = clampStepIndex(nextStepIndex);
     const targetStepId = orElse(questions().steps[target]?.id, "");
@@ -173,6 +180,7 @@ export function createSessionController(
     clearConcept,
     setAnswer,
     removeAnswer,
+    setTemplate,
     goToStep,
     setLocale,
   };

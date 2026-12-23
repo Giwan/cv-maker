@@ -6,16 +6,17 @@ bottom.
 
 ## 1. Small functions with clear names 🧠
 
-A function does one thing and is named after what it does. As a result, the
-parent function reads like a story: `renderPdf` retrieves the photo, sets up the
-page and draws the columns.
+A function does one thing and is named after what it does. The parent function
+then reads like a story: `drawPageChrome` draws the background, the photo and
+the header text, and returns where the content starts.
 
 ```ts
-// Correct: every step has a name.
-function drawPageChrome(ctx: Ctx, style: HeaderStyle): void {
-  drawSidebarBackground(ctx.page, bandHeight);
-  drawBand(ctx.page, bandHeight);
-  drawHeaderPhoto(ctx);
+// Correct: every step has a name, and drawing happens in one place.
+export function drawPageChrome(ctx: Ctx, style: HeaderStyle): number {
+  drawSpecs(ctx.page, ctx.fonts, backgroundSpecs(ctx, style));
+  drawHeaderPhoto(ctx, style);
+  drawSpecs(ctx.page, ctx.fonts, headerTextSpecs(ctx, style));
+  return pageChromeContentTop(style, ctx.theme);
 }
 
 // Wrong: everything crammed into one function.
@@ -23,6 +24,23 @@ function drawPage(ctx: Ctx): void {
   /* thirty lines mixing shapes, text and photo placement */
 }
 ```
+
+### Decide, then apply
+
+Writing output is a side effect, just like reading the clock or a file. That
+covers drawing, rendering, saving and sending.
+
+- Pure functions decide what to produce and return it as plain data. Tests
+  compare that data.
+- One boundary module applies the data. A scanner check keeps the effect calls
+  inside it.
+- Values that vary come from configuration; fixed values get a name. A bare
+  number is a missing name.
+- A function that advances state returns the new value instead of mutating it
+  out of sight of its caller.
+
+Example: in `src/pdf/`, the `*-specs.ts` modules return draw specs, and
+`draw.ts` is the only module that draws (`findPdfDrawCallViolations()`).
 
 Rules of thumb: at most ~20 lines, at most 3 parameters, prefer a guard
 (`if (!x) return`) over a deep `if` ladder. Booleans are named as a question
@@ -33,9 +51,10 @@ see the question, not the inspection.
 
 ## 2. One responsibility per file 🗂️
 
-Filenames say what they contain. `src/pdf/header.ts` draws the band, and nothing
-else. `src/store/photos.ts` stores photos, and nothing else. If a function does
-not fit the filename, it belongs in another file.
+Filenames say what they contain. `src/pdf/header-specs.ts` decides what the band
+contains, and `src/pdf/header.ts` only puts those steps together.
+`src/store/photos.ts` stores photos, and nothing else. If a function does not
+fit the filename, it belongs in another file.
 
 ## 3. All standalone types in `src/types/` 📐
 
@@ -518,12 +537,13 @@ than repeat it.
 
 Follow the [TDD cycle](../AGENTS.md#test-driven-development) for each behaviour.
 
-| Moment       | What you do                                               |
-| ------------ | --------------------------------------------------------- |
-| New code     | Go through rules 1-9 before your commit.                  |
-| New constant | Follow the steps in §4.                                   |
-| Review       | `deno task verify` must be green.                         |
-| In doubt     | `deno task verify` says which rule and which line number. |
+| Moment       | What you do                                                               |
+| ------------ | ------------------------------------------------------------------------- |
+| New code     | Go through rules 1-9 before your commit.                                  |
+| Old code     | Code you touch that breaks a rule is refactored or flagged, never copied. |
+| New constant | Follow the steps in §4.                                                   |
+| Review       | `deno task verify` must be green.                                         |
+| In doubt     | `deno task verify` says which rule and which line number.                 |
 
 `deno task verify` runs `deno fmt --check`, `deno lint`, `deno task check` and
 `deno task test`. The convention check is in the test task, so a violation
@@ -548,4 +568,6 @@ inside `.map()` callbacks (`jsx-map`), function expressions in JSX attributes
 JSX props (`jsx-prop`). `findRawFallbacks` fails bare `?? []`, `?? ""`,
 `?? undefined` and `?? false` outside the `or*` helpers.
 `findDomEventAccessViolations` fails `currentTarget` outside
-`src/ui-preact/dom-events.ts`.
+`src/ui-preact/dom-events.ts`, and `findPdfDrawCallViolations` fails PDF draw
+calls outside `src/pdf/draw.ts` and `src/pdf/photo.ts` (see §1, "Decide, then
+apply").

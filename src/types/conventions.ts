@@ -54,3 +54,9 @@ export interface SourceLine {
   line: number;
   text: string;
 }
+
+export interface ConfinedAccessRule {
+  scope: string;
+  pattern: RegExp;
+  allowedFiles: string[];
+}

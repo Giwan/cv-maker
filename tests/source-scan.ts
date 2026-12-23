@@ -1,4 +1,5 @@
 import type {
+  ConfinedAccessRule,
   CssColourScanState,
   CssDeclaration,
   CssRuleset,
@@ -102,8 +103,17 @@ const STRING_COMPARISON = /(?:===|!==)\s*["']/;
 const RAW_EMPTY_CHECK =
   /\.length\s*(?:===?\s*0|!==?\s*0|>\s*0|>=\s*1|<=?\s*0)|\.filter\(\s*Boolean\s*\)/;
 const RAW_FALLBACK = /\?\?\s*(?:\[\]|""|''|\bundefined\b|\bfalse\b)/;
-const DOM_EVENT_ACCESS = /\bcurrentTarget\b/;
-const DOM_EVENT_ACCESS_FILE = "src/ui-preact/dom-events.ts";
+const DOM_EVENT_ACCESS: ConfinedAccessRule = {
+  scope: "src/",
+  pattern: /\bcurrentTarget\b/,
+  allowedFiles: ["src/ui-preact/dom-events.ts"],
+};
+const PDF_DRAW_CALL: ConfinedAccessRule = {
+  scope: "src/pdf",
+  pattern:
+    /\.(?:drawText|drawLine|drawCircle|drawRectangle|drawEllipse|drawImage|drawSvgPath|pushOperators)\(/,
+  allowedFiles: ["src/pdf/draw.ts", "src/pdf/photo.ts"],
+};
 const PRESENTATION_FRAMEWORK = "preact";
 const PRESENTATION_FORBIDDEN_PROJECT_FILES = [
   "src/env.ts",
@@ -1032,14 +1042,29 @@ export function findPresentationBoundaryViolations(
     });
 }
 
-export function findDomEventAccessViolations(
-  files: SourceFile[],
-): Violation[] {
-  return files.flatMap((file) => {
-    if (file.path === DOM_EVENT_ACCESS_FILE) return [];
-    return violationsOf(file, (line) => DOM_EVENT_ACCESS.test(line));
-  });
+function isExemptFrom(rule: ConfinedAccessRule, file: SourceFile): boolean {
+  return !file.path.startsWith(rule.scope) ||
+    rule.allowedFiles.includes(file.path);
 }
+
+function confinedAccessViolations(rule: ConfinedAccessRule) {
+  return function findConfinedAccessViolations(
+    files: SourceFile[],
+  ): Violation[] {
+    return files.flatMap((file) => {
+      if (isExemptFrom(rule, file)) return [];
+      return violationsOf(file, (line) => rule.pattern.test(line));
+    });
+  };
+}
+
+export const findDomEventAccessViolations = confinedAccessViolations(
+  DOM_EVENT_ACCESS,
+);
+
+export const findPdfDrawCallViolations = confinedAccessViolations(
+  PDF_DRAW_CALL,
+);
 
 const DOCS_DIR = "docs";
 const DOC_OVERVIEW_FILES = ["README.md", "AGENTS.md"];

@@ -51,6 +51,11 @@ Keep a value beside its validation and separate both from side effects.
   result without mutating inputs or shared state.
 - Read the clock, files, storage or DOM at the boundary. Pass those values into
   the pure core, then apply the result at the boundary.
+- Output is an effect too. Pure functions decide what to produce and return it
+  as data; one boundary writes it. See
+  [Decide, then apply](docs/conventions.md#decide-then-apply).
+- Treat existing code as evidence, not as a template. When code you touch breaks
+  a rule, refactor it test-first or flag it. Never copy its shape.
 - Compose named steps by passing each result to the next. Separate iteration,
   per-item logic and collection. See `embeddedAttachments` in `src/pdf/data.ts`.
 - Use small factories to bind configuration and dependencies. Test pure
@@ -158,8 +163,12 @@ Trace each user action to its state change. Extract any hidden responsibilities
 and consolidate duplicate update paths.
 
 Invoke `assess-clean-code` to review the code and tests. Check the entire diff
-for duplicated rules, data and workflows. After each completed change, run the
-full checks and resolve any failures:
+for duplicated rules, data and workflows. Review the modules you touched, not
+just the changed lines. When a rule keeps slipping, add a scanner check.
+
+Your final report lists the skills you invoked, the `assess-clean-code` score
+and any gap you left open. After each completed change, run the full checks and
+resolve any failures:
 
 ```sh
 deno task verify
@@ -169,9 +178,9 @@ That runs `deno fmt --check`, `deno lint`, `deno task check` and
 `deno task test`. `tests/conventions_test.ts` automatically checks type
 placement, comments, loose string comparisons, bare emptiness checks and
 fallbacks, bare JSX handlers and prop decisions, `currentTarget` outside
-`dom-events.ts`, presentation-layer imports and repeated dynamic import
-specifiers and technical literals in scripts; violations fail with the file and
-line number.
+`dom-events.ts`, PDF draw calls outside `src/pdf/draw.ts`, presentation-layer
+imports and repeated dynamic import specifiers and technical literals in
+scripts; violations fail with the file and line number.
 
 ## Platform fact: the webview is WKWebView
 

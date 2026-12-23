@@ -1,5 +1,17 @@
 # Changes
 
+## Multiple PDF templates
+
+- The PDF now ships in three variants - `classic` (the default, byte-identical
+  to the previous output), `classic-right` (sidebar, photo and columns mirrored
+  to the right) and `teal` (teal band and accents, lighter sidebar, slim band) -
+  sharing one renderer through a theme registry in `src/pdf/templates/`.
+- A "Template" button in the wizard sidebar footer opens a template page with a
+  labelled radio group; the choice is stored as `ui.templateId` inside the
+  draft, embedded in the exported PDF and restored when the PDF is reopened.
+  Missing or unknown ids fall back to `classic`, so older drafts and drafts from
+  newer app versions stay usable.
+
 ## Localisation: `nl-NL` and `en-GB`
 
 - The app, PDF output and question editor now ship in Dutch and British English.

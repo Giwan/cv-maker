@@ -7,6 +7,7 @@ import type { ResolvedStep } from "../types/questions.ts";
 import type { BackToStartProps, WizardProps } from "../types/ui/wizard.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
+import { templateSettingFor } from "./template-setting.ts";
 import { WizardShell } from "./wizard-shell.tsx";
 
 function currentStep(snapshot: SessionSnapshot): ResolvedStep {
@@ -123,6 +124,7 @@ export function Wizard(
         exportServices={exportServices}
         finish={finish}
         storage={storage}
+        template={templateSettingFor(snapshot.concept, controller.setTemplate)}
         onAnswer={controller.setAnswer}
         onGoToStep={goToStep}
       />

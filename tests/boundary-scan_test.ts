@@ -5,6 +5,7 @@ import {
   findApplicationBoundaryViolations,
   findDomEventAccessViolations,
   findPdfBoundaryViolations,
+  findPdfDrawCallViolations,
   findPresentationBoundaryViolations,
   readSourceFiles,
 } from "./source-scan.ts";
@@ -175,6 +176,30 @@ Deno.test("the dom event scan reports currentTarget outside dom-events.ts", () =
       path: "src/ui-preact/dom-events.ts",
       text: "export const value = (event) => event.currentTarget.value;",
     },
+  ]);
+
+  assertEquals(violations.length, 1);
+});
+
+Deno.test("pdf drawing calls stay inside the drawing boundary", async () => {
+  const violations = findPdfDrawCallViolations(await readSourceFiles());
+
+  assertEquals(
+    violations,
+    [],
+    `Draw on a PDF page only in src/pdf/draw.ts or src/pdf/photo.ts; return draw specs elsewhere:\n${
+      describeViolations(violations)
+    }`,
+  );
+});
+
+Deno.test("the pdf drawing scan reports page draw calls outside the boundary", () => {
+  const probe = "ctx.page.drawText(value, { x, y });";
+  const violations = findPdfDrawCallViolations([
+    { path: "src/pdf/probe.ts", text: probe },
+    { path: "src/pdf/draw.ts", text: probe },
+    { path: "src/pdf/photo.ts", text: "page.drawImage(image, box);" },
+    { path: "src/runtime/browser/canvas.ts", text: "context.drawImage(b);" },
   ]);
 
   assertEquals(violations.length, 1);

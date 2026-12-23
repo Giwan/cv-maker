@@ -5,9 +5,11 @@ import {
   removeAnswer,
   setAnswer,
   setLastStepId,
+  setTemplateId,
   touchUpdatedAt,
 } from "../src/application/draft-operations.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
+import { TEMPLATE_ID } from "../src/constants/templates.ts";
 import type { Clock } from "../src/types/clock.ts";
 
 const FIRST_MOMENT = new Date("2026-02-03T04:05:06.000Z");
@@ -118,4 +120,14 @@ Deno.test("draft operation results are frozen against accidental mutation", () =
   assert(Object.isFrozen(draft.answers));
   assert(Object.isFrozen(draft.ui));
   assert(Object.isFrozen(draft.meta));
+});
+
+Deno.test("setTemplateId returns a new draft with the template without mutating the input", () => {
+  const draft = createDraft(fixtureQuestions(), "test-version", firstClock);
+
+  const next = setTemplateId(draft, TEMPLATE_ID.teal);
+
+  assertEquals(next.ui.templateId, TEMPLATE_ID.teal);
+  assertEquals(draft.ui.templateId, undefined);
+  assertEquals(next.ui.lastStepId, draft.ui.lastStepId);
 });

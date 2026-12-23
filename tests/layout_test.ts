@@ -5,15 +5,24 @@ import { parseFilledShapes, parseTextPositions } from "./pdf-shapes.ts";
 import { renderPdf } from "../src/pdf.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import {
-  BAND_HEIGHT,
-  LEFT_COLUMN,
-  RIGHT_COLUMN,
+  mainColumn,
   RIGHT_MARGIN,
   SIDEBAR_PADDING,
   SIDEBAR_WIDTH,
+  sidebarColumn,
   SLIM_BAND_HEIGHT,
 } from "../src/pdf/layout.ts";
-import { A4, NAVY, SIDEBAR } from "../src/pdf/theme.ts";
+import { A4 } from "../src/pdf/theme.ts";
+import {
+  CLASSIC_BAND_HEIGHT as BAND_HEIGHT,
+  CLASSIC_PALETTE,
+  CLASSIC_THEME,
+} from "../src/pdf/templates/classic.ts";
+
+const LEFT_COLUMN = sidebarColumn(CLASSIC_THEME);
+const RIGHT_COLUMN = mainColumn(CLASSIC_THEME);
+const NAVY = CLASSIC_PALETTE.band;
+const SIDEBAR = CLASSIC_PALETTE.sidebar;
 import { sampleResume } from "../scripts/sample-resume.ts";
 import type { Resume } from "../src/types/resume.ts";
 

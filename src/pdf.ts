@@ -3,7 +3,6 @@ import { systemClock } from "./clock.ts";
 import { APP_NAME } from "./constants/app.ts";
 import { CV_EXPANSION_CAPITALIZED } from "./constants/cv.ts";
 import { DEFAULT_LOCALE } from "./constants/locale.ts";
-import { HEADER_STYLE } from "./constants/pdf.ts";
 import { hasContent } from "./guards.ts";
 import { pdfStringsFor } from "./locales.ts";
 import type {
@@ -14,12 +13,11 @@ import type {
 } from "./types/pdf.ts";
 import type { PdfStrings } from "./types/locale.ts";
 import type { Resume } from "./types/resume.ts";
+import type { TemplateTheme } from "./types/template.ts";
 import { embedCvData } from "./pdf/data.ts";
 import { embedFonts, embedPhoto } from "./pdf/fonts.ts";
-import { drawPageChrome } from "./pdf/header.ts";
 import { contentTop } from "./pdf/layout.ts";
-import { drawLeftColumn } from "./pdf/leftColumn.ts";
-import { drawRightColumn } from "./pdf/rightColumn.ts";
+import { templateFor } from "./pdf/templates/registry.ts";
 import { A4 } from "./pdf/theme.ts";
 import { text } from "./pdf/text.ts";
 
@@ -27,6 +25,7 @@ async function createContext(
   resume: Resume,
   photo: PhotoInput | undefined,
   strings: PdfStrings,
+  theme: TemplateTheme,
 ): Promise<Ctx> {
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
@@ -36,20 +35,13 @@ async function createContext(
     doc,
     fonts,
     page,
-    y: contentTop(),
+    y: contentTop(theme),
     resume,
     photo: image,
     name: text(resume.basics.name) || CV_EXPANSION_CAPITALIZED,
     strings,
+    theme,
   };
-}
-
-function drawColumns(ctx: Ctx, firstPage: Ctx["page"]): void {
-  drawPageChrome(ctx, HEADER_STYLE.full);
-  drawLeftColumn(ctx);
-  ctx.page = firstPage;
-  ctx.y = contentTop();
-  drawRightColumn(ctx);
 }
 
 function documentTitle(name: string): string {
@@ -71,8 +63,14 @@ export async function renderPdf(
   const clock = options.clock ?? systemClock;
   const locale = options.locale ?? DEFAULT_LOCALE;
   const strings = pdfStringsFor(locale);
-  const ctx = await createContext(options.resume, options.photo, strings);
-  drawColumns(ctx, ctx.page);
+  const template = templateFor(options.templateId);
+  const ctx = await createContext(
+    options.resume,
+    options.photo,
+    strings,
+    template.theme,
+  );
+  template.render(ctx);
   setDocumentInfo(ctx.doc, ctx.resume);
   if (options.concept) {
     await embedCvData({

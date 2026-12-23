@@ -1,3 +1,4 @@
+import type { TemplateId } from "./template.ts";
 import type { SCHEMA_VERSION } from "../constants/schema.ts";
 import type { STEP_FILL_STATE } from "../constants/wizard.ts";
 import type { Locale, LocalisedText, ResolvedOption } from "./locale.ts";
@@ -117,7 +118,7 @@ export interface Concept {
   schemaVersion: typeof SCHEMA_VERSION;
   questions: { id: string; version: number };
   answers: Record<string, unknown>;
-  ui: { lastStepId: string };
+  ui: { lastStepId: string; templateId?: TemplateId };
   meta: {
     createdAt: string;
     updatedAt: string;

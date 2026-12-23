@@ -165,7 +165,13 @@ checkbox for an ongoing period.
 | `questions`     | Reference to the question set used.         |
 | `answers`       | Answers by `qid`; see §4.2.                 |
 | `ui.lastStepId` | Last opened step, for “hervatten”.          |
+| `ui.templateId` | Optional PDF template; see below.           |
 | `meta`          | Timestamps and app version.                 |
+
+`ui.templateId` is optional and additive, so it needs no schema-version bump. A
+missing or unknown id renders as `classic`, which keeps older drafts and drafts
+from newer app versions usable. It stays out of the JSON Resume export. The
+variants are listed in [design.md](design.md) §8.
 
 ### 4.2 Answer forms
 
@@ -352,10 +358,10 @@ reading the questions file and draft.
   `title`, `questions`; per question `qid`, `type`, `label`; `map` for
   non-groups.
 - **Concept shape:** `schemaVersion`, `questions` with a non-empty `id` and
-  integer `version`, record `answers`, non-empty `ui.lastStepId`, and non-empty
-  `meta.createdAt`, `meta.updatedAt` and `meta.appVersion`. PDF import validates
-  this shape before adoption and reports `pdf-damaged-data` without mutating the
-  active draft.
+  integer `version`, record `answers`, non-empty `ui.lastStepId`, an optional
+  non-empty `ui.templateId`, and non-empty `meta.createdAt`, `meta.updatedAt`
+  and `meta.appVersion`. PDF import validates this shape before adoption and
+  reports `pdf-damaged-data` without mutating the active draft.
 - **Uniqueness:** `qid` unique within the set (top level) or within the group.
 - **Known types:** unknown `type` = error.
 - **Options:** `radio`, `select`, `picklist` and `rating` have at least one

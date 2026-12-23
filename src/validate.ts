@@ -332,6 +332,10 @@ function validateConceptQuestions(
   }
 }
 
+function isOptionalTemplateId(value: unknown): boolean {
+  return !isPresent(value) || isNonEmptyString(value);
+}
+
 function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   if (!isRecord(value)) {
     addError(errors, "ui", VALIDATION_ERROR.conceptObject);
@@ -339,6 +343,9 @@ function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   }
   if (!isNonEmptyString(value.lastStepId)) {
     addError(errors, "ui.lastStepId", VALIDATION_ERROR.conceptObject);
+  }
+  if (!isOptionalTemplateId(value.templateId)) {
+    addError(errors, "ui.templateId", VALIDATION_ERROR.conceptObject);
   }
 }
 

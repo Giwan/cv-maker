@@ -17,6 +17,7 @@ export async function renderConceptPdf(
     concept: input.concept,
     clock: input.clock,
     locale: input.locale,
+    templateId: input.concept.ui.templateId,
   });
   return { bytes, pageCount };
 }

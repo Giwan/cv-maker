@@ -168,6 +168,7 @@ export interface TextButtonProps {
   ariaLabel?: string;
   disabled?: boolean;
   current?: boolean;
+  currentPage?: boolean;
   children?: ComponentChildren;
   buttonRef?: RefObject<HTMLButtonElement>;
   onClick?: () => void;

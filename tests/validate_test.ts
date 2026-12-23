@@ -201,3 +201,28 @@ Deno.test("optional question texts are validated in the canonical locale", () =>
     "steps[0].questions[0].example",
   ]);
 });
+
+Deno.test("een concept met een sjabloon-id is geldig", () => {
+  const candidate = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, templateId: "teal" },
+  };
+  assertEquals(validateConcept(candidate), []);
+});
+
+Deno.test("een onbekend sjabloon-id blijft geldig en valt later terug", () => {
+  const candidate = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, templateId: "toekomstig" },
+  };
+  assertEquals(validateConcept(candidate), []);
+});
+
+Deno.test("een sjabloon-id dat geen tekst is, is een fout", () => {
+  const candidate = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, templateId: 3 },
+  };
+  const paths = validateConcept(candidate).map((error) => error.path);
+  assert(paths.includes("ui.templateId"), "verwacht een ui.templateId-fout");
+});

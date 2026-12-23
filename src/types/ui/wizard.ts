@@ -1,3 +1,4 @@
+import type { TemplatePageState, TemplateSetting } from "./template.ts";
 import type { ComponentChildren, RefObject } from "preact";
 import type { Locale } from "../locale.ts";
 import type {
@@ -161,6 +162,9 @@ export interface DrawerHeadProps {
 }
 
 export interface SidebarFootProps {
+  template?: TemplateSetting;
+  templatePage: TemplatePageState;
+  onOpenTemplatePage: () => void;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
   siteHref?: string;
@@ -182,11 +186,18 @@ export interface ShellSidebarProps {
   stepIndex: number;
   answers: Record<string, unknown>;
   drawer: StepDrawer;
+  template?: TemplateSetting;
+  templatePage: TemplatePageState;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
   siteHref?: string;
   concept: ConceptFile | null;
   exportServices?: ExportServices;
+}
+
+export interface ShellMainContentProps extends WizardStepProps {
+  template?: TemplateSetting;
+  templatePage: TemplatePageState;
 }
 
 export interface ShellPreviewRailProps {
@@ -282,6 +293,7 @@ export interface WizardShellProps {
   exportServices?: ExportServices;
   finish?: FinishServices;
   storage?: StorageControlProps;
+  template?: TemplateSetting;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }

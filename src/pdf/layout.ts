@@ -1,9 +1,13 @@
 import type { Column, HeaderText, PhotoBox, Rect } from "../types/pdf.ts";
+import type { TemplateTheme } from "../types/template.ts";
+import { isSidebarRight } from "./templates/sidebar-side.ts";
 import { A4 } from "./theme.ts";
 
-export const BAND_HEIGHT = 118;
-
 export const SLIM_BAND_HEIGHT = 42;
+
+export const SLIM_NAME_DROP = 27;
+
+export const SLIM_CONTENT_GAP = 28;
 
 export const SIDEBAR_WIDTH = 184;
 
@@ -34,48 +38,75 @@ export const EDUCATION_ENTRY_GAP = 12;
 
 export const SECTION_GAP = 28;
 
+export const KEEP_TOGETHER = {
+  bullet: 16,
+  language: 18,
+  certificate: 16,
+  summary: 60,
+  sectionStart: 40,
+  workEntry: 70,
+  educationEntry: 55,
+} as const;
+
 export const SIDEBAR_SECTION_GAP = 22;
 
-export const LEFT_COLUMN: Column = {
-  x: SIDEBAR_PADDING,
-  width: SIDEBAR_WIDTH - 2 * SIDEBAR_PADDING,
-};
+const MAIN_COLUMN_WIDTH = A4.width - SIDEBAR_WIDTH - COLUMN_GAP - RIGHT_MARGIN;
 
-export const RIGHT_COLUMN: Column = {
-  x: SIDEBAR_WIDTH + COLUMN_GAP,
-  width: A4.width - SIDEBAR_WIDTH - COLUMN_GAP - RIGHT_MARGIN,
-};
+const CONTENT_GAP = 38;
+
+const HEADER_NAME_RISE = 3;
+
+const HEADER_TITLE_DROP = 24;
+
+function sidebarX(theme: TemplateTheme): number {
+  return isSidebarRight(theme) ? A4.width - SIDEBAR_WIDTH : 0;
+}
+
+export function sidebarColumn(theme: TemplateTheme): Column {
+  return {
+    x: sidebarX(theme) + SIDEBAR_PADDING,
+    width: SIDEBAR_WIDTH - 2 * SIDEBAR_PADDING,
+  };
+}
+
+export function mainColumn(theme: TemplateTheme): Column {
+  return {
+    x: isSidebarRight(theme) ? RIGHT_MARGIN : SIDEBAR_WIDTH + COLUMN_GAP,
+    width: MAIN_COLUMN_WIDTH,
+  };
+}
 
 export function bandRect(height: number): Rect {
   return { x: 0, y: A4.height - height, width: A4.width, height };
 }
 
-export function sidebarRect(bandHeight: number): Rect {
+export function sidebarRect(theme: TemplateTheme, bandHeight: number): Rect {
   return {
-    x: 0,
+    x: sidebarX(theme),
     y: 0,
     width: SIDEBAR_WIDTH,
     height: A4.height - bandHeight,
   };
 }
 
-export function photoBox(): PhotoBox {
-  const bandBottom = A4.height - BAND_HEIGHT;
+export function photoBox(theme: TemplateTheme): PhotoBox {
+  const bandBottom = A4.height - theme.bandHeight;
   return {
-    x: (SIDEBAR_WIDTH - PHOTO_SIZE) / 2,
-    y: bandBottom + (BAND_HEIGHT - PHOTO_SIZE) / 2,
+    x: sidebarX(theme) + (SIDEBAR_WIDTH - PHOTO_SIZE) / 2,
+    y: bandBottom + (theme.bandHeight - PHOTO_SIZE) / 2,
     size: PHOTO_SIZE,
   };
 }
 
-export function headerText(): HeaderText {
+export function headerText(theme: TemplateTheme): HeaderText {
+  const nameY = A4.height - theme.bandHeight / 2 + HEADER_NAME_RISE;
   return {
-    x: RIGHT_COLUMN.x + HEADER_INDENT,
-    nameY: A4.height - 56,
-    titleY: A4.height - 80,
+    x: mainColumn(theme).x + HEADER_INDENT,
+    nameY,
+    titleY: nameY - HEADER_TITLE_DROP,
   };
 }
 
-export function contentTop(): number {
-  return A4.height - BAND_HEIGHT - 38;
+export function contentTop(theme: TemplateTheme): number {
+  return A4.height - theme.bandHeight - CONTENT_GAP;
 }

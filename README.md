@@ -36,6 +36,9 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
 - The preview is a real PDF from the same code as the export, shown in a live
   preview rail while filling in the steps. Every PDF embeds the draft and photo;
   reopening one on the start screen restores the answers.
+- The PDF comes in three template variants (`classic`, `classic-right`, `teal`),
+  picked on a template page from the sidebar footer; the choice travels inside
+  the draft and the exported PDF.
 - Errors, validation feedback, native menus, save dialogs and shell fallback
   text follow the active interface language instead of exposing fixed Dutch
   fallback text.

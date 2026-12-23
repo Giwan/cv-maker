@@ -1,3 +1,4 @@
+import type { TemplateId } from "./template.ts";
 import type { SUPPORTED_LOCALES } from "../constants/locale.ts";
 import type { PersistenceKind } from "./browser-storage.ts";
 import type { UiErrorCode } from "./errors.ts";
@@ -352,6 +353,14 @@ export interface UiStrings {
   locale: {
     label: string;
     fallbackNotice: (localeLabel: string) => string;
+  };
+  template: {
+    openLabel: string;
+    pageTitle: string;
+    pageIntro: string;
+    groupLabel: string;
+    backLabel: string;
+    names: Record<TemplateId, string>;
   };
   validation: Record<ValidationErrorCode, ValidationErrorText>;
   errors: Record<UiErrorCode, UiErrorText>;

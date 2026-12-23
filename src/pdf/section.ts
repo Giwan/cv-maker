@@ -1,6 +1,15 @@
 import type { Ctx, SectionTitleOptions } from "../types/pdf.ts";
-import { INK, LINE, NAVY } from "./theme.ts";
-import { drawRightAligned, drawWrapped } from "./text.ts";
+import { drawSpecs } from "./draw.ts";
+import {
+  bulletDot,
+  entryTitleText,
+  sectionTitleBlock,
+} from "./section-specs.ts";
+import { drawRightAligned, drawWrapped } from "./text-draw.ts";
+
+const BULLET_TEXT_INDENT = 12;
+
+const ENTRY_HEADING_GAP = 14;
 
 export function hasNext(index: number, count: number): boolean {
   return index < count - 1;
@@ -22,21 +31,12 @@ export function drawSectionTitle(
   width: number,
   options: SectionTitleOptions = {},
 ): void {
-  ctx.page.drawText(title.toUpperCase(), {
-    x,
-    y: ctx.y,
-    size: 8.5,
-    font: ctx.fonts.bold,
-    color: NAVY,
-  });
-  ctx.y -= 11;
-  ctx.page.drawLine({
-    start: { x, y: ctx.y },
-    end: { x: x + width, y: ctx.y },
-    thickness: 0.7,
-    color: options.ruleColor ?? LINE,
-  });
-  ctx.y -= 15;
+  const block = sectionTitleBlock(
+    { title, x, width, y: ctx.y, ruleColor: options.ruleColor },
+    ctx.theme,
+  );
+  drawSpecs(ctx.page, ctx.fonts, block.specs);
+  ctx.y = block.nextY;
 }
 
 export function drawBullet(
@@ -45,8 +45,8 @@ export function drawBullet(
   x: number,
   width: number,
 ): void {
-  ctx.page.drawCircle({ x: x + 4, y: ctx.y + 2.5, size: 1.6, color: NAVY });
-  drawWrapped(ctx, value, x + 12, width - 12, { size: 9 });
+  drawSpecs(ctx.page, ctx.fonts, [bulletDot({ x, y: ctx.y }, ctx.theme)]);
+  drawWrapped(ctx, value, x + BULLET_TEXT_INDENT, width - BULLET_TEXT_INDENT);
 }
 
 export function drawEntryHeading(
@@ -56,13 +56,9 @@ export function drawEntryHeading(
   x: number,
   width: number,
 ): void {
-  ctx.page.drawText(title, {
-    x,
-    y: ctx.y,
-    size: 10,
-    font: ctx.fonts.bold,
-    color: INK,
-  });
+  drawSpecs(ctx.page, ctx.fonts, [
+    entryTitleText({ title, x, y: ctx.y }, ctx.theme),
+  ]);
   drawRightAligned(ctx, period, x, width);
-  ctx.y -= 14;
+  ctx.y -= ENTRY_HEADING_GAP;
 }

@@ -1,3 +1,4 @@
+import type { TemplateId } from "./template.ts";
 import type { Clock } from "./clock.ts";
 import type { Locale } from "./locale.ts";
 import type { PhotoInput } from "./pdf.ts";
@@ -33,6 +34,7 @@ export interface SessionController {
   removeAnswer(qid: string): void;
   goToStep(stepIndex: number): void;
   setLocale(locale: Locale): void;
+  setTemplate(templateId: TemplateId): void;
 }
 
 export interface SessionControllerOptions {

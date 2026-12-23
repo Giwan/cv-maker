@@ -14,6 +14,7 @@ import type {
   DrawerHeadProps,
   DrawerScrimProps,
   PreviewToggleGateProps,
+  ShellMainContentProps,
   ShellPreviewRailProps,
   ShellSidebarProps,
   ShellTopbarProps,
@@ -22,8 +23,12 @@ import type {
   SidebarSiteLinkProps,
   SidebarStorageProps,
   WizardShellProps,
-  WizardStepProps,
 } from "../types/ui/wizard.ts";
+import type {
+  SidebarTemplateButtonProps,
+  TemplatePageState,
+  TemplateSetting,
+} from "../types/ui/template.ts";
 import { AppTopbar } from "./app-topbar.tsx";
 import { useStrings } from "./locale-context.ts";
 import { BackToStart } from "./back-to-start.tsx";
@@ -37,7 +42,10 @@ import {
 } from "./wizard-chrome.tsx";
 import { Icon } from "./primitives/icon.tsx";
 import { AppBody, AppFrame, AppMain } from "./primitives/layout.tsx";
+import { TemplatePage } from "./template-page.tsx";
+import { useTemplatePage } from "./use-template-page.ts";
 import { StorageControl } from "./storage-control.tsx";
+import { TextButton } from "./primitives/text-button.tsx";
 import { useMediaQuery } from "./use-media-query.ts";
 import { usePreviewPanel } from "./use-preview-panel.ts";
 import { useStepDrawer } from "./use-step-drawer.ts";
@@ -83,8 +91,24 @@ function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
 }
 
 function hasSidebarFooterContent(props: SidebarFootProps): boolean {
-  return isPresent(props.storage) || isPresent(props.backToStart) ||
-    isPresent(props.siteHref);
+  return isPresent(props.template) || isPresent(props.storage) ||
+    isPresent(props.backToStart) || isPresent(props.siteHref);
+}
+
+function SidebarTemplateButton(
+  { template, open, onOpen }: SidebarTemplateButtonProps,
+) {
+  const strings = useStrings();
+  if (!isPresent(template)) return null;
+  return (
+    <div class="sidebar-template">
+      <TextButton
+        label={strings.template.openLabel}
+        currentPage={open}
+        onClick={onOpen}
+      />
+    </div>
+  );
 }
 
 function SidebarStorage({ storage }: SidebarStorageProps) {
@@ -120,6 +144,11 @@ function SidebarFoot(props: SidebarFootProps) {
   if (!hasSidebarFooterContent(props)) return null;
   return (
     <div class="app-sidebar__foot">
+      <SidebarTemplateButton
+        template={props.template}
+        open={props.templatePage.open}
+        onOpen={props.onOpenTemplatePage}
+      />
       <SidebarStorage storage={props.storage} />
       <SidebarBackToStart
         backToStart={props.backToStart}
@@ -192,6 +221,8 @@ function ShellSidebar(
     stepIndex,
     answers,
     drawer,
+    template,
+    templatePage,
     storage,
     backToStart,
     siteHref,
@@ -216,6 +247,9 @@ function ShellSidebar(
           onGoToStep={drawer.goToStepAndClose}
         />
         <SidebarFoot
+          template={template}
+          templatePage={templatePage}
+          onOpenTemplatePage={closeDrawerThen(drawer.close, templatePage.show)}
           storage={storage}
           backToStart={backToStart}
           siteHref={siteHref}
@@ -227,10 +261,47 @@ function ShellSidebar(
   );
 }
 
-function ShellMainContent(props: WizardStepProps) {
+function closeDrawerThen(
+  closeDrawer: () => void,
+  action: () => void,
+): () => void {
+  return function handleCloseDrawerThen() {
+    closeDrawer();
+    action();
+  };
+}
+
+function closeTemplatePageThen(
+  closeTemplatePage: () => void,
+  onGoToStep: (stepIndex: number) => void,
+): (stepIndex: number) => void {
+  return function handleGoToStep(stepIndex: number) {
+    closeTemplatePage();
+    onGoToStep(stepIndex);
+  };
+}
+
+function visibleTemplate(
+  templatePage: TemplatePageState,
+  template: TemplateSetting | undefined,
+): TemplateSetting | null {
+  return templatePage.open && isPresent(template) ? template : null;
+}
+
+function ShellMainContent(
+  { template, templatePage, ...stepProps }: ShellMainContentProps,
+) {
+  const shown = visibleTemplate(templatePage, template);
+  if (isPresent(shown)) {
+    return (
+      <AppMain>
+        <TemplatePage template={shown} onClose={templatePage.close} />
+      </AppMain>
+    );
+  }
   return (
     <AppMain>
-      <WizardStep {...props} />
+      <WizardStep {...stepProps} />
     </AppMain>
   );
 }
@@ -283,6 +354,7 @@ export function WizardShell(
     exportServices,
     finish,
     storage,
+    template,
     onAnswer,
     onGoToStep,
   }: WizardShellProps,
@@ -296,7 +368,9 @@ export function WizardShell(
     wide,
     available: isPresent(railPreview),
   });
-  const drawer = useStepDrawer({ narrow, onGoToStep });
+  const templatePage = useTemplatePage();
+  const goToStep = closeTemplatePageThen(templatePage.close, onGoToStep);
+  const drawer = useStepDrawer({ narrow, onGoToStep: goToStep });
 
   return (
     <AppFrame>
@@ -306,7 +380,7 @@ export function WizardShell(
         nextTitle={nextTitle}
         drawer={drawer}
         previewPanel={previewPanel}
-        onGoToStep={onGoToStep}
+        onGoToStep={goToStep}
       />
       <AppBody>
         <ShellSidebar
@@ -314,6 +388,8 @@ export function WizardShell(
           stepIndex={stepIndex}
           answers={answers}
           drawer={drawer}
+          template={template}
+          templatePage={templatePage}
           storage={storage}
           backToStart={backToStart}
           siteHref={siteHref}
@@ -334,8 +410,10 @@ export function WizardShell(
           preview={preview}
           exportServices={exportServices}
           finish={finish}
+          template={template}
+          templatePage={templatePage}
           onAnswer={onAnswer}
-          onGoToStep={onGoToStep}
+          onGoToStep={goToStep}
         />
         <ShellPreviewRail
           concept={concept}

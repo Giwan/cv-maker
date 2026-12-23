@@ -395,6 +395,24 @@ output:
   omitted without one.
 - Empty sections skipped; long texts wrap within the column.
 
+### Template variants
+
+The layout above is the `classic` template and the default. Two variants reuse
+the same renderer with a different theme (palette and layout settings):
+
+| Id              | Difference from `classic`                           |
+| --------------- | --------------------------------------------------- |
+| `classic`       | None; matches the reference image.                  |
+| `classic-right` | Sidebar, photo and columns mirrored to the right.   |
+| `teal`          | Teal band and accents, lighter sidebar, 96 pt band. |
+
+The client picks a variant on the template page, opened with the "Template"
+button in the sidebar footer; it is never a wizard step. The page replaces the
+step content while the preview rail stays visible, and choosing a step closes
+it. Themes and the registry live in `src/pdf/templates/`; the stored id is
+described in [data-model.md](data-model.md) §4.1. A future template with its own
+layout adds a renderer to the registry.
+
 ## 9. Preview before export 👁
 
 **Placement:** on wide screens (≥ 1280 px) the preview lives in the right-hand

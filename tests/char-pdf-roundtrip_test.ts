@@ -8,6 +8,7 @@ import {
   withTempDirs,
 } from "./char-pdf-fixtures.ts";
 import { MIME_PNG } from "../src/constants/media.ts";
+import { TEMPLATE_ID } from "../src/constants/templates.ts";
 import { QID } from "../src/constants/qids.ts";
 import { importCvPdf } from "../src/cv-import.ts";
 import { isString } from "../src/guards.ts";
@@ -105,4 +106,21 @@ Deno.test("import keeps a stale photo answer when the PDF has no photo attachmen
   const imported = await importCvPdf(rendered.bytes);
 
   assertEquals(imported.concept.answers[QID.photo], source.answers[QID.photo]);
+});
+
+Deno.test("roundtrip keeps the chosen template", async () => {
+  await withTempDirs(async () => {
+    const base = fixtureConceptWithoutPhoto();
+    const source = {
+      ...base,
+      ui: { ...base.ui, templateId: TEMPLATE_ID.teal },
+    };
+    const rendered = await renderPdf({
+      resume: fixtureResume(source),
+      concept: source,
+      templateId: source.ui.templateId,
+    });
+    const imported = await importCvPdf(rendered.bytes);
+    assertEquals(imported.concept.ui.templateId, TEMPLATE_ID.teal);
+  });
 });
