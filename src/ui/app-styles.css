@@ -260,9 +260,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-}
-
-.template-choices {
   max-width: 32rem;
 }
 

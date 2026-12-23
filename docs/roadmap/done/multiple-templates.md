@@ -14,7 +14,7 @@ a variant, and a later template only adds its own renderer.
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Variant      | A set of colours and layout settings fed into the existing renderer.                                                                |
 | Variants     | `classic` (default, navy band, grey sidebar left), `classic-right` (sidebar right), `teal` (teal accent, light sidebar, slim band). |
-| Default      | `classic`; its output stays byte-identical to the current PDF.                                                                      |
+| Default      | `classic`; its rendered output stays identical to the previous PDF.                                                                 |
 | Choice       | Template page opened from the sidebar footer, never a wizard step. Hidden before a draft exists.                                    |
 | Storage      | `concept.ui.templateId`; embedded in the PDF with the draft. Missing or unknown id falls back to `classic`.                         |
 | Resume data  | The id stays out of JSON Resume; the export remains schema-clean.                                                                   |

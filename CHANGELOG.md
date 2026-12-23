@@ -2,8 +2,8 @@
 
 ## Multiple PDF templates
 
-- The PDF now ships in three variants - `classic` (the default, byte-identical
-  to the previous output), `classic-right` (sidebar, photo and columns mirrored
+- The PDF now ships in three variants - `classic` (the default, with output
+  unchanged from before), `classic-right` (sidebar, photo and columns mirrored
   to the right) and `teal` (teal band and accents, lighter sidebar, slim band) -
   sharing one renderer through a theme registry in `src/pdf/templates/`.
 - A "Template" button in the wizard sidebar footer opens a template page with a
