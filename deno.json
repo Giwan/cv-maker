@@ -48,6 +48,7 @@
     }
   },
   "imports": {
+    "axe-core": "npm:axe-core@4.14.1",
     "pdf-lib": "npm:pdf-lib@1.17.1",
     "deno-dom": "jsr:@b-fuze/deno-dom@0.1.56",
     "preact": "npm:preact@10.29.8",

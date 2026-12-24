@@ -1,5 +1,6 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
+import { assertNoAxeViolations } from "./axe-check.ts";
 import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import { isString } from "../src/guards.ts";
 import {
@@ -169,6 +170,7 @@ Deno.test("preact editor: boot renders the steps, metadata, toolbar and wizard l
   );
   assertEquals(input.getAttribute("accept"), "application/json,.json");
   assertEquals(input.getAttribute("tabindex"), "-1");
+  await assertNoAxeViolations(root, "vraageditor");
 });
 
 Deno.test("preact editor: typing a label updates the draft and visible summary without saving", async () => {
