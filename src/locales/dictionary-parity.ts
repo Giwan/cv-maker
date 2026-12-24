@@ -1,6 +1,6 @@
 import { hasContent, isNonEmptyString, isRecord } from "../guards.ts";
 
-function childPath(path: string, key: string): string {
+export function childPath(path: string, key: string): string {
   return hasContent(path) ? `${path}.${key}` : key;
 }
 

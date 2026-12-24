@@ -19,6 +19,7 @@
     "check": "deno check main.ts src scripts tests",
     "i18n:check": "deno run --allow-read scripts/i18n-scaffold.ts",
     "i18n:stub": "deno run --allow-read --allow-write scripts/i18n-scaffold.ts --stub",
+    "text:check": "deno run --allow-read scripts/text-check.ts",
     "lint": "deno lint",
     "fmt": "deno fmt",
     "verify": "deno fmt --check && deno lint && deno task check && deno task test",

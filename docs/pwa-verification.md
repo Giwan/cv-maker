@@ -130,8 +130,8 @@ ids, `aria-labelledby`, invalid-state attributes, dialog structure, step
 navigation semantics and the shortcut key mapping. `axe-core` also runs in
 `deno task verify` against the rendered wizard, editor, dialogs, start and done
 screens and the template page; its semantic rules (accessible names, label
-association, document structure, nested interactive elements) fail the suite
-on violation. Rules that need real layout or computed styles, including colour
+association, document structure, nested interactive elements) fail the suite on
+violation. Rules that need real layout or computed styles, including colour
 contrast and target size, are disabled there. The deno-dom harness does not
 measure layout, move real focus or model the caret. Manual evidence is still
 required for:
