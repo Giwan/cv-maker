@@ -1,7 +1,10 @@
 import { assert, assertEquals } from "./assert.ts";
 import { SUPPORTED_LOCALES } from "../src/constants/locale.ts";
-import { hasContent } from "../src/guards.ts";
-import { userFacingTexts } from "../src/locales/text-corpus.ts";
+import { hasContent, isEmpty } from "../src/guards.ts";
+import {
+  corpusReadabilityIssues,
+  userFacingTexts,
+} from "../src/locales/text-corpus.ts";
 
 Deno.test("de tekstcorpus dekt ui-, pdf-, site- en vragenteksten", () => {
   const texts = userFacingTexts();
@@ -25,6 +28,16 @@ Deno.test("gelokaliseerde vragen leveren per taal een eigen tekst", () => {
   assertEquals(texts.length, SUPPORTED_LOCALES.length);
   const locales = texts.map((entry) => entry.locale).sort();
   assertEquals(locales, [...SUPPORTED_LOCALES].sort());
+});
+
+Deno.test("alle gebruikersteksten blijven binnen het leesbaarheidsbudget", () => {
+  const failures = corpusReadabilityIssues();
+  const report = failures.flatMap((failure) =>
+    failure.issues.map((issue) =>
+      `${failure.locale} ${failure.path} ${issue.kind}=${issue.value}`
+    )
+  ).join("\n");
+  assert(isEmpty(failures), `teksten onder budget:\n${report}`);
 });
 
 Deno.test("elke corpusregel heeft een pad, taal en niet-lege tekst", () => {
