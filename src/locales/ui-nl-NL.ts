@@ -44,11 +44,11 @@ export const UI_NL_NL: UiStrings = {
     newCardEyebrow: "Nieuw document",
     newCardTitle: "Nieuw CV maken",
     newCardBody:
-      "Begin met een leeg formulier. Vul in rustige stappen je persoonsgegevens, profiel, werkervaring, opleiding en vaardigheden in.",
+      "Begin met een leeg formulier. Vul stap voor stap je naam, adres, werk, school en vaardigheden in.",
     openCardEyebrow: "Eerder opgeslagen",
     openCardTitle: "Bestaand CV openen",
     openCardBody:
-      "Open een CV-Maker PDF vanaf je apparaat om gegevens aan te passen, nieuwe ervaring toe te voegen en opnieuw te exporteren.",
+      "Open een CV-Maker pdf vanaf je apparaat. Pas gegevens aan, voeg ervaring toe en maak een nieuwe pdf.",
     pdfPickerLabel: "Kies PDF-bestand",
     openCardHint: "Alleen lokaal geopend",
     readMoreLabel: "Lees meer",
@@ -59,8 +59,7 @@ export const UI_NL_NL: UiStrings = {
     saveChoiceBody:
       "Gegevens blijven op je eigen apparaat. Een PDF exporteer je zelf wanneer je wilt.",
     pdfPreviewTitle: "Directe A4-PDF",
-    pdfPreviewBody:
-      "Bekijk tijdens het invullen direct hoe je uiteindelijke PDF eruitziet.",
+    pdfPreviewBody: "Zie direct hoe je pdf er tenslotte uitziet.",
     resumeTitle: "Concept hervatten?",
     resumeLabel: "Verder gaan",
     wipeLabel: "Wissen en opnieuw beginnen",
@@ -154,7 +153,7 @@ export const UI_NL_NL: UiStrings = {
       "Dit soort veld werkt nog niet met de nieuwe weergave.",
     groupRemoveLabel: "Verwijderen",
     groupRemoveConfirmMessage:
-      "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.",
+      "De gegevens die je hier invulde, gaan verloren. Dat kun je niet terugdraaien.",
     groupAddLabel: "Toevoegen",
     groupItemLabels: {
       languages: "Taal",
@@ -258,7 +257,7 @@ export const UI_NL_NL: UiStrings = {
     previewAlt: "Gekozen foto",
     removeFailed: "Foto verwijderen mislukt.",
     loadFailed: "De opgeslagen foto kon niet worden geladen.",
-    unavailableNotice: "Foto's worden in deze omgeving nog niet ondersteund.",
+    unavailableNotice: "Foto's kun je hier nog niet gebruiken.",
     saveFailedText: (message) => `Foto opslaan mislukt: ${message}`,
   },
   storage: {
@@ -294,7 +293,7 @@ export const UI_NL_NL: UiStrings = {
     downloadLabel: "PDF downloaden",
     exitLabel: "Naar het beginscherm",
     unsupported:
-      "Deze browser kan niet veilig met meerdere tabbladen werken. Bewerken is daarom niet mogelijk.",
+      "Deze browser werkt niet veilig met meerdere tabbladen. Bewerken kan dus niet.",
   },
   editor: {
     title: "Vragen beheren",
@@ -379,7 +378,7 @@ export const UI_NL_NL: UiStrings = {
     canonicalLocaleTag: "hoofdtaal",
     addLocaleLabel: "Taal toevoegen…",
     completenessWarning:
-      "Niet alle talen zijn volledig ingevuld. Voor ontbrekende tekst wordt de hoofdtaal gebruikt.",
+      "Niet alle talen zijn helemaal ingevuld. Dan gebruikt je cv de hoofdtaal.",
     optionIndexLabel: (index) => `Optie ${index + 1}`,
     addOptionLabel: "Optie toevoegen",
     removeOptionAriaLabel: "Optie verwijderen",
@@ -397,7 +396,7 @@ export const UI_NL_NL: UiStrings = {
     failedPrefix: "Afsluiten mislukt: ",
     confirmQuestion: "Gegevens wissen en afsluiten?",
     confirmFallbackQuestion:
-      "Gegevens wissen en afsluiten?\n\nOK = wissen en sluiten, Annuleren = bewaren en sluiten.",
+      "Wil je je gegevens wissen en sluiten?\n\nOK = wissen en sluiten. Annuleren = bewaren en sluiten.",
     failedText: (message) => `Afsluiten mislukt: ${message}`,
   },
   pwa: {

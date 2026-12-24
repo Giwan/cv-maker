@@ -97,7 +97,7 @@ function photoQuestion(): Question {
     label: both("Foto", "Photo"),
     help: both(
       "Een vierkante foto wordt automatisch rond bijgesneden.",
-      "A square photo is cropped to a circle automatically.",
+      "A square photo is cut to a circle for you.",
     ),
     map: "basics.image",
     accept: PHOTO_MIME_TYPES,
@@ -287,7 +287,7 @@ function skillsQuestion(): Question {
     label: both("Vaardigheden", "Skills"),
     help: both(
       "Eén vaardigheid per regel. Bijvoorbeeld: Projectmanagement, Python.",
-      "One skill per line. For example: Project management, Python.",
+      "Write one skill on each line. For example: Project management, Python.",
     ),
     placeholder: both(
       "Bijv. Projectmanagement\nPython\nCommunicatie",

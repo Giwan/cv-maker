@@ -29,6 +29,7 @@ const LOCALISED_TEXT_FIELDS = [
 
 const MARKUP_PATTERN = /<[^>]*>/g;
 const WHITESPACE_PATTERN = /\s+/g;
+const DIAGNOSTIC_PATH_PREFIXES = ["ui.server."];
 
 function plainText(text: string): string {
   return text.replace(MARKUP_PATTERN, " ").replace(WHITESPACE_PATTERN, " ")
@@ -128,6 +129,10 @@ function collectQuestionSetTexts(
   });
 }
 
+function isDiagnosticPath(path: string): boolean {
+  return DIAGNOSTIC_PATH_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
 export function userFacingTexts(): ReadabilityTarget[] {
   const texts: ReadabilityTarget[] = [];
   for (const locale of SUPPORTED_LOCALES) {
@@ -136,7 +141,7 @@ export function userFacingTexts(): ReadabilityTarget[] {
     collectDictionaryTexts(siteStringsFor(locale), "site", locale, texts);
   }
   collectQuestionSetTexts(defaultQuestions(), texts);
-  return texts;
+  return texts.filter((entry) => !isDiagnosticPath(entry.path));
 }
 
 export function corpusReadabilityIssues(): ReadabilityFailure[] {

@@ -15,6 +15,5 @@ export const PDF_NL_NL: PdfStrings = {
   driversLicenseDetails: (details) => `Rijbewijs: ${details}`,
   grade: (score) => `Cijfer: ${score}`,
   noDiploma: "Geen diploma",
-  attachmentDescription:
-    "CV-Maker-gegevens om dit curriculum vitae opnieuw te bewerken",
+  attachmentDescription: "Gegevens uit CV-Maker om dit cv te bewerken",
 };

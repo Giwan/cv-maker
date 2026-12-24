@@ -291,7 +291,9 @@ Deno.test("preact wizard slice: the photo card honestly reports a runtime withou
     element.textContent
   );
   assert(
-    helps.some((text) => text.includes("nog niet ondersteund")),
+    helps.some((text) =>
+      text.includes("Foto's kun je hier nog niet gebruiken.")
+    ),
   );
 });
 

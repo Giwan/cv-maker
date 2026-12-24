@@ -226,7 +226,7 @@ Deno.test("preact group field: removing a filled instance asks for confirmation 
   );
   assertEquals(
     box.querySelector(".dialog__message")?.textContent,
-    "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.",
+    "De gegevens die je hier invulde, gaan verloren. Dat kun je niet terugdraaien.",
   );
   assertEquals(
     dialogConfirmButton(root).textContent.includes("Verwijderen"),

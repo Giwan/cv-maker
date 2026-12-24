@@ -44,11 +44,11 @@ export const UI_EN_GB: UiStrings = {
     newCardEyebrow: "New document",
     newCardTitle: "Create a new CV",
     newCardBody:
-      "Start with a blank form. Fill in your personal details, profile, work experience, education and skills in calm steps.",
+      "Start with a blank form. Fill in your name, address, work, school and skills step by step.",
     openCardEyebrow: "Saved earlier",
     openCardTitle: "Open an existing CV",
     openCardBody:
-      "Open a CV-Maker PDF from your device to adjust details, add new experience and export again.",
+      "Open a CV-Maker PDF from your device. Adjust details, add experience and export again.",
     pdfPickerLabel: "Choose PDF file",
     openCardHint: "Opened locally only",
     readMoreLabel: "Read more",
@@ -256,7 +256,7 @@ export const UI_EN_GB: UiStrings = {
     previewAlt: "Chosen photo",
     removeFailed: "Removing the photo failed.",
     loadFailed: "The saved photo could not be loaded.",
-    unavailableNotice: "Photos are not supported in this environment yet.",
+    unavailableNotice: "Photos do not work here yet.",
     saveFailedText: (message) => `Saving the photo failed: ${message}`,
   },
   storage: {
@@ -291,7 +291,7 @@ export const UI_EN_GB: UiStrings = {
     downloadLabel: "Download PDF",
     exitLabel: "To the start screen",
     unsupported:
-      "This browser cannot safely work with multiple tabs. Editing is therefore not possible.",
+      "This browser cannot work with multiple tabs. You cannot edit here.",
   },
   editor: {
     title: "Manage questions",
@@ -392,7 +392,7 @@ export const UI_EN_GB: UiStrings = {
     failedPrefix: "Quitting failed: ",
     confirmQuestion: "Delete details and quit?",
     confirmFallbackQuestion:
-      "Delete your details and quit?\n\nOK = delete and quit, Cancel = keep and quit.",
+      "Delete your details and close?\n\nOK = delete and close. Cancel = keep and close.",
     failedText: (message) => `Quitting failed: ${message}`,
   },
   pwa: {
