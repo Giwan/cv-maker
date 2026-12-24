@@ -330,6 +330,11 @@ buttons stacked.
   Shift+Tab journey back to the top.
 - Fly-out panels (step drawer, preview panel) keep Tab inside while open, so
   focus cannot escape to the page behind the scrim.
+- A small chord set covers the repeated actions: Ctrl+Alt with an arrow key
+  moves a step, Ctrl+Alt+S saves the draft, Ctrl+Alt+E exports the PDF and `?`
+  opens a dialog listing every binding. Chords never fire while focus sits in a
+  text field. Scope:
+  [keyboard-shortcuts.md](roadmap/open/keyboard-shortcuts.md).
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes 🗂️

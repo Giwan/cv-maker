@@ -464,8 +464,9 @@ the import boundaries: `src/application/` stays free of UI, filesystem, env and
 runtime modules, and the `.tsx` presentation layer imports only `preact` and
 project modules. Component tests run on the patched deno-dom harness in
 `tests/preact-harness.ts`; layout, real focus and the caret remain manual
-evidence. Full rules: [conventions.md](conventions.md) and
-[AGENTS.md](../AGENTS.md).
+evidence. deno-dom propagates a bubbling event only when the dispatch target has
+its own listener, so `keydownIn` registers a noop listener before dispatching.
+Full rules: [conventions.md](conventions.md) and [AGENTS.md](../AGENTS.md).
 
 ## 7. Verification 🧪
 

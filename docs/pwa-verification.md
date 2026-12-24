@@ -126,9 +126,9 @@ These rows are intentionally open even though the implementation is present.
 ## 7. Accessibility evidence ♿
 
 Automated structural tests cover labels, ids, `aria-labelledby`, invalid-state
-attributes, dialog structure and step navigation semantics. The deno-dom harness
-does not measure layout, move real focus or model the caret. Manual evidence is
-still required for:
+attributes, dialog structure, step navigation semantics and the shortcut key
+mapping. The deno-dom harness does not measure layout, move real focus or model
+the caret. Manual evidence is still required for:
 
 - keyboard order and visible focus in Chrome/Edge/Firefox/Safari;
 - screen-reader announcement of the storage control, error summaries and update
