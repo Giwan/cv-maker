@@ -90,7 +90,7 @@ Deno.test("de wizard biedt luisterknoppen bij stap en vragen", async () => {
     assertEquals(speech.spoken[0].lang, "nl-NL");
 
     const stepButton = must(
-      root.querySelector(".screen-header .listen-button"),
+      root.querySelector(".screen-subtitle .listen-button"),
       "stapluisterknop",
     );
     await clickIn(stepButton);

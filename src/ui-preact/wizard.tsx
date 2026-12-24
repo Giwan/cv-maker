@@ -9,6 +9,7 @@ import { withValue } from "./dom-events.ts";
 import { canExportConcept } from "./export-freshness.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
+import { ReadAloudProvider } from "./read-aloud-context.tsx";
 import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
 import { templateSettingFor } from "./template-setting.ts";
 import { usePdfExport } from "./use-pdf-export.ts";
@@ -138,26 +139,31 @@ export function Wizard(
       {shortcutsOpen && (
         <ShortcutsDialog onClose={withValue(false, setShortcutsOpen)} />
       )}
-      <WizardShell
-        step={step}
-        steps={snapshot.questions.steps}
-        stepIndex={snapshot.stepIndex}
-        answers={answers}
-        concept={snapshot.concept}
-        showRequiredErrors={validatedStepIds.includes(step.id)}
-        backToStart={exitPropsForAnswers(backToStart, answers)}
-        siteHref={siteHref}
-        arrivalNotice={arrivalNotice}
-        photo={photo}
-        preview={preview}
-        exportServices={exportServices}
-        exportRun={exportRun}
-        finish={finish}
-        storage={storage}
-        template={templateSettingFor(snapshot.concept, controller.setTemplate)}
-        onAnswer={controller.setAnswer}
-        onGoToStep={goToStep}
-      />
+      <ReadAloudProvider lang={snapshot.questionLocale}>
+        <WizardShell
+          step={step}
+          steps={snapshot.questions.steps}
+          stepIndex={snapshot.stepIndex}
+          answers={answers}
+          concept={snapshot.concept}
+          showRequiredErrors={validatedStepIds.includes(step.id)}
+          backToStart={exitPropsForAnswers(backToStart, answers)}
+          siteHref={siteHref}
+          arrivalNotice={arrivalNotice}
+          photo={photo}
+          preview={preview}
+          exportServices={exportServices}
+          exportRun={exportRun}
+          finish={finish}
+          storage={storage}
+          template={templateSettingFor(
+            snapshot.concept,
+            controller.setTemplate,
+          )}
+          onAnswer={controller.setAnswer}
+          onGoToStep={goToStep}
+        />
+      </ReadAloudProvider>
     </>
   );
 }

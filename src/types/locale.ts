@@ -55,6 +55,7 @@ export interface UiStrings {
     cancel: string;
     skipLink: string;
     siteLink: string;
+    listen: string;
   };
   start: {
     heading: string;

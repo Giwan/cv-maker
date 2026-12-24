@@ -242,6 +242,7 @@ export interface RequiredStepNoticeProps {
 }
 
 export interface StepIntroProps {
+  title: string;
   intro?: string;
 }
 

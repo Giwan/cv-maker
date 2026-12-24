@@ -593,6 +593,18 @@ body {
   color: var(--on-surface-secondary);
 }
 
+.listen-button {
+  min-height: 0;
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-body-small);
+}
+
+.screen-subtitle .listen-button {
+  margin: 0 0 0 var(--space-2);
+  vertical-align: middle;
+}
+
 .required-marker {
   color: var(--primary);
 }

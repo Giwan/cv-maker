@@ -16,6 +16,7 @@ import { CheckIcon } from "./check-icon.tsx";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
 import { QuestionExample } from "./question-example.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
+import { ListenButton } from "../listen-button.tsx";
 import { CardHead, CardTitle } from "../primitives/card.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
 import { FieldError } from "../primitives/field-error.tsx";
@@ -102,6 +103,7 @@ export function FieldCard(
             <RequiredIndication question={question} />
           </CardTitle>
           <FieldHelp help={question.help} />
+          <ListenButton parts={[question.label, question.help]} />
         </div>
         <span
           class="check"

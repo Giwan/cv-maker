@@ -33,6 +33,7 @@ import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
+import { ListenButton } from "./listen-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { ScreenHeader, ScreenSubtitle } from "./primitives/screen.tsx";
@@ -84,11 +85,12 @@ function QuestionCard(
   );
 }
 
-function StepIntro({ intro }: StepIntroProps) {
+function StepIntro({ title, intro }: StepIntroProps) {
   if (!hasMessage(intro)) return null;
   return (
     <ScreenSubtitle>
       <CvText text={intro} />
+      <ListenButton parts={[title, intro]} />
     </ScreenSubtitle>
   );
 }
@@ -105,7 +107,7 @@ function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
           {stepIndex + 1} / {totalSteps}
         </span>
       </div>
-      <StepIntro intro={intro} />
+      <StepIntro title={title} intro={intro} />
     </ScreenHeader>
   );
 }

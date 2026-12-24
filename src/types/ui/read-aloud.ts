@@ -11,5 +11,4 @@ export interface ReadAloudProviderProps extends PrimitiveChildrenProps {
 
 export interface ListenButtonProps {
   parts: readonly (string | undefined)[];
-  className?: string;
 }

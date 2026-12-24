@@ -32,6 +32,7 @@ export const UI_EN_GB: UiStrings = {
     cancel: CANCEL,
     skipLink: "Skip to content",
     siteLink: "Back to the website",
+    listen: "Listen",
   },
   start: {
     heading: "Get started with your CV",
