@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "./assert.ts";
+import { assertEquals } from "./assert.ts";
 import { SHORTCUT_ACTION } from "../src/constants/shortcuts.ts";
 import { ARROW_KEY } from "../src/constants/ui.ts";
 import {
@@ -171,5 +171,8 @@ Deno.test("shortcut help: chord labels name modifiers and keys", () => {
 
 Deno.test("shortcut map: unknown keys never produce an action", () => {
   assertEquals(shortcutActionFor(chord("x"), openContext()), null);
-  assertEquals(shortcutActionFor(keyInput({ key: "Enter" }), openContext()), null);
+  assertEquals(
+    shortcutActionFor(keyInput({ key: "Enter" }), openContext()),
+    null,
+  );
 });
