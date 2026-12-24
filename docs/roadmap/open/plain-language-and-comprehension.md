@@ -30,7 +30,10 @@ Four independent measures, each testable on its own:
    synthesis exists.
 4. **Pictogram guidance.** Each step and question type carries an icon so the
    wizard can be followed without reading labels; icons stay decorative
-   (`aria-hidden`) and never carry meaning alone.
+   (`aria-hidden`) and never carry meaning alone. Landed:
+   `src/ui-preact/question-icons.ts` maps question types and known step ids to
+   icon paths with a shared fallback; `FieldCard` and the step rail render them
+   through `Icon`.
 
 ## Honesty note
 

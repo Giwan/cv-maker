@@ -340,6 +340,11 @@ buttons stacked.
   control renders only where speech synthesis exists and picks the closest
   available voice. Scope:
   [plain-language-and-comprehension.md](roadmap/open/plain-language-and-comprehension.md).
+- Step rail entries and question cards carry decorative pictograms so the wizard
+  can be scanned without reading every label. The icons are `aria-hidden` and
+  never carry meaning alone; unknown step ids fall back to a generic help glyph.
+  Scope:
+  [plain-language-and-comprehension.md](roadmap/open/plain-language-and-comprehension.md).
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes 🗂️
