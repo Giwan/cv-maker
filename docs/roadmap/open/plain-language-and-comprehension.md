@@ -1,0 +1,33 @@
+# Plain language and comprehension support
+
+> Objective persona: a low-literacy user who may not speak the local language
+> well ([objective.md](../../objective.md)). Real-user testing is not planned;
+> this file owns the automated proxies that stand in for comprehension evidence.
+
+## Goal
+
+Make the wizard usable without strong reading skills, and make that property
+checkable in `deno task verify` rather than asserted.
+
+## Proxies
+
+Four independent measures, each testable on its own:
+
+1. **Readability budget.** Pure scoring over every locale dictionary string and
+   question-set prompt: sentence length, word length, syllable estimate and the
+   share of words outside a basic-vocabulary list. Thresholds live in
+   `src/constants/`; a dedicated check task fails when copy drifts over them.
+2. **Plain-language copy.** Text flagged by the budget is rewritten, one
+   dictionary at a time, keeping the `i18n:check` parity green.
+3. **Read-aloud.** A listen control speaks question and step text through
+   `speechSynthesis`, locale-aware, degrading to a hidden control where
+   unsupported.
+4. **Pictogram guidance.** Each step and question type carries an icon so the
+   wizard can be followed without reading labels; icons stay decorative
+   (`aria-hidden`) and never carry meaning alone.
+
+## Honesty note
+
+These proxies reduce the reading burden; they do not prove comprehension.
+pwa-verification §8 already records "independent-user comprehension" as
+unproven, and that row stays open until real-user evidence exists.
