@@ -32,7 +32,6 @@ import { CvText } from "./cv-text.tsx";
 import { Notice } from "./notice.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
-import { usePdfExport } from "./use-pdf-export.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ErrorCard } from "./primitives/card.tsx";
@@ -278,13 +277,13 @@ function PreviewReady(
     pageCount,
     concept,
     exportServices,
+    exportRun,
     finish,
     photoMissing,
     onBack,
   }: PreviewReadyProps,
 ) {
   const strings = useStrings();
-  const exportRun = usePdfExport(concept, exportServices);
   return (
     <div class="preview">
       <PreviewActionBar
@@ -306,8 +305,15 @@ function PreviewReady(
 }
 
 export function PreviewScreen(
-  { concept, preview, exportServices, finish, photoPort, onBack }:
-    PreviewScreenProps,
+  {
+    concept,
+    preview,
+    exportServices,
+    exportRun,
+    finish,
+    photoPort,
+    onBack,
+  }: PreviewScreenProps,
 ) {
   const strings = useStrings();
   const stringsRef = useCurrent(strings);
@@ -349,6 +355,7 @@ export function PreviewScreen(
         pageCount={state.pageCount}
         concept={concept}
         exportServices={exportServices}
+        exportRun={exportRun}
         finish={finish}
         photoMissing={photoMissing}
         onBack={onBack}

@@ -352,6 +352,7 @@ export function WizardShell(
     photo,
     preview,
     exportServices,
+    exportRun,
     finish,
     storage,
     template,
@@ -409,6 +410,7 @@ export function WizardShell(
           photo={photo}
           preview={preview}
           exportServices={exportServices}
+          exportRun={exportRun}
           finish={finish}
           template={template}
           templatePage={templatePage}

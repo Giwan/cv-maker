@@ -19,8 +19,19 @@ import type {
 import type { ConceptFile } from "../src/types/session.ts";
 import type { ExportServices, FinishServices } from "../src/types/ui/export.ts";
 import { createExportServices } from "../src/ui-preact/export-freshness.ts";
-import type { PreviewServices } from "../src/types/ui/preview.ts";
+import type {
+  PreviewScreenProps,
+  PreviewServices,
+} from "../src/types/ui/preview.ts";
 import { PreviewScreen } from "../src/ui-preact/preview-screen.tsx";
+import { usePdfExport } from "../src/ui-preact/use-pdf-export.ts";
+
+function PreviewScreenWithExport(
+  props: Omit<PreviewScreenProps, "exportRun">,
+) {
+  const exportRun = usePdfExport(props.concept, props.exportServices);
+  return h(PreviewScreen as never, { ...props, exportRun } as never);
+}
 
 function fakeUrls(): ObjectUrls {
   let counter = 0;
@@ -126,7 +137,7 @@ function exportHarness(
   const mount = (current: ConceptFile) =>
     renderInto(
       doc,
-      h(PreviewScreen as never, {
+      h(PreviewScreenWithExport as never, {
         concept: current,
         preview,
         exportServices,
@@ -416,7 +427,7 @@ Deno.test("finish: a failing wipe reports the error and never claims finishing",
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(PreviewScreen as never, {
+    h(PreviewScreenWithExport as never, {
       concept: conceptFixture(),
       preview,
       exportServices,
@@ -441,7 +452,7 @@ Deno.test("finish: without export services the finish action stays available as 
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(PreviewScreen as never, {
+    h(PreviewScreenWithExport as never, {
       concept: conceptFixture(),
       preview,
       finish: {
@@ -471,7 +482,7 @@ Deno.test("preview: a missing stored photo file surfaces an honest notice instea
   });
   const root = renderInto(
     doc,
-    h(PreviewScreen as never, {
+    h(PreviewScreenWithExport as never, {
       concept,
       preview,
       photoPort,
@@ -495,7 +506,7 @@ Deno.test("preview: a readable stored photo shows no missing-photo notice", asyn
   });
   const root = renderInto(
     doc,
-    h(PreviewScreen as never, {
+    h(PreviewScreenWithExport as never, {
       concept,
       preview,
       photoPort,
@@ -514,7 +525,7 @@ Deno.test("preview: without export or finish services no export or finish button
   const doc = createPreactDocument();
   const root = renderInto(
     doc,
-    h(PreviewScreen as never, {
+    h(PreviewScreenWithExport as never, {
       concept: conceptFixture(),
       preview,
       onBack: () => {},

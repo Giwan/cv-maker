@@ -17,3 +17,19 @@ export interface ShortcutContext {
   canSave: boolean;
   canExport: boolean;
 }
+
+export interface ShortcutHandlers {
+  nextStep(): void;
+  previousStep(): void;
+  saveDraft(): void;
+  exportPdf(): void;
+  help(): void;
+}
+
+export interface ShortcutsDialogProps {
+  onClose(): void;
+}
+
+export interface ShortcutHelpRowProps {
+  action: ShortcutAction;
+}

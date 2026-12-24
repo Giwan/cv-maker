@@ -226,6 +226,17 @@ export const UI_NL_NL: UiStrings = {
     exportDownloadStartedText: (fileName) => `Download gestart: ${fileName}`,
     exportFailedText: (message) => `Opslaan mislukt: ${message}`,
   },
+  shortcuts: {
+    title: "Sneltoetsen",
+    closeLabel: "Sluiten",
+    actions: {
+      nextStep: "Ga naar de volgende stap",
+      previousStep: "Ga naar de vorige stap",
+      saveDraft: "Sla het concept op",
+      exportPdf: "Exporteer de pdf",
+      help: "Open deze hulp",
+    },
+  },
   menu: {
     questions: "Vragen",
     manageQuestions: "Vragen beheren…",

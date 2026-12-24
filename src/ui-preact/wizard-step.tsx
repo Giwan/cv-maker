@@ -116,6 +116,7 @@ function EmptyStepContent(
     concept,
     preview,
     exportServices,
+    exportRun,
     finish,
     photoPort,
     onBack,
@@ -129,6 +130,7 @@ function EmptyStepContent(
         concept={concept}
         preview={preview}
         exportServices={exportServices}
+        exportRun={exportRun}
         finish={finish}
         photoPort={photoPort}
         onBack={onBack}
@@ -180,6 +182,7 @@ export function WizardStep(
     photo,
     preview,
     exportServices,
+    exportRun,
     finish,
     onAnswer,
     onGoToStep,
@@ -220,6 +223,7 @@ export function WizardStep(
           concept={concept}
           preview={preview}
           exportServices={exportServices}
+          exportRun={exportRun}
           finish={finish}
           photoPort={photo?.port}
           onBack={withValue(stepIndex - 1, onGoToStep)}

@@ -8,6 +8,7 @@ import type {
   ValidationErrorParams,
 } from "./validation.ts";
 import type { QuestionType } from "./question-types.ts";
+import type { ShortcutAction } from "./ui/shortcuts.ts";
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
@@ -203,6 +204,11 @@ export interface UiStrings {
     exportSuccessText: (path: string) => string;
     exportDownloadStartedText: (fileName: string) => string;
     exportFailedText: (message: string) => string;
+  };
+  shortcuts: {
+    title: string;
+    closeLabel: string;
+    actions: Readonly<Record<ShortcutAction, string>>;
   };
   menu: {
     questions: string;

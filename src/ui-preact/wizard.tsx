@@ -5,9 +5,15 @@ import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { ResolvedStep } from "../types/questions.ts";
 import type { BackToStartProps, WizardProps } from "../types/ui/wizard.ts";
+import { withValue } from "./dom-events.ts";
+import { canExportConcept } from "./export-freshness.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
+import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
 import { templateSettingFor } from "./template-setting.ts";
+import { usePdfExport } from "./use-pdf-export.ts";
+import { useShortcuts } from "./use-shortcuts.ts";
+import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
 import { WizardShell } from "./wizard-shell.tsx";
 
 function currentStep(snapshot: SessionSnapshot): ResolvedStep {
@@ -83,8 +89,11 @@ export function Wizard(
   const snapshot = useSessionSnapshot(controller);
   const [validatedStepIds, setValidatedStepIds] = useState<string[]>([]);
   const [arrivalNotice, setArrivalNotice] = useState(initialNotice ?? null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const step = currentStep(snapshot);
   const answers = answersOf(snapshot);
+  const exportRun = usePdfExport(snapshot.concept, exportServices);
+  const totalSteps = snapshot.questions.steps.length;
 
   const goToStep = (targetIndex: number) => {
     const missingRequired = hasMissingRequiredQuestions(step, answers);
@@ -106,9 +115,29 @@ export function Wizard(
     }
   };
 
+  useShortcuts(
+    {
+      nextStep: () => goToStep(snapshot.stepIndex + 1),
+      previousStep: () => goToStep(snapshot.stepIndex - 1),
+      saveDraft: () => void saveNow?.(),
+      exportPdf: () => void exportRun.startExport(),
+      help: () => setShortcutsOpen(true),
+    },
+    {
+      canGoNext: !isFinalStep(snapshot.stepIndex, totalSteps),
+      canGoPrevious: !isFirstStep(snapshot.stepIndex),
+      canSave: isPresent(saveNow),
+      canExport: canExportConcept(snapshot.concept, exportServices) &&
+        !exportRun.busy,
+    },
+  );
+
   return (
     <>
       <LocaleFallbackNotice snapshot={snapshot} />
+      {shortcutsOpen && (
+        <ShortcutsDialog onClose={withValue(false, setShortcutsOpen)} />
+      )}
       <WizardShell
         step={step}
         steps={snapshot.questions.steps}
@@ -122,6 +151,7 @@ export function Wizard(
         photo={photo}
         preview={preview}
         exportServices={exportServices}
+        exportRun={exportRun}
         finish={finish}
         storage={storage}
         template={templateSettingFor(snapshot.concept, controller.setTemplate)}

@@ -5,7 +5,7 @@ import {
   createPreactDocument,
   firstField,
   flushEffects,
-  focusIn,
+  keydownIn,
   renderInto,
 } from "./preact-harness.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
@@ -85,26 +85,18 @@ function must(element: Element | null, what: string): Element {
   return element;
 }
 
-async function pressOn(
-  target: Element,
-  event: Event,
-): Promise<void> {
-  target.dispatchEvent(event);
-  await flushEffects();
-}
-
 Deno.test("wizard shortcuts: ctrl+alt+right arrow advances one step", async () => {
   const { controller, root, startIndex } = renderWizard();
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent(ARROW_KEY.right));
+  await keydownIn(root, shortcutKeyEvent(ARROW_KEY.right));
   assertEquals(controller.snapshot().stepIndex, startIndex + 1);
 });
 
 Deno.test("wizard shortcuts: ctrl+alt+left arrow returns one step", async () => {
   const { controller, root, startIndex } = renderWizard();
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent(ARROW_KEY.right));
-  await pressOn(root, shortcutKeyEvent(ARROW_KEY.left));
+  await keydownIn(root, shortcutKeyEvent(ARROW_KEY.right));
+  await keydownIn(root, shortcutKeyEvent(ARROW_KEY.left));
   assertEquals(controller.snapshot().stepIndex, startIndex);
 });
 
@@ -112,7 +104,7 @@ Deno.test("wizard shortcuts: chords stay silent while typing in a field", async 
   const { controller, root, startIndex } = renderWizard();
   await flushEffects();
   const field = must(firstField(root), "tekstveld");
-  await pressOn(field, shortcutKeyEvent(ARROW_KEY.right));
+  await keydownIn(field, shortcutKeyEvent(ARROW_KEY.right));
   assertEquals(controller.snapshot().stepIndex, startIndex);
 });
 
@@ -123,7 +115,7 @@ Deno.test("wizard shortcuts: ctrl+alt+s saves the draft", async () => {
     return Promise.resolve();
   });
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent("s"));
+  await keydownIn(root, shortcutKeyEvent("s"));
   assertEquals(saves, 1);
 });
 
@@ -134,14 +126,14 @@ Deno.test("wizard shortcuts: ctrl+alt+e exports the pdf", async () => {
     return Promise.resolve(null);
   });
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent("e"));
+  await keydownIn(root, shortcutKeyEvent("e"));
   assertEquals(exported.length, 1);
 });
 
 Deno.test("wizard shortcuts: the export chord stays silent without export services", async () => {
   const { root, controller, startIndex } = renderWizard();
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent("e"));
+  await keydownIn(root, shortcutKeyEvent("e"));
   assertEquals(controller.snapshot().stepIndex, startIndex);
 });
 
@@ -151,14 +143,14 @@ Deno.test("wizard shortcuts: next stays silent on the final step", async () => {
   const total = controller.snapshot().questions.steps.length;
   controller.goToStep(total - 1);
   await flushEffects();
-  await pressOn(root, shortcutKeyEvent(ARROW_KEY.right));
+  await keydownIn(root, shortcutKeyEvent(ARROW_KEY.right));
   assertEquals(controller.snapshot().stepIndex, total - 1);
 });
 
 Deno.test("wizard shortcuts: question mark opens a dialog listing every shortcut", async () => {
   const { root } = renderWizard();
   await flushEffects();
-  await pressOn(root, plainKeyEvent("?"));
+  await keydownIn(root, plainKeyEvent("?"));
   const dialog = must(root.querySelector(".dialog"), "sneltoetsendialoog");
   assertEquals(dialog.getAttribute("role"), "dialog");
   const text = dialog.textContent ?? "";
@@ -169,8 +161,8 @@ Deno.test("wizard shortcuts: question mark opens a dialog listing every shortcut
 Deno.test("wizard shortcuts: escape closes the shortcuts dialog", async () => {
   const { root } = renderWizard();
   await flushEffects();
-  await pressOn(root, plainKeyEvent("?"));
+  await keydownIn(root, plainKeyEvent("?"));
   const dialog = must(root.querySelector(".dialog"), "sneltoetsendialoog");
-  await pressOn(dialog, plainKeyEvent(DIALOG_KEY.escape));
+  await keydownIn(dialog, plainKeyEvent(DIALOG_KEY.escape));
   assertEquals(root.querySelector(".dialog"), null);
 });

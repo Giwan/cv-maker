@@ -20,6 +20,7 @@ export interface PreviewScreenProps {
   concept: ConceptFile;
   preview: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoPort?: PhotoPort;
   onBack: () => void;
@@ -175,6 +176,7 @@ export interface PreviewReadyProps {
   pageCount: number;
   concept: ConceptFile;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoMissing: boolean;
   onBack: () => void;

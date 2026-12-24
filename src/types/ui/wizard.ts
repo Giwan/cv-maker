@@ -18,7 +18,7 @@ import type {
 } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
-import type { ExportServices, FinishServices } from "./export.ts";
+import type { ExportServices, FinishServices, PdfExportRun } from "./export.ts";
 import type { PreviewPanel, StepDrawer } from "./panels.ts";
 import type { PreviewServices } from "./preview.ts";
 import type { StartPort } from "./start.ts";
@@ -43,6 +43,7 @@ export interface WizardStepProps {
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
@@ -249,6 +250,7 @@ export interface EmptyStepContentProps {
   concept: ConceptFile | null;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoPort?: PhotoPort;
   onBack: () => void;
@@ -291,6 +293,7 @@ export interface WizardShellProps {
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   storage?: StorageControlProps;
   template?: TemplateSetting;

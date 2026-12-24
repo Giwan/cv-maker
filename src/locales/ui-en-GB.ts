@@ -224,6 +224,17 @@ export const UI_EN_GB: UiStrings = {
     exportDownloadStartedText: (fileName) => `Download started: ${fileName}`,
     exportFailedText: (message) => `Saving failed: ${message}`,
   },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    closeLabel: "Close",
+    actions: {
+      nextStep: "Go to the next step",
+      previousStep: "Go to the previous step",
+      saveDraft: "Save the draft",
+      exportPdf: "Export the PDF",
+      help: "Open this help",
+    },
+  },
   menu: {
     questions: "Questions",
     manageQuestions: "Manage questions…",
