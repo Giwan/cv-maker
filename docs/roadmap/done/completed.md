@@ -60,3 +60,20 @@ visual check in the running desktop app. See
   footer and the id travels inside the draft and exported PDF. See
   [design.md](../../design.md) §8 and
   [multiple-templates.md](multiple-templates.md).
+- **Keyboard shortcuts** - Ctrl+Alt chords move between steps, save the draft
+  and export the PDF; `?` opens a dialog listing every binding. Chords never
+  fire while focus sits in a text field. See [design.md](../../design.md) §6 and
+  [keyboard-shortcuts.md](keyboard-shortcuts.md).
+- **Automated accessibility evidence** - `axe-core` runs in `deno task verify`
+  against the rendered wizard, editor, dialogs, start and done screens and the
+  template page through `tests/axe-check.ts`; layout-dependent rules report
+  incomplete rather than passing silently. See
+  [pwa-verification.md](../../pwa-verification.md) §7 and
+  [automated-accessibility-evidence.md](automated-accessibility-evidence.md).
+- **Plain language and comprehension support** - every user-facing string is
+  scored against per-locale readability budgets (`deno task text:check`,
+  enforced in `verify`); step intros and question cards offer a listen button
+  through `speechSynthesis`, and the step rail and question cards carry
+  decorative pictograms. These proxies reduce the reading burden without proving
+  comprehension. See
+  [plain-language-and-comprehension.md](plain-language-and-comprehension.md).

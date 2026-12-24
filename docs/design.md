@@ -334,17 +334,17 @@ buttons stacked.
   moves a step, Ctrl+Alt+S saves the draft, Ctrl+Alt+E exports the PDF and `?`
   opens a dialog listing every binding. Chords never fire while focus sits in a
   text field. Scope:
-  [keyboard-shortcuts.md](roadmap/open/keyboard-shortcuts.md).
+  [keyboard-shortcuts.md](roadmap/done/keyboard-shortcuts.md).
 - A listen button beside each step intro and question label speaks the text
   through the browser's speech synthesis in the resolved question language. The
   control renders only where speech synthesis exists and picks the closest
   available voice. Scope:
-  [plain-language-and-comprehension.md](roadmap/open/plain-language-and-comprehension.md).
+  [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md).
 - Step rail entries and question cards carry decorative pictograms so the wizard
   can be scanned without reading every label. The icons are `aria-hidden` and
   never carry meaning alone; unknown step ids fall back to a generic help glyph.
   Scope:
-  [plain-language-and-comprehension.md](roadmap/open/plain-language-and-comprehension.md).
+  [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md).
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes 🗂️

@@ -1,8 +1,9 @@
 # Keyboard shortcuts
 
-> Acceptance criterion from [objective.md](../../objective.md): "Keyboard
-> shortcuts access makes it easier to use too". Not yet scoped in any other
-> document; this file is the owner.
+> Built: core navigation chords with a `?` help dialog. This file owns the
+> shortcut scope and rules; the chord list lives in [design.md](../../design.md)
+> §6. The acceptance criterion is in [objective.md](../../objective.md):
+> "Keyboard shortcuts access makes it easier to use too".
 
 ## Goal
 
@@ -13,7 +14,7 @@ follows the existing focus-trap and Escape-close rules.
 
 ## Scope
 
-First increment, core navigation only:
+Shipped scope, core navigation only:
 
 - next and previous wizard step;
 - save draft;

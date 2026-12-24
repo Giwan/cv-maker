@@ -1,5 +1,35 @@
 # Changes
 
+## Comprehension support: readability budgets, read-aloud and pictograms
+
+- Every user-facing string - UI dictionaries, PDF strings, site copy and
+  question-set prompts - is scored against per-locale readability budgets
+  (sentence length, syllable estimate, share of rare words) by
+  `deno task text:check`; a corpus test enforces the budgets inside
+  `deno task verify`, and the flagged copy was rewritten to pass.
+- Question cards and step intros offer a listen button that speaks the text
+  through the browser's speech synthesis in the resolved question language,
+  choosing the closest available voice; the control only renders where speech
+  synthesis exists.
+- The step rail and question cards carry decorative pictograms per step and
+  question type so the wizard can be scanned without reading every label; the
+  icons are `aria-hidden` and unknown step ids fall back to a help glyph.
+
+## Automated accessibility checks
+
+- `axe-core` runs inside `deno task verify` against the rendered wizard, editor,
+  dialogs, start and done screens and the template page through the shared
+  `tests/axe-check.ts` helper. Semantic violations fail the suite;
+  layout-dependent rules report as incomplete rather than passing silently.
+  Manual evidence rows remain in `docs/pwa-verification.md` §7.
+
+## Keyboard shortcuts
+
+- A small chord set covers the repeated actions: Ctrl+Alt with an arrow key
+  moves a step, Ctrl+Alt+S saves the draft, Ctrl+Alt+E exports the PDF and `?`
+  opens a dialog listing every binding. Chords never fire while focus sits in a
+  text field.
+
 ## More PDF template variants
 
 - The template roster grows from three to nine: `teal-right`, `burgundy`,
