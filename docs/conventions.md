@@ -264,10 +264,12 @@ dictionaries plus question-set `LocalisedText` - against per-locale budgets in
 Flesch-Douma (nl-NL) score floor, and the share of words outside the basic
 vocabulary in `src/locales/basic-words-<locale>.ts`.
 `src/locales/text-corpus.ts` collects the strings with their dictionary paths;
-`src/readability.ts` holds the pure metrics. Strings under `minWords` are
-exempt. The task exits non-zero on violations and is not part of
-`deno task verify`; enforcement follows the copy pass tracked in
-[plain-language-and-comprehension](roadmap/open/plain-language-and-comprehension.md).
+`src/readability.ts` holds the pure metrics; server-layer diagnostics under
+`ui.server` are excluded. Strings under `minWords` are exempt. A corpus test
+runs the same check in `deno task test`, so `verify` fails when copy drifts over
+budget. The English vocabulary derives from the New General Service List 1.2
+(Browne, Culligan and Phillips, CC BY-SA 4.0); the Dutch one from subtitle
+frequency data.
 
 ## 5. Reuse comes before new code ♻️
 

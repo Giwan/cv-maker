@@ -18,10 +18,10 @@ Four independent measures, each testable on its own:
    share of words outside a basic-vocabulary list. Thresholds live in
    `src/constants/`; a dedicated check task fails when copy drifts over them.
    Landed as `deno task text:check` (`src/readability.ts`,
-   `src/locales/text-corpus.ts`); it reports violations but is not yet part of
-   `verify` - enforcement follows the copy pass below.
+   `src/locales/text-corpus.ts`) and enforced by a corpus test in `verify`.
 2. **Plain-language copy.** Text flagged by the budget is rewritten, one
-   dictionary at a time, keeping the `i18n:check` parity green.
+   dictionary at a time, keeping the `i18n:check` parity green. Landed: the
+   corpus passes its budgets in both locales.
 3. **Read-aloud.** A listen control speaks question and step text through
    `speechSynthesis`, locale-aware, degrading to a hidden control where
    unsupported.
