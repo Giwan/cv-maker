@@ -125,15 +125,22 @@ These rows are intentionally open even though the implementation is present.
 
 ## 7. Accessibility evidence ♿
 
-Automated structural tests cover labels, ids, `aria-labelledby`, invalid-state
-attributes, dialog structure, step navigation semantics and the shortcut key
-mapping. The deno-dom harness does not measure layout, move real focus or model
-the caret. Manual evidence is still required for:
+Automated checks cover semantics at two levels. Structural tests assert labels,
+ids, `aria-labelledby`, invalid-state attributes, dialog structure, step
+navigation semantics and the shortcut key mapping. `axe-core` also runs in
+`deno task verify` against the rendered wizard, editor, dialogs, start and done
+screens and the template page; its semantic rules (accessible names, label
+association, document structure, nested interactive elements) fail the suite
+on violation. Rules that need real layout or computed styles, including colour
+contrast and target size, are disabled there. The deno-dom harness does not
+measure layout, move real focus or model the caret. Manual evidence is still
+required for:
 
 - keyboard order and visible focus in Chrome/Edge/Firefox/Safari;
 - screen-reader announcement of the storage control, error summaries and update
   notice;
 - 200% text scaling / zoom in browser and desktop;
+- colour contrast of the token pairings;
 - touch target size and mobile browser layout;
 - reduced-motion behaviour if animation is added later.
 
