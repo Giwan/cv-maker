@@ -90,19 +90,20 @@ Desktop:
 
 Web bundle, release and checks:
 
-| Task                         | Does                                               |
-| ---------------------------- | -------------------------------------------------- |
-| `deno task build:web`        | Build the Preact wizard bundle with Vite           |
-| `deno task pwa:check`        | Validate the static PWA artefact at root/subpath   |
-| `deno task release:package`  | Versioned zip/dmg plus checksums in `dist/release` |
-| `deno task release:assemble` | Combine release inputs into the publish artefact   |
-| `deno task test`             | `deno test` (domain, UI, storage, PWA, release)    |
-| `deno task i18n:check`       | Read-only locale dictionary/question parity check  |
-| `deno task i18n:stub`        | Write a translation review stub file               |
-| `deno task check`            | `deno check` on `main.ts`, `src`, scripts, tests   |
-| `deno task lint`             | `deno lint`                                        |
-| `deno task fmt`              | `deno fmt`                                         |
-| `deno task sample`           | Sample PDF with dummy text                         |
+| Task                         | Does                                                      |
+| ---------------------------- | --------------------------------------------------------- |
+| `deno task build:web`        | Build the Preact wizard bundle with Vite                  |
+| `deno task pwa:check`        | Validate the static PWA artefact at root/subpath          |
+| `deno task release:package`  | Versioned zip/dmg plus checksums in `dist/release`        |
+| `deno task release:assemble` | Combine release inputs into the publish artefact          |
+| `deno task test`             | `deno test` (domain, UI, storage, PWA, release)           |
+| `deno task i18n:check`       | Read-only locale dictionary/question parity check         |
+| `deno task i18n:stub`        | Write a translation review stub file                      |
+| `deno task text:check`       | Read-only readability budget report over user-facing text |
+| `deno task check`            | `deno check` on `main.ts`, `src`, scripts, tests          |
+| `deno task lint`             | `deno lint`                                               |
+| `deno task fmt`              | `deno fmt`                                                |
+| `deno task sample`           | Sample PDF with dummy text                                |
 
 ## Verification 🧪
 

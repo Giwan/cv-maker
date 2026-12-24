@@ -256,6 +256,19 @@ owner in `src/constants/` first.
 `typeof` checks are not an exception: they compare against a fact of the
 language that the language itself already knows, and the scanner skips them.
 
+### User-facing text stays readable
+
+`deno task text:check` scores every user-facing string - UI, PDF and site
+dictionaries plus question-set `LocalisedText` - against per-locale budgets in
+`src/constants/readability.ts`: average sentence length, a Flesch (en-GB) or
+Flesch-Douma (nl-NL) score floor, and the share of words outside the basic
+vocabulary in `src/locales/basic-words-<locale>.ts`.
+`src/locales/text-corpus.ts` collects the strings with their dictionary paths;
+`src/readability.ts` holds the pure metrics. Strings under `minWords` are
+exempt. The task exits non-zero on violations and is not part of
+`deno task verify`; enforcement follows the copy pass tracked in
+[plain-language-and-comprehension](roadmap/open/plain-language-and-comprehension.md).
+
 ## 5. Reuse comes before new code ♻️
 
 Before writing something inline, first check whether a helper already exists.
