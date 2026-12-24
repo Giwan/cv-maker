@@ -27,6 +27,7 @@ import type {
   WizardNavigationProps,
 } from "../types/ui/wizard.ts";
 import { CvText } from "./cv-text.tsx";
+import { stepIconPath } from "./question-icons.ts";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { Icon } from "./primitives/icon.tsx";
 
@@ -94,6 +95,11 @@ function RailStepItem(
         current={current}
         onClick={withValue(index, onGoToStep)}
       >
+        <Icon
+          path={stepIconPath(step.id)}
+          size={18}
+          className="rail-step__icon"
+        />
         <span class="rail-step__number" aria-hidden="true">
           {String(index + 1)}
         </span>

@@ -48,6 +48,7 @@ export interface ButtonIconProps {
 export interface IconProps {
   path: string;
   size: number;
+  className?: string;
 }
 
 export interface ScreenTitleProps extends PrimitiveChildrenProps {

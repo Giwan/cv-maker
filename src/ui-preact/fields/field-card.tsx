@@ -17,7 +17,9 @@ import { isConditionallyHidden } from "./conditional-visibility.ts";
 import { QuestionExample } from "./question-example.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
 import { ListenButton } from "../listen-button.tsx";
+import { questionTypeIconPath } from "../question-icons.ts";
 import { CardHead, CardTitle } from "../primitives/card.tsx";
+import { Icon } from "../primitives/icon.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
 import { FieldError } from "../primitives/field-error.tsx";
 
@@ -99,6 +101,11 @@ export function FieldCard(
       <CardHead>
         <div>
           <CardTitle id={titleId}>
+            <Icon
+              path={questionTypeIconPath(question.type)}
+              size={20}
+              className="card-type-icon"
+            />
             <CvText text={question.label} />
             <RequiredIndication question={question} />
           </CardTitle>

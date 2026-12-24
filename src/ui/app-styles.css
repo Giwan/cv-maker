@@ -533,6 +533,10 @@ body {
   color: var(--success);
 }
 
+.rail-step__icon {
+  flex: 0 0 auto;
+}
+
 .rail-step__number {
   flex: 0 0 auto;
   font-weight: 600;
@@ -585,6 +589,12 @@ body {
   font-size: var(--font-size-body-large);
   font-weight: 600;
   line-height: 1.4;
+}
+
+.card-type-icon {
+  margin-right: var(--space-2);
+  vertical-align: -0.2em;
+  color: var(--on-surface-secondary);
 }
 
 .card-help {

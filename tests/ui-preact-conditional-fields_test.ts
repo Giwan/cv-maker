@@ -155,7 +155,7 @@ Deno.test("preact field card: a required question shows a visible marker and a h
   const root = renderCard(makeQuestion(QUESTION_TYPE.text, { required: true }));
   const title = must(root.querySelector(".card-title"), "kaarttitel");
   const marker = must(
-    title.querySelector('[aria-hidden="true"]'),
+    title.querySelector(".required-marker"),
     "verplichtmarkering",
   );
   assertEquals(marker.textContent, " *");

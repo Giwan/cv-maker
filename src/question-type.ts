@@ -1,10 +1,11 @@
 import {
   OPTION_QUESTION_TYPES,
   QUESTION_TYPE,
+  QUESTION_TYPES,
   TRANSFORM_TYPES,
 } from "./constants/questions.ts";
 import { isString } from "./guards.ts";
-import type { Transform } from "./types/question-types.ts";
+import type { QuestionType, Transform } from "./types/question-types.ts";
 
 function isType(type: unknown, expected: string): boolean {
   return type === expected;
@@ -42,6 +43,12 @@ export const isRating = (type: unknown): boolean =>
 
 export const isGroup = (type: unknown): boolean =>
   isType(type, QUESTION_TYPE.group);
+
+const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
+
+export function isQuestionType(type: unknown): type is QuestionType {
+  return isString(type) && KNOWN_TYPES.has(type);
+}
 
 const OPTION_TYPES = new Set<string>(OPTION_QUESTION_TYPES);
 
