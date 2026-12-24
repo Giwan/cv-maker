@@ -1,6 +1,9 @@
 import { assertEquals } from "./assert.ts";
 import { utteranceText, voiceForLocale } from "../src/read-aloud.ts";
-import { BRITISH_ENGLISH_LOCALE, DUTCH_LOCALE } from "../src/constants/locale.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
 
 Deno.test("de voorlees tekst voegt label en help samen", () => {
   assertEquals(
@@ -10,7 +13,10 @@ Deno.test("de voorlees tekst voegt label en help samen", () => {
 });
 
 Deno.test("ontbrekende en lege tekstdelen worden overgeslagen", () => {
-  assertEquals(utteranceText(["Label", undefined, "  ", "Help."]), "Label Help.");
+  assertEquals(
+    utteranceText(["Label", undefined, "  ", "Help."]),
+    "Label Help.",
+  );
   assertEquals(utteranceText([undefined, "  "]), undefined);
 });
 
