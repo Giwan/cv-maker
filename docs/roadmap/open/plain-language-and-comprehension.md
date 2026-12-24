@@ -24,7 +24,10 @@ Four independent measures, each testable on its own:
    corpus passes its budgets in both locales.
 3. **Read-aloud.** A listen control speaks question and step text through
    `speechSynthesis`, locale-aware, degrading to a hidden control where
-   unsupported.
+   unsupported. Landed: `src/read-aloud.ts` assembles the utterance and picks
+   the voice; `src/ui-preact/speech.ts` owns the synthesis boundary;
+   `ListenButton` renders in `FieldCard` and `StepIntro` only where speech
+   synthesis exists.
 4. **Pictogram guidance.** Each step and question type carries an icon so the
    wizard can be followed without reading labels; icons stay decorative
    (`aria-hidden`) and never carry meaning alone.

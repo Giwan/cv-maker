@@ -335,6 +335,11 @@ buttons stacked.
   opens a dialog listing every binding. Chords never fire while focus sits in a
   text field. Scope:
   [keyboard-shortcuts.md](roadmap/open/keyboard-shortcuts.md).
+- A listen button beside each step intro and question label speaks the text
+  through the browser's speech synthesis in the resolved question language. The
+  control renders only where speech synthesis exists and picks the closest
+  available voice. Scope:
+  [plain-language-and-comprehension.md](roadmap/open/plain-language-and-comprehension.md).
 - Click area of all choice elements ≥ 44×44 px.
 
 ## 7. Assets and implementation notes 🗂️
