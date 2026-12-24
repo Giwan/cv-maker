@@ -1728,12 +1728,6 @@ textarea:focus-visible {
   align-items: baseline;
 }
 
-.editor-question-head .text-button {
-  margin-left: auto;
-  min-height: var(--space-8);
-  padding: var(--space-1) var(--space-2);
-}
-
 .editor-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--measure-sidebar), 1fr));

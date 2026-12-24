@@ -33,6 +33,7 @@ import {
   EditorTextInput,
 } from "./editor-fields.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
+import { Actions } from "./primitives/actions.tsx";
 
 function update(
   props: EditorQuestionProps,
@@ -266,12 +267,6 @@ export function EditorQuestion(props: EditorQuestionProps) {
             />
           </strong>
           <EditorMeta>{question.qid} · {question.type}</EditorMeta>
-          <TextButton
-            label={strings.editor.removeQuestion}
-            ariaLabel={strings.editor.removeQuestionAriaLabel}
-            iconPath={TRASH_ICON_PATH}
-            onClick={requestRemoveQuestion}
-          />
         </div>
       </summary>
       <EditorGrid>
@@ -321,6 +316,14 @@ export function EditorQuestion(props: EditorQuestionProps) {
         location={props.location}
         controller={props.controller}
       />
+      <Actions>
+        <TextButton
+          label={strings.editor.removeQuestion}
+          ariaLabel={strings.editor.removeQuestionAriaLabel}
+          iconPath={TRASH_ICON_PATH}
+          onClick={requestRemoveQuestion}
+        />
+      </Actions>
     </details>
   );
 }
