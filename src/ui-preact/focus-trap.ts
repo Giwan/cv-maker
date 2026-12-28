@@ -1,5 +1,5 @@
 import { DIALOG_KEY } from "../constants/ui.ts";
-import { isEmpty } from "../guards.ts";
+import { isEmpty, isPresent } from "../guards.ts";
 import type { FocusBounds, TabWrapEdges } from "../types/ui/panels.ts";
 import { focusIsOn } from "./dom-focus.ts";
 
@@ -33,6 +33,13 @@ function wrapEdgesInDirectionOf(
   return goingBackwards
     ? { exitEdge: bounds.first, entryEdge: bounds.last }
     : { exitEdge: bounds.last, entryEdge: bounds.first };
+}
+
+export function canTrapPanelKeys(
+  open: boolean,
+  panel: HTMLElement | null,
+): panel is HTMLElement {
+  return open && isPresent(panel);
 }
 
 export function trapTabKey(event: KeyboardEvent, panel: HTMLElement): void {

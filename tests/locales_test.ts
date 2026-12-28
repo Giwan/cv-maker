@@ -64,6 +64,11 @@ Deno.test("questionCountText: uses singular and plural forms in both UI locales"
   assertEquals(UI_EN_GB.editor.questionCountText(2), "2 questions");
 });
 
+Deno.test("Dutch open actions use the neuter cv form consistently", () => {
+  assertEquals(UI_NL_NL.done.openLabel, UI_NL_NL.start.openCardTitle);
+  assertEquals(UI_NL_NL.done.openLabel, "Bestaand CV openen");
+});
+
 Deno.test("every template has a name in every UI locale", () => {
   for (const strings of [UI_EN_GB, UI_NL_NL]) {
     for (const id of TEMPLATE_IDS) {

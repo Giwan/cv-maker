@@ -22,7 +22,11 @@ import { CvText } from "../cv-text.tsx";
 import { CheckboxInput } from "../primitives/checkbox-input.tsx";
 import { Choices } from "../primitives/choices.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
-import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
+import {
+  cardTitleId,
+  helpDescribedBy,
+  prefixedFieldId,
+} from "./field-identity.ts";
 import { usePendingFocus } from "../use-pending-focus.ts";
 
 function selectedValues(value: unknown): string[] {
@@ -165,6 +169,7 @@ export function PicklistField(
       class="picklist"
       role={ARIA_ROLE.group}
       aria-labelledby={cardTitleId(scope, question.qid)}
+      aria-describedby={helpDescribedBy(question, scope)}
     >
       <PicklistChoices
         question={question}

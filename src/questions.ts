@@ -13,6 +13,7 @@ import {
 } from "./constants/fields.ts";
 import {
   DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
+  DEFAULT_QUESTION_SET_ID,
   INPUT_MODE,
   QUESTION_TYPE,
   TRANSFORM,
@@ -137,14 +138,14 @@ function contactQuestions(): Question[] {
   return [
     textQuestion(
       QID.name,
-      both("Wat is je volledige naam?", "What is your full name?"),
+      both("Volledige naam", "Full name"),
       {
         required: true,
       },
     ),
     textQuestion(
       "basics.label",
-      both("Wat is je functietitel?", "What is your job title?"),
+      both("Functietitel", "Job title"),
       { placeholder: both("Bijv. Marketingmanager", "E.g. Marketing Manager") },
     ),
     textQuestion("basics.phone", both("Telefoonnummer", "Phone number"), {
@@ -216,7 +217,7 @@ function workGroup(): Question {
         label: both("Periode", "Period"),
       }),
       question({
-        qid: "highlights",
+        qid: QID.highlights,
         type: QUESTION_TYPE.textarea,
         label: both("Wat deed je daar?", "What did you do there?"),
         help: both("Eén regel per punt.", "One line per bullet."),
@@ -377,7 +378,7 @@ function finishStep(): Step {
 export function defaultQuestions(): QuestionSet {
   return {
     schemaVersion: SCHEMA_VERSION,
-    id: "nl-standaard",
+    id: DEFAULT_QUESTION_SET_ID,
     version: 1,
     title: both("CV-Maker standaardvragen", "CV-Maker standard questions"),
     locale: DEFAULT_QUESTION_SET_CANONICAL_LOCALE,

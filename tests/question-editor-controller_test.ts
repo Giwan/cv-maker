@@ -55,6 +55,53 @@ Deno.test("question editor: generated step ids do not collide after removal", ()
   assertEquals(ids.at(-1), "step-3");
 });
 
+Deno.test("question editor: stable keys survive id edits and follow surviving nested questions", () => {
+  const initial = englishQuestions();
+  const parent = initial.steps[0].questions[0];
+  parent.type = QUESTION_TYPE.group;
+  parent.questions = [
+    { qid: "child.one", type: QUESTION_TYPE.text, label: "One" },
+    { qid: "child.two", type: QUESTION_TYPE.text, label: "Two" },
+  ];
+  const controller = createQuestionEditorController(
+    initial,
+    questionEditorControllerOptions(),
+  );
+  const parentLocation = { stepIndex: 0, questionPath: [0] };
+  const stepKey = controller.stepKey(0);
+  const parentKey = controller.questionKey(parentLocation);
+  const survivingKey = controller.questionKey({
+    stepIndex: 0,
+    questionPath: [0, 1],
+  });
+
+  controller.updateStep(0, (step) => {
+    step.id = "changed-step";
+  });
+  controller.updateQuestion(parentLocation, (question) => {
+    question.qid = "changed-parent";
+  });
+  assertEquals(controller.stepKey(0), stepKey);
+  assertEquals(controller.questionKey(parentLocation), parentKey);
+
+  controller.removeQuestion({ stepIndex: 0, questionPath: [0, 0] });
+  assertEquals(
+    controller.questionKey({ stepIndex: 0, questionPath: [0, 0] }),
+    survivingKey,
+  );
+
+  controller.addQuestion(0, [0]);
+  const addedKey = controller.questionKey({
+    stepIndex: 0,
+    questionPath: [0, 1],
+  });
+  controller.removeQuestion({ stepIndex: 0, questionPath: [0, 0] });
+  assertEquals(
+    controller.questionKey({ stepIndex: 0, questionPath: [0, 0] }),
+    addedKey,
+  );
+});
+
 Deno.test("question editor: generated question ids do not collide after removal", () => {
   const initial = englishQuestions();
   initial.steps[0].id = "step-1";

@@ -1,4 +1,10 @@
 import { useState } from "preact/hooks";
+import {
+  BOOKMARK_ADD_ICON_PATH,
+  LOCK_ICON_PATH,
+  TRASH_ICON_PATH,
+  VISIBILITY_OFF_ICON_PATH,
+} from "../constants/icons.ts";
 import { persistenceFailureCode } from "../application/browser-storage-predicates.ts";
 import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import { hasMessage, isPresent } from "../guards.ts";
@@ -10,6 +16,7 @@ import type {
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { ErrorNotice } from "./primitives/error-notice.tsx";
+import { Icon } from "./primitives/icon.tsx";
 
 function storageStateLabel(
   remembered: boolean,
@@ -33,6 +40,14 @@ function storageActionLabel(
 
 function storageActionVariant(remembered: boolean): "text" | "outlined" {
   return remembered ? "text" : "outlined";
+}
+
+function storageStateIcon(remembered: boolean): string {
+  return remembered ? LOCK_ICON_PATH : VISIBILITY_OFF_ICON_PATH;
+}
+
+function storageActionIcon(remembered: boolean): string {
+  return remembered ? TRASH_ICON_PATH : BOOKMARK_ADD_ICON_PATH;
 }
 
 function storageActionFor(
@@ -87,10 +102,16 @@ export function StorageControl(
   return (
     <div class="storage-footnote" aria-live="polite">
       <p class="storage-footnote__state">
-        {storageStateLabel(remembered, strings)}
+        <Icon
+          path={storageStateIcon(remembered)}
+          size={16}
+          className="storage-footnote__icon"
+        />
+        <span>{storageStateLabel(remembered, strings)}</span>
       </p>
       <TextButton
         variant={storageActionVariant(remembered)}
+        iconPath={storageActionIcon(remembered)}
         label={actionLabel}
         disabled={hasMessage(busy)}
         onClick={requestStorageAction}

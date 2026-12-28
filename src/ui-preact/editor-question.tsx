@@ -9,6 +9,7 @@ import {
   isGroup,
   isOptionQuestion,
   isPicklist,
+  isQuestionType,
   isTextarea,
 } from "../question-type.ts";
 import { useEditorLocales } from "./editor-locale-context.ts";
@@ -34,6 +35,11 @@ import {
 } from "./editor-fields.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
+import { EditorDisclosure } from "./editor-disclosure.tsx";
+import {
+  EditorRemoveDialog,
+  useEditorRemoveConfirmation,
+} from "./editor-remove-confirmation.tsx";
 
 function update(
   props: EditorQuestionProps,
@@ -105,11 +111,10 @@ function transformFieldChange(props: EditorQuestionProps) {
 }
 
 function typeFieldChange(props: EditorQuestionProps) {
-  return (value: string) =>
-    props.controller.changeQuestionType(
-      props.location,
-      value as Question["type"],
-    );
+  return function changeType(value: string) {
+    if (!isQuestionType(value)) return;
+    props.controller.changeQuestionType(props.location, value);
+  };
 }
 
 function summaryText(label: string, strings: UiStrings): string {
@@ -122,6 +127,15 @@ function addChildQuestion(
 ) {
   return () =>
     controller.addQuestion(location.stepIndex, location.questionPath);
+}
+
+function removeQuestionAt(
+  location: QuestionLocation,
+  controller: QuestionEditorController,
+) {
+  return function removeQuestion() {
+    controller.removeQuestion(location);
+  };
 }
 
 function AllowCustomToggle({ question, onChange }: AllowCustomToggleProps) {
@@ -232,7 +246,7 @@ function GroupChildren(
       <p class="editor-hint">{strings.editor.groupChildrenHint}</p>
       {questions.map((child, index) => (
         <EditorQuestion
-          key={index}
+          key={controller.questionKey(childLocation(location, index))}
           question={child}
           location={childLocation(location, index)}
           controller={controller}
@@ -250,23 +264,26 @@ function GroupChildren(
 export function EditorQuestion(props: EditorQuestionProps) {
   const strings = useStrings();
   const { canonical } = useEditorLocales();
+  const removal = useEditorRemoveConfirmation(
+    removeQuestionAt(props.location, props.controller),
+  );
+
   const question = props.question;
   const children = orEmpty(question.questions);
   const summaryLabel = localisedGet(question.label, canonical, canonical);
-  const requestRemoveQuestion = () => {
-    if (!confirm(strings.editor.confirmRemoveQuestion(summaryLabel))) return;
-    props.controller.removeQuestion(props.location);
-  };
+  const displayLabel = summaryText(summaryLabel, strings);
+
   return (
     <details class="editor-question">
       <summary>
+        <EditorDisclosure />
         <div class="editor-question-head">
-          <strong>
-            <CvText
-              text={summaryText(summaryLabel, strings)}
-            />
-          </strong>
-          <EditorMeta>{question.qid} · {question.type}</EditorMeta>
+          <h3>
+            <CvText text={displayLabel} />
+          </h3>
+          <EditorMeta>
+            {strings.editor.questionMetaText(question.qid, question.type)}
+          </EditorMeta>
         </div>
       </summary>
       <EditorGrid>
@@ -319,11 +336,19 @@ export function EditorQuestion(props: EditorQuestionProps) {
       <Actions>
         <TextButton
           label={strings.editor.removeQuestion}
-          ariaLabel={strings.editor.removeQuestionAriaLabel}
+          ariaLabel={strings.editor.removeQuestionAriaLabel(
+            displayLabel,
+            question.qid,
+          )}
           iconPath={TRASH_ICON_PATH}
-          onClick={requestRemoveQuestion}
+          onClick={removal.request}
         />
       </Actions>
+      <EditorRemoveDialog
+        confirmation={removal}
+        title={strings.editor.confirmRemoveQuestion(displayLabel)}
+        confirmLabel={strings.editor.removeQuestion}
+      />
     </details>
   );
 }

@@ -3,7 +3,11 @@ import { AUTOCOMPLETE_OFF } from "../../constants/fields.ts";
 import { useStrings } from "../locale-context.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { answerInput } from "./answer-input.ts";
-import { cardTitleId, fieldInputId } from "./field-identity.ts";
+import {
+  cardTitleId,
+  fieldInputId,
+  helpDescribedBy,
+} from "./field-identity.ts";
 import { stringValue } from "./string-value.ts";
 
 export function TextField(
@@ -24,6 +28,7 @@ export function TextField(
         maxlength={question.maxLength}
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
+        aria-describedby={helpDescribedBy(question, scope)}
         value={stringValue(value)}
         onInput={answerInput(question.qid, onAnswer)}
       />

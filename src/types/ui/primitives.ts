@@ -1,5 +1,5 @@
 import type { ComponentChildren, RefObject } from "preact";
-import type { ARIA_ROLE } from "../../constants/ui.ts";
+import type { ARIA_ROLE, HEADING_TAG } from "../../constants/ui.ts";
 import type { ResolvedOption } from "../locale.ts";
 
 export interface PrimitiveChildrenProps {
@@ -10,7 +10,9 @@ export interface ActionsProps extends PrimitiveChildrenProps {
   stacked?: boolean;
 }
 
-export type CardHelpProps = PrimitiveChildrenProps;
+export interface CardHelpProps extends PrimitiveChildrenProps {
+  id?: string;
+}
 
 export type ChoicesRole =
   | typeof ARIA_ROLE.group
@@ -19,6 +21,7 @@ export type ChoicesRole =
 export interface ChoicesProps extends PrimitiveChildrenProps {
   role?: ChoicesRole;
   labelledBy?: string;
+  describedBy?: string;
 }
 
 export interface FieldLabelProps extends PrimitiveChildrenProps {
@@ -60,19 +63,43 @@ export type ScreenHeaderProps = PrimitiveChildrenProps;
 
 export type ScreenSubtitleProps = PrimitiveChildrenProps;
 
-export type CardProps = PrimitiveChildrenProps;
+export type CardRole = typeof ARIA_ROLE.alert | typeof ARIA_ROLE.group;
+
+export interface CardProps extends PrimitiveChildrenProps {
+  className?: string;
+  dataQid?: string;
+  role?: CardRole;
+  labelledBy?: string;
+  describedBy?: string;
+}
 
 export type CardHeadProps = PrimitiveChildrenProps;
 
+export type CardTitleTag = (typeof HEADING_TAG)[keyof typeof HEADING_TAG];
+
 export interface CardTitleProps extends PrimitiveChildrenProps {
   id?: string;
+  hidden?: boolean;
+  as?: CardTitleTag;
 }
 
 export interface VisuallyHiddenProps extends PrimitiveChildrenProps {
   id?: string;
 }
 
+export interface LocalStatusProps {
+  text: string;
+}
+
 export type LoadingProps = PrimitiveChildrenProps;
+
+export interface ModalDialogProps extends PrimitiveChildrenProps {
+  labelledBy: string;
+  describedBy?: string;
+  initialFocus: RefObject<HTMLElement>;
+  busy?: boolean;
+  onCancel(): void;
+}
 
 export type NarrowScreenProps = PrimitiveChildrenProps;
 
@@ -94,4 +121,16 @@ export interface HiddenFileInputProps {
 
 export interface OptionItemProps {
   option: ResolvedOption;
+}
+
+export interface SelectControlProps extends PrimitiveChildrenProps {
+  id?: string;
+  value: string;
+  disabled?: boolean;
+  autocomplete?: string;
+  tabindex?: number;
+  ariaLabel?: string;
+  ariaLabelledby?: string;
+  ariaDescribedby?: string;
+  onChange(event: Event): void;
 }

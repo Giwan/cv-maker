@@ -22,6 +22,7 @@ import type {
   RequiredStepNoticeProps,
   StepHeaderProps,
   StepIntroProps,
+  StepListenProps,
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
@@ -29,6 +30,7 @@ import { CvText } from "./cv-text.tsx";
 import { PreviewScreen } from "./preview-screen.tsx";
 import { StepFooterNavigation } from "./wizard-chrome.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
+import { isConditionallyHidden } from "./fields/conditional-visibility.ts";
 import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -37,6 +39,8 @@ import { ListenButton } from "./listen-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { ScreenHeader, ScreenSubtitle } from "./primitives/screen.tsx";
+import { stepIconPath } from "./question-icons.ts";
+import { Icon } from "./primitives/icon.tsx";
 
 function answerValue(
   answers: Record<string, unknown>,
@@ -58,6 +62,7 @@ function QuestionCard(
 ) {
   const strings = useStrings();
   const value = answerValue(answers, question.qid);
+  if (isConditionallyHidden(question.qid, answers)) return null;
   const filled = isAnswerFilled(question, value);
   const requiredError = requiredErrorVisible(
     question,
@@ -85,29 +90,40 @@ function QuestionCard(
   );
 }
 
-function StepIntro({ title, intro }: StepIntroProps) {
+function StepIntro({ intro }: StepIntroProps) {
   if (!hasMessage(intro)) return null;
   return (
     <ScreenSubtitle>
       <CvText text={intro} />
-      <ListenButton parts={[title, intro]} />
     </ScreenSubtitle>
   );
 }
 
-function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
+function StepListen({ title, intro }: StepListenProps) {
+  if (!hasMessage(intro)) return null;
+  return <ListenButton parts={[title, intro]} />;
+}
+
+function StepHeader({ title, intro, stepId }: StepHeaderProps) {
   useDocumentTitle(title);
   return (
     <ScreenHeader>
       <div class="app-header__row">
         <ScreenTitle focusKey={title} preventScroll={false}>
-          <CvText text={title} />
+          <Icon
+            path={stepIconPath(stepId)}
+            size={24}
+            className="screen-title__icon"
+          />
+          <span>
+            <CvText text={title} />
+          </span>
         </ScreenTitle>
-        <span class="screen-count">
-          {stepIndex + 1} / {totalSteps}
-        </span>
+        <div class="app-header__tools">
+          <StepListen title={title} intro={intro} />
+        </div>
       </div>
-      <StepIntro title={title} intro={intro} />
+      <StepIntro intro={intro} />
     </ScreenHeader>
   );
 }
@@ -199,8 +215,7 @@ export function WizardStep(
       <StepHeader
         title={step.title}
         intro={step.intro}
-        stepIndex={stepIndex}
-        totalSteps={totalSteps}
+        stepId={step.id}
       />
       <ArrivalNotice text={arrivalNotice} />
       <RequiredStepNotice visible={validationVisible} />

@@ -1,4 +1,4 @@
-import { CLOSE_ICON_PATH } from "../constants/icons.ts";
+import { ARROW_BACK_ICON_PATH, CLOSE_ICON_PATH } from "../constants/icons.ts";
 import {
   BUTTON_CLASS,
   BUTTON_TYPE,
@@ -42,6 +42,7 @@ import {
 } from "./wizard-chrome.tsx";
 import { Icon } from "./primitives/icon.tsx";
 import { AppBody, AppFrame, AppMain } from "./primitives/layout.tsx";
+import { NarrowScreen } from "./primitives/screen.tsx";
 import { TemplatePage } from "./template-page.tsx";
 import { useTemplatePage } from "./use-template-page.ts";
 import { StorageControl } from "./storage-control.tsx";
@@ -50,6 +51,7 @@ import { useMediaQuery } from "./use-media-query.ts";
 import { usePreviewPanel } from "./use-preview-panel.ts";
 import { useStepDrawer } from "./use-step-drawer.ts";
 import { WizardStep } from "./wizard-step.tsx";
+import { SidebarShortcuts } from "./sidebar-shortcuts.tsx";
 
 function sidebarClass(drawerOpen: boolean): string {
   return drawerOpen ? "app-sidebar app-sidebar--drawer-open" : "app-sidebar";
@@ -88,11 +90,6 @@ function DrawerHead({ closeRef, onClose }: DrawerHeadProps) {
       </button>
     </div>
   );
-}
-
-function hasSidebarFooterContent(props: SidebarFootProps): boolean {
-  return isPresent(props.template) || isPresent(props.storage) ||
-    isPresent(props.backToStart) || isPresent(props.siteHref);
 }
 
 function SidebarTemplateButton(
@@ -135,13 +132,13 @@ function SidebarSiteLink({ href }: SidebarSiteLinkProps) {
   if (!isPresent(href)) return null;
   return (
     <a class={BUTTON_CLASS.text} href={href}>
+      <Icon path={ARROW_BACK_ICON_PATH} size={17} />
       {strings.common.siteLink}
     </a>
   );
 }
 
 function SidebarFoot(props: SidebarFootProps) {
-  if (!hasSidebarFooterContent(props)) return null;
   return (
     <div class="app-sidebar__foot">
       <SidebarTemplateButton
@@ -150,6 +147,7 @@ function SidebarFoot(props: SidebarFootProps) {
         onOpen={props.onOpenTemplatePage}
       />
       <SidebarStorage storage={props.storage} />
+      <SidebarShortcuts onOpen={props.onOpenShortcuts} />
       <SidebarBackToStart
         backToStart={props.backToStart}
         concept={props.concept}
@@ -177,12 +175,17 @@ function ShellTopbar(
   {
     stepIndex,
     totalSteps,
+    storageLabel,
     nextTitle,
     drawer,
     previewPanel,
     onGoToStep,
   }: ShellTopbarProps,
 ) {
+  const workspace = {
+    previewOpen: previewPanel.open,
+    storageLabel,
+  };
   const goToStepAndCloseDrawer = (targetStep: number) => {
     drawer.close();
     onGoToStep(targetStep);
@@ -191,6 +194,7 @@ function ShellTopbar(
     <AppTopbar
       stepIndex={stepIndex}
       totalSteps={totalSteps}
+      workspace={workspace}
       leading={
         <StepDrawerToggle
           open={drawer.open}
@@ -221,6 +225,7 @@ function ShellSidebar(
     stepIndex,
     answers,
     drawer,
+    onOpenShortcuts,
     template,
     templatePage,
     storage,
@@ -250,6 +255,7 @@ function ShellSidebar(
           template={template}
           templatePage={templatePage}
           onOpenTemplatePage={closeDrawerThen(drawer.close, templatePage.show)}
+          onOpenShortcuts={onOpenShortcuts}
           storage={storage}
           backToStart={backToStart}
           siteHref={siteHref}
@@ -288,20 +294,22 @@ function visibleTemplate(
   return templatePage.open && isPresent(template) ? template : null;
 }
 
-function ShellMainContent(
+function ShellStepContent(
   { template, templatePage, ...stepProps }: ShellMainContentProps,
 ) {
   const shown = visibleTemplate(templatePage, template);
   if (isPresent(shown)) {
-    return (
-      <AppMain>
-        <TemplatePage template={shown} onClose={templatePage.close} />
-      </AppMain>
-    );
+    return <TemplatePage template={shown} onClose={templatePage.close} />;
   }
+  return <WizardStep {...stepProps} />;
+}
+
+function ShellMainContent(props: ShellMainContentProps) {
   return (
     <AppMain>
-      <WizardStep {...stepProps} />
+      <NarrowScreen>
+        <ShellStepContent {...props} />
+      </NarrowScreen>
     </AppMain>
   );
 }
@@ -322,6 +330,7 @@ function ShellPreviewRail(
     panelRef,
     closeRef,
     onRequestClose,
+    panelKeyDown,
   }: ShellPreviewRailProps,
 ) {
   if (!isPresent(preview)) return null;
@@ -334,6 +343,7 @@ function ShellPreviewRail(
       panelRef={panelRef}
       closeRef={closeRef}
       onRequestClose={onRequestClose}
+      panelKeyDown={panelKeyDown}
     />
   );
 }
@@ -343,6 +353,7 @@ export function WizardShell(
     step,
     steps,
     stepIndex,
+    storageLabel,
     answers,
     concept,
     showRequiredErrors,
@@ -356,6 +367,7 @@ export function WizardShell(
     finish,
     storage,
     template,
+    onOpenShortcuts,
     onAnswer,
     onGoToStep,
   }: WizardShellProps,
@@ -378,6 +390,7 @@ export function WizardShell(
       <ShellTopbar
         stepIndex={stepIndex}
         totalSteps={steps.length}
+        storageLabel={storageLabel}
         nextTitle={nextTitle}
         drawer={drawer}
         previewPanel={previewPanel}
@@ -389,6 +402,7 @@ export function WizardShell(
           stepIndex={stepIndex}
           answers={answers}
           drawer={drawer}
+          onOpenShortcuts={onOpenShortcuts}
           template={template}
           templatePage={templatePage}
           storage={storage}
@@ -425,6 +439,7 @@ export function WizardShell(
           panelRef={previewPanel.panelRef}
           closeRef={previewPanel.closeRef}
           onRequestClose={previewPanel.close}
+          panelKeyDown={previewPanel.panelKeyDown}
         />
       </AppBody>
     </AppFrame>

@@ -10,6 +10,7 @@ import {
   renderInto,
 } from "./preact-harness.ts";
 import { DEFAULT_LOCALE } from "../src/constants/locale.ts";
+import { TRANSLATE_ICON_PATH } from "../src/constants/icons.ts";
 import { stringsFor } from "../src/locales.ts";
 import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
 import { LocaleSwitcher } from "../src/ui-preact/locale-switcher.tsx";
@@ -71,9 +72,28 @@ Deno.test("locale switcher: exposes both languages directly as a labelled radio 
   const shortNames = [...group.querySelectorAll(".locale-switcher__short")]
     .map((label) => label.textContent);
   assertEquals(shortNames, ["NL", "EN"]);
+  assertEquals(
+    radios.map((radio) => radio.getAttribute("aria-label")),
+    ["Nederlands (NL)", "English (EN)"],
+  );
   const groupNames = radios.map((radio) => radio.getAttribute("name"));
   assert(isString(groupNames[0]));
   assertEquals(groupNames[0] === groupNames[1], true);
+});
+
+Deno.test("locale switcher: a translate icon sits beside the radio group", () => {
+  const { root } = renderSwitcher();
+  const icon = must(
+    root.querySelector(".locale-switcher-field > .locale-switcher__icon"),
+    "translate icon",
+  );
+  const group = must(root.querySelector('[role="radiogroup"]'), "radio group");
+
+  assertEquals(
+    icon.querySelector("path")?.getAttribute("d"),
+    TRANSLATE_ICON_PATH,
+  );
+  assert(group.querySelector(".locale-switcher__icon") === null);
 });
 
 Deno.test("locale switcher: selecting the visible alternative chooses that locale", async () => {

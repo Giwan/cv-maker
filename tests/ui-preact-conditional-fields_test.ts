@@ -106,6 +106,36 @@ Deno.test("preact conditional fields: a concept loaded with Nee hides the detail
   assert(detailsCard(root));
 });
 
+Deno.test("preact conditional fields: a separate question set does not inherit another instance's visibility", async () => {
+  const first = renderContactStep();
+  await flushEffects();
+  await checkIn(licenceRadio(first.root, "Nee"), true);
+  assertEquals(detailsCard(first.root), null);
+
+  const questions = defaultQuestions();
+  const contact = questions.steps[0];
+  const details = contact.questions.find((question) =>
+    question.qid === "basics.driversLicenseDetails"
+  );
+  if (!details) throw new Error("rijbewijsdetailsvraag ontbreekt");
+  const isolated = createSessionController({
+    questions: {
+      ...questions,
+      id: "isolated-visibility",
+      steps: [{ ...contact, questions: [details] }],
+    },
+    appVersion: "visibility-test",
+    locale: DUTCH_LOCALE,
+  });
+  isolated.startNewConcept();
+  isolated.goToStep(0);
+  const doc = createPreactDocument();
+  const root = renderInto(doc, h(Wizard as never, { controller: isolated }));
+
+  await flushEffects();
+  assert(detailsCard(root));
+});
+
 Deno.test("preact conditional fields: flipping back to Ja revives the details card with its preserved answer", async () => {
   const { root } = renderContactStep();
   await flushEffects();

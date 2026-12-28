@@ -19,8 +19,14 @@ import { PeriodField } from "../src/ui-preact/fields/period-field.tsx";
 import { YearField } from "../src/ui-preact/fields/year-field.tsx";
 import type { AnswerFieldProps } from "../src/types/ui/fields.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
+import type { Locale } from "../src/types/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { UI_CLASS } from "../src/constants/ui.ts";
 import { PRESENT } from "../src/constants/answers.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
 
 type FieldComponent = (props: AnswerFieldProps) => Element;
 
@@ -41,6 +47,7 @@ function build(
   type: string,
   value: unknown,
   extra: Record<string, unknown> = {},
+  locale: Locale = DUTCH_LOCALE,
 ) {
   const doc = createPreactDocument();
   const sets: unknown[] = [];
@@ -58,7 +65,11 @@ function build(
       },
     }) as never;
   }
-  const root = renderInto(doc, h(Harness as never, {} as never) as never);
+  const root = renderInto(
+    doc,
+    h(Harness as never, {} as never) as never,
+    locale,
+  );
   const setExternal = async (next: unknown) => {
     external(next);
     await flushPreact();
@@ -66,8 +77,11 @@ function build(
   return { root, sets, question, setExternal };
 }
 
-function periodBuild(value: unknown) {
-  return build(PeriodField as never, QUESTION_TYPE.period, value);
+function periodBuild(
+  value: unknown,
+  locale: Locale = DUTCH_LOCALE,
+) {
+  return build(PeriodField as never, QUESTION_TYPE.period, value, {}, locale);
 }
 
 function must(element: Element | null, what = "element"): Element {
@@ -96,6 +110,17 @@ function parts(root: Element) {
   };
 }
 
+function row(root: Element, side: "van" | "tot"): Element {
+  return must(
+    endpoint(root, side).maand.closest(".period-endpoint"),
+    `${side}-rij`,
+  );
+}
+
+function announcement(root: Element): string {
+  return must(root.querySelector('[role="status"]'), "status").textContent;
+}
+
 Deno.test("preact period field: empty value renders empty month selects and year inputs and an unchecked heden box", () => {
   const { root } = periodBuild(null);
   const group = must(root.querySelector('[role="group"]'), "groep");
@@ -114,6 +139,22 @@ Deno.test("preact period field: empty value renders empty month selects and year
   assertEquals(disabledOf(tot.maand), false);
   assertEquals(disabledOf(tot.jaar), false);
   assertEquals(heden.getAttribute("tabindex"), "0");
+});
+
+Deno.test("preact period field: month selects use the shared control inside their measured labels", () => {
+  const { root } = periodBuild(null);
+  const { van, tot } = parts(root);
+
+  for (const month of [van.maand, tot.maand]) {
+    assertEquals(
+      month.parentElement?.getAttribute("class"),
+      UI_CLASS.selectControl,
+    );
+    assertEquals(
+      must(month.closest(".period-month"), "maandlabel").getAttribute("class"),
+      "field period-month",
+    );
+  }
 });
 
 Deno.test("preact period field: ids share the periode-slug base and aria labels combine card title and field labels", () => {
@@ -282,6 +323,57 @@ Deno.test("preact period field: local incomplete editing survives the controller
   await typeIn(tot.jaar, "202");
   assertEquals(sets, [null]);
   assertEquals(inputValue(parts(root).tot.jaar), "202");
+});
+
+Deno.test("preact period field: From, Still working and To rows each have a semantic icon", () => {
+  const { root } = periodBuild(null);
+  const group = must(root.querySelector('[role="group"]'), "groep");
+  const rows = [...group.children];
+
+  assertEquals(rows.length, 3);
+  assert(rows[0].classList.contains("period-endpoint"));
+  assert(rows[1].classList.contains("period-heden"));
+  assert(rows[2].classList.contains("period-endpoint"));
+  assertEquals(group.querySelectorAll(".period-row__icon").length, 3);
+});
+
+Deno.test("preact period field: a stored present sentinel hides and disables the To row", () => {
+  const { root } = periodBuild({ van: "2019-03", tot: PRESENT });
+
+  assertEquals(row(root, "tot").getAttribute("hidden"), "true");
+  assertEquals(disabledOf(parts(root).tot.maand), true);
+  assertEquals(disabledOf(parts(root).tot.jaar), true);
+});
+
+Deno.test("preact period field: hiding To preserves its draft and announces both states in English", async () => {
+  const { root } = periodBuild(null, BRITISH_ENGLISH_LOCALE);
+  const { van, tot, heden } = parts(root);
+  await typeIn(van.jaar, "2020");
+  await typeIn(tot.jaar, "2021");
+
+  await checkIn(heden, true);
+
+  assertEquals(row(root, "tot").getAttribute("hidden"), "true");
+  assertEquals(disabledOf(parts(root).tot.jaar), true);
+  assertEquals(inputValue(parts(root).tot.jaar), "2021");
+  assertEquals(announcement(root), "End date hidden. Your answer is kept.");
+
+  await checkIn(parts(root).heden, false);
+
+  assertEquals(row(root, "tot").getAttribute("hidden"), null);
+  assertEquals(inputValue(parts(root).tot.jaar), "2021");
+  assertEquals(announcement(root), "End date shown again.");
+});
+
+Deno.test("preact period field: hiding To announces the Dutch status", async () => {
+  const { root } = periodBuild(null);
+
+  await checkIn(parts(root).heden, true);
+
+  assertEquals(
+    announcement(root),
+    "Einddatum verborgen. Je antwoord blijft bewaard.",
+  );
 });
 
 function dateBuild(value: unknown) {

@@ -164,6 +164,32 @@ async function enterWizard(root: Element): Promise<void> {
   assertEquals(onStartScreen(root), false);
 }
 
+Deno.test("wizard app browser: the toolbar reports PDF-only storage by default", async () => {
+  await withoutBindings(async () => {
+    const root = renderApp();
+    await flushEffects();
+    await enterWizard(root);
+
+    assertEquals(
+      root.querySelector(".app-topbar__storage")?.textContent,
+      UI_NL_NL.storage.statePdfOnly,
+    );
+  });
+});
+
+Deno.test("wizard app desktop: the toolbar reports persistent device storage", async () => {
+  await withDesktopBindings(async () => {
+    const root = renderApp();
+    await flushEffects();
+    await enterWizard(root);
+
+    assertEquals(
+      root.querySelector(".app-topbar__storage")?.textContent,
+      UI_NL_NL.storage.stateRemembered,
+    );
+  });
+});
+
 Deno.test("wizard app browser: the exit to start asks confirmation once answers exist and loses them honestly", async () => {
   await withoutBindings(async () => {
     const root = renderApp();
@@ -171,13 +197,13 @@ Deno.test("wizard app browser: the exit to start asks confirmation once answers 
     assertEquals(onStartScreen(root), true);
     await enterWizard(root);
     await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
-    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(root.querySelector("dialog"), null);
     assertEquals(onStartScreen(root), true);
 
     await enterWizard(root);
     await typeIn(must(firstField(root), "naamveld"), "Giwan");
     await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
-    const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
+    const dialog = must(root.querySelector("dialog"), "dialoog");
     assert(
       dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmMessage),
     );
@@ -201,7 +227,7 @@ Deno.test("wizard app desktop: the exit to start never asks confirmation because
     );
     await clickIn(next);
     await clickIn(buttonWithText(root, UI_NL_NL.wizard.backToStartLabel));
-    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(root.querySelector("dialog"), null);
     assertEquals(onStartScreen(root), true);
   });
 });
@@ -368,7 +394,7 @@ Deno.test("wizard app: an unknown question set requires an explicit choice befor
 
     assertEquals(onStartScreen(root), true);
     const dialog = must(
-      root.querySelector('[role="dialog"]'),
+      root.querySelector("dialog"),
       "importconflict",
     );
     assert(dialog.textContent.includes(UI_NL_NL.wizard.importConflictTitle));
@@ -377,7 +403,7 @@ Deno.test("wizard app: an unknown question set requires an explicit choice befor
     await clickIn(
       buttonWithText(root, UI_NL_NL.wizard.importConflictCancelLabel),
     );
-    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(root.querySelector("dialog"), null);
     assertEquals(onStartScreen(root), true);
     assertEquals(root.querySelector(".notice--ok"), null);
   });
@@ -394,7 +420,7 @@ Deno.test("wizard app: continuing an unknown-set import opens matching qids with
     );
 
     assertEquals(onStartScreen(root), false);
-    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(root.querySelector("dialog"), null);
     const notice = must(root.querySelector(".notice--ok"), "geopend-melding");
     assert(notice.textContent.includes(UI_NL_NL.wizard.pdfOpenedNotice));
     const nameField = must(
@@ -416,7 +442,7 @@ Deno.test("wizard app: same set with another version opens directly with an info
     await choosePdf(root, bytes);
 
     assertEquals(onStartScreen(root), false);
-    assertEquals(root.querySelector('[role="dialog"]'), null);
+    assertEquals(root.querySelector("dialog"), null);
     const notice = must(root.querySelector(".notice--ok"), "versiemelding");
     assert(
       notice.textContent.includes(UI_NL_NL.wizard.questionSetUpdatedNotice),

@@ -1,4 +1,5 @@
-import { ARIA_ROLE } from "../../constants/ui.ts";
+import { ARIA_ROLE, HEADING_TAG, UI_CLASS } from "../../constants/ui.ts";
+import { classNames } from "../class-names.ts";
 import type {
   CardHeadProps,
   CardProps,
@@ -6,26 +7,48 @@ import type {
   ErrorCardProps,
 } from "../../types/ui/primitives.ts";
 
-export function Card({ children }: CardProps) {
-  return <div class="card">{children}</div>;
+export function Card(
+  { children, className, dataQid, role, labelledBy, describedBy }: CardProps,
+) {
+  return (
+    <div
+      class={classNames("card", className)}
+      data-qid={dataQid}
+      role={role}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function CardHead({ children }: CardHeadProps) {
   return <div class="card-head">{children}</div>;
 }
 
-export function CardTitle({ children, id }: CardTitleProps) {
+function cardTitleClass(hidden: boolean): string {
+  return classNames(
+    "card-title",
+    hidden ? UI_CLASS.visuallyHidden : undefined,
+  );
+}
+
+export function CardTitle(
+  { children, id, hidden = false, as: Heading = HEADING_TAG.card }:
+    CardTitleProps,
+) {
   return (
-    <h2 id={id} class="card-title">
+    <Heading id={id} class={cardTitleClass(hidden)}>
       {children}
-    </h2>
+    </Heading>
   );
 }
 
 export function ErrorCard({ children }: ErrorCardProps) {
   return (
-    <div class="card card--error" role={ARIA_ROLE.alert}>
+    <Card className="card--error" role={ARIA_ROLE.alert}>
       {children}
-    </div>
+    </Card>
   );
 }

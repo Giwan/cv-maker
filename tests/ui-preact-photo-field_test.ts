@@ -7,9 +7,11 @@ import {
   flushEffects,
   flushPreact,
   focusedInHarness,
+  focusIn,
   renderInto,
 } from "./preact-harness.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
+import { TRASH_ICON_PATH } from "../src/constants/icons.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { PhotoField } from "../src/ui-preact/fields/photo-field.tsx";
 import type { ObjectUrls, PhotoPort } from "../src/types/application.ts";
@@ -128,6 +130,7 @@ function must(element: Element | null, what: string): Element {
 async function chooseFile(body: Element, file: unknown): Promise<void> {
   const input = must(body.querySelector('input[type="file"]'), "fotoinvoer");
   (input as unknown as { files: unknown[] }).files = [file];
+  focusIn(input);
   input.dispatchEvent(new Event("change", { bubbles: true }));
   await flushEffects();
 }
@@ -183,6 +186,10 @@ Deno.test("preact photo field: existing photo loads bytes, renders the object ur
   const buttons = [...body.querySelectorAll(".photo-actions button")];
   assertEquals(buttons.length, 2);
   assert(buttons[1].textContent.includes("Verwijderen"));
+  assertEquals(
+    buttons[1].querySelector("svg path")?.getAttribute("d"),
+    TRASH_ICON_PATH,
+  );
 });
 
 Deno.test("preact photo field: choosing a file saves bytes and reports file and mime", async () => {
@@ -262,6 +269,10 @@ Deno.test("preact photo field: a wrong mime type shows the validation error with
   assertEquals(
     error.textContent,
     "Alleen JPEG- of PNG-foto's zijn toegestaan.",
+  );
+  assert(
+    focusedInHarness() ===
+      must(body.querySelector("#foto-basics-photo-kiezen"), "kiesknop"),
   );
 });
 

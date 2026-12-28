@@ -52,6 +52,7 @@ const APP_BUNDLE_EXTENSIONS = [
   ".json",
   ".webmanifest",
   ".png",
+  ".woff2",
 ] as const;
 
 function contentTypesFor(

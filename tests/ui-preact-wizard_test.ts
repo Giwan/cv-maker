@@ -30,16 +30,29 @@ import type {
 import type { PhotoServices } from "../src/types/ui/fields.ts";
 import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
+import type { StorageMode } from "../src/types/browser-storage.ts";
+import type { StorageControlProps } from "../src/types/ui/wizard.ts";
 import { LICENCE_QID } from "../src/constants/fields.ts";
 import {
+  PERSISTENCE_KIND,
+  STORAGE_MODE,
+} from "../src/constants/browser-storage.ts";
+import {
+  ARROW_BACK_ICON_PATH,
+  BOOKMARK_ADD_ICON_PATH,
   DOUBLE_CHECK_ICON_PATH,
+  LOCK_ICON_PATH,
+  REFRESH_ICON_PATH,
   SINGLE_CHECK_ICON_PATH,
+  TRASH_ICON_PATH,
+  VISIBILITY_OFF_ICON_PATH,
 } from "../src/constants/icons.ts";
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
+import { stepIconPath } from "../src/ui-preact/question-icons.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
@@ -100,13 +113,15 @@ Deno.test("preact card shell: title id, qid dataset and hidden check for an empt
   const card = renderCard(makeQuestion(QUESTION_TYPE.text), false)
     .firstElementChild as Element;
   assertEquals(card.getAttribute("data-qid"), "test.vraag");
-  assertEquals(card.getAttribute("class"), "card card--half");
+  assertEquals(card.getAttribute("class"), "card question-card card--half");
   const title = must(card.querySelector(".card-title"), "titel");
   assertEquals(title.getAttribute("id"), "titel-test-vraag");
   assertEquals(title.textContent, "Testvraag");
   const check = must(card.querySelector(".check"), "vinkje");
   assertEquals(check.getAttribute("aria-hidden"), "true");
   assertEquals(styleOf(check).visibility, "hidden");
+  assertEquals(styleOf(check).opacity, 0);
+  assertEquals(card.querySelector(".visually-hidden"), null);
   assertEquals(card.classList.contains("card--filled"), false);
 });
 
@@ -115,19 +130,24 @@ Deno.test("preact card shell: a filled answer shows the check and the filled cla
     .firstElementChild as Element;
   const check = must(card.querySelector(".check"), "vinkje");
   assertEquals(styleOf(check).visibility, "visible");
+  assertEquals(styleOf(check).opacity, 1);
+  assertEquals(
+    card.querySelector(".visually-hidden")?.textContent,
+    UI_NL_NL.fields.cardFilledStatus,
+  );
   assertEquals(card.classList.contains("card--filled"), true);
 });
 
-Deno.test("preact card shell: textarea and group cards span full width, text half", () => {
+Deno.test("preact card shell: textarea cards span full width, groups use sections, text half", () => {
   const area = renderCard(makeQuestion(QUESTION_TYPE.textarea), false)
     .firstElementChild as Element;
-  assertEquals(area.getAttribute("class"), "card card--full");
+  assertEquals(area.getAttribute("class"), "card question-card card--full");
   const group = renderCard(makeQuestion(QUESTION_TYPE.group), false)
     .firstElementChild as Element;
-  assertEquals(group.getAttribute("class"), "card card--full");
+  assertEquals(group.getAttribute("class"), "card question-card group-section");
   const text = renderCard(makeQuestion(QUESTION_TYPE.text), false)
     .firstElementChild as Element;
-  assertEquals(text.getAttribute("class"), "card card--half");
+  assertEquals(text.getAttribute("class"), "card question-card card--half");
 });
 
 Deno.test("preact card shell: help text renders inside the head when present", () => {
@@ -135,13 +155,20 @@ Deno.test("preact card shell: help text renders inside the head when present", (
     makeQuestion(QUESTION_TYPE.text, { help: "Vul je naam in." }),
     false,
   ).firstElementChild as Element;
+  const help = must(withHelp.querySelector(".card-help"), "hulptekst");
+  assertEquals(help.textContent, "Vul je naam in.");
+  assertEquals(help.getAttribute("id"), "veld-test-vraag-help");
   assertEquals(
-    withHelp.querySelector(".card-help")?.textContent,
-    "Vul je naam in.",
+    withHelp.querySelector("input")?.getAttribute("aria-describedby"),
+    "veld-test-vraag-help",
   );
   const plain = renderCard(makeQuestion(QUESTION_TYPE.text), false)
     .firstElementChild as Element;
   assertEquals(plain.querySelector(".card-help"), null);
+  assertEquals(
+    plain.querySelector("input")?.getAttribute("aria-describedby"),
+    null,
+  );
 });
 
 Deno.test("preact card shell: a textarea question with an example stacks the example below the field", () => {
@@ -212,6 +239,20 @@ function fakePreviewServices(
       Promise.resolve({ bytes: new Uint8Array([37, 80, 68, 70]), pageCount }),
   };
   return { port, urls: fakeObjectUrls() };
+}
+
+function storageControl(mode: StorageMode): StorageControlProps {
+  return {
+    state: {
+      storageIntent: mode,
+      storageMode: mode,
+      persistence: { kind: PERSISTENCE_KIND.idle },
+      activeDraftId: null,
+      storedDrafts: [],
+    },
+    onRemember: () => {},
+    onTemporary: () => {},
+  };
 }
 
 function renderWizard(
@@ -410,6 +451,31 @@ Deno.test("preact wizard layout: only the main column scrolls and it can shrink 
   assert(css.includes("min-width: 0"));
 });
 
+Deno.test("preact wizard layout: step content uses the shared narrow measure", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const main = must(root.querySelector("main.app-main"), "hoofdinhoud");
+
+  assertEquals(main.firstElementChild?.classList.contains("narrow"), true);
+});
+
+Deno.test("preact wizard layout: the narrow preview anchors below the topbar", async () => {
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
+  const body = blockBetween(css, ".app-body {", ".app-sidebar {");
+  const preview = blockBetween(css, ".preview-rail {", ".preview-rail--open {");
+
+  assertIncludes(body, "position: relative");
+  assertIncludes(preview, "position: absolute");
+  assert(!preview.includes("position: fixed"));
+});
+
+Deno.test("preact wizard layout: off-canvas panels stay inside the fixed shell", async () => {
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
+  const body = blockBetween(css, ".app-body {", ".app-sidebar {");
+
+  assertIncludes(body, "overflow: hidden");
+});
+
 Deno.test("preact wizard layout: below 900 px the sidebar becomes a fly-out drawer with a topbar toggle", async () => {
   const css = await Deno.readTextFile("src/ui/app-styles.css");
   const narrow = narrowShellCss(css);
@@ -431,29 +497,81 @@ Deno.test("preact wizard shell: the rail lists every default step with aria-curr
   assertEquals(rail[1].getAttribute("aria-current"), null);
   assert(rail[0].textContent.includes("Contactgegevens"));
   assert(rail[6].textContent.includes("Afronden"));
+  const navigation = must(
+    root.querySelector('nav[aria-label="Onderdelen"]'),
+    "stappen",
+  );
   assertEquals(
-    root.querySelector('nav[aria-label="Stappen"]') !== null,
-    true,
+    navigation.querySelector(".step-rail__caption")?.textContent,
+    "Onderdelen",
   );
 });
 
-Deno.test("preact wizard shell: the active rail step shares the main background and keeps its folded corner", async () => {
+Deno.test("preact wizard shell: the rail shows active numbers and inactive completion status", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  await fillName(root);
+  controller.goToStep(1);
+  await flushEffects();
+  const [completed, current] = railButtons(root);
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
+  const rail = blockBetween(css, ".rail-step {", ".step-rail .rail-step:hover");
+
+  assert(completed.querySelector(".rail-step__status"));
+  assert(completed.querySelector(".rail-step__number") === null);
+  assertEquals(current.querySelector(".rail-step__number")?.textContent, "2");
+  assert(current.querySelector(".rail-step__status") === null);
+  assertEquals(
+    current.querySelector(".rail-step__icon + .rail-step__number"),
+    null,
+  );
+  assertIncludes(rail, "gap: var(--space-2)");
+  assertIncludes(rail, "padding: var(--space-2);");
+});
+
+Deno.test("preact wizard shell: the rail label groups its icon and title beside the metadata", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const current = railButtons(root)[0];
+  const label = must(current.querySelector(".rail-step__label"), "staplabel");
+  const css = await Deno.readTextFile("src/ui/app-styles.css");
+  const labelCss = blockBetween(
+    css,
+    ".rail-step__label {",
+    ".rail-step__meta {",
+  );
+
+  assert(label.querySelector(".rail-step__icon"));
+  assertEquals(
+    label.querySelector(".rail-step__title")?.textContent,
+    "Contactgegevens",
+  );
+  assertEquals(
+    label.nextElementSibling?.classList.contains("rail-step__meta"),
+    true,
+  );
+  assertIncludes(labelCss, "display: flex");
+  assertIncludes(labelCss, "flex: 1");
+  assertIncludes(labelCss, "min-width: 0");
+});
+
+Deno.test("preact wizard shell: the active rail step uses ClearCV blue without a folded corner", async () => {
   const { root } = renderWizard();
   await flushEffects();
   assertEquals(root.querySelector(".rail-step__dot"), null);
   const css = await Deno.readTextFile("src/ui/app-styles.css");
-  const main = blockBetween(css, ".app-main {", ".narrow {");
   const currentStep = blockBetween(
     css,
     '.step-rail .rail-step[aria-current="step"]',
     ".rail-step:focus-visible",
   );
-  assertIncludes(main, "background: var(--surface-desk)");
-  assertIncludes(currentStep, "background: var(--surface-desk)");
-  assertIncludes(currentStep, "border-color: var(--hairline)");
-  assertIncludes(currentStep, 'content: ""');
-  assertIncludes(currentStep, "border-top: var(--space-3) solid");
-  assertIncludes(currentStep, "border-left: var(--space-3) solid");
+  assertIncludes(currentStep, "background: var(--primary)");
+  assertIncludes(currentStep, "border-color: var(--primary)");
+  assertIncludes(currentStep, "color: var(--on-primary)");
+  assertIncludes(currentStep, ".rail-step__number");
+  assert(!currentStep.includes('content: ""'));
+  assert(!currentStep.includes("border-top:"));
+  assert(!currentStep.includes("border-left:"));
 });
 
 Deno.test("preact wizard shell: the topbar progressbar preserves the accessible progress contract", async () => {
@@ -464,16 +582,47 @@ Deno.test("preact wizard shell: the topbar progressbar preserves the accessible 
   assertEquals(bar.getAttribute("aria-valuemax"), "100");
   assertEquals(bar.getAttribute("aria-valuenow"), "14");
   assertEquals(bar.getAttribute("aria-valuetext"), "Stap 1 van 7");
-  assertEquals(
-    root.querySelector(".app-topbar__step")?.textContent,
-    "Stap 1 van 7",
-  );
+  assertEquals(root.querySelector(".app-topbar__step"), null);
+  assert(root.querySelector(".screen-count") === null);
   const fill = must(
     bar.querySelector(".topbar-progress__fill"),
     "voortgangvulling",
   );
   assertEquals(fill.getAttribute("aria-hidden"), "true");
   assertIncludes(styleOf(fill).cssText ?? "", "scaleX(0.14)");
+});
+
+Deno.test("preact wizard shell: a temporary browser draft reports PDF-only storage", async () => {
+  const { root } = renderWizard(undefined, {}, { persistentByDefault: false });
+  await flushEffects();
+
+  assertEquals(
+    root.querySelector(".app-topbar__storage")?.textContent,
+    UI_NL_NL.storage.statePdfOnly,
+  );
+});
+
+Deno.test("preact wizard shell: a remembered browser draft reports browser storage", async () => {
+  const { root } = renderWizard(undefined, {}, {
+    persistentByDefault: false,
+    storage: storageControl(STORAGE_MODE.remembered),
+  });
+  await flushEffects();
+
+  assertEquals(
+    root.querySelector(".app-topbar__storage")?.textContent,
+    UI_NL_NL.storage.stateBrowserRemembered,
+  );
+});
+
+Deno.test("preact wizard shell: the desktop runtime reports device storage", async () => {
+  const { root } = renderWizard(undefined, {}, { persistentByDefault: true });
+  await flushEffects();
+
+  assertEquals(
+    root.querySelector(".app-topbar__storage")?.textContent,
+    UI_NL_NL.storage.stateRemembered,
+  );
 });
 
 Deno.test("preact wizard shell: five of seven steps fills the hairline to seventy-one percent", async () => {
@@ -489,11 +638,21 @@ Deno.test("preact wizard shell: five of seven steps fills the hairline to sevent
 
   assertEquals(bar.getAttribute("aria-valuenow"), "71");
   assertEquals(bar.getAttribute("aria-valuetext"), "Stap 5 van 7");
-  assertEquals(
-    root.querySelector(".app-topbar__step")?.textContent,
-    "Stap 5 van 7",
-  );
+  assert(root.querySelector(".screen-count") === null);
   assertIncludes(styleOf(fill).cssText ?? "", "scaleX(0.71)");
+});
+
+Deno.test("preact wizard shell: the page title carries its step icon without a visible counter", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const icon = must(root.querySelector(".screen-title__icon"), "step icon");
+
+  assertEquals(
+    icon.querySelector("path")?.getAttribute("d"),
+    stepIconPath("contact"),
+  );
+  assert(root.querySelector(".screen-count") === null);
+  assert(root.querySelector('[role="progressbar"]'));
 });
 
 Deno.test("preact wizard shell: focus lands on the screen title after render", async () => {
@@ -512,6 +671,10 @@ Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgend
   assertEquals(disabledOf(previous), true);
   assertEquals(disabledOf(next), false);
   assertEquals(next.textContent, "Volgende: Profiel");
+  assertEquals(
+    previous.querySelector("path")?.getAttribute("d"),
+    ARROW_BACK_ICON_PATH,
+  );
 });
 
 Deno.test("preact wizard shell: the step footer repeats previous and next for keyboard users", async () => {
@@ -767,6 +930,54 @@ function renderWizardWithExit(needsConfirmation: boolean) {
   return { ...harness, calls };
 }
 
+function renderSidebarUtilities(mode: StorageMode) {
+  return renderWizard(undefined, {}, {
+    storage: storageControl(mode),
+    backToStart: { needsConfirmation: false, onExit: () => {} },
+    siteHref: "../",
+  });
+}
+
+Deno.test("preact wizard shell: temporary storage and utility controls use semantic icons", async () => {
+  const { root } = renderSidebarUtilities(STORAGE_MODE.temporary);
+  await flushEffects();
+
+  assertEquals(
+    root.querySelector(".storage-footnote__state path")?.getAttribute("d"),
+    VISIBILITY_OFF_ICON_PATH,
+  );
+  assertEquals(
+    buttonWithText(root, UI_NL_NL.storage.rememberLabel).querySelector("path")
+      ?.getAttribute("d"),
+    BOOKMARK_ADD_ICON_PATH,
+  );
+  assertEquals(
+    exitButton(root).querySelector("path")?.getAttribute("d"),
+    REFRESH_ICON_PATH,
+  );
+  assertEquals(
+    must(root.querySelector(".app-sidebar__foot a"), "sitelink").querySelector(
+      "path",
+    )?.getAttribute("d"),
+    ARROW_BACK_ICON_PATH,
+  );
+});
+
+Deno.test("preact wizard shell: remembered storage uses its saved state and withdrawal icons", async () => {
+  const { root } = renderSidebarUtilities(STORAGE_MODE.remembered);
+  await flushEffects();
+
+  assertEquals(
+    root.querySelector(".storage-footnote__state path")?.getAttribute("d"),
+    LOCK_ICON_PATH,
+  );
+  assertEquals(
+    buttonWithText(root, UI_NL_NL.storage.temporaryLabel).querySelector("path")
+      ?.getAttribute("d"),
+    TRASH_ICON_PATH,
+  );
+});
+
 Deno.test("preact wizard exit: the shell offers a way back to the start screen on every step", async () => {
   const { root } = renderWizardWithExit(false);
   await flushEffects();
@@ -781,7 +992,7 @@ Deno.test("preact wizard exit: a persistent runtime exits immediately without a 
   await fillName(root);
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("preact wizard exit: a memory-only runtime with answers warns before losing them", async () => {
@@ -790,7 +1001,7 @@ Deno.test("preact wizard exit: a memory-only runtime with answers warns before l
   await fillName(root);
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 0);
-  const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
+  const dialog = must(root.querySelector("dialog"), "dialoog");
   assert(dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmTitle));
   assert(
     dialog.textContent.includes(UI_NL_NL.wizard.backToStartConfirmMessage),
@@ -804,11 +1015,11 @@ Deno.test("preact wizard exit: a memory-only runtime with answers warns before l
     ),
   );
   assertEquals(calls.exits, 0);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
   await clickIn(exitButton(root));
   await clickIn(
     must(
-      [...root.querySelectorAll('[role="dialog"] button')].find((button) =>
+      [...root.querySelectorAll("dialog button")].find((button) =>
         button.textContent.trim() === UI_NL_NL.wizard.backToStartConfirmLabel
       ) ?? null,
       "bevestigknop",
@@ -822,7 +1033,7 @@ Deno.test("preact wizard exit: a memory-only runtime without answers exits witho
   await flushEffects();
   await clickIn(exitButton(root));
   assertEquals(calls.exits, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("preact wizard exit: a web runtime offers a link back to the information site", async () => {
@@ -878,7 +1089,7 @@ function renderWizardWithSave(outcome: "success" | "cancelled" | "failure") {
 async function openExitDialog(root: Element): Promise<Element> {
   await fillName(root);
   await clickIn(exitButton(root));
-  return must(root.querySelector('[role="dialog"]'), "dialoog");
+  return must(root.querySelector("dialog"), "dialoog");
 }
 
 Deno.test("preact wizard exit: an export-capable runtime offers to save before losing answers", async () => {
@@ -903,7 +1114,7 @@ Deno.test("preact wizard exit: saving in the dialog exports the concept and exit
   await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(exported.length, 1);
   assertEquals(calls.exits, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("preact wizard exit: a cancelled save keeps the dialog open without exiting", async () => {
@@ -913,7 +1124,7 @@ Deno.test("preact wizard exit: a cancelled save keeps the dialog open without ex
   await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(exported.length, 1);
   assertEquals(calls.exits, 0);
-  must(root.querySelector('[role="dialog"]'), "dialoog");
+  must(root.querySelector("dialog"), "dialoog");
 });
 
 Deno.test("preact wizard exit: a failing save shows the honest error inside the dialog", async () => {
@@ -922,7 +1133,7 @@ Deno.test("preact wizard exit: a failing save shows the honest error inside the 
   const dialog = await openExitDialog(root);
   await clickIn(buttonWithText(dialog, UI_NL_NL.wizard.backToStartSaveLabel));
   assertEquals(calls.exits, 0);
-  const dialogAfter = must(root.querySelector('[role="dialog"]'), "dialoog");
+  const dialogAfter = must(root.querySelector("dialog"), "dialoog");
   assert(
     dialogAfter.textContent.includes(
       UI_NL_NL.preview.exportFailedText("schijf vol"),
@@ -947,7 +1158,7 @@ Deno.test("preact wizard completion: the final step lists missing required quest
     notice.textContent.includes(UI_NL_NL.wizard.missingSummaryIntro)
   );
   const notice = must(summary ?? null, "ontbrekende-velden-melding");
-  assert(notice.textContent.includes("Wat is je volledige naam?"));
+  assert(notice.textContent.includes("Volledige naam"));
   const jump = must(
     [...notice.querySelectorAll("button")].find((button) =>
       button.textContent.trim() === "Contactgegevens"
@@ -1028,7 +1239,10 @@ Deno.test("preact wizard shell: on wide screens the rail is visible by default, 
     });
     await flushEffects();
     const rail = must(root.querySelector(".preview-rail"), "voorbeeldrail");
+    const topbar = must(root.querySelector(".app-topbar"), "topbar");
     assertEquals(rail.classList.contains("preview-rail--open"), true);
+    assert(topbar.classList.contains("app-topbar--workspace"));
+    assert(topbar.classList.contains("app-topbar--preview-open"));
     assertEquals(root.querySelector(".preview-toggle"), null);
     const close = must(
       rail.querySelector(".preview-rail__close"),
@@ -1038,11 +1252,14 @@ Deno.test("preact wizard shell: on wide screens the rail is visible by default, 
     focusIn(close);
     await clickIn(close);
     assertEquals(rail.classList.contains("preview-rail--open"), false);
+    assert(topbar.classList.contains("app-topbar--workspace"));
+    assert(!topbar.classList.contains("app-topbar--preview-open"));
     const toggle = must(root.querySelector(".preview-toggle"), "voorbeeldknop");
     assertEquals(toggle.getAttribute("aria-expanded"), "false");
     assert(focusedInHarness() === toggle);
     await clickIn(toggle);
     assertEquals(rail.classList.contains("preview-rail--open"), true);
+    assert(topbar.classList.contains("app-topbar--preview-open"));
     assertEquals(root.querySelector(".preview-toggle"), null);
   } finally {
     restore();
@@ -1162,21 +1379,33 @@ Deno.test("preact wizard shell: a fresh wizard shows no fill indicators in the r
   assertEquals(railButtons(root)[0].getAttribute("aria-label"), null);
 });
 
-Deno.test("preact wizard shell: filling the required name marks the step with a single tick", async () => {
+Deno.test("preact wizard shell: filling required fields shows completion after leaving the active step", async () => {
   const { root } = renderWizard();
   await flushEffects();
   await fillName(root);
 
-  const contact = railButtons(root)[0];
-  assertEquals(railStatusIcon(contact), SINGLE_CHECK_ICON_PATH);
+  const activeContact = railButtons(root)[0];
+  assertEquals(railStatusIcon(activeContact), null);
   assertEquals(
-    contact.getAttribute("aria-label"),
+    activeContact.querySelector(".rail-step__number")?.textContent,
+    "1",
+  );
+  assertEquals(
+    activeContact.getAttribute("aria-label"),
     "Contactgegevens — verplichte velden ingevuld",
   );
+  assertEquals(root.querySelectorAll(".rail-step__status").length, 0);
+
+  await clickIn(navButtons(root)[1]);
+  await flushEffects();
+
+  const completedContact = railButtons(root)[0];
+  assertEquals(railStatusIcon(completedContact), SINGLE_CHECK_ICON_PATH);
+  assertEquals(completedContact.querySelector(".rail-step__number"), null);
   assertEquals(root.querySelectorAll(".rail-step__status").length, 1);
 });
 
-Deno.test("preact wizard shell: filling every field upgrades the step to a double tick", async () => {
+Deno.test("preact wizard shell: filling every field shows the double tick after leaving the active step", async () => {
   const { root } = renderWizard();
   await flushEffects();
   await fillName(root);
@@ -1184,15 +1413,27 @@ Deno.test("preact wizard shell: filling every field upgrades the step to a doubl
   await typeIn(must(firstField(root), "samenvattingveld"), "Over mijzelf.");
   await flushEffects();
 
-  const profile = railButtons(root)[1];
-  assertEquals(railStatusIcon(profile), DOUBLE_CHECK_ICON_PATH);
+  const activeProfile = railButtons(root)[1];
+  assertEquals(railStatusIcon(activeProfile), null);
   assertEquals(
-    profile.getAttribute("aria-label"),
+    activeProfile.querySelector(".rail-step__number")?.textContent,
+    "2",
+  );
+  assertEquals(
+    activeProfile.getAttribute("aria-label"),
     "Profiel — alle velden ingevuld",
   );
   assertEquals(
     railStatusIcon(railButtons(root)[0]),
     SINGLE_CHECK_ICON_PATH,
   );
+  assertEquals(root.querySelectorAll(".rail-step__status").length, 1);
+
+  await clickIn(navButtons(root)[1]);
+  await flushEffects();
+
+  const completedProfile = railButtons(root)[1];
+  assertEquals(railStatusIcon(completedProfile), DOUBLE_CHECK_ICON_PATH);
+  assertEquals(completedProfile.querySelector(".rail-step__number"), null);
   assertEquals(root.querySelectorAll(".rail-step__status").length, 2);
 });

@@ -7,6 +7,11 @@ export interface QuestionLocation {
   questionPath: number[];
 }
 
+export interface EditorQuestionKeyNode {
+  key: string;
+  children: EditorQuestionKeyNode[];
+}
+
 export interface QuestionEditorPort {
   loadQuestions(): Promise<QuestionSet>;
   saveQuestions(questions: QuestionSet): Promise<void>;
@@ -21,6 +26,8 @@ export interface QuestionEditorControllerOptions {
 export interface QuestionEditorController {
   snapshot(): QuestionSet;
   revision(): number;
+  stepKey(stepIndex: number): string;
+  questionKey(location: QuestionLocation): string;
   subscribe(listener: () => void): () => void;
   replace(next: QuestionSet): void;
   updateQuestion(

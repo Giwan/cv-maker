@@ -7,6 +7,7 @@ import type { LocalisedText } from "../types/locale.ts";
 import type {
   EditorStepProps,
   QuestionEditorController,
+  QuestionLocation,
 } from "../types/ui/editor.ts";
 import { CvText } from "./cv-text.tsx";
 import {
@@ -16,6 +17,11 @@ import {
   EditorTextInput,
 } from "./editor-fields.tsx";
 import { EditorQuestion } from "./editor-question.tsx";
+import { EditorDisclosure } from "./editor-disclosure.tsx";
+import {
+  EditorRemoveDialog,
+  useEditorRemoveConfirmation,
+} from "./editor-remove-confirmation.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
 
@@ -50,6 +56,13 @@ function stepIntroChange(
     });
 }
 
+function topLevelQuestionLocation(
+  stepIndex: number,
+  index: number,
+): QuestionLocation {
+  return { stepIndex, questionPath: [index] };
+}
+
 function addStepQuestion(
   stepIndex: number,
   controller: QuestionEditorController,
@@ -57,27 +70,38 @@ function addStepQuestion(
   return () => controller.addQuestion(stepIndex);
 }
 
+function removeStepAt(
+  stepIndex: number,
+  controller: QuestionEditorController,
+) {
+  return function removeStep() {
+    controller.removeStep(stepIndex);
+  };
+}
+
 export function EditorStep(props: EditorStepProps) {
   const strings = useStrings();
   const { canonical } = useEditorLocales();
+  const removal = useEditorRemoveConfirmation(
+    removeStepAt(props.stepIndex, props.controller),
+  );
+
   const step = props.step;
   const title = localisedGet(step.title, canonical, canonical);
   const displayTitle = hasContent(title) ? title : strings.editor.noTitle;
-  const requestRemoveStep = () => {
-    if (!confirm(strings.editor.confirmRemoveStep(displayTitle))) return;
-    props.controller.removeStep(props.stepIndex);
-  };
+
   return (
     <details class="editor-step" open>
       <summary>
-        <strong>
+        <EditorDisclosure />
+        <h2>
           <CvText
             text={strings.editor.stepHeading(
               props.stepIndex + 1,
               displayTitle,
             )}
           />
-        </strong>
+        </h2>
         <EditorMeta>
           {strings.editor.questionCountText(step.questions.length)}
         </EditorMeta>
@@ -103,9 +127,11 @@ export function EditorStep(props: EditorStepProps) {
       <div class="editor-questions">
         {step.questions.map((question, index) => (
           <EditorQuestion
-            key={`${question.qid}-${index}`}
+            key={props.controller.questionKey(
+              topLevelQuestionLocation(props.stepIndex, index),
+            )}
             question={question}
-            location={{ stepIndex: props.stepIndex, questionPath: [index] }}
+            location={topLevelQuestionLocation(props.stepIndex, index)}
             controller={props.controller}
           />
         ))}
@@ -118,10 +144,19 @@ export function EditorStep(props: EditorStepProps) {
       <Actions>
         <TextButton
           label={strings.editor.removeStep}
+          ariaLabel={strings.editor.removeStepAriaLabel(
+            props.stepIndex + 1,
+            displayTitle,
+          )}
           iconPath={TRASH_ICON_PATH}
-          onClick={requestRemoveStep}
+          onClick={removal.request}
         />
       </Actions>
+      <EditorRemoveDialog
+        confirmation={removal}
+        title={strings.editor.confirmRemoveStep(displayTitle)}
+        confirmLabel={strings.editor.removeStep}
+      />
     </details>
   );
 }

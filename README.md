@@ -143,6 +143,7 @@ Targets, manual per-target builds, permissions and platform acceptance:
 
 | Document                             | Content                                      |
 | ------------------------------------ | -------------------------------------------- |
+| `PRODUCT.md`                         | product truth and constraints                |
 | `docs/architecture.md`               | layers, transports, data flow                |
 | `docs/roadmap-planning.md`           | progress and follow-up roadmap               |
 | `docs/roadmap/`                      | completed overview and per-item detail files |

@@ -1,16 +1,20 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assertEquals, assertIncludes } from "./assert.ts";
+import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import {
+  clickIn,
   createPreactDocument,
   firstField,
   flushEffects,
+  focusedInHarness,
+  focusIn,
   keydownIn,
   renderInto,
 } from "./preact-harness.ts";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
-import { ARROW_KEY, DIALOG_KEY } from "../src/constants/ui.ts";
+import { ARROW_KEY } from "../src/constants/ui.ts";
+import { KEYBOARD_ICON_PATH } from "../src/constants/icons.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { createExportServices } from "../src/ui-preact/export-freshness.ts";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
@@ -46,6 +50,16 @@ function shortcutKeyEvent(
 
 function plainKeyEvent(key: string): Event {
   return shortcutKeyEvent(key, { ctrlKey: false, altKey: false });
+}
+
+async function cancelIn(element: Element): Promise<void> {
+  element.dispatchEvent(
+    new Event("cancel", {
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  await flushEffects();
 }
 
 function renderWizard(
@@ -147,12 +161,39 @@ Deno.test("wizard shortcuts: next stays silent on the final step", async () => {
   assertEquals(controller.snapshot().stepIndex, total - 1);
 });
 
+Deno.test("wizard shortcuts: the sidebar button opens help and regains focus on close", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const button = must(
+    root.querySelector(".sidebar-shortcuts"),
+    "sneltoetsenknop",
+  );
+
+  assertEquals(button.getAttribute("aria-haspopup"), "dialog");
+  assertEquals(button.querySelector("kbd")?.textContent, "?");
+  assertEquals(
+    button.querySelector("path")?.getAttribute("d"),
+    KEYBOARD_ICON_PATH,
+  );
+  assertIncludes(button.textContent, "Sneltoetsen");
+
+  focusIn(button);
+  await clickIn(button);
+  const dialog = must(root.querySelector(".dialog"), "sneltoetsendialoog");
+  await cancelIn(dialog);
+
+  assert(root.querySelector(".dialog") === null);
+  assert(focusedInHarness() === button);
+});
+
 Deno.test("wizard shortcuts: question mark opens a dialog listing every shortcut", async () => {
   const { root } = renderWizard();
   await flushEffects();
   await keydownIn(root, plainKeyEvent("?"));
   const dialog = must(root.querySelector(".dialog"), "sneltoetsendialoog");
-  assertEquals(dialog.getAttribute("role"), "dialog");
+  assertEquals(dialog.tagName, "DIALOG");
+  assertEquals(dialog.getAttribute("open"), "");
+  assertEquals(dialog.getAttribute("role"), null);
   const text = dialog.textContent ?? "";
   assertIncludes(text, "Ctrl+Alt");
   assertIncludes(text, "Sneltoetsen");
@@ -163,6 +204,6 @@ Deno.test("wizard shortcuts: escape closes the shortcuts dialog", async () => {
   await flushEffects();
   await keydownIn(root, plainKeyEvent("?"));
   const dialog = must(root.querySelector(".dialog"), "sneltoetsendialoog");
-  await keydownIn(dialog, plainKeyEvent(DIALOG_KEY.escape));
+  await cancelIn(dialog);
   assertEquals(root.querySelector(".dialog"), null);
 });

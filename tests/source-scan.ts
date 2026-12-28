@@ -337,7 +337,7 @@ const CSS_OVERLAY_POSITIONS = ["fixed", "sticky"];
 const CSS_OVERLAY_BACKGROUND_PROPERTIES = ["background", "background-color"];
 const CSS_Z_INDEX_LITERAL = /^\s*z-index\s*:\s*-?\d/;
 const ALLOWED_TRANSLUCENT_OVERLAYS: Record<string, string[]> = {
-  "src/ui/app-styles.css": [".drawer-scrim", ".dialog-backdrop"],
+  "src/ui/app-styles.css": [".drawer-scrim"],
 };
 const CSS_AT_BLOCK_START = /^\s*@[\w-]+[^{]*\{/;
 const CSS_BLOCK_OPEN = /\{/;

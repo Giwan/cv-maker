@@ -1,13 +1,14 @@
 import { WEBKIT_TABINDEX } from "../../constants/fields.ts";
 import { BUTTON_CLASS, BUTTON_TYPE } from "../../constants/ui.ts";
 import type {
-  TextButtonProps,
-  TextButtonVariant,
-  TextButtonVariantProps,
+  ButtonProps,
+  ButtonVariant,
+  ButtonVariantProps,
 } from "../../types/ui/fields.ts";
 import type { ButtonIconProps } from "../../types/ui/primitives.ts";
 import { CvText } from "../cv-text.tsx";
 import { isPresent } from "../../guards.ts";
+import { classNames } from "../class-names.ts";
 import { Icon } from "./icon.tsx";
 
 function ButtonIcon({ path, size }: ButtonIconProps) {
@@ -17,9 +18,10 @@ function ButtonIcon({ path, size }: ButtonIconProps) {
 
 function buttonClass(
   className: string | undefined,
-  variant: TextButtonVariant,
+  variant: ButtonVariant | undefined,
 ): string {
-  return className ?? BUTTON_CLASS[variant];
+  const variantClass = isPresent(variant) ? BUTTON_CLASS[variant] : undefined;
+  return classNames(variantClass, className);
 }
 
 function ariaCurrentStep(current: boolean): "step" | undefined {
@@ -33,23 +35,24 @@ function ariaCurrentFor(
   return currentPage ? "page" : ariaCurrentStep(current);
 }
 
-export function TextButton(
+export function Button(
   {
     type = BUTTON_TYPE.button,
     id,
     className,
-    variant = "text",
+    variant,
     iconPath,
     iconSize = 16,
     label,
     ariaLabel,
+    ariaHaspopup,
     disabled = false,
     current = false,
     currentPage = false,
     children,
     buttonRef,
     onClick,
-  }: TextButtonProps,
+  }: ButtonProps,
 ) {
   return (
     <button
@@ -58,6 +61,7 @@ export function TextButton(
       tabindex={WEBKIT_TABINDEX}
       class={buttonClass(className, variant)}
       aria-label={ariaLabel}
+      aria-haspopup={ariaHaspopup}
       aria-current={ariaCurrentFor(current, currentPage)}
       disabled={disabled}
       ref={buttonRef}
@@ -69,10 +73,14 @@ export function TextButton(
   );
 }
 
-export function FilledButton(props: TextButtonVariantProps) {
-  return <TextButton {...props} variant="filled" />;
+export function TextButton({ variant = "text", ...props }: ButtonProps) {
+  return <Button {...props} variant={variant} />;
 }
 
-export function OutlinedButton(props: TextButtonVariantProps) {
-  return <TextButton {...props} variant="outlined" />;
+export function FilledButton(props: ButtonVariantProps) {
+  return <Button {...props} variant="filled" />;
+}
+
+export function OutlinedButton(props: ButtonVariantProps) {
+  return <Button {...props} variant="outlined" />;
 }

@@ -22,7 +22,13 @@ import { FieldError } from "../primitives/field-error.tsx";
 import { sameText, useLocalMirror } from "../use-local-mirror.ts";
 import { digitsOnly } from "./digits-only.ts";
 import { stringValue } from "./string-value.ts";
-import { cardTitleId, fieldErrorId, fieldInputId } from "./field-identity.ts";
+import {
+  cardTitleId,
+  describedBy,
+  fieldErrorId,
+  fieldInputId,
+  helpDescribedBy,
+} from "./field-identity.ts";
 
 function minYear(question: ResolvedQuestion): number {
   return question.min ?? EARLIEST_YEAR;
@@ -46,6 +52,18 @@ function isInvalidYear(question: ResolvedQuestion, text: string): boolean {
 
 function errorDescribedBy(showError: boolean, errorId: string) {
   return showError ? errorId : undefined;
+}
+
+function yearDescribedBy(
+  question: ResolvedQuestion,
+  scope: string,
+  showError: boolean,
+  errorId: string,
+) {
+  return describedBy(
+    helpDescribedBy(question, scope),
+    errorDescribedBy(showError, errorId),
+  );
 }
 
 function ariaInvalidValue(showError: boolean): "true" | "false" {
@@ -104,7 +122,7 @@ export function YearField(
         )}
         autocomplete={AUTOCOMPLETE_OFF}
         aria-labelledby={cardTitleId(scope, question.qid)}
-        aria-describedby={errorDescribedBy(showError, errorId)}
+        aria-describedby={yearDescribedBy(question, scope, showError, errorId)}
         aria-invalid={ariaInvalidValue(showError)}
         value={text}
         onInput={controlValue(handleInput)}

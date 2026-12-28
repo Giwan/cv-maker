@@ -1,7 +1,10 @@
 import { CLOSE_ICON_PATH } from "../constants/icons.ts";
-import { PREVIEW_RAIL_ID } from "../constants/preview.ts";
+import {
+  PREVIEW_RAIL_ID,
+  PREVIEW_RAIL_WIDTH_PROPERTY,
+} from "../constants/preview.ts";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
-import { ARIA_ORIENTATION, ARIA_ROLE, BUTTON_CLASS } from "../constants/ui.ts";
+import { ARIA_ORIENTATION, ARIA_ROLE } from "../constants/ui.ts";
 import { hasMessage, isPresent } from "../guards.ts";
 import type { UiStrings } from "../types/locale.ts";
 import type {
@@ -21,6 +24,7 @@ import { TextButton } from "./primitives/text-button.tsx";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useLivePreviewStatus } from "./use-live-preview-status.ts";
 import { usePreviewRailSize } from "./use-preview-rail-size.ts";
+import { isOverlayPreviewOpen } from "./preview-panel-state.ts";
 import { useStrings } from "./locale-context.ts";
 
 function stageHintText(
@@ -75,16 +79,12 @@ function PreviewRailError({ status }: LivePreviewStatusProps) {
   );
 }
 
-function isOverlayPreviewOpen({ open, wide }: PreviewOverlayInput): boolean {
-  return open && !wide;
-}
-
 function isResizableRail({ open, wide }: PreviewOverlayInput): boolean {
   return open && wide;
 }
 
 function railWidthStyle(width: number) {
-  return { "--preview-rail-width": `${width}px` };
+  return { [PREVIEW_RAIL_WIDTH_PROPERTY]: `${width}px` };
 }
 
 function PreviewRailSeparator(
@@ -117,6 +117,7 @@ export function LivePreviewRail(
     panelRef,
     closeRef,
     onRequestClose,
+    panelKeyDown,
   }: LivePreviewRailProps,
 ) {
   const strings = useStrings();
@@ -144,6 +145,7 @@ export function LivePreviewRail(
         class={railClass(open)}
         aria-label={strings.preview.railLabel}
         ref={panelRef}
+        onKeyDown={panelKeyDown}
         style={railWidthStyle(size.width)}
       >
         <div class="preview-rail__head">
@@ -152,7 +154,7 @@ export function LivePreviewRail(
             {strings.preview.railSizeLabel}
           </span>
           <TextButton
-            className={`${BUTTON_CLASS.text} preview-rail__close`}
+            className="preview-rail__close"
             iconPath={CLOSE_ICON_PATH}
             iconSize={18}
             label=""

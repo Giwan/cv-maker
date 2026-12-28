@@ -55,7 +55,7 @@ export interface UiStrings {
     cancel: string;
     skipLink: string;
     siteLink: string;
-    listen: string;
+    listenInstructions: string;
   };
   start: {
     heading: string;
@@ -63,26 +63,23 @@ export interface UiStrings {
     localBrowserBadge: string;
     localDeviceBadge: string;
     launcherLabel: string;
-    factsLabel: string;
-    newCardEyebrow: string;
     newCardTitle: string;
     newCardBody: string;
-    openCardEyebrow: string;
     openCardTitle: string;
     openCardBody: string;
     pdfPickerLabel: string;
     openCardHint: string;
     readMoreLabel: string;
-    noAccountTitle: string;
-    noAccountBody: string;
-    saveChoiceTitle: string;
+    privacyLinkPrefix: string;
+    privacyLinkSuffix: string;
     saveChoiceBody: string;
-    pdfPreviewTitle: string;
-    pdfPreviewBody: string;
     resumeTitle: string;
     resumeLabel: string;
     wipeLabel: string;
     deleteDraftLabel: string;
+    storedDraftTitle: (position: number) => string;
+    resumeDraftAriaLabel: (position: number) => string;
+    deleteDraftAriaLabel: (position: number) => string;
     wipeConfirmTitle: string;
     wipeConfirmMessage: string;
     wipeConfirmLabel: string;
@@ -99,7 +96,7 @@ export interface UiStrings {
     storedDraftSummaryText: (updatedAt: string) => string;
   };
   wizard: {
-    stepsLabel: string;
+    sectionsLabel: string;
     drawerLabel: string;
     drawerCloseLabel: string;
     progressLabel: string;
@@ -137,9 +134,13 @@ export interface UiStrings {
     picklistCustomPlaceholder: string;
     picklistCustomAriaLabel: string;
     picklistAddLabel: string;
+    quickAddLabel: string;
+    quickAddSuggestions: Readonly<Record<string, readonly string[]>>;
+    quickAddAddedText: (suggestion: string) => string;
     periodVanLabel: string;
     periodTotLabel: string;
     periodHedenLabel: string;
+    periodHedenAnnouncement: (checked: boolean) => string;
     periodMonthLabel: string;
     periodYearLabel: string;
     monthOptions: readonly ResolvedOption[];
@@ -154,6 +155,7 @@ export interface UiStrings {
     groupRemoveConfirmTitle: (label: string, position: number) => string;
     ratingClearLabel: string;
     exampleLabel: string;
+    cardFilledStatus: string;
     requiredMarker: string;
     requiredMarkerText: string;
   };
@@ -207,6 +209,7 @@ export interface UiStrings {
     exportFailedText: (message: string) => string;
   };
   shortcuts: {
+    openLabel: string;
     title: string;
     closeLabel: string;
     actions: Readonly<Record<ShortcutAction, string>>;
@@ -236,6 +239,8 @@ export interface UiStrings {
   };
   storage: {
     stateTemporary: string;
+    statePdfOnly: string;
+    stateBrowserRemembered: string;
     stateRemembered: string;
     rememberLabel: string;
     temporaryLabel: string;
@@ -273,6 +278,7 @@ export interface UiStrings {
     addStep: string;
     newStepTitle: string;
     removeStep: string;
+    removeStepAriaLabel: (position: number, title: string) => string;
     removeQuestion: string;
     saved: string;
     exportPrefix: string;
@@ -303,16 +309,18 @@ export interface UiStrings {
     requiredLabel: string;
     groupChildrenHint: string;
     noLabel: string;
-    removeQuestionAriaLabel: string;
+    removeQuestionAriaLabel: (label: string, qid: string) => string;
     stepIdLabel: string;
     stepTitleLabel: string;
     stepIntroLabel: string;
     noTitle: string;
     confirmRemoveQuestion: (label: string) => string;
     confirmRemoveStep: (title: string) => string;
+    removeConfirmMessage: string;
     stepHeading: (position: number, title: string) => string;
     questionCountText: (count: number) => string;
     setMetaText: (title: string, id: string, version: number) => string;
+    questionMetaText: (qid: string, type: string) => string;
     importSummaryText: (
       summary: Pick<
         ImportSummary,
@@ -325,8 +333,9 @@ export interface UiStrings {
     addLocaleLabel: string;
     completenessWarning: string;
     optionIndexLabel: (index: number) => string;
+    optionLocaleAriaLabel: (index: number, localeName: string) => string;
     addOptionLabel: string;
-    removeOptionAriaLabel: string;
+    removeOptionAriaLabel: (index: number) => string;
   };
   shutdown: {
     title: string;
@@ -359,6 +368,7 @@ export interface UiStrings {
   };
   locale: {
     label: string;
+    choiceLabel: (localeLabel: string, shortLabel: string) => string;
     fallbackNotice: (localeLabel: string) => string;
   };
   template: {

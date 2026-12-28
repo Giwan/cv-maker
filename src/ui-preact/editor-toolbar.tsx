@@ -1,4 +1,6 @@
 import { EDITOR_IMPORT_INPUT_ID } from "../constants/editor.ts";
+import { JSON_ACCEPT } from "../constants/media.ts";
+import { PAGE } from "../constants/menu.ts";
 import {
   EDITOR_DOWNLOAD_ICON_PATH,
   EDITOR_SAVE_ICON_PATH,
@@ -24,7 +26,7 @@ export function EditorToolbar(props: EditorToolbarProps) {
   return (
     <div
       class="editor-toolbar"
-      role={ARIA_ROLE.toolbar}
+      role={ARIA_ROLE.group}
       aria-label={strings.editor.toolbarAriaLabel}
     >
       <FilledButton
@@ -51,10 +53,12 @@ export function EditorToolbar(props: EditorToolbarProps) {
       <HiddenFileInput
         id={EDITOR_IMPORT_INPUT_ID}
         inputRef={importInput}
-        accept="application/json,.json"
+        accept={JSON_ACCEPT}
         onChange={importFile}
       />
-      <a class={BUTTON_CLASS.text} href="/">{strings.editor.wizard}</a>
+      <a class={BUTTON_CLASS.text} href={PAGE.wizard}>
+        {strings.editor.wizard}
+      </a>
     </div>
   );
 }

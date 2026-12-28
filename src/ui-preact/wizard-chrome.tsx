@@ -1,4 +1,5 @@
 import {
+  ARROW_BACK_ICON_PATH,
   ARROW_FORWARD_ICON_PATH,
   DOUBLE_CHECK_ICON_PATH,
   MENU_ICON_PATH,
@@ -20,6 +21,9 @@ import type { StepFillState } from "../types/questions.ts";
 import type {
   PreviewToggleProps,
   RailStepItemProps,
+  RailStepLabelProps,
+  RailStepMetaProps,
+  RailStepNumberProps,
   RailStepStatusInfo,
   RailStepStatusProps,
   StepDrawerToggleProps,
@@ -28,7 +32,7 @@ import type {
 } from "../types/ui/wizard.ts";
 import { CvText } from "./cv-text.tsx";
 import { stepIconPath } from "./question-icons.ts";
-import { FilledButton, TextButton } from "./primitives/text-button.tsx";
+import { Button, FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { Icon } from "./primitives/icon.tsx";
 
 function railClass(current: boolean): string {
@@ -81,6 +85,37 @@ function RailStepStatus({ status }: RailStepStatusProps) {
   );
 }
 
+function RailStepNumber({ index }: RailStepNumberProps) {
+  return (
+    <span class="rail-step__number" aria-hidden="true">
+      {String(index + 1)}
+    </span>
+  );
+}
+
+function RailStepMeta(
+  { current, index, status }: RailStepMetaProps,
+) {
+  if (current) return <RailStepNumber index={index} />;
+  if (isPresent(status)) return <RailStepStatus status={status} />;
+  return <RailStepNumber index={index} />;
+}
+
+function RailStepLabel({ step }: RailStepLabelProps) {
+  return (
+    <span class="rail-step__label">
+      <Icon
+        path={stepIconPath(step.id)}
+        size={18}
+        className="rail-step__icon"
+      />
+      <span class="rail-step__title">
+        <CvText text={step.title} />
+      </span>
+    </span>
+  );
+}
+
 function RailStepItem(
   { step, index, current, fillState, onGoToStep }: RailStepItemProps,
 ) {
@@ -88,28 +123,18 @@ function RailStepItem(
   const status = railStepStatus(fillState, strings);
   return (
     <li>
-      <TextButton
+      <Button
         className={railClass(current)}
         label={step.title}
         ariaLabel={railStepAriaLabel(step.title, status)}
         current={current}
         onClick={withValue(index, onGoToStep)}
       >
-        <Icon
-          path={stepIconPath(step.id)}
-          size={18}
-          className="rail-step__icon"
-        />
-        <span class="rail-step__number" aria-hidden="true">
-          {String(index + 1)}
-        </span>
-        <span class="rail-step__title">
-          <CvText text={step.title} />
-        </span>
+        <RailStepLabel step={step} />
         <span class="rail-step__meta">
-          <RailStepStatus status={status} />
+          <RailStepMeta current={current} index={index} status={status} />
         </span>
-      </TextButton>
+      </Button>
     </li>
   );
 }
@@ -123,7 +148,10 @@ export function StepRail(
     scrollCurrentIntoView(navRef.current);
   }, [stepIndex]);
   return (
-    <nav aria-label={strings.wizard.stepsLabel} ref={navRef}>
+    <nav aria-label={strings.wizard.sectionsLabel} ref={navRef}>
+      <p class="step-rail__caption">
+        <CvText text={strings.wizard.sectionsLabel} />
+      </p>
       <ol class="step-rail">
         {steps.map((step, index) => (
           <RailStepItem
@@ -205,6 +233,7 @@ function StepNavActions(
   return (
     <>
       <TextButton
+        iconPath={ARROW_BACK_ICON_PATH}
         label={strings.wizard.previousLabel}
         disabled={isFirstStep(stepIndex)}
         onClick={withValue(stepIndex - 1, onGoToStep)}

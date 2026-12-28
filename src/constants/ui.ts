@@ -7,9 +7,16 @@ export const APP_MAIN_ID = "app-main";
 export const APP_BRAND_LABEL = APP_NAME;
 
 export const UI_CLASS = {
+  questionCard: "question-card",
   groupAdd: "group-add",
   groupInstance: "group-instance",
   groupInstanceHead: "group-instance-head",
+  textareaField: "textarea-field",
+  selectControl: "select-control",
+  quickAdd: "quick-add",
+  quickAddLabel: "quick-add__label",
+  quickAddSuggestion: "quick-add__suggestion",
+  quickAddSuggestions: "quick-add__suggestions",
   notice: "notice",
   noticeOk: "notice--ok",
   progressFill: "topbar-progress__fill",
@@ -42,12 +49,17 @@ export const ARIA_ROLE = {
   alert: "alert",
   dialog: "dialog",
   group: "group",
+  list: "list",
   progressbar: "progressbar",
   radiogroup: "radiogroup",
   region: "region",
   separator: "separator",
   status: "status",
-  toolbar: "toolbar",
+} as const;
+
+export const HEADING_TAG = {
+  card: "h2",
+  groupChild: "h3",
 } as const;
 
 export const ARIA_ORIENTATION = {

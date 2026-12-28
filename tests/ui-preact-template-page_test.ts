@@ -86,6 +86,20 @@ Deno.test("template: de knop opent een sjabloonpagina met alle opties", async ()
   );
 });
 
+Deno.test("template page: the open page uses the shared narrow measure", async () => {
+  const { root } = await renderWizard();
+  await clickIn(templateButton(root));
+  await flushEffects();
+
+  const main = must(root.querySelector("main.app-main"), "main content");
+  const narrow = must(
+    main.firstElementChild as Element | null,
+    "narrow content",
+  );
+  assertEquals(narrow.classList.contains("narrow"), true);
+  assertEquals(narrow.querySelector(".template-page") === null, false);
+});
+
 Deno.test("template: een keuze slaat het sjabloon op in het concept", async () => {
   const { controller, root } = await renderWizard();
   await clickIn(templateButton(root));

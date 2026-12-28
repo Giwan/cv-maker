@@ -1,6 +1,10 @@
 import { assertEquals } from "./assert.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
-import { DUTCH_LOCALE } from "../src/constants/locale.ts";
+import {
+  BRITISH_ENGLISH_LOCALE,
+  DUTCH_LOCALE,
+} from "../src/constants/locale.ts";
+import type { Locale } from "../src/types/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { SCHEMA_VERSION } from "../src/constants/schema.ts";
 import { defaultQuestions } from "../src/questions.ts";
@@ -28,6 +32,22 @@ function setWithOption(option: Record<string, string>): QuestionSet {
     }],
   };
 }
+
+function contactLabels(locale: Locale): string[] {
+  const contact = resolveQuestionSet(defaultQuestions(), locale).steps[0];
+  return contact.questions.slice(0, 2).map((question) => question.label);
+}
+
+Deno.test("defaultQuestions uses short contact labels in both locales", () => {
+  assertEquals(contactLabels(DUTCH_LOCALE), [
+    "Volledige naam",
+    "Functietitel",
+  ]);
+  assertEquals(contactLabels(BRITISH_ENGLISH_LOCALE), [
+    "Full name",
+    "Job title",
+  ]);
+});
 
 Deno.test("resolveQuestionSet: option labels use the active locale", () => {
   const resolved = resolveQuestionSet(

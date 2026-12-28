@@ -32,6 +32,19 @@ export interface EditorToolbarProps {
   onImport(file: File): void;
 }
 
+export interface EditorRemoveConfirmation {
+  confirming: boolean;
+  request(): void;
+  confirm(): void;
+  cancel(): void;
+}
+
+export interface EditorRemoveDialogProps {
+  confirmation: EditorRemoveConfirmation;
+  title: string;
+  confirmLabel: string;
+}
+
 export interface EditorStepProps {
   step: Step;
   stepIndex: number;
@@ -117,6 +130,12 @@ export interface LocaleChipProps {
 export interface EditorOptionsInputProps {
   options: LocalisedText[];
   onChange(options: LocalisedText[]): void;
+}
+
+export interface EditorOptionKeyState {
+  keys: string[];
+  append(): void;
+  removeAt(index: number): void;
 }
 
 export interface EditorSelectOption {

@@ -13,7 +13,9 @@ import { digitsOnly } from "./digits-only.ts";
 import { controlValue } from "../dom-events.ts";
 import { FieldLabel } from "../primitives/field-label.tsx";
 import { OptionItem } from "../primitives/option-item.tsx";
+import { SelectControl } from "../primitives/select-control.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
+import { Icon } from "../primitives/icon.tsx";
 
 function monthInput(
   endpoint: PeriodEndpointDraft,
@@ -36,8 +38,9 @@ export function PeriodEndpointField(
     baseId,
     titleId,
     label,
+    iconPath,
     endpoint,
-    disabled = false,
+    hidden = false,
     onChange,
   }: PeriodEndpointFieldProps,
 ) {
@@ -46,18 +49,21 @@ export function PeriodEndpointField(
   const monthId = `${baseId}-maand`;
   const yearId = `${baseId}-jaar`;
   return (
-    <div class="period-endpoint">
-      <FieldLabel id={labelId}>{label}</FieldLabel>
+    <div class="period-endpoint" hidden={hidden}>
+      <FieldLabel id={labelId}>
+        <Icon path={iconPath} size={18} className="period-row__icon" />
+        <span>{label}</span>
+      </FieldLabel>
       <div class="period-endpoint-inputs">
         <label class="field period-month" for={monthId}>
           <VisuallyHidden id={`${monthId}-label`}>
             {strings.fields.periodMonthLabel}
           </VisuallyHidden>
-          <select
+          <SelectControl
             id={monthId}
             autocomplete={AUTOCOMPLETE_OFF}
-            disabled={disabled}
-            aria-labelledby={`${titleId} ${labelId} ${monthId}-label`}
+            disabled={hidden}
+            ariaLabelledby={`${titleId} ${labelId} ${monthId}-label`}
             value={endpoint.month}
             onChange={monthInput(endpoint, onChange)}
           >
@@ -65,7 +71,7 @@ export function PeriodEndpointField(
             {strings.fields.monthOptions.map((option) => (
               <OptionItem key={option.value} option={option} />
             ))}
-          </select>
+          </SelectControl>
         </label>
         <label class="field period-year" for={yearId}>
           <VisuallyHidden id={`${yearId}-label`}>
@@ -79,7 +85,7 @@ export function PeriodEndpointField(
             maxlength={YEAR_INPUT_LENGTH}
             placeholder={strings.fields.yearPlaceholder}
             autocomplete={AUTOCOMPLETE_OFF}
-            disabled={disabled}
+            disabled={hidden}
             aria-labelledby={`${titleId} ${labelId} ${yearId}-label`}
             value={endpoint.year}
             onInput={yearInput(endpoint, onChange)}

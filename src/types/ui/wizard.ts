@@ -60,12 +60,25 @@ export interface QuestionCardProps {
 export interface StepHeaderProps {
   title: string;
   intro?: string;
-  stepIndex: number;
-  totalSteps: number;
+  stepId: string;
 }
 
 export interface ScreenShellProps {
   children: ComponentChildren;
+}
+
+export interface TopbarWorkspaceProps {
+  previewOpen: boolean;
+  storageLabel: string;
+}
+
+export interface TopbarStorageStatusProps {
+  label?: string;
+}
+
+export interface TopbarPreferencesProps {
+  storageLabel?: string;
+  children?: ComponentChildren;
 }
 
 export interface AppTopbarProps {
@@ -73,14 +86,11 @@ export interface AppTopbarProps {
   totalSteps?: number;
   leading?: ComponentChildren;
   children?: ComponentChildren;
+  workspace?: TopbarWorkspaceProps;
 }
 
 export interface TopbarProgressProps {
   step: WizardProgressProps | null;
-}
-
-export interface TopbarStepTextProps {
-  text: string | null;
 }
 
 export interface WizardProgressProps {
@@ -95,6 +105,20 @@ export interface RailStepStatusInfo {
 
 export interface RailStepStatusProps {
   status: RailStepStatusInfo | null;
+}
+
+export interface RailStepNumberProps {
+  index: number;
+}
+
+export interface RailStepMetaProps {
+  current: boolean;
+  index: number;
+  status: RailStepStatusInfo | null;
+}
+
+export interface RailStepLabelProps {
+  step: ResolvedStep;
 }
 
 export interface RailStepItemProps {
@@ -166,6 +190,7 @@ export interface SidebarFootProps {
   template?: TemplateSetting;
   templatePage: TemplatePageState;
   onOpenTemplatePage: () => void;
+  onOpenShortcuts: () => void;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
   siteHref?: string;
@@ -176,6 +201,7 @@ export interface SidebarFootProps {
 export interface ShellTopbarProps {
   stepIndex: number;
   totalSteps: number;
+  storageLabel: string;
   nextTitle?: string;
   drawer: StepDrawer;
   previewPanel: PreviewPanel;
@@ -187,6 +213,7 @@ export interface ShellSidebarProps {
   stepIndex: number;
   answers: Record<string, unknown>;
   drawer: StepDrawer;
+  onOpenShortcuts: () => void;
   template?: TemplateSetting;
   templatePage: TemplatePageState;
   storage?: StorageControlProps;
@@ -209,6 +236,7 @@ export interface ShellPreviewRailProps {
   panelRef: RefObject<HTMLElement>;
   closeRef: RefObject<HTMLButtonElement>;
   onRequestClose: () => void;
+  panelKeyDown: PreviewPanel["panelKeyDown"];
 }
 
 export interface MissingRequiredGroup {
@@ -242,6 +270,10 @@ export interface RequiredStepNoticeProps {
 }
 
 export interface StepIntroProps {
+  intro?: string;
+}
+
+export interface StepListenProps {
   title: string;
   intro?: string;
 }
@@ -285,6 +317,7 @@ export interface WizardShellProps {
   step: ResolvedStep;
   steps: ResolvedStep[];
   stepIndex: number;
+  storageLabel: string;
   answers: Record<string, unknown>;
   concept: ConceptFile | null;
   showRequiredErrors: boolean;
@@ -298,12 +331,14 @@ export interface WizardShellProps {
   finish?: FinishServices;
   storage?: StorageControlProps;
   template?: TemplateSetting;
+  onOpenShortcuts: () => void;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
 
 export interface WizardProps {
   controller: SessionController;
+  persistentByDefault?: boolean;
   saveNow?: () => Promise<void>;
   backToStart?: BackToStartProps;
   siteHref?: string;

@@ -65,7 +65,7 @@ function GroupChildCard(
   const childValue = entryValue(entry, child);
   if (!isAnswerFieldType(child.type)) {
     return (
-      <FieldCard question={child} filled={false} scope={scope}>
+      <FieldCard question={child} filled={false} scope={scope} inGroup>
         <CardHelp>{strings.fields.unmigratedFieldNotice}</CardHelp>
       </FieldCard>
     );
@@ -75,6 +75,7 @@ function GroupChildCard(
       question={child}
       filled={isAnswerFilled(child, childValue)}
       scope={scope}
+      inGroup
     >
       <AnswerField
         question={child}
@@ -100,11 +101,11 @@ function GroupInstance(
       style={{ "--group-columns": String(columns) }}
     >
       <div class={UI_CLASS.groupInstanceHead}>
-        <h3 class="group-instance-title">
+        <h2 class="group-instance-title">
           <CvText
             text={strings.fields.groupInstanceTitle(itemLabel, position)}
           />
-        </h3>
+        </h2>
         <TextButton
           iconPath={TRASH_ICON_PATH}
           iconSize={18}
@@ -131,7 +132,7 @@ function GroupAddButton({ canAdd, label, onAdd }: GroupAddButtonProps) {
   if (!canAdd) return null;
   return (
     <TextButton
-      className={`text-button ${UI_CLASS.groupAdd}`}
+      className={UI_CLASS.groupAdd}
       iconPath={ADD_ICON_PATH}
       iconSize={18}
       label={label}

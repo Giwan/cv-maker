@@ -8,6 +8,8 @@ export const FIELD_TITLE_ID_PREFIX = "titel";
 
 export const FIELD_ERROR_SUFFIX = "fout";
 
+export const FIELD_HELP_SUFFIX = "help";
+
 export const NUMERIC_INPUT_MODE = "numeric";
 
 export const YEAR_PATTERN = "[0-9]{4}";

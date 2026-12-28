@@ -4,8 +4,13 @@ import type {
   PlaceholderOptionProps,
 } from "../../types/ui/fields.ts";
 import { answerInput } from "./answer-input.ts";
-import { cardTitleId, fieldInputId } from "./field-identity.ts";
+import {
+  cardTitleId,
+  fieldInputId,
+  helpDescribedBy,
+} from "./field-identity.ts";
 import { OptionItem } from "../primitives/option-item.tsx";
+import { SelectControl } from "../primitives/select-control.tsx";
 import { stringValue } from "./string-value.ts";
 
 function PlaceholderOption({ placeholder }: PlaceholderOptionProps) {
@@ -19,9 +24,10 @@ export function SelectField(
   const id = fieldInputId(scope, question.qid);
   return (
     <label class="field" for={id}>
-      <select
+      <SelectControl
         id={id}
-        aria-labelledby={cardTitleId(scope, question.qid)}
+        ariaLabelledby={cardTitleId(scope, question.qid)}
+        ariaDescribedby={helpDescribedBy(question, scope)}
         value={stringValue(value)}
         onChange={answerInput(question.qid, onAnswer)}
       >
@@ -29,7 +35,7 @@ export function SelectField(
         {orEmpty(question.options).map((option) => (
           <OptionItem key={option.value} option={option} />
         ))}
-      </select>
+      </SelectControl>
     </label>
   );
 }

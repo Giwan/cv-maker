@@ -33,6 +33,7 @@ import { EditorToolbar } from "./editor-toolbar.tsx";
 import { useStrings, useUiLocale } from "./locale-context.ts";
 import { TextButton } from "./primitives/text-button.tsx";
 import { Actions } from "./primitives/actions.tsx";
+import { SelectControl } from "./primitives/select-control.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { Loading } from "./primitives/loading.tsx";
 import { ErrorCard } from "./primitives/card.tsx";
@@ -76,8 +77,8 @@ function AddLocaleSelect({ locales, onAdd }: AddLocaleSelectProps) {
   const strings = useStrings();
   if (!hasContent(locales)) return null;
   return (
-    <select
-      aria-label={strings.editor.localeLabel}
+    <SelectControl
+      ariaLabel={strings.editor.localeLabel}
       value=""
       onChange={controlValue(onAdd)}
     >
@@ -90,7 +91,7 @@ function AddLocaleSelect({ locales, onAdd }: AddLocaleSelectProps) {
           locale={locale}
         />
       ))}
-    </select>
+    </SelectControl>
   );
 }
 
@@ -180,10 +181,12 @@ export function EditorApp({ port }: EditorAppProps) {
 
   useEffect(() => {
     if (!isPresent(port)) return;
+    let active = true;
     let cleanup: (() => void) | undefined;
     setQuestions(null);
     setBootError(null);
     void port.loadQuestions().then((loaded) => {
+      if (!active) return;
       const next = createQuestionEditorController(
         loaded,
         questionEditorControllerOptions(),
@@ -191,8 +194,13 @@ export function EditorApp({ port }: EditorAppProps) {
       cleanup = next.subscribe(() => setQuestions(next.snapshot()));
       setController(next);
       setQuestions(next.snapshot());
-    }).catch((cause) => setBootError(errorText(cause, stringsRef.current)));
-    return () => cleanup?.();
+    }).catch((cause) => {
+      if (active) setBootError(errorText(cause, stringsRef.current));
+    });
+    return () => {
+      active = false;
+      cleanup?.();
+    };
   }, [port]);
 
   const showError = (prefix: string, cause: unknown) => {
@@ -273,7 +281,7 @@ export function EditorApp({ port }: EditorAppProps) {
 
   if (isPresent(bootError)) {
     return (
-      <>
+      <NarrowScreen>
         <ScreenTitle>{strings.editor.title}</ScreenTitle>
         <ErrorCard>
           <p>
@@ -281,12 +289,16 @@ export function EditorApp({ port }: EditorAppProps) {
             {bootError}
           </p>
         </ErrorCard>
-      </>
+      </NarrowScreen>
     );
   }
 
   if (!isPresent(questions) || !isPresent(controller)) {
-    return <Loading>{strings.editor.loading}</Loading>;
+    return (
+      <NarrowScreen>
+        <Loading>{strings.editor.loading}</Loading>
+      </NarrowScreen>
+    );
   }
 
   const canonical = setCanonicalLocale(questions);
@@ -295,48 +307,50 @@ export function EditorApp({ port }: EditorAppProps) {
     <EditorLocaleContext.Provider
       value={{ locales: setDeclaredLocales(questions), canonical }}
     >
-      <ScreenHeader>
-        <div>
-          <ScreenTitle>{strings.editor.title}</ScreenTitle>
-          <ScreenSubtitle>
-            <CvText text={strings.editor.subtitle} />
-          </ScreenSubtitle>
-        </div>
-      </ScreenHeader>
-      <p class="editor-meta">
-        <CvText
-          text={strings.editor.setMetaText(
-            setTitle,
-            questions.id,
-            questions.version,
-          )}
-        />
-      </p>
-      <EditorLocaleBar questions={questions} controller={controller} />
-      <EditorToolbar
-        busy={busy}
-        onSave={save}
-        onExport={exportQuestions}
-        onImport={importQuestions}
-      />
-      <div class="editor-steps">
-        {questions.steps.map((step, index) => (
-          <EditorStep
-            key={index}
-            step={step}
-            stepIndex={index}
-            controller={controller}
+      <NarrowScreen>
+        <ScreenHeader>
+          <div>
+            <ScreenTitle>{strings.editor.title}</ScreenTitle>
+            <ScreenSubtitle>
+              <CvText text={strings.editor.subtitle} />
+            </ScreenSubtitle>
+          </div>
+        </ScreenHeader>
+        <p class="editor-meta">
+          <CvText
+            text={strings.editor.setMetaText(
+              setTitle,
+              questions.id,
+              questions.version,
+            )}
           />
-        ))}
-      </div>
-      <Actions>
-        <TextButton
-          label={strings.editor.addStep}
-          iconPath={ADD_ICON_PATH}
-          onClick={addEditorStep(controller)}
+        </p>
+        <EditorLocaleBar questions={questions} controller={controller} />
+        <EditorToolbar
+          busy={busy}
+          onSave={save}
+          onExport={exportQuestions}
+          onImport={importQuestions}
         />
-      </Actions>
-      <ToastNotice toast={toast} />
+        <div class="editor-steps">
+          {questions.steps.map((step, index) => (
+            <EditorStep
+              key={controller.stepKey(index)}
+              step={step}
+              stepIndex={index}
+              controller={controller}
+            />
+          ))}
+        </div>
+        <Actions>
+          <TextButton
+            label={strings.editor.addStep}
+            iconPath={ADD_ICON_PATH}
+            onClick={addEditorStep(controller)}
+          />
+        </Actions>
+        <ToastNotice toast={toast} />
+      </NarrowScreen>
     </EditorLocaleContext.Provider>
   );
 }

@@ -18,7 +18,7 @@ Deno.test("preview rail size: bounds keep the rail usable and leave room for the
 Deno.test("preview rail size: without a preference the rail uses the default width", () => {
   assertEquals(
     previewRailWidth({ preferred: null, viewportWidth: WIDE_VIEWPORT }),
-    380,
+    440,
   );
 });
 
@@ -44,20 +44,20 @@ Deno.test("preview rail size: clamping keeps a width inside the bounds", () => {
 });
 
 Deno.test("preview rail size: dragging left grows the rail and dragging right shrinks it", () => {
-  const drag = { startClientX: 600, startWidth: 380 };
+  const drag = { startClientX: 600, startWidth: 440 };
 
   assertEquals(
     draggedPreviewRailWidth(drag, 500, WIDE_VIEWPORT),
-    480,
+    540,
   );
   assertEquals(
     draggedPreviewRailWidth(drag, 660, WIDE_VIEWPORT),
-    320,
+    380,
   );
 });
 
 Deno.test("preview rail size: dragging clamps at the bounds", () => {
-  const drag = { startClientX: 600, startWidth: 380 };
+  const drag = { startClientX: 600, startWidth: 440 };
 
   assertEquals(
     draggedPreviewRailWidth(drag, 100, WIDE_VIEWPORT),
@@ -71,14 +71,14 @@ Deno.test("preview rail size: dragging clamps at the bounds", () => {
 
 Deno.test("preview rail size: arrow keys nudge the width and ignore other keys", () => {
   assertEquals(
-    keyboardPreviewRailWidth(380, "ArrowLeft", WIDE_VIEWPORT),
-    396,
+    keyboardPreviewRailWidth(440, "ArrowLeft", WIDE_VIEWPORT),
+    456,
   );
   assertEquals(
-    keyboardPreviewRailWidth(380, "ArrowRight", WIDE_VIEWPORT),
-    364,
+    keyboardPreviewRailWidth(440, "ArrowRight", WIDE_VIEWPORT),
+    424,
   );
-  assertEquals(keyboardPreviewRailWidth(380, "Enter", WIDE_VIEWPORT), null);
+  assertEquals(keyboardPreviewRailWidth(440, "Enter", WIDE_VIEWPORT), null);
 });
 
 Deno.test("preview rail size: keyboard nudges clamp at the bounds", () => {

@@ -372,8 +372,8 @@ Deno.test("finish: clicking finish first asks explicit confirmation with the leg
   await exportThroughUi(root);
   await clickIn(buttonWithText(root, UI_NL_NL.preview.finishLabel));
   await flushEffects();
-  const dialog = must(root.querySelector('[role="dialog"]'), "dialoog");
-  assertEquals(dialog.getAttribute("aria-modal"), "true");
+  const dialog = must(root.querySelector("dialog"), "dialoog");
+  assertEquals(dialog.getAttribute("open"), "");
   assertIncludes(dialog.textContent, UI_NL_NL.finish.confirmTitle);
   assertIncludes(dialog.textContent, UI_NL_NL.finish.confirmMessage);
   must(buttonWithText(root, UI_NL_NL.finish.confirmLabel), "bevestig-knop");
@@ -391,7 +391,7 @@ Deno.test("finish: cancelling the confirmation wipes nothing", async () => {
   await flushEffects();
   assertEquals(calls.clears, 0);
   assertEquals(calls.finished, 0);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("finish: confirming wipes the stored concept and only then reports finished", async () => {
@@ -404,7 +404,7 @@ Deno.test("finish: confirming wipes the stored concept and only then reports fin
   await flushEffects();
   assertEquals(calls.clears, 1);
   assertEquals(calls.finished, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("finish: a failing wipe reports the error and never claims finishing", async () => {

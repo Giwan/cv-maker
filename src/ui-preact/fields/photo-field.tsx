@@ -1,4 +1,4 @@
-import { CLOSE_ICON_PATH, PHOTO_ICON_PATH } from "../../constants/icons.ts";
+import { PHOTO_ICON_PATH, TRASH_ICON_PATH } from "../../constants/icons.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   photoMimeErrorCode,
@@ -27,10 +27,11 @@ import type {
 import { FieldError } from "../primitives/field-error.tsx";
 import { Icon } from "../primitives/icon.tsx";
 import { HiddenFileInput } from "../primitives/hidden-file-input.tsx";
-import { TextButton } from "../primitives/text-button.tsx";
+import { Button, TextButton } from "../primitives/text-button.tsx";
 import {
   cardTitleId,
   fieldErrorId,
+  helpDescribedBy,
   prefixedFieldId,
 } from "./field-identity.ts";
 
@@ -90,7 +91,7 @@ function PhotoRemoveButton({ file, onRemove }: PhotoRemoveButtonProps) {
   if (!isPresent(file)) return null;
   return (
     <TextButton
-      iconPath={CLOSE_ICON_PATH}
+      iconPath={TRASH_ICON_PATH}
       iconSize={18}
       label={strings.photo.removeLabel}
       onClick={onRemove}
@@ -163,13 +164,12 @@ export function PhotoField(
   const chooseFile = async (input: HTMLInputElement) => {
     const chosen = chosenFile(input);
     if (!isPresent(chosen)) return;
-    const mimeError = photoMimeErrorCode(chosen.type, question.accept);
-    if (isPresent(mimeError)) {
-      setError(strings.errors[mimeError]());
-      resetInput();
-      return;
-    }
     try {
+      const mimeError = photoMimeErrorCode(chosen.type, question.accept);
+      if (isPresent(mimeError)) {
+        setError(strings.errors[mimeError]());
+        return;
+      }
       const bytes = new Uint8Array(await chosen.arrayBuffer());
       const sizeError = photoSizeErrorCode(
         bytes.byteLength,
@@ -212,10 +212,11 @@ export function PhotoField(
       class="photo"
       role={ARIA_ROLE.group}
       aria-labelledby={cardTitleId(scope, question.qid)}
+      aria-describedby={helpDescribedBy(question, scope)}
     >
       <PhotoPreview url={shownUrl} />
       <div class="photo-actions">
-        <TextButton
+        <Button
           id={triggerId}
           className="neutral-button"
           iconPath={PHOTO_ICON_PATH}

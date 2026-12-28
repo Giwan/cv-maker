@@ -9,6 +9,7 @@ import {
   rootOf,
 } from "./preact-harness.ts";
 import type { PreviewPanel } from "../src/types/ui/panels.ts";
+import { DIALOG_KEY } from "../src/constants/ui.ts";
 import { usePreviewPanel } from "../src/ui-preact/use-preview-panel.ts";
 
 function Probe(
@@ -19,6 +20,9 @@ function Probe(
   },
 ) {
   const panel = usePreviewPanel({ wide, available });
+  const keyDown = (panel as unknown as {
+    panelKeyDown?: (event: KeyboardEvent) => void;
+  }).panelKeyDown;
   report(panel);
   return h(
     Fragment,
@@ -30,14 +34,25 @@ function Probe(
     }, "toggle"),
     h(
       "aside",
-      { ref: panel.panelRef },
+      { ref: panel.panelRef, onKeyDown: keyDown },
       h("button", {
         type: "button",
         ref: panel.closeRef,
         onClick: panel.close,
       }, "close"),
+      h("button", { type: "button" }, "other"),
     ),
   );
+}
+
+function tabEvent(): Event {
+  const event = new Event("keydown", { bubbles: true }) as Event & {
+    key: string;
+    shiftKey: boolean;
+  };
+  event.key = DIALOG_KEY.tab;
+  event.shiftKey = false;
+  return event;
 }
 
 function harness() {
@@ -61,11 +76,15 @@ function harness() {
   };
   const toggleButton = () => doc.querySelector("button");
   const closeButton = () => doc.querySelector("aside button");
+  const panelButtons = () => [...doc.querySelectorAll("aside button")];
+  const aside = () => doc.querySelector("aside");
   return {
     renderProbe,
     latest: () => latest,
     toggleButton,
     closeButton,
+    panelButtons,
+    aside,
     unmount: () => render(null as never, rootOf(doc) as never),
   };
 }
@@ -169,5 +188,32 @@ Deno.test("preview panel focus: mounting an already open panel does not steal fo
 
   assertEquals(scene.latest()?.open, true);
   assertEquals(focusedInHarness() === null, true);
+  scene.unmount();
+});
+
+Deno.test("preview panel focus: a narrow overlay wraps Tab from the last control to the first", async () => {
+  const scene = harness();
+  await scene.renderProbe(false, true);
+  scene.latest()?.toggle();
+  await flushEffects();
+  const buttons = scene.panelButtons();
+  focusIn(buttons[buttons.length - 1]);
+
+  scene.aside()?.dispatchEvent(tabEvent());
+
+  assertEquals(focusedInHarness() === buttons[0], true);
+  scene.unmount();
+});
+
+Deno.test("preview panel focus: a docked wide rail leaves Tab behaviour untouched", async () => {
+  const scene = harness();
+  await scene.renderProbe(true, true);
+  const buttons = scene.panelButtons();
+  const last = buttons[buttons.length - 1];
+  focusIn(last);
+
+  scene.aside()?.dispatchEvent(tabEvent());
+
+  assertEquals(focusedInHarness() === last, true);
   scene.unmount();
 });

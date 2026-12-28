@@ -1,398 +1,391 @@
 # Design document - CV-maker
 
-_Version 3.1. The **Macaw & Sand** editorial system is the canonical direction
-for the public information site and the application shell - top bar, step rail,
-cards, dialogs and preview surfaces all use its tokens, self-hosted fonts and
-trace-paper surfaces. The numbered sections below remain the as-built
-specification for wizard behaviour and component anatomy._
+_Version 4.0. **ClearCV** is the canonical design system for the Preact
+application: top bar, step rail, cards, dialogs, question editor and preview
+surfaces. The public information site keeps **Macaw & Sand**, owned by
+[public-site.md](public-site.md#editorial-design-). Implementation landmarks are
+`src/ui/app-styles.css`, `src/ui-preact/` and `tests/clearcv-theme_test.ts`. The
+numbered sections below remain the as-built specification for wizard behaviour
+and component anatomy._
 
 _As-built wizard behaviour serves the desktop webview and the browser/PWA.
 Storage permission and export semantics:
 [privacy-and-storage.md](privacy-and-storage.md) and
 [pwa-contracts.md](pwa-contracts.md)._
 
-## Editorial system - Macaw & Sand
+## ClearCV application system
 
 ### Scope and principle
 
-The editorial system pairs quiet consumer-software ergonomics with classic
-editorial layout and warm archival paper tones. It applies to the public
-information site and to the application shell: the same cobalt primary, gold
-accents, trace-paper panels, self-hosted fonts and hairline rules now style the
-wizard, editor, dialogs and preview surfaces. The numbered sections below keep
-their behavioural contracts; where they name a colour or font, the editorial
-tokens in §2 win.
+ClearCV gives each task a calm macOS workspace with one active step, one white
+editor and one real PDF preview. It applies to the Preact application only. The
+public information site and PDF export templates keep their own designs.
 
-The visual idea is warm sand paper under translucent trace-paper UI. The desk is
-`#EFECE6`; navigation, editorial panels and the footer use white at roughly
-`50-60%` opacity with soft 10% ink hairlines. Crisp opaque white is reserved for
-the printed CV artifact and its preview. Colour is restrained: **Macaw Cobalt**
-`#144B94` anchors primary actions, active navigation, structural top rules, step
-numbers and icons, while **Macaw Gold** `#FFD23F` marks the hero status pill and
-selective accents.
+The interface uses `#F5F5F7` chrome, `#FFFFFF` editor and input surfaces, and
+`#0052A3` for primary actions and active state. `#DCDCE0` hairlines and tonal
+zones define hierarchy without translucent panels or decorative accents. Shadows
+belong only to the A4 sheet and modal dialogs.
 
 ### Colour
 
-| Role                     | Value                              | Use                                                                |
-| ------------------------ | ---------------------------------- | ------------------------------------------------------------------ |
-| Desk/background          | `#EFECE6`                          | warm archival sand page surface                                    |
-| Trace panel              | `#FFFFFF` at 50-60%                | navigation strip, editorial panels, footer                         |
-| Recessed surface         | `#F5F3EE`                          | quiet fills and hover-adjacent surfaces                            |
-| Ink                      | `#181715`                          | primary text and strong rules                                      |
-| Secondary ink            | `#5A5853`                          | secondary text, metadata, inactive navigation                      |
-| Hairline                 | `rgb(24 23 21 / 10%)` or `#E2DFD7` | structural dividers and panel borders                              |
-| Primary cobalt           | `#144B94`, hover `#0F3A75`         | primary actions, active navigation, step numbers, top rules, icons |
-| Accent gold              | `#FFD23F`, ink `#0F1A2B`           | hero status pill and selective editorial accents                   |
-| Illustrative cobalt/gold | `#0077C8`, `#0088E8`, `#FFD100`    | isometric PDF illustration only                                    |
+| Role                | Value                              | Use                                                      |
+| ------------------- | ---------------------------------- | -------------------------------------------------------- |
+| Primary             | `#0052A3`, hover `#003E7E`         | Actions, active step, focus, progress and success toasts |
+| Primary container   | `#E6F0FA`                          | Listen and quiet selected controls                       |
+| Desk                | `#F5F5F7`                          | Sidebar, preview backdrop and grouped panels             |
+| Panel               | `#FFFFFF`                          | Editor, inputs, surfaced cards and dialogs               |
+| Input               | `#E3E3E8`                          | Segmented controls and neutral fills                     |
+| Hover               | `#ECECEE`                          | Neutral hover and success notice surfaces                |
+| Text                | `#1D1D1F`                          | Primary text                                             |
+| Secondary text      | `#4A4A50`                          | Labels, help, metadata and completion icons              |
+| Hairline            | `#DCDCE0`                          | Dividers and surfaced card borders                       |
+| Interactive outline | `#7C7C82`                          | Controls and grouped field containers                    |
+| Error               | `#B41B1B` / `#FDE8E8`              | Errors and destructive actions                           |
+| Warning             | `#7A4A00` with an 8% tint on white | Update, tab and storage warnings                         |
 
-Never use cobalt or gold for body copy. The printed CV artifact remains opaque
-`#FFFFFF` so it reads as paper rather than interface. Dark roles exist in the
-source system, but no dark theme is implemented for the static public site; do
-not enable `prefers-color-scheme` output until contrast, imagery and focus
-states are verified.
+Primary blue is reserved for actions, active navigation, focus, progress and
+success toasts, never body copy. The browser supplies the dark PDF viewer
+chrome; the app does not imitate its controls. Light mode is the only
+implemented theme.
+
+The product owner approved the interactive outline deviation after the proposed
+value missed 3:1 on two surfaces. Measurements and regression evidence live in
+§6.
 
 ### Typography
 
-**Plus Jakarta Sans** carries display and section headlines. **Inter** carries
-navigation, UI labels, body copy and metadata. Newsreader remains reserved for
-the candidate name on the printed CV artifact.
+**Inter** 400, 500, 600 and 700 carries every app role. **JetBrains Mono** 500
+is restricted to file paths, qids and shortcut keycaps. PDF font roles stay in
+§8, and Plus Jakarta Sans remains public-site only.
 
-| Role                   | Specification                                          |
-| ---------------------- | ------------------------------------------------------ |
-| Display, desktop       | Plus Jakarta Sans 700, 52/54, tracking about -0.03 em  |
-| Display, mobile        | Plus Jakarta Sans 700, 34/36, tracking about -0.024 em |
-| Headline large         | Plus Jakarta Sans 700, 28/32                           |
-| Headline medium        | Inter 600, 18/24                                       |
-| Title medium           | Inter 600, 15/22                                       |
-| Body large             | Inter 400, 16/26                                       |
-| Body medium            | Inter 400, 14/22                                       |
-| Body small             | Inter 400, 12/18                                       |
-| Label large            | Inter 500, 13/18                                       |
-| Label medium uppercase | Inter 500-600, 12/16, tracking 1.1 px                  |
+| Role     | Sizes                        | Use                            |
+| -------- | ---------------------------- | ------------------------------ |
+| Display  | 26 px desktop, 22 px compact | Screen and start titles        |
+| Headline | 22 px and 18 px              | Section and card headings      |
+| Title    | 17 px and 14 px              | Card, group and compact titles |
+| Body     | 15 px, 13 px and 12 px       | Answers and supporting copy    |
+| Label    | 14 px, 13 px and 12 px       | Fields, controls and metadata  |
+| Mono     | 14 px and 12 px              | File paths, qids and keycaps   |
+
+Screen titles use 1.25 line height and -0.02 em tracking; compact titles use
+1.27. Card titles use 1.3 and body copy uses 1.6. Start headings balance and
+start paragraphs use pretty wrapping where the browser supports it.
+
+Font files, licensing and local bundling live in §7.
 
 ### Layout and spacing
 
-- Landing pages use a centred `1152px` editorial spread.
-- The home hero uses an asymmetric `1fr / 360px` split with generous separation;
-  it collapses to one column below the desktop breakpoint.
-- Editorial sections use magazine columns divided by hairlines rather than boxed
-  card grids.
-- The home step list forms one translucent trace-paper panel. The enlarged CV
-  preview stands opposite it as crisp opaque paper, so the artifact carries the
-  visual proof.
-- The web workspace target remains a three-zone grid: `220px` step rail,
-  flexible form workspace and `380px` live preview on wide screens.
-- Spacing uses the shared `--space-*` scale in `site/design-tokens.css` on a 4
-  px base unit. Margin, padding and gap declarations use `var(--space-*)`, `0`,
-  `auto` or CSS-wide keywords; fluid roles such as page gutters, hero separation
-  and panel padding are named tokens rather than repeated `clamp()` formulas.
-  The conventions scanner rejects other spacing literals.
+§1 owns the workspace measures and responsive behaviour. Wizard, template and
+question editor screens share the same narrow editor measure. Start screens use
+their own wider launcher measure.
+
+Question editor option fields span the full grid on wide screens and wrap on
+compact screens. Shared spacing lives in `site/design-tokens.css`; components
+consume `--space-*` tokens for margin, padding and gap rather than local
+literals.
 
 ### Elevation, shape and motion
 
-- Drop shadows are forbidden. Hierarchy comes from translucency, paper contrast
-  and hairlines.
-- Structural paper sheets and editorial dividers have square edges. Controls use
-  8 px rounding where recessed and full pills for actions.
-- Transitions are quiet colour/focus feedback around 120 ms. Nothing bounces,
-  floats or pulses. Honour `prefers-reduced-motion`.
+Shadows belong only to the A4 sheet and modal dialogs. Other surfaces use tonal
+zones and 1 px hairlines. Inputs, selects and segmented controls use 6 px
+corners; cards, fieldsets and sidebar rows use 8 px; dialogs and the preview
+sheet use 10 px. Listen, add actions and toggle switches use full pills.
+
+State feedback uses 120 ms with `ease-out`. Surfaces enter over 220 ms with
+`cubic-bezier(0.2, 0, 0, 1)` and exit over 150 ms with
+`cubic-bezier(0.3, 1, 1, 1)`. Dialog and toast entrances apply only when
+`prefers-reduced-motion: no-preference` matches. The reduced-motion rule removes
+transitions.
+
+**Open gap:** dialog parents unmount on close, so dialog exit is immediate
+rather than 150 ms. The product owner chose to preserve mounting and focus
+behaviour. Closing the gap requires a presence refactor with focus and
+reduced-motion tests. Toast notices persist until replaced, so no toast exit
+occurs.
 
 ### Voice, iconography and illustration
 
-- Tone is honest, calm and transparent: state what happens locally and what does
-  not, without hype.
-- Headings and navigation use sentence case. Short section labels may use
-  uppercase tracked Inter.
-- Material Symbols Outlined icons are small cobalt scanning aids, never
-  decoration.
-- The exploded isometric PDF illustration floats directly on the sand surface
-  without a card, frame or explanatory wrapper.
-- Use translucent trace paper for UI panels; keep the CV sheet and
-  `Fictief voorbeeld` preview crisp opaque white.
-- Do not use drop shadows, gradient blobs, nested cards or stark opaque white
-  landing-page panels where trace paper would soften the contrast.
+- Storage copy follows runtime and consent state in
+  [privacy-and-storage.md](privacy-and-storage.md). The interface never claims
+  that unsaved data is saved automatically.
+- Headings and navigation use sentence case. UI copy lives in the locale
+  dictionaries and supports Nederlands and English.
+- Inline SVG icons use Material Symbol paths. Step and question pictograms are
+  decorative and `aria-hidden`; controls keep accessible labels.
+- Listen uses speech synthesis where available. The Shortcuts dialog and
+  [keyboard-shortcuts.md](roadmap/done/keyboard-shortcuts.md) own binding
+  discovery.
+- Editorial illustration belongs to
+  [public-site.md](public-site.md#editorial-design-). The PDF template keeps its
+  separate design in §8.
 
 ---
 
 ## 1. Design principle 🎯
 
 One question = one **card**: question + answer element. Validly completed cards
-show a **green check** top right (Material Symbol `check_circle`).
+show a **neutral check** top right. The interaction model is hybrid: one
+**step** per screen, several cards per step in a **responsive card grid**, and
+scrolling within the step. Short questions take half the width; long ones take
+the full width. A **group** has a heading and a card grid without a frame around
+the group. Progress counts steps, not cards.
 
-**Interaction model (decided): hybrid.** One **step** per screen, several cards
-per step in a **two-column grid**; the form scrolls within the step. Short
-questions take half the width; long ones (textarea, period) take the full width.
-Photos, rating, date and year take half. Staff read along; the customer never
-sees a wall of all questions. The progress bar counts steps, not cards. **No
-cards within cards:** a **group** (e.g. work experience) is a section with a
-heading and a card grid underneath; the group itself has no frame.
+Groups keep their heading accessible without duplicate visible chrome. Child
+labels and help stay with their controls, and a grouped period hides only its
+duplicate card title. Ordinary cards keep the standard title, Listen and check
+path.
 
 ### Layout: desktop first - an app shell
 
-The wizard uses a **fixed application shell**: the window never scrolls. A quiet
-**top bar** stays at the top, a **step rail** stays on the left, and only the
-**main column** scrolls, like familiar desktop apps. The top bar holds the
-brand, the step count ("Stap N van 7"), a segmented progress indicator along its
-bottom edge, the language switcher, the "Voorbeeld" toggle and the
-Vorige/"Volgende: ‹title›" buttons. One segment represents each step: completed
-segments are `primary`, the current segment is gold and taller, and upcoming
-segments use `surface-input`. The language switcher is a quiet segmented radio
-pair, not a dropdown: both available endonyms stay visible and the inactive
-language is one direct tap away. Below 560 px the pair compacts to `NL` / `EN`
-so the bar keeps room for navigation. The brand-only top bar appears on every
-screen (start, wizard, preview, done, editor), so the app always feels like one
-application. A thin wrapper keeps the flex height chain intact between the app
-root and the shell.
+The wizard uses a **fixed application shell**: the window never scrolls. The top
+bar and step rail stay fixed while the main column scrolls. The top bar holds
+the non-wrapping CV-Maker brand, runtime-aware storage status, language switcher
+and navigation. A thin primary progress fill runs along its bottom edge. The
+progressbar exposes numeric step text to assistive technology. The screen header
+leaves step progress to this indicator. Every screen shares this top bar.
 
 Desktop-first application; the desktop window is 1120 × 900 px by default and
 the browser uses the same breakpoints.
 
-| Width          | Layout                                                                                                                                                                                                                                                                                    |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ≥ 1280 px (xl) | **Three zones:** step rail of 220 px on the left, the scrolling main column in the middle, a **live preview rail** on the right (380 px by default, resizable 300-720 px). All fixed except the main column.                                                                              |
-| 900-1279 px    | **Two zones:** step rail + main column. The preview is **not** shown beside the input; a "Voorbeeld" button in the top bar opens it as a side panel (see §9).                                                                                                                             |
-| < 900 px       | The rail leaves the layout and becomes a **fly-out drawer** from the left: a menu button at the left of the top bar opens the full sidebar (steps, storage control, Opnieuw) over a dimming scrim; it closes on step choice, scrim tap, Escape or ×. The preview stays behind the button. |
-| < 560 px       | Cards become one column; the top bar compacts (no Vorige - the drawer covers backward navigation - smaller buttons, truncated "Volgende" title).                                                                                                                                          |
+| Width          | Layout                                                                                                                                                                                                               |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ≥ 1280 px (xl) | **Three zones:** a 240 px step rail, the scrolling main column and a **live preview rail** on the right. The preview defaults to 440 px and resizes from 300 to 720 px. All zones stay fixed except the main column. |
+| 900-1279 px    | **Two zones:** step rail + main column. The top-bar Preview button opens the preview as a side panel (see §9).                                                                                                       |
+| < 900 px       | The rail becomes a **fly-out drawer** from the left. A menu button opens the full sidebar over a dimming scrim; it closes on step choice, scrim tap, Escape or ×. The preview stays behind its button.               |
+| < 560 px       | Cards become one column. The top bar compacts, hides Vorige and truncates the Volgende title. The language pair compacts to `NL` / `EN`.                                                                             |
 
-Below 900 px the top bar hides the "Stap N van 7" text (the in-content "N / 7"
-counter keeps that information) while the segmented indicator remains visible.
-Long "Volgende" titles truncate with an ellipsis, so the bar never overflows.
-The drawer mirrors the preview panel exactly: the same slide-over interaction
-from the other side, so narrow screens have one coherent fly-out idiom instead
-of a second navigation pattern.
+Card grids use one column when the editor cannot fit two `17rem` minimum tracks,
+including when a resized preview narrows the editor. Full-width cards span every
+available track. Photo actions wrap inside their card at narrow widths.
 
-The step rail is a `nav` with `aria-label="Stappen"`; each step is an ordinary
-button with a number and the title; the **active step is a connected paper tab**
-(`aria-current="step"`): a full `surface-desk` background matching the main
-column, a complete `hairline` border and a small folded corner. The shared
-background connects the tab to the main column; the border and fold preserve the
-selected shape without relying on colour alone. Once a step has begun it also
-shows a small **fill tick**: a single tick when the required answers are done, a
-double tick when every field is filled, so progress is visible without leaving
-the step. The rail footer at the bottom-left holds the quiet **storage control**
-(§4) above the **"Opnieuw" button**, separated by a hairline; in a plain browser
-a **"Terug naar de website"** link sits below it and returns to the information
-site - the way to leave the app. Because the drawer carries the whole sidebar,
-the footer stays reachable at every width. The rail is also visible on the
-preview screen, so that the customer can jump directly to a section from there.
+Below 900 px the top bar hides storage status. The accessible progress text
+retains the step information. Long Volgende titles truncate with an ellipsis so
+the bar never overflows. The drawer mirrors the preview panel with the same
+slide-over interaction from the other side.
 
-The start screen shares the same editorial language without the rail: a hero
-with a "Terug naar de website" link (web only) and a gold locality badge above
-the display-size heading, then two trace-paper launcher panels (new CV with a
-cobalt top rule and open PDF with a gold top rule), plus a three-column
-reassurance strip that collapses on narrow screens. Stored-concept cards sit
-between the launcher and the strip, constrained to the same measure as the hero.
+The step rail is a `nav` with a localised accessible label. Each step is an
+ordinary button with an icon, title and metadata. The active step has a solid
+primary fill, matching border, on-primary text and `aria-current="step"`, and
+shows only its number, even when its answers are complete. Inactive completed
+steps show only status; other inactive steps show only their number. A single
+tick reports completed required answers and a double tick reports a fully filled
+step. The accessible button label retains the completion status on the active
+step. The rail footer groups template, storage, Shortcuts and start-over
+controls with hairline separators. Shortcuts opens the same dialog as `?`. A
+plain browser also shows the return link to the information site. Storage
+behaviour belongs to [privacy-and-storage.md](privacy-and-storage.md).
 
-Each wizard screen header shows the step title with a quiet **"N / 7" counter**
-on the right and a hairline rule below - matching the reference's in-content
-header. The visual progress indicator lives only in the top bar; the in-content
-"N / 7" counter is a compact text label, not a second indicator.
+The start screen shares the top bar without the rail. It contains a hero,
+runtime badge and web-only return link, followed by two task-led choice rows for
+creating a CV and opening a CV-Maker PDF, stored draft cards when present, and
+one plain privacy note. The choice rows stack their actions below the supporting
+copy on compact screens. These sections use the ClearCV surfaces owned above.
 
-The wizard uses the **Macaw & Sand** tokens in §2: cobalt primary, gold accents,
-trace-paper chrome and the self-hosted Inter / Plus Jakarta Sans pairing bundled
-under `src/ui/fonts/`. Component behaviour (focus, hover and pressed states,
-accessible contrasts, state layers) is kept; the palette and typography follow
-the editorial system.
+Each wizard screen header shows the step title and a hairline rule, with one
+icon-only Listen control for the step instructions where speech synthesis
+exists. Question titles carry no Listen controls. The top bar owns visual and
+accessible progress. This section owns shell behaviour and responsive measures.
+The ClearCV overview owns visual token values.
 
 ---
 
 ## 2. Token structure 🎨
 
-Tokens follow a three-level arrangement: **reference → system → component**. In
-the code, only system tokens end up as CSS custom properties; components refer
-exclusively to tokens, never to hex codes.
+Tokens follow a three-level arrangement: **reference → system → component**.
+`src/ui/app-styles.css` defines application custom properties in `:root`, and
+components consume them through `var()`. `site/design-tokens.css` owns the
+shared `--space-*` scale and target sizes. Public-site tokens remain owned by
+[public-site.md](public-site.md#editorial-design-).
 
-### Colour tokens (light theme)
+### Visual roles
 
-Warm neutrals with a single cobalt primary, from the editorial system.
-Components refer to token names, never to hex codes.
+The ClearCV overview owns colour, typography, radius, shadow and motion values.
+§1 owns workspace measures, and §6 owns contrast evidence.
 
-| Token                        | Value                    | Use in the app                                                                                      |
-| ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `color.primary`              | `#144B94`                | Primary button, focus ring, progress bar, active step marker, required `*`, step numbers            |
-| `color.primary-hover`        | `#0F3A75`                | Hover/pressed state of the primary button                                                           |
-| `color.on-primary`           | `#FFFFFF`                | Text/icons on primary                                                                               |
-| `color.accent`               | `#FFD23F`, ink `#0F1A2B` | Selective accents only (e.g. the A4 badge, text selection)                                          |
-| `color.surface-desk`         | `#EFECE6`                | Page background, main column, preview rail background and the selected step tab                     |
-| `color.surface-panel`        | `#FFFFFF`                | Cards, dialogs and crisp paper surfaces                                                             |
-| `color.panel-trace`          | `#FFFFFF` at 55-60%      | Translucent chrome in the flow: top bar, step rail. Floating overlays stay opaque                   |
-| `color.surface-input`        | `#F5F3EE`                | Recessed inputs, neutral fills, progress track                                                      |
-| `color.surface-hover`        | `#EAE6DE`                | Hover state on neutral controls                                                                     |
-| `color.on-surface`           | `#181715`                | Question text, labels, headings                                                                     |
-| `color.on-surface-secondary` | `#5A5853`                | Placeholders, help text, secondary labels                                                           |
-| `color.hairline`             | `#E2DFD7`                | Card borders and quiet dividers                                                                     |
-| `color.ink-hairline`         | `rgb(24 23 21 / 10%)`    | Structural chrome rules (top bar, rail, headers)                                                    |
-| `color.ink-rule`             | `#181715`                | Strong rules, e.g. the header rule inside the A4 preview                                            |
-| `custom.color.success`       | `#17613A`                | Green check on completed cards _(custom role - recorded as a system token with the same contracts)_ |
+### Stacking and overlays
 
-### Typography
+Stacking uses named `--z-*` custom properties in `:root`; components never take
+a numeric `z-index`. Scrims and dialog tints derive from `--on-surface` through
+`color-mix`. Drawer, preview and dialog surfaces stay opaque while their scrims
+provide the translucent layer.
 
-The app uses the same self-hosted pairing as the public site, bundled as woff2
-under `src/ui/fonts/` (OFL licence, `font-display: swap`, latin subset, zero
-external requests - the offline/GDPR constraint in §7 still holds):
+### Component state
 
-- **Plus Jakarta Sans** 600/700 - brand, screen titles, dialog titles.
-- **Inter** 400/500/600 - navigation, labels, body copy, metadata.
+Neutral hover uses `surface-hover`. Selected and active controls use the primary
+roles, including native choice accents and switch fills. Keyboard focus uses a
+visible primary outline. Disabled buttons expose their state programmatically as
+well as visually.
 
-Newsreader remains reserved for the candidate's name on the printed CV sheet
-only. Sizes stay close to the current scale; the mockup's tighter tracking and
-smaller body sizes are not ported.
-
-### Shape and elevation
-
-- Inputs: recessed fill (`surface-input`), no border, `rounded-lg`, focus =
-  `surface-panel` background + 2 px `primary` ring.
-- Cards/panels: corner radius 8 px, **hairline** border 1 px `color.hairline`,
-  no shadow. No frame around a group.
-- Buttons: pill (`rounded-full`); primary = `primary`/`on-primary`, secondary =
-  text or `surface-input` fill.
-- Chrome (top bar, step rail) uses translucent trace-paper panels over the sand
-  desk; cards and dialogs stay crisp white. The selected rail item shares the
-  main column's `surface-desk` background, with a full `hairline` border and a
-  folded corner, never a shadow. Drop shadows are forbidden because hierarchy
-  comes from translucency, paper contrast and hairlines.
-- Translucency only works over the uniform desk. When chrome leaves the flow and
-  floats over arbitrary content - the step-rail drawer below 900 px, the preview
-  rail below 1280 px - the surface switches to an opaque token: `surface-panel`
-  for the drawer, `surface-desk` for the preview rail.
-- Stacking is a named scale: `--z-preview-actions` (10) through `--z-skip-link`
-  (40) in `:root`; elements never take a numeric `z-index`. Scrims and backdrop
-  tints are tokens too: `--scrim` and `--selection` derive their hue from
-  `--on-surface` and `--gold` via `color-mix`.
-- Hover on neutral controls: `surface-hover`; state layers stay in `on-surface`
-  (8% hover, 12% focus/pressed).
+All native selects compose `src/ui-preact/primitives/select-control.tsx`, whose
+wrapper owns the arrow and inline-end space because WebKit otherwise collapses
+select padding and minimum height. Date inputs compensate for WebKit’s fixed
+native line-box overhead with a dedicated token, not a root-relative spacing
+token. Removing internal datetime padding preserves the shared minimum height
+and alignment with adjacent text controls as root and control font sizes grow.
 
 ---
 
 ## 3. Anatomy of a card 🧩
 
 ```
-┌──────────────────────────────────────────────┐
-│                                   ✓          │ ◄ success check (only when validly completed)
-│  Wat is je volledige naam?                   │ ◄ title-medium
-│                                              │
-│  Jouw antwoord______________________         │ ◄ recessed input field
-└──────────────────────────────────────────────┘
+                                    ✓           ◄ completion check (only when validly completed)
+ Volledige naam                                 ◄ title-large
+
+ Jouw antwoord______________________            ◄ outlined input field
 ```
 
-- **Check:** Material Symbol `check_circle` in `custom.color.success`, 20 px,
-  top right, `aria-label="Ingevuld"`. Fade-in 150 ms. Appears as soon as the
-  card is valid (text non-empty; radio/select/pick list: ≥ 1 choice; year: four
-  digits within `min`/`max`).
-- **Spacing:** cards 12 px apart; question → answer 12 px; radio options 8 px.
-  Same distances within a group.
+- **Surface:** ordinary question cards have no outer border, background or
+  padding. The answer control owns its outline. Grouped periods and Quick add
+  keep their composite container borders; non-question cards keep the base
+  surfaced card.
+- **Check:** Material Symbol `check_circle` in the secondary text role, 20 px,
+  top right, with localised visually-hidden status text. It appears as soon as
+  the card is valid: text is non-empty, a choice control has at least one
+  selection, or a year has four digits within `min`/`max`. Its entrance uses the
+  state-motion token owned above.
+- **Spacing:** card, question, answer and option gaps consume the shared
+  `--space-*` tokens. Group members use the same scale.
 
 ## 4. Components 🧱
 
-| Question type    | Component                                           | Details                                                                                                                                                                                                                                   |
-| ---------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Short/long text  | **Recessed text field**                             | Fill `surface-input`, no border, `rounded-lg`; focus = `surface-panel` + 2 px `primary` ring; placeholder in `on-surface-secondary`                                                                                                       |
-| Single choice    | **Radio button**                                    | 20 px, border `hairline`; selected: dot in `primary`; the label is clickable; click area ≥ 44×44 px                                                                                                                                       |
-| Year             | **Text field with digit mask**                      | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners or scrolling behaviour. Placeholder `JJJJ`. Error message below the field for an invalid year. Applies to the graduation year and the certificate year. |
-| Free input       | **Textarea**                                        | Skills: one per line, no selection list. The placeholder gives at most an example.                                                                                                                                                        |
-| Period "from-to" | Month pickers + year fields + **Checkbox "tot nu"** | Per endpoint a month `<select>` and a year digit field (`YYYY` alone is allowed); checked = second endpoint disabled and `tot = "heden"` recorded                                                                                         |
-| Photo            | **Avatar** + **Neutral pill button**                | Round preview 64 px, button "Foto kiezen" (`surface-input` fill, `surface-hover` on hover); removal via the `close` symbol on the preview. Half-width card, so that the contact grid has no empty cell.                                   |
-| Primary action   | **Filled pill button**                              | Container `primary`, label `on-primary`, hover `primary-hover`                                                                                                                                                                            |
-| Secondary action | **Text button**                                     | Label in `on-surface-secondary`, hover `on-surface`                                                                                                                                                                                       |
-| Progress         | **Segmented step indicator** + **step rail**        | One segment per step: completed `primary`, current gold and taller, upcoming `surface-input`; percentage = current step number / total steps. The clickable step rail sits on the left (desktop) or in the drawer (narrow).               |
+| Question type    | Component                                                          | Details                                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Short/long text  | **Outlined text field**                                            | Uses the shared input surface, interactive outline, small radius and primary focus ring owned above.                                                                                                                                                                                                    |
+| Single choice    | **Radio button**                                                   | The selected dot uses the primary role, the label is clickable, and the choice row uses the shared target size.                                                                                                                                                                                         |
+| Year             | **Text field with digit mask**                                     | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners or scrolling behaviour. Placeholder `JJJJ`. An invalid year shows an error below the field. This applies to graduation and certificate years.                                                                         |
+| Free input       | **Textarea**                                                       | Skills use one item per line without a selection list. The placeholder gives at most one example.                                                                                                                                                                                                       |
+| Period "from-to" | Month pickers + year fields + **Still working (present) checkbox** | From, Still working and To share one bordered container. Each endpoint has a month `<select>` and a year digit field. `YYYY` alone is allowed. Checked hides and disables To, preserves its draft for revival and records `tot = "heden"`. Native checkbox semantics remain; the switch is visual only. |
+| Photo            | **Avatar** + **Outlined button**                                   | Round 64 px preview with labelled choose and trash removal controls. The half-width card keeps the contact grid without an empty cell.                                                                                                                                                                  |
+| Primary action   | **Filled button**                                                  | Primary background and on-primary label, with shared hover and focus roles.                                                                                                                                                                                                                             |
+| Secondary action | **Outlined button**                                                | Secondary label, interactive outline and neutral hover from the shared roles.                                                                                                                                                                                                                           |
+| Progress         | **Progress bar** + **step rail**                                   | The primary fill shows the current step fraction. Rail buttons expose current and completion status; §1 owns their placement.                                                                                                                                                                           |
 
-State layers everywhere: hover 8%, focus/pressed 12%, in `on-surface` (on cards)
-or `primary` (on selections and buttons).
+Hover, selected and focus treatments use shared semantic tokens. Disabled
+buttons use reduced opacity and the default cursor. Component rules do not
+introduce local colour values.
+
+Default-set textareas may compose Quick add suggestions in the same bordered
+container. Suggestions append through the normal answer path, respect
+`maxLength` and announce locally. Custom question sets receive no suggestions.
 
 ---
 
 ## 5. States ✅
 
-| State                | Visual                                               |
-| -------------------- | ---------------------------------------------------- |
-| Empty                | Neutral card, no check                               |
-| Validly completed    | Green check at the top right                         |
-| Error (needed later) | Input ring/border in `error` + error text in `error` |
+| State             | Visual                                      |
+| ----------------- | ------------------------------------------- |
+| Empty             | No outer question-card box or check         |
+| Validly completed | Secondary check, no outer question-card box |
+| Error             | Error outline, inner padding and error text |
 
-Resume and shutdown screens use the same card approach: one card, one question,
-buttons stacked.
+Resume and shutdown screens retain the surfaced base card: one card, one
+question, buttons stacked.
 
 ## 6. Accessibility ♿
 
-- Contrast: `on-surface` (`#181715`) on white ≈ 15:1; `primary` (`#144B94`) on
-  white ≈ 8:1 - WCAG AA achieved. `on-surface-secondary` (`#5A5853`) on white ≈
-  7:1, also AA.
-- The check is never the only information carrier: `aria-label="Ingevuld"` and
-  the segmented progressbar report the status to screen readers. Segment
-  graphics are `aria-hidden`; the progressbar keeps the numeric step text.
-- Full keyboard navigation; focus order card by card; visible focus outline in
-  `primary`. The step rail consists of ordinary buttons with
-  `aria-current="step"` on the active step. Its full border and folded corner
-  preserve the selected shape without colour alone.
-- A skip link at the start jumps focus straight to the main column, so keyboard
-  users bypass the rail and top bar in one Tab. Every step also repeats the
+`tests/clearcv-theme_test.ts` computes WCAG relative-luminance ratios and pins
+these minimum levels for the core pairs.
+
+| Pair                                                  | Required ratio |
+| ----------------------------------------------------- | -------------- |
+| Primary text on white, desk and hover surfaces        | At least 7:1   |
+| Secondary text on white and desk surfaces             | At least 7:1   |
+| Primary and on-primary, in both directions            | At least 7:1   |
+| Primary on primary container                          | At least 4.5:1 |
+| Pinned error text/container pairs                     | At least 4.5:1 |
+| Interactive outline on white, desk and input surfaces | At least 3:1   |
+
+The proposed `#8E8E93` outline measures 2.99:1 on `#F5F5F7` and 2.55:1 on
+`#E3E3E8`, so it fails the 3:1 non-text threshold. The product owner approved
+`#7C7C82`, which measures 3.81:1 and 3.24:1 on those surfaces and also passes on
+white. The test asserts both sides of this deviation.
+
+- The check is never the only information carrier. Its localised visually-hidden
+  status text and the progressbar's numeric step text report status to screen
+  readers. The visual progress fill is `aria-hidden`.
+- Keyboard navigation follows card order with a visible primary focus outline.
+  Step rail entries are ordinary buttons with `aria-current="step"` on the
+  active step. Its solid fill and border expose the selected state.
+- A skip link jumps focus to the main column. Every step also repeats
   Vorige/Volgende navigation in a footer bar, so a long step never requires a
   Shift+Tab journey back to the top.
 - Fly-out panels (step drawer, preview panel) keep Tab inside while open, so
   focus cannot escape to the page behind the scrim.
-- A small chord set covers the repeated actions: Ctrl+Alt with an arrow key
-  moves a step, Ctrl+Alt+S saves the draft, Ctrl+Alt+E exports the PDF and `?`
-  opens a dialog listing every binding. Chords never fire while focus sits in a
-  text field. Scope:
+- Field help keeps a stable id referenced by its control or composite group with
+  `aria-describedby`; year fields retain both help and error ids. Conditional
+  visibility derives from the current answers at the question card, so separate
+  wizard instances cannot hide each other's fields.
+- Locale choices expose full and short language names.
+- Step and question removal in the editor uses the shared native modal in
+  `src/ui-preact/primitives/modal-dialog.tsx`. `showModal()` supplies the top
+  layer, Escape dismissal and background inertness. The primitive focuses the
+  safe action and wraps Tab at the action edges. Cleanup closes the dialog
+  before returning focus to the opener so the browser has released background
+  inertness. Chromium can otherwise move focus to `<body>` at those edges.
+  Keydowns stay isolated from global shortcuts. The browser baseline is Safari
+  15.4+ ([MDN][dialog-support], checked 2026-12-28). Multi-control fields use
+  labelled groups, and h1, h2 and h3 headings expose the editor hierarchy.
+  Stable editor row keys preserve surviving rows and disclosure state when ids
+  change or rows are removed.
+- Remove actions for steps, questions and options, plus stored-draft actions,
+  include context in their accessible names. Stored draft card titles include
+  their list position.
+- Ctrl+Alt with an arrow key moves a step, Ctrl+Alt+S saves the draft,
+  Ctrl+Alt+E exports the PDF and `?` opens a dialog listing every binding.
+  Chords never fire while focus sits in a text field. Scope:
   [keyboard-shortcuts.md](roadmap/done/keyboard-shortcuts.md).
-- A listen button beside each step intro and question label speaks the text
-  through the browser's speech synthesis in the resolved question language. The
-  control renders only where speech synthesis exists and picks the closest
-  available voice. Scope:
+- One icon-only Listen button in the step title row reads the step instructions
+  through browser speech synthesis in the resolved question language. It has a
+  localised accessible name, renders only where speech synthesis exists and
+  picks the closest available voice. Question titles have no Listen buttons,
+  automatic focus speech or added Tab stops. Scope:
   [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md).
-- Step rail entries and question cards carry decorative pictograms so the wizard
-  can be scanned without reading every label. The icons are `aria-hidden` and
-  never carry meaning alone; unknown step ids fall back to a generic help glyph.
-  Scope:
+- Step rail entries and question cards carry decorative pictograms. The icons
+  are `aria-hidden` and never carry meaning alone; unknown step ids fall back to
+  a generic help glyph. Scope:
   [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md).
-- Click area of all choice elements ≥ 44×44 px.
+- Interactive targets use the shared 44 px minimum. Structural tests verify DOM
+  order and `tabindex`. Real keystrokes and focus movement still require manual
+  testing in the running WKWebView app; simulated `KeyboardEvent`s do not move
+  native focus (`AGENTS.md`).
 
 ## 7. Assets and implementation notes 🗂️
 
-- **Offline mandatory:** the app runs locally and must not make any external
-  calls - therefore no Google CDN links (not even
-  `<link href="fonts.googleapis…">`). This is also the GDPR-safe route: loading
-  Google fonts from their CDN sends IP addresses to Google and has already led
-  to a complaint in the EU.
-- **Icons:** the implemented check/add icons are inline SVG paths in the Preact
-  components, so no icon-font dependency or network font is needed.
-- **Logo:** a white document with a gold profile silhouette on a cobalt
-  background. The shapes are large and flat, so that the brand mark remains
-  legible at favicon and dock size. `src/ui/favicon.svg` is the vector source;
-  `assets/icons/` contains the rendered app icons, regenerated from it.
-- **Fonts:** self-hosted woff2 under `src/ui/fonts/` - Inter 400/500/600 and
-  Plus Jakarta Sans 600/700 with the OFL licence, the same files the public site
-  uses under `site/fonts/`. Vite bundles them as local assets; no external font
-  request is made or acceptable (see the offline/GDPR note above).
+- **Offline mandatory:** the app runs locally and makes no external calls.
+  Google CDN links are forbidden, including font stylesheets. Loading Google
+  fonts from their CDN sends IP addresses to Google and has already led to a
+  complaint in the EU.
+- **Icons:** implemented check, add, disclosure and control icons are inline SVG
+  paths in the Preact components. No icon-font dependency or network font is
+  needed.
+- **Brand assets:** `src/ui/favicon.svg` is the vector source and
+  `assets/icons/` contains the rendered app icons. [PRODUCT.md](../PRODUCT.md)
+  owns the ClearCV brand boundary.
+- **Fonts:** the ClearCV overview owns family roles. Self-hosted woff2 files and
+  their OFL licence live under `src/ui/fonts/`; Vite bundles them as local
+  assets. Public-site font facts remain in
+  [public-site.md](public-site.md#editorial-design-).
 - `site/design-tokens.css` owns the shared `--space-*` scale and fluid spacing
-  roles. `src/ui/app-styles.css` and `site/site.css` consume it through their
-  stylesheet links and refer only to tokens.
-- Cards are small typed Preact field components behind the `AnswerField`
-  dispatch; shared chrome (shell, rail, dialogs, buttons) lives in separate
-  components.
-- Layout: two-column card grid on wide screens, one column on narrow screens;
-  the wizard uses the available width (three zones on ≥ 1280 px, see §1).
-- The browser storage control is deliberately quiet: a small footnote in the
-  rail footer with `aria-live="polite"`, not a card in the step content. PDF
-  export is the primary way to keep a CV; on-device saving is a secondary opt-in
-  convenience and may never look pushed. A one-line state text is always
-  visible, **Bewaar op dit apparaat** is a small outlined opt-in button,
-  withdrawal is an even quieter text button that asks confirmation, and failures
-  appear inline with `role="alert"`.
-- Deliberate deviations from the earlier M3/Forms design (hairline borders
-  instead of outlines, recessed inputs instead of underlines, cobalt primary
-  instead of purple, trace-paper chrome instead of solid panels) are recorded
-  here - not as bugs.
+  roles. `src/ui/app-styles.css` and `site/site.css` consume those tokens.
+- `AnswerField` dispatches to small typed field components. Shared primitives in
+  `src/ui-preact/primitives/` keep native controls and compose variant classes
+  with caller classes, so custom styling does not require a UI library.
+- §1 owns the responsive card grid and workspace layout.
+- The browser storage control stays quiet in the rail footer. The top bar
+  repeats its runtime-aware status. PDF export remains the primary way to keep a
+  CV, and on-device saving remains an explicit opt-in. The storage and privacy
+  contract lives in [privacy-and-storage.md](privacy-and-storage.md).
 
 ---
 
 ## 8. PDF template (separate from the wizard) 📄
 
 The PDF template is a separate design and follows
-`docs/voorbeeld-aletta-jacobs-cv-nl.jpeg`, not the tokens of the wizard - the
-palette update in §2 applies to the wizard UI only and must not change the PDF
-output:
+`docs/voorbeeld-aletta-jacobs-cv-nl.jpeg`, not ClearCV. The application system
+in this document must not change PDF output:
 
+- **Fonts:** the renderer embeds PDF standard Helvetica regular, bold and
+  oblique (`src/pdf/fonts.ts`).
 - Dark header band with name and job title; round photo top left.
 - **Grey sidebar** from the left page edge to the bottom of the band, full page
   height. 184 pt wide (31% of A4); text keeps 20 pt from both edges.
@@ -436,24 +429,25 @@ layout adds a renderer to the registry.
 
 ## 9. Preview before export 👁
 
-**Placement:** on wide screens (≥ 1280 px) the preview lives in the right-hand
-**live preview rail** (380 px column in the fixed shell, A4 aspect) beside the
-main column. The rail's left edge carries a drag handle: dragging it or using
-the arrow keys resizes the column between 300 and 720 px, and the chosen width
-persists on the device. Its header shows the "Live voorbeeld" title with a quiet
-**A4 badge** and the × close control. It shows the same real PDF render as the
-export - debounced on each change, with the previous render staying visible
-while the next one is generated. The rail **closes on wide screens too**: the ×
-button collapses the column and the "Voorbeeld" toggle appears in the top bar to
-bring it back. When there is not enough screen real estate, the preview starts
-**hidden behind that "Voorbeeld" button**: it opens the same rail as a fixed
-side panel. The panel closes with the familiar **× icon button** (aria-label
-"Sluiten") or, as a panel, Escape. Focus follows the standard disclosure
-pattern: it enters the panel only when the customer activated the toggle, and
+**Placement:** on wide screens the preview lives in the right-hand **live
+preview rail** beside the main column. §1 owns workspace placement, the default
+width and resizing bounds. The rail's left edge carries a drag handle: dragging
+it or using the arrow keys resizes the column, and the chosen width persists on
+the device. The middle scroll frame and the handle share the rail's left edge,
+keeping the scrollbar flush with the indicator at every width. Its header shows
+the localised Preview title, a quiet **A4 badge** and the × close control. It
+shows the same real PDF render as the export, debounced on each change, with the
+previous render staying visible while the next one is generated.
+
+The rail **closes on wide screens too**: the × button collapses the column and
+the Preview toggle appears in the top bar to bring it back. On narrower screens
+the same toggle opens the rail as a fixed side panel. The panel closes with the
+× icon button or Escape. Focus enters the panel only after toggle activation and
 returns to the toggle only when it was inside the closing panel, so
-availability- or navigation-driven changes never steal focus. The rail only
-renders while it is actually visible - when the column or panel is closed, no
-PDF is generated.
+availability- or navigation-driven changes never steal focus.
+
+Closing the column or panel clears the current preview and prevents PDF
+generation until the preview opens again.
 
 The preview is a **real PDF preview**, not an HTML approximation: the shared PDF
 renderer produces the same bytes as the export and the UI displays them in an
@@ -472,9 +466,11 @@ renders locally. The preview is read-only.
   the preview and never clears anything. A current successful export is required
   before the finish button becomes enabled; editing afterwards makes that export
   stale.
-- **Confirmation:** "Afronden en gegevens wissen" opens a basic dialog (title 24
-  px, supporting text, actions at the bottom right) with "Annuleren" and "Ja,
-  afronden". The warning says that finishing itself saves no PDF, that the data
-  will be removed from the computer and that an earlier exported PDF can be
-  reopened for further editing. Cancelling or Escape aborts completion; the
-  focus remains in the dialog and then returns to the button.
+- **Confirmation:** "Afronden en gegevens wissen" opens the shared modal dialog
+  with supporting text, bottom-right actions, "Annuleren" and "Ja, afronden".
+  The warning says that finishing itself saves no PDF, that the data will be
+  removed from the computer and that an earlier exported PDF can be reopened for
+  further editing. Cancelling or Escape aborts completion; the focus remains in
+  the dialog and then returns to the button.
+
+[dialog-support]: https://developer.mozilla.org/docs/Web/API/HTMLDialogElement/showModal#browser_compatibility

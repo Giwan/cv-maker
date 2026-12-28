@@ -15,10 +15,11 @@ export function ListenButton({ parts }: ListenButtonProps) {
   if (!speechSupported() || !hasMessage(utterance)) return null;
   return (
     <TextButton
-      className="text-button listen-button"
+      className="listen-button"
       iconPath={SPEAKER_ICON_PATH}
       iconSize={16}
-      label={strings.common.listen}
+      label=""
+      ariaLabel={strings.common.listenInstructions}
       onClick={withValue(utterance, speak)}
     />
   );

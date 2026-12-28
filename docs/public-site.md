@@ -124,9 +124,11 @@ is labelled as such in English copy.
 
 ## Editorial design ✅
 
-The site implements the **Macaw & Sand** editorial system defined in
-[design.md](design.md#editorial-system---macaw--sand); the application shell
-shares the same tokens and font pairing.
+The site implements the **Macaw & Sand** editorial system owned by this section.
+The Preact application uses **ClearCV** from
+[design.md](design.md#clearcv-application-system). The surfaces share the
+`--space-*` scale in `site/design-tokens.css`; their colour, typography and
+component tokens remain separate.
 
 - **Type**: self-hosted **Plus Jakarta Sans** (display/headlines, 600/700) and
   **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the

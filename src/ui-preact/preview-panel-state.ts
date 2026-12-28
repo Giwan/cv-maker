@@ -2,6 +2,7 @@ import type {
   PreviewPanelView,
   PreviewPanelVisibility,
 } from "../types/ui/panels.ts";
+import type { PreviewOverlayInput } from "../types/ui/preview.ts";
 
 export const INITIAL_PREVIEW_PANEL_VISIBILITY: PreviewPanelVisibility = {
   overlayOpen: false,
@@ -11,6 +12,12 @@ export const INITIAL_PREVIEW_PANEL_VISIBILITY: PreviewPanelVisibility = {
 export function isPreviewPanelOpen(view: PreviewPanelView): boolean {
   if (!view.available) return false;
   return view.wide ? !view.hiddenOnWide : view.overlayOpen;
+}
+
+export function isOverlayPreviewOpen(
+  { open, wide }: PreviewOverlayInput,
+): boolean {
+  return open && !wide;
 }
 
 export function isPreviewPanelToggleVisible(view: PreviewPanelView): boolean {

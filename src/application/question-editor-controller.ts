@@ -6,6 +6,7 @@ import { QUESTION_TYPE } from "../constants/questions.ts";
 import { assert, hasContent, isPresent, orEmpty } from "../guards.ts";
 import { isGroup, isOptionQuestion } from "../question-type.ts";
 import { copyValue, freezeDeep } from "./immutable.ts";
+import { createEditorKeyRegistry } from "./editor-key-registry.ts";
 import { setCanonicalLocale } from "./question-locales.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
 import type {
@@ -71,6 +72,7 @@ export function createQuestionEditorController(
   let draft = copyValue(initial);
   let revision = 0;
   const listeners = new Set<() => void>();
+  const keys = createEditorKeyRegistry(initial);
 
   function emit(): void {
     revision += 1;
@@ -125,12 +127,15 @@ export function createQuestionEditorController(
   return {
     snapshot: () => freezeDeep(copyValue(draft)),
     revision: () => revision,
+    stepKey: (stepIndex: number) => keys.stepKey(stepIndex),
+    questionKey: (location: QuestionLocation) => keys.questionKey(location),
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     replace(next: QuestionSet): void {
       draft = copyValue(next);
+      keys.reset(next);
       emit();
     },
     updateQuestion,
@@ -151,10 +156,12 @@ export function createQuestionEditorController(
         title: options.newStepTitle(setCanonicalLocale(draft)),
         questions: [],
       });
+      keys.addStep();
       emit();
     },
     removeStep(stepIndex: number): void {
       draft.steps.splice(stepIndex, 1);
+      keys.removeStep(stepIndex);
       emit();
     },
     addQuestion(stepIndex: number, parentPath: number[] = []): void {
@@ -169,11 +176,13 @@ export function createQuestionEditorController(
           generatedId(EDITOR_QUESTION_ID_PREFIX, usedQuestionIds(draft)),
         ),
       );
+      keys.addQuestion(stepIndex, parentPath);
       emit();
     },
     removeQuestion(location: QuestionLocation): void {
       const index = location.questionPath[location.questionPath.length - 1];
       questionContainer(location).splice(index, 1);
+      keys.removeQuestion(location);
       emit();
     },
     prepareSave(now: Date): void {

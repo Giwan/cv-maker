@@ -13,7 +13,9 @@ export const PREVIEW_RAIL_ID = "live-preview";
 
 export const PREVIEW_RAIL_WIDTH_STORAGE_KEY = "preview-rail-width";
 
-export const PREVIEW_RAIL_DEFAULT_WIDTH_PX = 380;
+export const PREVIEW_RAIL_WIDTH_PROPERTY = "--preview-rail-width";
+
+export const PREVIEW_RAIL_DEFAULT_WIDTH_PX = 440;
 
 export const PREVIEW_RAIL_MIN_WIDTH_PX = 300;
 

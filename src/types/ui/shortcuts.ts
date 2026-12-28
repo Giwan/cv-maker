@@ -26,6 +26,10 @@ export interface ShortcutHandlers {
   help(): void;
 }
 
+export interface SidebarShortcutsProps {
+  onOpen(): void;
+}
+
 export interface ShortcutsDialogProps {
   onClose(): void;
 }

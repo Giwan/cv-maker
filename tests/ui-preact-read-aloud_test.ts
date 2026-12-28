@@ -75,30 +75,52 @@ function must(element: Element | null, what: string): Element {
   return element;
 }
 
-Deno.test("de wizard biedt luisterknoppen bij stap en vragen", async () => {
+function stepListenButton(root: Element): Element {
+  return must(
+    root.querySelector(".app-header__row .app-header__tools .listen-button"),
+    "stapluisterknop",
+  );
+}
+
+Deno.test("de wizard biedt alleen een luisterknop voor de stapinstructies", async () => {
   const speech = stubSpeech();
   try {
     const root = renderWizard(DUTCH_LOCALE);
     await flushEffects();
-    const questionButton = must(
-      root.querySelector(".cards .card .listen-button"),
-      "vraagluisterknop",
-    );
-    await clickIn(questionButton);
-    assertEquals(speech.spoken.length, 1);
-    assertIncludes(speech.spoken[0].text, "Wat is je volledige naam?");
-    assertEquals(speech.spoken[0].lang, "nl-NL");
+    assertEquals(speech.spoken.length, 0);
+    assertEquals(root.querySelectorAll(".listen-button").length, 1);
+    assertEquals(root.querySelector(".cards .listen-button"), null);
+    assertEquals(root.querySelector(".screen-subtitle .listen-button"), null);
 
-    const stepButton = must(
-      root.querySelector(".screen-subtitle .listen-button"),
-      "stapluisterknop",
-    );
-    await clickIn(stepButton);
-    assertEquals(speech.spoken.length, 2);
-    assertIncludes(speech.spoken[1].text, "Contactgegevens");
-    assertIncludes(speech.spoken[1].text, "werkgever");
-    assertEquals(speech.spoken[1].lang, "nl-NL");
+    await clickIn(stepListenButton(root));
+    assertEquals(speech.spoken.length, 1);
+    assertIncludes(speech.spoken[0].text, "Contactgegevens");
+    assertIncludes(speech.spoken[0].text, "werkgever");
+    assertEquals(speech.spoken[0].lang, "nl-NL");
     assert(speech.synth.cancelled > 0, "vorige frase wordt niet gestopt");
+  } finally {
+    speech.restore();
+  }
+});
+
+Deno.test("de luisterknop is alleen een icoon zonder extra titel-tabstops", async () => {
+  const speech = stubSpeech();
+  try {
+    const root = renderWizard(DUTCH_LOCALE);
+    await flushEffects();
+    const button = stepListenButton(root);
+    assertEquals(button.textContent.trim(), "");
+    assert(button.querySelector("svg"));
+    assertEquals(
+      button.getAttribute("aria-label"),
+      "Luister naar de instructies",
+    );
+
+    const titles = [...root.querySelectorAll(".screen-title, .card-title")];
+    assert(titles.length > 0);
+    for (const title of titles) {
+      assertEquals(title.getAttribute("tabindex") === "0", false);
+    }
   } finally {
     speech.restore();
   }
@@ -109,12 +131,10 @@ Deno.test("de voorlees stem volgt de vraagtaal", async () => {
   try {
     const root = renderWizard(BRITISH_ENGLISH_LOCALE);
     await flushEffects();
-    const button = must(
-      root.querySelector(".cards .card .listen-button"),
-      "vraagluisterknop",
-    );
+    const button = stepListenButton(root);
+    assertEquals(button.getAttribute("aria-label"), "Listen to instructions");
     await clickIn(button);
-    assertIncludes(speech.spoken[0].text, "What is your full name?");
+    assertIncludes(speech.spoken[0].text, "Contact details");
     assertEquals(speech.spoken[0].lang, "en-GB");
     assertEquals(
       (speech.spoken[0].voice as { lang: string }).lang,

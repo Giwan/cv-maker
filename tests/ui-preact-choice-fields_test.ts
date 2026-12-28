@@ -24,6 +24,7 @@ import { focusedInHarness } from "./preact-harness.ts";
 import type { AnswerFieldProps } from "../src/types/ui/fields.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { UI_CLASS } from "../src/constants/ui.ts";
 
 type FieldComponent = (props: AnswerFieldProps) => Element;
 
@@ -184,6 +185,28 @@ Deno.test("preact select field: value binding selects the matching option and ch
   assertEquals(select.getAttribute("aria-labelledby"), "titel-test-vraag");
   await selectIn(select, "Amsterdam");
   assertEquals(sets, ["Amsterdam"]);
+});
+
+Deno.test("preact select field: the native select uses the shared control wrapper", () => {
+  const { root } = selectBuild("Utrecht");
+  const select = must(root.querySelector("select"), "select");
+
+  assertEquals(select.tagName.toLowerCase(), "select");
+  assertEquals(
+    select.parentElement?.getAttribute("class"),
+    UI_CLASS.selectControl,
+  );
+});
+
+Deno.test("preact select field: an externally changed answer re-renders the selection", async () => {
+  const { root, setExternal } = selectBuild("Utrecht");
+
+  await setExternal("Amsterdam");
+
+  assertEquals(
+    inputValue(must(root.querySelector("select"), "select")),
+    "Amsterdam",
+  );
 });
 
 function ratingBuild(value: unknown) {

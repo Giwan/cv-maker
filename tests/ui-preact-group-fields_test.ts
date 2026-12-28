@@ -122,6 +122,24 @@ Deno.test("preact group field: card for a group has role group and aria-labelled
   assertEquals(card.getAttribute("data-qid"), "werk");
 });
 
+Deno.test("preact group field: the section title stays accessible without duplicate visible chrome", () => {
+  const doc = createPreactDocument();
+  const question = makeGroupQuestion();
+  const root = renderInto(
+    doc,
+    h(FieldCard as never, { question, filled: false }, [
+      h(GroupField as never, { question, value: null, onAnswer: () => {} }),
+    ]) as never,
+  );
+  const card = must(root.querySelector(".card"), "groepkaart");
+  const title = must(card.querySelector("#titel-werk"), "groeps titel");
+
+  assert(title.classList.contains("visually-hidden"));
+  assert(card.querySelector(".card-head") === null);
+  assert(card.querySelector(".listen-button") === null);
+  assert(card.querySelector(".check") === null);
+});
+
 Deno.test("preact group field: entries render instance titles and scoped child input ids", () => {
   const { root } = build([
     { functie: "Bakker", werkgever: "Bakkerij" },
@@ -141,6 +159,38 @@ Deno.test("preact group field: entries render instance titles and scoped child i
   assertEquals(inputValue(first), "Bakker");
   const second = inputIn(blocks[1], "veld-werk-1-functie");
   assertEquals(inputValue(second), "Slager");
+});
+
+Deno.test("preact group field: child labels stay visible while help follows the control without extra chrome", () => {
+  const { root } = build([{ functie: "Bakker" }], {
+    questions: [
+      {
+        qid: "functie",
+        type: QUESTION_TYPE.text,
+        label: "Functie",
+        help: "Voer je functie in.",
+      },
+      { qid: "werkgever", type: QUESTION_TYPE.text, label: "Werkgever" },
+    ],
+  });
+  const input = inputIn(instances(root)[0], "veld-werk-0-functie");
+  const card = must(input.closest(".card"), "kindkaart");
+  const title = must(card.querySelector(".card-title"), "kindtitel");
+  const children = [...card.children];
+
+  assertEquals(title.textContent, "Functie");
+  assertEquals(title.classList.contains("visually-hidden"), false);
+  assert(card.querySelector(".listen-button") === null);
+  assert(card.querySelector(".check") === null);
+  assertEquals(children.length, 3);
+  assert(children[1].classList.contains("field"));
+  assert(children[2].classList.contains("card-help"));
+  assertEquals(children[2].textContent, "Voer je functie in.");
+  assertEquals(children[2].getAttribute("id"), "veld-werk-0-functie-help");
+  assertEquals(
+    input.getAttribute("aria-describedby"),
+    "veld-werk-0-functie-help",
+  );
 });
 
 Deno.test("preact group field: remove buttons carry a dutch aria-label with the instance number", () => {
@@ -371,6 +421,39 @@ Deno.test("preact group field: all nine migrated field types dispatch inside ent
   }
 });
 
+Deno.test("preact group field: a period child hides its duplicate visible title but keeps its accessible name", () => {
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(GroupField as never, {
+      question: megaGroup(),
+      value: [{}],
+      onAnswer: () => {},
+    }) as never,
+  );
+  const periodInput = must(
+    root.querySelector("#periode-pakket-0-periode-van-jaar"),
+    "periodeveld",
+  );
+  const periodCard = must(periodInput.closest(".card"), "periodekaart");
+  const periodTitle = must(
+    periodCard.querySelector(".card-title"),
+    "periodetitel",
+  );
+  const textCard = must(
+    root.querySelector("#veld-pakket-0-tekst")?.closest(".card") ?? null,
+    "tekstkaart",
+  );
+
+  assert(periodTitle.classList.contains("visually-hidden"));
+  assertEquals(periodTitle.textContent, "Periode");
+  assertEquals(
+    must(textCard.querySelector(".card-title"), "teksttitel").classList
+      .contains("visually-hidden"),
+    false,
+  );
+});
+
 Deno.test("preact group field: nested typing in choice and period children writes structured values", async () => {
   const doc = createPreactDocument();
   const sets: unknown[] = [];
@@ -476,6 +559,27 @@ Deno.test("preact wizard slice: adding an entry focuses the first nested field a
     workCard(root).querySelector(".group-instance-title")?.textContent,
     "Werkervaring 1",
   );
+});
+
+Deno.test("preact wizard slice: group instance and child headings keep their parent order", async () => {
+  const { root } = renderSlice();
+  await flushEffects();
+  await clickIn(workCard(root).querySelector(".group-add"));
+  await flushEffects();
+  const card = workCard(root);
+  const outerTitle = must(card.querySelector(".card-title"), "groeps titel");
+  const instanceTitle = must(
+    card.querySelector(".group-instance-title"),
+    "instantietitel",
+  );
+  const childTitles = [...card.querySelectorAll(".group-instance .card-title")];
+
+  assertEquals(outerTitle.tagName.toLowerCase(), "h2");
+  assertEquals(instanceTitle.tagName.toLowerCase(), "h2");
+  assert(childTitles.length > 0);
+  for (const title of childTitles) {
+    assertEquals(title.tagName.toLowerCase(), "h3");
+  }
 });
 
 Deno.test("preact wizard slice: one keystroke in a nested child raises the revision exactly once", async () => {

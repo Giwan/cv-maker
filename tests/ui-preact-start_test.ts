@@ -11,6 +11,7 @@ import {
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { MAX_PDF_BYTES } from "../src/constants/pdf.ts";
 import type { ConceptFile } from "../src/types/session.ts";
+import type { StoredDraftSummary } from "../src/types/browser-storage.ts";
 import { StartScreen } from "../src/ui-preact/start-screen.tsx";
 
 function conceptFixture(): ConceptFile {
@@ -21,6 +22,20 @@ function conceptFixture(): ConceptFile {
     answers: { "basics.name": "Giwan" },
     ui: { lastStepId: "contact" },
     meta: { createdAt: now, updatedAt: now, appVersion: "test" },
+  };
+}
+
+function draftFixture(draftId: string): StoredDraftSummary {
+  const updatedAt = "2026-02-03T04:05:06.000Z";
+  return {
+    draftId,
+    questionSetId: "test",
+    questionSetVersion: 1,
+    createdAt: updatedAt,
+    updatedAt,
+    hasPhoto: false,
+    answerCount: 3,
+    storageSchemaVersion: 1,
   };
 }
 
@@ -38,6 +53,16 @@ function buttonWithText(root: Element, text: string): Element {
     button.textContent.trim() === text
   );
   return must(found ?? null, `knop '${text}'`);
+}
+
+function assertMarkupFollows(
+  markup: string,
+  first: string,
+  second: string,
+): void {
+  assertIncludes(markup, first);
+  assertIncludes(markup, second);
+  assertEquals(markup.indexOf(first) < markup.indexOf(second), true);
 }
 
 function startHarness(
@@ -96,17 +121,42 @@ Deno.test("start screen: a site href renders the back link, the web badge and th
   assertEquals(back.getAttribute("href"), "../");
   assertIncludes(root.textContent, UI_NL_NL.start.localBrowserBadge);
   const privacy = must(
-    root.querySelector("a.start-facts__link"),
+    root.querySelector("a.start-privacy__link"),
     "privacylink",
   );
   assertEquals(privacy.getAttribute("href"), "../nl/privacy-en-gegevens/");
+  assertEquals(
+    must(root.querySelector(".start-privacy"), "privacytekst").textContent,
+    `${UI_NL_NL.start.saveChoiceBody} ${UI_NL_NL.start.readMoreLabel}.`,
+  );
 });
 
 Deno.test("start screen: without a site href the badge names the device and no site links render", () => {
   const { root } = startHarness({ webRuntime: false });
   assertEquals(root.querySelector("a.start-back"), null);
-  assertEquals(root.querySelector("a.start-facts__link"), null);
+  assertEquals(root.querySelector("a.start-privacy__link"), null);
   assertIncludes(root.textContent, UI_NL_NL.start.localDeviceBadge);
+});
+
+Deno.test("start screen: the runtime status follows the intro instead of preceding the heading", () => {
+  const { root } = startHarness({ siteHref: "../", webRuntime: true });
+  const header = must(root.querySelector(".start-hero"), "start-header");
+
+  assertMarkupFollows(header.innerHTML, "screen-subtitle", "start-meta");
+  assertIncludes(header.textContent, UI_NL_NL.start.localBrowserBadge);
+});
+
+Deno.test("start screen: task choices use semantic rows instead of card scaffolds", () => {
+  const { root } = startHarness();
+  const choices = must(root.querySelector("ul.start-choices"), "choice list");
+
+  assertEquals(choices.getAttribute("role"), "list");
+  assertEquals(choices.querySelectorAll("li.start-choice").length, 2);
+  assertEquals(root.querySelector("ul.start-choices .start-card"), null);
+  assertEquals(root.querySelector(".start-launcher"), null);
+  assertEquals(root.querySelector(".start-facts"), null);
+  assertEquals(root.querySelectorAll(".start-privacy").length, 1);
+  assertIncludes(root.textContent, UI_NL_NL.start.saveChoiceBody);
 });
 
 Deno.test("start screen: the new card hints at the step count", () => {
@@ -132,11 +182,56 @@ Deno.test("start screen: a stored concept shows the resume card with only the sa
   assertEquals(root.textContent.includes("Giwan"), false);
 });
 
+Deno.test("start screen: draft names are distinguishable and contain visible labels", () => {
+  const { root } = startHarness({
+    storedConcept: conceptFixture(),
+    storedDrafts: [draftFixture("draft-one"), draftFixture("draft-two")],
+  });
+  const titles = [...root.querySelectorAll(".start-resume .card-title")].map(
+    (title) => title.textContent,
+  );
+  const resumeButtons = buttons(root).filter((button) =>
+    button.textContent.trim() === UI_NL_NL.start.resumeLabel
+  );
+  const deleteButtons = buttons(root).filter((button) =>
+    button.textContent.trim() === UI_NL_NL.start.deleteDraftLabel
+  );
+
+  assertEquals(titles, [
+    UI_NL_NL.start.resumeTitle,
+    "Concept 1 hervatten",
+    "Concept 2 hervatten",
+  ]);
+  assertEquals(
+    resumeButtons.map((button) =>
+      button.getAttribute("aria-label") ?? button.textContent.trim()
+    ),
+    [
+      "Verder gaan",
+      "Verder gaan met concept 1",
+      "Verder gaan met concept 2",
+    ],
+  );
+  assertEquals(
+    deleteButtons.map((button) => button.getAttribute("aria-label")),
+    [
+      "Concept verwijderen (1)",
+      "Concept verwijderen (2)",
+    ],
+  );
+  for (const button of [...resumeButtons, ...deleteButtons]) {
+    assertIncludes(
+      (button.getAttribute("aria-label") ?? button.textContent).toLowerCase(),
+      button.textContent.trim().toLowerCase(),
+    );
+  }
+});
+
 Deno.test("start screen: new without a stored concept calls onNew directly", async () => {
   const { root, calls } = startHarness();
   await clickIn(buttonWithText(root, UI_NL_NL.start.newCardTitle));
   assertEquals(calls.newCalls, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("start screen: resume calls onResume", async () => {
@@ -149,7 +244,7 @@ Deno.test("start screen: new with a stored concept asks confirmation before wipi
   const { root, calls } = startHarness({ storedConcept: conceptFixture() });
   await clickIn(buttonWithText(root, UI_NL_NL.start.newCardTitle));
   assertEquals(calls.newCalls, 0);
-  const dialog = must(root.querySelector('[role="dialog"]'), "bevestigdialoog");
+  const dialog = must(root.querySelector("dialog"), "bevestigdialoog");
   assertIncludes(dialog.textContent, UI_NL_NL.start.newConfirmTitle);
   assertIncludes(dialog.textContent, UI_NL_NL.start.wipeConfirmMessage);
   await clickIn(buttonWithText(root, UI_NL_NL.start.wipeCancelLabel));
@@ -174,16 +269,7 @@ Deno.test("start screen: browse-only shows stored metadata but no editing or del
   const { root } = startHarness({
     readOnly: true,
     onTakeOver: () => Promise.resolve(false),
-    storedDrafts: [{
-      draftId: "draft-one",
-      questionSetId: "test",
-      questionSetVersion: 1,
-      createdAt: "2026-02-03T04:05:06.000Z",
-      updatedAt: "2026-02-03T04:05:06.000Z",
-      hasPhoto: false,
-      answerCount: 3,
-      storageSchemaVersion: 1,
-    }],
+    storedDrafts: [draftFixture("draft-one")],
   });
   assertIncludes(root.textContent, UI_NL_NL.tabs.browseNotice);
   assertIncludes(root.textContent, "Laatst opgeslagen op");

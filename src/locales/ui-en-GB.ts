@@ -1,4 +1,5 @@
 import { TEMPLATE_ID } from "../constants/templates.ts";
+import { QID } from "../constants/qids.ts";
 import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { BRITISH_ENGLISH_LOCALE } from "../constants/locale.ts";
@@ -27,45 +28,48 @@ function storedAtText(updated: string): string {
   return `Last saved on ${updated}.`;
 }
 
+function optionIndexText(index: number): string {
+  return `Option ${index + 1}`;
+}
+
+function optionLocaleText(index: number, localeName: string): string {
+  return `${optionIndexText(index)} — ${localeName}`;
+}
+
 export const UI_EN_GB: UiStrings = {
   common: {
     cancel: CANCEL,
     skipLink: "Skip to content",
     siteLink: "Back to the website",
-    listen: "Listen",
+    listenInstructions: "Listen to instructions",
   },
   start: {
     heading: "Get started with your CV",
     subtitle:
-      "Create a new CV or continue with an existing CV you saved earlier as a PDF. Everything stays on your own device.",
+      "Create a new CV or continue with an existing CV you saved earlier as a PDF.",
     localBrowserBadge: "Local in your browser",
     localDeviceBadge: "On your own device",
     launcherLabel: "Choose how to begin",
-    factsLabel: "What to expect",
-    newCardEyebrow: "New document",
     newCardTitle: "Create a new CV",
     newCardBody:
       "Start with a blank form. Fill in your name, address, work, school and skills step by step.",
-    openCardEyebrow: "Saved earlier",
     openCardTitle: "Open an existing CV",
     openCardBody:
       "Open a CV-Maker PDF from your device. Adjust details, add experience and export again.",
     pdfPickerLabel: "Choose PDF file",
     openCardHint: "Opened locally only",
     readMoreLabel: "Read more",
-    noAccountTitle: "No account needed",
-    noAccountBody:
-      "You do not need to sign in and nothing is sent to a server.",
-    saveChoiceTitle: "Saving is your choice",
+    privacyLinkPrefix: " ",
+    privacyLinkSuffix: ".",
     saveChoiceBody:
       "Your details stay on your own device. You export a PDF yourself whenever you want.",
-    pdfPreviewTitle: "Instant A4 PDF",
-    pdfPreviewBody:
-      "See directly while filling in how your final PDF will look.",
     resumeTitle: "Resume draft?",
     resumeLabel: "Continue",
     wipeLabel: "Delete and start over",
     deleteDraftLabel: "Delete draft",
+    storedDraftTitle: (position) => `Resume draft ${position}`,
+    resumeDraftAriaLabel: (position) => `Continue with draft ${position}`,
+    deleteDraftAriaLabel: (position) => `Delete draft (${position})`,
     wipeConfirmTitle: "Delete draft?",
     wipeConfirmMessage:
       "The saved draft is removed from this device. This cannot be undone.",
@@ -85,7 +89,7 @@ export const UI_EN_GB: UiStrings = {
       storedAtText(new Date(updatedAt).toLocaleString(INTL_LOCALE)),
   },
   wizard: {
-    stepsLabel: "Steps",
+    sectionsLabel: "Sections",
     drawerLabel: "Step menu",
     drawerCloseLabel: "Close step menu",
     progressLabel: "Progress",
@@ -130,9 +134,21 @@ export const UI_EN_GB: UiStrings = {
     picklistCustomPlaceholder: "Add your own",
     picklistCustomAriaLabel: "Add your own option",
     picklistAddLabel: "Add",
+    quickAddLabel: "Quick add:",
+    quickAddSuggestions: {
+      [QID.highlights]: [
+        "Led weekly team meetings",
+        "Trained new team members",
+      ],
+    },
+    quickAddAddedText: (suggestion) => `Added task: ${suggestion}`,
     periodVanLabel: "From",
     periodTotLabel: "To",
     periodHedenLabel: "Still working (present)",
+    periodHedenAnnouncement: (checked) =>
+      checked
+        ? "End date hidden. Your answer is kept."
+        : "End date shown again.",
     periodMonthLabel: "Month",
     periodYearLabel: "Year",
     monthOptions: monthOptions({
@@ -166,6 +182,7 @@ export const UI_EN_GB: UiStrings = {
       `Remove ${label} ${position}?`,
     ratingClearLabel: "Clear",
     exampleLabel: "Example",
+    cardFilledStatus: "Answer complete",
     requiredMarker: "*",
     requiredMarkerText: "required",
   },
@@ -226,6 +243,7 @@ export const UI_EN_GB: UiStrings = {
     exportFailedText: (message) => `Saving failed: ${message}`,
   },
   shortcuts: {
+    openLabel: "Shortcuts",
     title: "Keyboard shortcuts",
     closeLabel: "Close",
     actions: {
@@ -262,6 +280,8 @@ export const UI_EN_GB: UiStrings = {
   },
   storage: {
     stateTemporary: "Only in this window",
+    statePdfOnly: "Private · Saved in PDF only",
+    stateBrowserRemembered: "Saved in this browser",
     stateRemembered: "Saved on this device",
     rememberLabel: "Save on this device",
     temporaryLabel: "Do not save anymore",
@@ -308,6 +328,8 @@ export const UI_EN_GB: UiStrings = {
     addStep: "Add step",
     newStepTitle: "New step",
     removeStep: "Remove step",
+    removeStepAriaLabel: (position, title) =>
+      `Remove step (${position}: "${title}")`,
     removeQuestion: "Remove",
     saved: "Questions saved.",
     exportPrefix: "Exported to ",
@@ -351,18 +373,21 @@ export const UI_EN_GB: UiStrings = {
     requiredLabel: "Required",
     groupChildrenHint: "Questions in this group:",
     noLabel: "(no label)",
-    removeQuestionAriaLabel: "Remove question",
+    removeQuestionAriaLabel: (label, qid) =>
+      `Remove question "${label}" (${qid})`,
     stepIdLabel: "id (stable)",
     stepTitleLabel: "Title",
     stepIntroLabel: "Intro (optional)",
     noTitle: "(no title)",
     confirmRemoveQuestion: (label) => `Remove question "${label}"?`,
     confirmRemoveStep: (title) => `Remove step "${title}"?`,
+    removeConfirmMessage: "The removal is saved only when you click Save.",
     stepHeading: (position, title) => `Step ${position}: ${title}`,
     questionCountText: (count) =>
       `${count} ${count === 1 ? "question" : "questions"}`,
     setMetaText: (title, id, version) =>
       `Set "${title}" (${id}), version ${version}.`,
+    questionMetaText: (qid, type) => `${qid} · ${type}`,
     importSummaryText: (summary) => {
       const parts = importSummaryParts(summary);
       return hasContent(parts)
@@ -376,9 +401,10 @@ export const UI_EN_GB: UiStrings = {
     addLocaleLabel: "Add language…",
     completenessWarning:
       "Not all languages are fully filled in. The main language is used for missing text.",
-    optionIndexLabel: (index) => `Option ${index + 1}`,
+    optionIndexLabel: optionIndexText,
+    optionLocaleAriaLabel: optionLocaleText,
     addOptionLabel: "Add option",
-    removeOptionAriaLabel: "Remove option",
+    removeOptionAriaLabel: (index) => `Remove option ${index + 1}`,
   },
   shutdown: {
     title: "Quit",
@@ -417,6 +443,7 @@ export const UI_EN_GB: UiStrings = {
   },
   locale: {
     label: "Language",
+    choiceLabel: (localeLabel, shortLabel) => `${localeLabel} (${shortLabel})`,
     fallbackNotice: (localeLabel) =>
       `The questions are only available in ${localeLabel}.`,
   },

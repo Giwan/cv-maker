@@ -9,7 +9,12 @@ import type {
 import { CvText } from "../cv-text.tsx";
 import { Choices } from "../primitives/choices.tsx";
 import { RadioInput } from "../primitives/radio-input.tsx";
-import { cardTitleId, prefixedFieldId, slug } from "./field-identity.ts";
+import {
+  cardTitleId,
+  helpDescribedBy,
+  prefixedFieldId,
+  slug,
+} from "./field-identity.ts";
 import { isCurrentOption } from "./option-match.ts";
 import { stringValue } from "./string-value.ts";
 
@@ -49,6 +54,7 @@ export function RadioField(
     <Choices
       role={ARIA_ROLE.radiogroup}
       labelledBy={cardTitleId(scope, question.qid)}
+      describedBy={helpDescribedBy(question, scope)}
     >
       {orEmpty(question.options).map((option) => (
         <RadioOption
