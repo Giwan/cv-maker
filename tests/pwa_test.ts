@@ -51,7 +51,12 @@ Deno.test("pwa html: manifest, theme colour and apple icon are linked", async ()
   const html = await text("src/ui-preact/index.html");
 
   assert(html.includes('rel="manifest"'));
-  assert(html.includes('<meta name="theme-color" content="#F5F5F7">'));
+  assert(
+    html.includes('<meta name="theme-color" content="#F5F5F7"'),
+  );
+  assert(
+    html.includes('<meta name="theme-color" content="#131315"'),
+  );
   assert(html.includes('rel="apple-touch-icon"'));
   assert(html.includes('href="../../site/design-tokens.css"'));
   assert(html.includes('href="../ui/app-styles.css"'));

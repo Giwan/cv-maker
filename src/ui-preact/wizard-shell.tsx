@@ -7,7 +7,7 @@ import {
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
 import { STEP_DRAWER_ID } from "../constants/wizard.ts";
-import { hasContent, isPresent } from "../guards.ts";
+import { hasContent, isEmpty, isPresent } from "../guards.ts";
 import type { ResolvedStep } from "../types/questions.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
 import type {
@@ -52,6 +52,10 @@ import { usePreviewPanel } from "./use-preview-panel.ts";
 import { useStepDrawer } from "./use-step-drawer.ts";
 import { WizardStep } from "./wizard-step.tsx";
 import { SidebarShortcuts } from "./sidebar-shortcuts.tsx";
+import { FinishStep } from "./finish-step.tsx";
+import { isFinalStep } from "./wizard-progress.ts";
+import { withValue } from "./dom-events.ts";
+import type { FinishStepInput } from "../types/ui/finish.ts";
 
 function sidebarClass(drawerOpen: boolean): string {
   return drawerOpen ? "app-sidebar app-sidebar--drawer-open" : "app-sidebar";
@@ -59,6 +63,20 @@ function sidebarClass(drawerOpen: boolean): string {
 
 function stepHasQuestions(step: ResolvedStep): boolean {
   return hasContent(step.questions);
+}
+
+function finishStepInput(
+  step: ResolvedStep,
+  stepIndex: number,
+  totalSteps: number,
+  concept: WizardShellProps["concept"],
+  preview: WizardShellProps["preview"],
+): FinishStepInput | null {
+  if (!isFinalStep(stepIndex, totalSteps)) return null;
+  if (!isEmpty(step.questions)) return null;
+  if (!isPresent(concept)) return null;
+  if (!isPresent(preview)) return null;
+  return { concept, preview };
 }
 
 function availableRailPreview(
@@ -376,7 +394,16 @@ export function WizardShell(
   const nextTitle = nextStepTitle(steps, stepIndex);
   const wide = useMediaQuery(PREVIEW_RAIL_WIDE_QUERY);
   const narrow = useMediaQuery(SHELL_NARROW_QUERY);
-  const railPreview = availableRailPreview(step, preview);
+  const finishInput = finishStepInput(
+    step,
+    stepIndex,
+    steps.length,
+    concept,
+    preview,
+  );
+  const railPreview = isPresent(finishInput)
+    ? null
+    : availableRailPreview(step, preview);
   const previewPanel = usePreviewPanel({
     wide,
     available: isPresent(railPreview),
@@ -384,6 +411,8 @@ export function WizardShell(
   const templatePage = useTemplatePage();
   const goToStep = closeTemplatePageThen(templatePage.close, onGoToStep);
   const drawer = useStepDrawer({ narrow, onGoToStep: goToStep });
+  const editDetails = () => goToStep(0);
+  const goToPreviousStep = withValue(stepIndex - 1, goToStep);
 
   return (
     <AppFrame>
@@ -411,36 +440,56 @@ export function WizardShell(
           concept={concept}
           exportServices={exportServices}
         />
-        <ShellMainContent
-          step={step}
-          stepIndex={stepIndex}
-          totalSteps={steps.length}
-          nextTitle={nextTitle}
-          answers={answers}
-          concept={concept}
-          showRequiredErrors={showRequiredErrors}
-          missingRequired={missingRequired}
-          arrivalNotice={arrivalNotice}
-          photo={photo}
-          preview={preview}
-          exportServices={exportServices}
-          exportRun={exportRun}
-          finish={finish}
-          template={template}
-          templatePage={templatePage}
-          onAnswer={onAnswer}
-          onGoToStep={goToStep}
-        />
-        <ShellPreviewRail
-          concept={concept}
-          preview={railPreview}
-          open={previewPanel.open}
-          wide={wide}
-          panelRef={previewPanel.panelRef}
-          closeRef={previewPanel.closeRef}
-          onRequestClose={previewPanel.close}
-          panelKeyDown={previewPanel.panelKeyDown}
-        />
+        {isPresent(finishInput)
+          ? (
+            <AppMain>
+              <FinishStep
+                concept={finishInput.concept}
+                preview={finishInput.preview}
+                exportServices={exportServices}
+                exportRun={exportRun}
+                finish={finish}
+                photoPort={photo?.port}
+                stepCount={steps.length}
+                onBack={goToPreviousStep}
+                onEditDetails={editDetails}
+              />
+            </AppMain>
+          )
+          : (
+            <>
+              <ShellMainContent
+                step={step}
+                stepIndex={stepIndex}
+                totalSteps={steps.length}
+                nextTitle={nextTitle}
+                answers={answers}
+                concept={concept}
+                showRequiredErrors={showRequiredErrors}
+                missingRequired={missingRequired}
+                arrivalNotice={arrivalNotice}
+                photo={photo}
+                preview={preview}
+                exportServices={exportServices}
+                exportRun={exportRun}
+                finish={finish}
+                template={template}
+                templatePage={templatePage}
+                onAnswer={onAnswer}
+                onGoToStep={goToStep}
+              />
+              <ShellPreviewRail
+                concept={concept}
+                preview={railPreview}
+                open={previewPanel.open}
+                wide={wide}
+                panelRef={previewPanel.panelRef}
+                closeRef={previewPanel.closeRef}
+                onRequestClose={previewPanel.close}
+                panelKeyDown={previewPanel.panelKeyDown}
+              />
+            </>
+          )}
       </AppBody>
     </AppFrame>
   );

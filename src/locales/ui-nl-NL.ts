@@ -196,6 +196,23 @@ export const UI_NL_NL: UiStrings = {
     requiredMarkerText: "verplicht",
   },
   finish: {
+    title: "Je CV is klaar",
+    subtitle: "Bekijk je definitieve A4-CV en sla het op als PDF.",
+    sidebarLabel: "CV-acties",
+    finalResumeLabel: "Definitieve CV",
+    fitsOnePage: "Past netjes op 1 pagina",
+    exportTitle: "Exporteer je CV",
+    exportDescription:
+      "Download een nette A4-PDF die klaar is om naar werkgevers te sturen.",
+    printLabel: "Afdrukken",
+    resumeCheckTitle: "CV-controle",
+    allSectionsCompleted: (count) => `Alle ${count} onderdelen ingevuld`,
+    formattedOnePage: "Opgemaakt voor 1 A4-pagina",
+    editDetailsLabel: "Gegevens bewerken",
+    privacyTitle: "Privacy en opruimen",
+    privacyDescription:
+      "Sla eerst je PDF op, wis daarna je gegevens uit dit browservenster.",
+    finishAndClearLabel: "Afronden en gegevens wissen",
     confirmTitle: "Gegevens wissen?",
     confirmMessage:
       "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen PDF op. Een PDF die je eerder hebt opgeslagen blijft staan. Die kun je later opnieuw openen om verder te bewerken.",

@@ -43,10 +43,35 @@ belong only to the A4 sheet and modal dialogs.
 | Error               | `#B41B1B` / `#FDE8E8`              | Errors and destructive actions                           |
 | Warning             | `#7A4A00` with an 8% tint on white | Update, tab and storage warnings                         |
 
+### Dark mode colour
+
+Dark mode activates via `prefers-color-scheme: dark`. The A4 preview sheet stays
+white in both themes.
+
+| Role                | Value                              | Use                                                      |
+| ------------------- | ---------------------------------- | -------------------------------------------------------- |
+| Primary             | `#AAC7FF`, hover `#C5D8FF`         | Actions, active step, focus, progress and success toasts |
+| On-primary          | `#003064`                          | Text on primary buttons                                  |
+| Primary container   | `#264778`                          | Listen and quiet selected controls                       |
+| Desk                | `#131315`                          | Sidebar, preview backdrop and grouped panels             |
+| Panel               | `#1F1F21`                          | Editor, inputs, surfaced cards and dialogs               |
+| Input               | `#2A2A2C`                          | Segmented controls and neutral fills                     |
+| Hover               | `#353437`                          | Neutral hover and success notice surfaces                |
+| Text                | `#E4E2E4`                          | Primary text                                             |
+| Secondary text      | `#C0C6D6`                          | Labels, help, metadata and completion icons              |
+| Hairline            | `#414754`                          | Dividers and surfaced card borders                       |
+| Interactive outline | `#8B91A0`                          | Controls and grouped field containers                    |
+| Error               | `#FFB4AA` / `#930007`              | Errors and destructive actions                           |
+| Warning             | `#FFB691` with an 8% tint on panel | Update, tab and storage warnings                         |
+
 Primary blue is reserved for actions, active navigation, focus, progress and
 success toasts, never body copy. The browser supplies the dark PDF viewer
-chrome; the app does not imitate its controls. Light mode is the only
-implemented theme.
+chrome; the app does not imitate its controls.
+
+Dark mode follows `prefers-color-scheme` with no manual toggle. The A4 preview
+sheet stays white in both themes so the print preview remains accurate. Dark
+tokens, contrast measurements and regression tests live in
+`tests/clearcv-dark-theme_test.ts`.
 
 The product owner approved the interactive outline deviation after the proposed
 value missed 3:1 on two surfaces. Measurements and regression evidence live in
@@ -490,5 +515,18 @@ renders locally. The preview is read-only.
   removed from the computer and that an earlier exported PDF can be reopened for
   further editing. Cancelling or Escape aborts completion; the focus remains in
   the dialog and then returns to the button.
+
+### Finish step layout
+
+The final wizard step (Finish) replaces the standard narrow editor and preview
+rail with a dedicated two-column layout (`src/ui-preact/finish-step.tsx`). The
+main column shows the PDF preview with a "Final resume" label, A4 badge and
+fits-on-one-page indicator. The right sidebar carries three action cards:
+**Export** (Save as PDF, Print), **Resume check** (sections completed, page
+format, Edit details link) and **Privacy and clean-up** (finish and clear
+details, gated on a current export). The finish sidebar carries its own
+`aria-label` to keep landmark roles unique alongside the step drawer. Below 1024
+px the sidebar stacks above the preview. Implementation and regression tests
+live in `tests/ui-preact-finish-step_test.ts`.
 
 [dialog-support]: https://developer.mozilla.org/docs/Web/API/HTMLDialogElement/showModal#browser_compatibility

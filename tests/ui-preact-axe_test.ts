@@ -86,7 +86,7 @@ Deno.test("axe: de wizard-vraagstap is vrij van axe-schendingen", async () => {
 Deno.test("axe: de wizard-previewstap is vrij van axe-schendingen", async () => {
   const { root } = renderWizard({ preview: true });
   await flushEffects();
-  must(root.querySelector(".preview"), "previewscherm");
+  must(root.querySelector(".finish-step"), "previewscherm");
   await assertNoAxeViolations(root, "wizard-previewstap");
 });
 

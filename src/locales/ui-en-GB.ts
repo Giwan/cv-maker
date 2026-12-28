@@ -194,6 +194,22 @@ export const UI_EN_GB: UiStrings = {
     requiredMarkerText: "required",
   },
   finish: {
+    title: "Your resume is ready",
+    subtitle: "Review your final A4 resume and save it as a PDF.",
+    sidebarLabel: "Resume actions",
+    finalResumeLabel: "Final resume",
+    fitsOnePage: "Fits cleanly on 1 page",
+    exportTitle: "Export your resume",
+    exportDescription: "Download a clean A4 PDF ready to send to employers.",
+    printLabel: "Print",
+    resumeCheckTitle: "Resume check",
+    allSectionsCompleted: (count) => `All ${count} sections completed`,
+    formattedOnePage: "Formatted for 1 A4 page",
+    editDetailsLabel: "Edit details",
+    privacyTitle: "Privacy and clean-up",
+    privacyDescription:
+      "Save your PDF first, then clear your details from this browser window.",
+    finishAndClearLabel: "Finish and clear details",
     confirmTitle: "Delete your details?",
     confirmMessage:
       "Finishing removes your details from this computer. Finishing does not save a PDF itself. A PDF you saved earlier stays. You can open it again later to keep editing.",

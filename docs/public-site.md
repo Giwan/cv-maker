@@ -139,7 +139,11 @@ component tokens remain separate.
   active navigation and structural top rules; **Macaw Gold** `#FFD23F` for the
   hero status pill and selective accent rules (one audience column, the reopen
   card on Hoe het werkt) and caution badges/panels. Never cobalt or gold on body
-  copy.
+  copy. Dark mode follows `prefers-color-scheme` with warm dark surfaces
+  (`#1A1815` desk, `#242220` panel), lighter cobalt `#8BB4F0` and unchanged gold
+  `#FFD23F`. The printed CV example stays opaque white in both themes. Contrast
+  measurements and regression tests live in
+  `tests/public-site-dark-theme_test.ts`.
 - **Trace paper, zero shadows**: navigation, the home step panel, footer and
   quiet secondary controls use translucent white (`50-60%`) with soft ink
   hairlines. The printed CV example remains crisp opaque white. No drop shadows

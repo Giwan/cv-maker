@@ -84,3 +84,27 @@
   --tracking-upper: 0.0625rem;
   --tracking-eyebrow: 0.06875rem;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #8BB4F0;
+    --primary-hover: #A5C8F5;
+    --on-primary: #0A1A2F;
+    --gold: #FFD23F;
+    --on-gold: #1A1508;
+    --surface-desk: #1A1815;
+    --surface-panel: #242220;
+    --surface-input: #2E2C28;
+    --surface-hover: #3A3834;
+    --on-surface: #E8E6E1;
+    --on-surface-secondary: #C0BCB4;
+    --hairline: #3A3834;
+    --ink-hairline: rgb(232 230 225 / 10%);
+    --ink-hairline-strong: rgb(232 230 225 / 15%);
+    --panel-trace: rgb(36 34 32 / 55%);
+    --panel-trace-strong: rgb(36 34 32 / 60%);
+    --panel-trace-hover: rgb(36 34 32 / 80%);
+    --success: #6EE7B7;
+    --warning: #FFB691;
+  }
+}

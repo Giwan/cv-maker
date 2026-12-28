@@ -1002,10 +1002,13 @@ Deno.test("preact wizard shell: the final step renders the real preview through 
   await fillName(root);
   await clickIn(railButtons(root)[6]);
   assertEquals(controller.snapshot().stepIndex, 6);
-  assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
+  assertEquals(
+    root.querySelector(".screen-title")?.textContent,
+    UI_NL_NL.finish.title,
+  );
   await flushEffects();
   const frame = must(
-    root.querySelector("iframe.preview-frame"),
+    root.querySelector("iframe.finish-preview__frame"),
     "previewframe",
   );
   assertEquals(
@@ -1014,7 +1017,7 @@ Deno.test("preact wizard shell: the final step renders the real preview through 
   );
   assert(frame.getAttribute("src")?.startsWith("blob:fake-"));
   assert(
-    root.textContent.includes("Je CV past op één pagina."),
+    root.textContent.includes(UI_NL_NL.finish.fitsOnePage),
   );
 });
 
@@ -1026,17 +1029,13 @@ Deno.test("preact wizard shell: navigating back from the preview returns to the 
   await fillName(root);
   await clickIn(railButtons(root)[6]);
   await flushEffects();
-  const back = must(
-    root.querySelector(".actions button"),
-    "terugknop",
-  );
-  assertEquals(back.textContent, "Inhoud aanpassen");
-  await clickIn(back);
+  assert(must(root.querySelector("iframe.finish-preview__frame"), "frame"));
+  await clickIn(railButtons(root)[5]);
   assertEquals(controller.snapshot().stepIndex, 5);
-  assertEquals(root.querySelector("iframe.preview-frame"), null);
+  assertEquals(root.querySelector("iframe.finish-preview__frame"), null);
   await clickIn(railButtons(root)[6]);
   await flushEffects();
-  assert(must(root.querySelector("iframe.preview-frame"), "frame"));
+  assert(must(root.querySelector("iframe.finish-preview__frame"), "frame"));
 });
 
 Deno.test("preact wizard shell: scrollTo is called with top zero after a step change", async () => {

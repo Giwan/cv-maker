@@ -162,6 +162,21 @@ export interface UiStrings {
     requiredMarkerText: string;
   };
   finish: {
+    title: string;
+    subtitle: string;
+    sidebarLabel: string;
+    finalResumeLabel: string;
+    fitsOnePage: string;
+    exportTitle: string;
+    exportDescription: string;
+    printLabel: string;
+    resumeCheckTitle: string;
+    allSectionsCompleted: (count: number) => string;
+    formattedOnePage: string;
+    editDetailsLabel: string;
+    privacyTitle: string;
+    privacyDescription: string;
+    finishAndClearLabel: string;
     confirmTitle: string;
     confirmMessage: string;
     confirmLabel: string;
