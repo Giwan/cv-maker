@@ -19,6 +19,7 @@ import {
   removeAnswer as removeDraftAnswer,
   setAnswer as setDraftAnswer,
   setLastStepId,
+  setPhotoHidden as setDraftPhotoHidden,
   setTemplateId,
   touchUpdatedAt,
 } from "./draft-operations.ts";
@@ -147,6 +148,11 @@ export function createSessionController(
     publish();
   }
 
+  function setPhotoHidden(hidden: boolean): void {
+    concept = stampDraft(setDraftPhotoHidden(requireConcept(), hidden));
+    publish();
+  }
+
   function goToStep(nextStepIndex: number): void {
     const target = clampStepIndex(nextStepIndex);
     const targetStepId = orElse(questions().steps[target]?.id, "");
@@ -181,6 +187,7 @@ export function createSessionController(
     setAnswer,
     removeAnswer,
     setTemplate,
+    setPhotoHidden,
     goToStep,
     setLocale,
   };

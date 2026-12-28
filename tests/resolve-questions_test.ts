@@ -38,14 +38,14 @@ function contactLabels(locale: Locale): string[] {
   return contact.questions.slice(0, 2).map((question) => question.label);
 }
 
-Deno.test("defaultQuestions uses short contact labels in both locales", () => {
+Deno.test("defaultQuestions uses the Contact design labels in both locales", () => {
   assertEquals(contactLabels(DUTCH_LOCALE), [
     "Volledige naam",
-    "Functietitel",
+    "Functietitel / kopregel",
   ]);
   assertEquals(contactLabels(BRITISH_ENGLISH_LOCALE), [
     "Full name",
-    "Job title",
+    "Job title / headline",
   ]);
 });
 

@@ -13,6 +13,7 @@ import {
 import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { TRASH_ICON_PATH } from "../src/constants/icons.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { PhotoField } from "../src/ui-preact/fields/photo-field.tsx";
 import type { ObjectUrls, PhotoPort } from "../src/types/application.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
@@ -37,8 +38,14 @@ interface PhotoHarness {
   created: string[];
   revoked: string[];
   answers: { qid: string; value: unknown }[];
-  render: (value: unknown) => Element;
+  visibility: boolean[];
+  render: (value: unknown, photoHidden?: boolean) => Element;
   unmount: () => void;
+}
+
+interface PhotoHarnessOptions {
+  contact?: boolean;
+  photoHidden?: boolean;
 }
 
 function fakeUrls(): {
@@ -69,6 +76,7 @@ function photoHarness(
   handler: (name: string, payload: unknown) => Promise<unknown> = () =>
     Promise.resolve(null),
   question: ResolvedQuestion = makeQuestion(),
+  options: PhotoHarnessOptions = {},
 ): PhotoHarness {
   const calls: { name: string; payload: unknown }[] = [];
   const port: PhotoPort = {
@@ -88,16 +96,25 @@ function photoHarness(
     },
   };
   const urlHarness = fakeUrls();
-  const photo: PhotoServices = { port, urls: urlHarness.urls };
+  const visibility: boolean[] = [];
+  const photo: PhotoServices = {
+    port,
+    urls: urlHarness.urls,
+    photoHidden: options.photoHidden,
+    onPhotoHiddenChange: (hidden) => visibility.push(hidden),
+  };
   const answers: { qid: string; value: unknown }[] = [];
   const doc = createPreactDocument();
-  const render = (current: unknown) =>
+  const render = (current: unknown, photoHidden = options.photoHidden) =>
     renderInto(
       doc,
       h(PhotoField as never, {
         question,
         value: current,
-        photo,
+        photo: photoHidden === options.photoHidden
+          ? photo
+          : { ...photo, photoHidden },
+        contact: options.contact,
         onAnswer: (qid: string, next: unknown) =>
           answers.push({ qid, value: next }),
       }) as never,
@@ -109,6 +126,7 @@ function photoHarness(
     created: urlHarness.created,
     revoked: urlHarness.revoked,
     answers,
+    visibility,
     render,
     unmount: () => render(null as never),
   };
@@ -125,6 +143,13 @@ function fakeFile(bytes: number[] = [1, 2, 3], type = "image/png") {
 function must(element: Element | null, what: string): Element {
   if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
   return element;
+}
+
+function buttonWithText(root: Element, text: string): Element {
+  const found = [...root.querySelectorAll("button")].find((button) =>
+    button.textContent.trim() === text
+  );
+  return must(found ?? null, `knop '${text}'`);
 }
 
 async function chooseFile(body: Element, file: unknown): Promise<void> {
@@ -190,6 +215,62 @@ Deno.test("preact photo field: existing photo loads bytes, renders the object ur
     buttons[1].querySelector("svg path")?.getAttribute("d"),
     TRASH_ICON_PATH,
   );
+});
+
+Deno.test("preact photo field: Contact hide and show preserve the upload and preview URL", async () => {
+  const value = { file: "foto-1.png", mime: "image/png" };
+  const harness = photoHarness(
+    null,
+    (name) =>
+      name === "loadPhoto"
+        ? Promise.resolve(new Uint8Array([1, 2, 3]))
+        : Promise.resolve(null),
+    makeQuestion({
+      label: "Foto (optioneel)",
+      help: "Wordt in de kop van je cv getoond.",
+    }),
+    { contact: true, photoHidden: false },
+  );
+  let body = harness.render(value);
+  await flushEffects();
+  assert(body.textContent.includes("Foto (optioneel)"));
+  assert(body.textContent.includes("Wordt in de kop van je CV getoond."));
+  assertEquals(body.querySelectorAll(".photo-actions button").length, 1);
+  const hide = buttonWithText(body, UI_NL_NL.photo.hideLabel);
+  assertEquals(hide.getAttribute("aria-pressed"), null);
+  const created = harness.created.length;
+
+  await clickIn(hide);
+  body = harness.render(value, true);
+  await flushEffects();
+  const show = buttonWithText(body, UI_NL_NL.photo.showLabel);
+  assertEquals(show.getAttribute("aria-pressed"), null);
+  await clickIn(show);
+  body = harness.render(value, false);
+  await flushEffects();
+
+  assertEquals(harness.visibility, [true, false]);
+  assertEquals(harness.answers, []);
+  assertEquals(
+    harness.calls.filter((call) => call.name === "deletePhoto"),
+    [],
+  );
+  assertEquals(harness.created.length, created);
+  assertEquals(harness.revoked, []);
+});
+
+Deno.test("preact photo field: an empty Contact card offers only photo choice", () => {
+  const harness = photoHarness(
+    null,
+    undefined,
+    makeQuestion({ label: "Foto (optioneel)" }),
+    { contact: true },
+  );
+  const body = harness.render(null);
+  const buttons = [...body.querySelectorAll(".photo-actions button")];
+
+  assertEquals(buttons.length, 1);
+  assert(buttons[0].textContent.includes(UI_NL_NL.photo.chooseLabel));
 });
 
 Deno.test("preact photo field: choosing a file saves bytes and reports file and mime", async () => {
@@ -376,6 +457,24 @@ Deno.test("preact photo field defect fix: a missing photo file surfaces an hones
     error.textContent,
     "De opgeslagen foto kon niet worden geladen.",
   );
+});
+
+Deno.test("preact photo field: a successful external photo change clears an earlier load error", async () => {
+  const harness = photoHarness(null, (name, payload) => {
+    if (name !== "loadPhoto") return Promise.resolve(null);
+    return payload === "weg.png"
+      ? Promise.resolve(null)
+      : Promise.resolve(new Uint8Array([1]));
+  });
+  let body = harness.render({ file: "weg.png", mime: "image/png" });
+  await flushEffects();
+  assert(must(body.querySelector('[role="alert"]'), "foutmelding"));
+
+  body = harness.render({ file: "goed.png", mime: "image/png" });
+  await flushEffects();
+
+  assert(body.querySelector(".photo-preview img"));
+  assertEquals(body.querySelector('[role="alert"]') === null, true);
 });
 
 Deno.test("preact photo field: unmounting revokes the object url", async () => {

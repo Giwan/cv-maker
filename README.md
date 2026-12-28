@@ -34,8 +34,9 @@ bindings. Internals and pitfalls: [docs/architecture.md](docs/architecture.md).
   repeatable; answers survive question-set updates and language switches by
   stable `qid`.
 - The preview is a real PDF from the same code as the export, shown in a live
-  preview rail while filling in the steps. Every PDF embeds the draft and photo;
-  reopening one on the start screen restores the answers.
+  preview rail while filling in the steps. Every PDF embeds the draft; photo
+  inclusion follows the Contact visibility choice. Reopening one on the start
+  screen restores the answers.
 - The PDF comes in nine template variants, picked on a template page from the
   sidebar footer; the choice travels inside the draft and the exported PDF.
 - Errors, validation feedback, native menus, save dialogs and shell fallback

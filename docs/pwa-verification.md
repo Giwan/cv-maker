@@ -89,7 +89,8 @@ The PDF is the bridge between desktop and browser and the portable backup.
 
 | Claim                                                        | Current evidence                                                     | Open evidence                                                    |
 | ------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Export embeds draft JSON and photo attachment when present   | Characterisation/roundtrip tests pass                                | Real-device import matrix                                        |
+| Export embeds draft JSON and a visible photo attachment      | Characterisation/roundtrip tests pass                                | Real-device import matrix                                        |
+| Hidden photo omits the PDF image and attachment              | Photo-visibility render and hidden-import reconciliation tests pass  | Real-device import matrix                                        |
 | Import restores answers/photo into a temporary browser draft | Unit/integration tests pass                                          | Real browser/device matrix                                       |
 | Unknown question-set id requires explicit choice             | Unknown-set tests pass; cancel discards the import                   | Real browser UX observation                                      |
 | Same set, different version opens with informative notice    | Compatibility and UI tests pass                                      | Real browser UX observation                                      |

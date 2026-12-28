@@ -49,7 +49,9 @@ Deno.test("de wizard toont stap- en vragentype-pictogrammen", async () => {
   assertEquals(firstRailIcon.getAttribute("aria-hidden"), "true");
   assertEquals(pathData(firstRailIcon), stepIconPath("contact"));
 
-  const cardIcon = root.querySelector(".card-title svg");
+  const cardIcon = root.querySelector(
+    '[data-qid="basics.name"] .card-title svg',
+  );
   assertEquals(cardIcon?.getAttribute("aria-hidden"), "true");
   assertEquals(
     pathData(cardIcon ?? null),

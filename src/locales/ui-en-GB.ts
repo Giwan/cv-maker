@@ -130,6 +130,8 @@ export const UI_EN_GB: UiStrings = {
   },
   fields: {
     answerPlaceholder: "Your answer",
+    firstNameLabel: "First name",
+    lastNameLabel: "Last name",
     yearPlaceholder: "YYYY",
     picklistCustomPlaceholder: "Add your own",
     picklistCustomAriaLabel: "Add your own option",
@@ -271,6 +273,8 @@ export const UI_EN_GB: UiStrings = {
   },
   photo: {
     chooseLabel: "Choose photo",
+    hideLabel: "Hide photo",
+    showLabel: "Show photo",
     removeLabel: "Remove",
     previewAlt: "Chosen photo",
     removeFailed: "Removing the photo failed.",

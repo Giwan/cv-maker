@@ -29,11 +29,10 @@ function sidebarTitleOptions(ctx: Ctx) {
 function driversLicenseLine(ctx: Ctx): string | null {
   const basics = ctx.resume.basics;
   const custom = fieldsOf(basics.custom);
-  if (!isYes(custom.driversLicense)) return null;
   const details = text(custom.driversLicenseDetails).trim();
-  return hasContent(details)
-    ? ctx.strings.driversLicenseDetails(details)
-    : ctx.strings.driversLicense;
+  if (hasContent(details)) return ctx.strings.driversLicenseDetails(details);
+  if (!isYes(custom.driversLicense)) return null;
+  return ctx.strings.driversLicense;
 }
 
 function contactLines(ctx: Ctx): string[] {

@@ -123,17 +123,35 @@ occurs.
 
 ## 1. Design principle 🎯
 
-One question = one **card**: question + answer element. Validly completed cards
-show a **neutral check** top right. The interaction model is hybrid: one
-**step** per screen, several cards per step in a **responsive card grid**, and
-scrolling within the step. Short questions take half the width; long ones take
-the full width. A **group** has a heading and a card grid without a frame around
-the group. Progress counts steps, not cards.
+One question = one **card**: question + answer element. Outside the Contact
+details variant, validly completed cards show a **neutral check** top right. The
+interaction model is hybrid: one **step** per screen, several cards per step in
+a **responsive card grid**, and scrolling within the step. Short questions take
+half the width; long ones take the full width. A **group** has a heading and a
+card grid without a frame around the group. Progress counts steps, not cards.
 
 Groups keep their heading accessible without duplicate visible chrome. Child
 labels and help stay with their controls, and a grouped period hides only its
 duplicate card title. Ordinary cards keep the standard title, Listen and check
 path.
+
+### Contact details variant
+
+Contact details uses a compact presentation; every other step keeps the standard
+card rules above.
+
+- The photo comes first in a full-width surfaced composite card. An empty card
+  offers Choose photo; an existing upload offers Hide photo or Show photo.
+- First and last name share a full-width row with explicit labels and autofill
+  tokens. Both inputs recompose the existing `basics.name` string answer.
+- Job title spans the full row. Phone and email form one pair; city and driving
+  licence details form the next pair.
+- Compact icon labels replace the standard card head and check only on this
+  step. Question help remains a visually hidden accessible description. The
+  licence yes/no radio is hidden, while its details remain editable.
+
+Photo visibility and its storage contract belong to
+[data-model.md](data-model.md) §4.1.
 
 ### Layout: desktop first - an app shell
 
@@ -235,14 +253,14 @@ and alignment with adjacent text controls as root and control font sizes grow.
 ```
 
 - **Surface:** ordinary question cards have no outer border, background or
-  padding. The answer control owns its outline. Grouped periods and Quick add
-  keep their composite container borders; non-question cards keep the base
-  surfaced card.
-- **Check:** Material Symbol `check_circle` in the secondary text role, 20 px,
-  top right, with localised visually-hidden status text. It appears as soon as
-  the card is valid: text is non-empty, a choice control has at least one
-  selection, or a year has four digits within `min`/`max`. Its entrance uses the
-  state-motion token owned above.
+  padding. The answer control owns its outline. Grouped periods, Quick add and
+  the Contact photo keep their composite container borders; non-question cards
+  keep the base surfaced card.
+- **Check:** Standard cards use Material Symbol `check_circle` in the secondary
+  text role, 20 px, top right, with localised visually-hidden status text. It
+  appears as soon as the card is valid: text is non-empty, a choice control has
+  at least one selection, or a year has four digits within `min`/`max`. Its
+  entrance uses the state-motion token owned above.
 - **Spacing:** card, question, answer and option gaps consume the shared
   `--space-*` tokens. Group members use the same scale.
 
@@ -255,7 +273,7 @@ and alignment with adjacent text controls as root and control font sizes grow.
 | Year             | **Text field with digit mask**                                     | `<input type="text" inputmode="numeric" maxlength="4">`: four digits, no spinners or scrolling behaviour. Placeholder `JJJJ`. An invalid year shows an error below the field. This applies to graduation and certificate years.                                                                         |
 | Free input       | **Textarea**                                                       | Skills use one item per line without a selection list. The placeholder gives at most one example.                                                                                                                                                                                                       |
 | Period "from-to" | Month pickers + year fields + **Still working (present) checkbox** | From, Still working and To share one bordered container. Each endpoint has a month `<select>` and a year digit field. `YYYY` alone is allowed. Checked hides and disables To, preserves its draft for revival and records `tot = "heden"`. Native checkbox semantics remain; the switch is visual only. |
-| Photo            | **Avatar** + **Outlined button**                                   | Round 64 px preview with labelled choose and trash removal controls. The half-width card keeps the contact grid without an empty cell.                                                                                                                                                                  |
+| Photo            | **Avatar** + **Outlined button**                                   | Round 64 px preview with a compact summary and labelled choose or hide/show action. The Contact card spans the full grid; other callers keep choose and trash removal controls.                                                                                                                         |
 | Primary action   | **Filled button**                                                  | Primary background and on-primary label, with shared hover and focus roles.                                                                                                                                                                                                                             |
 | Secondary action | **Outlined button**                                                | Secondary label, interactive outline and neutral hover from the shared roles.                                                                                                                                                                                                                           |
 | Progress         | **Progress bar** + **step rail**                                   | The primary fill shows the current step fraction. Rail buttons expose current and completion status; §1 owns their placement.                                                                                                                                                                           |

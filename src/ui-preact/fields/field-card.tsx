@@ -1,10 +1,11 @@
 import { isRequiredQuestion } from "../../application/step-validation.ts";
 import { ARIA_ROLE, HEADING_TAG, UI_CLASS } from "../../constants/ui.ts";
-import { isGroup, isPeriod, isTextarea } from "../../question-type.ts";
+import { isGroup, isPeriod, isPhoto, isTextarea } from "../../question-type.ts";
 import { useStrings } from "../locale-context.ts";
 import { hasMessage } from "../../guards.ts";
 import type {
   CardCheckStatusProps,
+  ContactCardHeadProps,
   FieldCardHeaderProps,
   FieldCardProps,
   FieldHelpProps,
@@ -25,12 +26,19 @@ import { Card, CardHead, CardTitle } from "../primitives/card.tsx";
 import { Icon } from "../primitives/icon.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
 import { FieldError } from "../primitives/field-error.tsx";
+import { isContactFullWidthQid } from "./contact-layout.ts";
 
 function isWide(question: ResolvedQuestion): boolean {
   return isTextarea(question.type) || isPeriod(question.type);
 }
 
-function cardWidthClass(question: ResolvedQuestion): string {
+function cardWidthClass(
+  question: ResolvedQuestion,
+  contact: boolean,
+): string {
+  if (contact) {
+    return isContactFullWidthQid(question.qid) ? "card--full" : "card--half";
+  }
   if (isGroup(question.type)) return "group-section";
   return isWide(question) ? "card--full" : "card--half";
 }
@@ -58,14 +66,24 @@ function cardStateClass(filled: boolean, requiredError: boolean): string {
   );
 }
 
+function contactPhotoClass(
+  question: ResolvedQuestion,
+  contact: boolean,
+): string | undefined {
+  return contact && isPhoto(question.type) ? "question-card--photo" : undefined;
+}
+
 function cardClass(
   question: ResolvedQuestion,
   filled: boolean,
   requiredError: boolean,
+  contact: boolean,
 ): string {
   return classNames(
     UI_CLASS.questionCard,
-    cardWidthClass(question),
+    cardWidthClass(question, contact),
+    contact ? "question-card--contact" : undefined,
+    contactPhotoClass(question, contact),
     cardStateClass(filled, requiredError),
   );
 }
@@ -106,6 +124,15 @@ function FieldHelp({ help, id }: FieldHelpProps) {
     <CardHelp id={id}>
       <CvText text={help} />
     </CardHelp>
+  );
+}
+
+function ContactFieldHelp({ help, id }: FieldHelpProps) {
+  if (!hasMessage(help)) return null;
+  return (
+    <VisuallyHidden id={id}>
+      <CvText text={help} />
+    </VisuallyHidden>
   );
 }
 
@@ -163,6 +190,24 @@ function GroupChildHead({ question, titleId, as }: FieldTitleProps) {
   );
 }
 
+function contactHeaderHelp(
+  question: ResolvedQuestion,
+): FieldHelpProps["help"] {
+  if (isPhoto(question.type) || isGroup(question.type)) return null;
+  return question.help;
+}
+
+function ContactCardHead(
+  { question, titleId, helpId, as }: ContactCardHeadProps,
+) {
+  return (
+    <>
+      <FieldTitle question={question} titleId={titleId} hidden as={as} />
+      <ContactFieldHelp help={contactHeaderHelp(question)} id={helpId} />
+    </>
+  );
+}
+
 function shouldHideCardTitle(
   question: ResolvedQuestion,
   grouped: boolean,
@@ -183,8 +228,19 @@ function FieldCardHeader(
     grouped,
     inGroup,
     helpId,
+    contact = false,
   }: FieldCardHeaderProps,
 ) {
+  if (contact) {
+    return (
+      <ContactCardHead
+        question={question}
+        titleId={titleId}
+        helpId={helpId}
+        as={hiddenTitleTag(inGroup)}
+      />
+    );
+  }
   if (shouldHideCardTitle(question, grouped, inGroup)) {
     return (
       <FieldTitle
@@ -227,6 +283,7 @@ export function FieldCard(
     requiredError = false,
     scope = "",
     inGroup = false,
+    contact = false,
     children,
   }: FieldCardProps,
 ) {
@@ -235,7 +292,7 @@ export function FieldCard(
   const grouped = isGroup(question.type);
   return (
     <Card
-      className={cardClass(question, filled, requiredError)}
+      className={cardClass(question, filled, requiredError, contact)}
       dataQid={cardDataQid(scope, question.qid)}
       role={groupRole(grouped)}
       labelledBy={groupLabelledBy(grouped, titleId)}
@@ -248,6 +305,7 @@ export function FieldCard(
         grouped={grouped}
         inGroup={inGroup}
         helpId={helpId}
+        contact={contact}
       />
       {children}
       <FieldHelp

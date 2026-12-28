@@ -159,19 +159,29 @@ checkbox for an ongoing period.
 }
 ```
 
-| Field           | Meaning                                     |
-| --------------- | ------------------------------------------- |
-| `schemaVersion` | Version of the draft format. Currently `1`. |
-| `questions`     | Reference to the question set used.         |
-| `answers`       | Answers by `qid`; see §4.2.                 |
-| `ui.lastStepId` | Last opened step, for “hervatten”.          |
-| `ui.templateId` | Optional PDF template; see below.           |
-| `meta`          | Timestamps and app version.                 |
+| Field            | Meaning                                     |
+| ---------------- | ------------------------------------------- |
+| `schemaVersion`  | Version of the draft format. Currently `1`. |
+| `questions`      | Reference to the question set used.         |
+| `answers`        | Answers by `qid`; see §4.2.                 |
+| `ui.lastStepId`  | Last opened step, for “hervatten”.          |
+| `ui.templateId`  | Optional PDF template; see below.           |
+| `ui.photoHidden` | Optional photo visibility; see below.       |
+| `meta`           | Timestamps and app version.                 |
 
 `ui.templateId` is optional and additive, so it needs no schema-version bump. A
 missing or unknown id renders as `classic`, which keeps older drafts and drafts
 from newer app versions usable. It stays out of the JSON Resume export. The
 variants are listed in [design.md](design.md) §8.
+
+`ui.photoHidden` is an optional additive boolean, so it also needs no schema
+version bump. An absent or `false` value means visible. `true` keeps the
+`basics.photo` answer and stored upload, but `renderConceptPdf` supplies no
+photo to the renderer: the header image and `cv-foto.<ext>` attachment are both
+omitted. Showing the photo removes the property. Validation rejects non-boolean
+values. Import reconciliation applies only to this hidden state: when no photo
+attachment exists, the unavailable `basics.photo` answer is cleared while
+`ui.photoHidden` remains set. Other import behaviour is unchanged.
 
 ### 4.2 Answer forms
 
@@ -265,8 +275,10 @@ becomes a `{ name }` in `skills[]`.
 - **Transform:** `lines` splits a textarea into a string array, `skills` into
   `{name}` array. Without transform the value lands unchanged on `map`.
 - **Photo:** desktop uses a `file://` URI to the stored file; the portable
-  answer reference is `cv-photo:<file>`. In both runtimes the PDF embeds the
-  bytes rather than depending on the path.
+  answer reference is `cv-photo:<file>`. In both runtimes a visible photo embeds
+  its bytes rather than depending on the path. §4.1 owns the hidden case.
+- **Driving licence:** `src/pdf/leftColumn.ts` prefers details whenever present.
+  The legacy yes/no answer is only a fallback when details are absent.
 - **`additionalProperties`:** the JSON Resume schema allows extra fields; own
   additions live under `custom` and are ignored by the PDF.
 
@@ -333,12 +345,14 @@ as questions; the data model already supports them.
 
 ## 8. The CV export envelope 📄
 
-An exported CV PDF carries the draft and photo as two embedded attachments, so
-it can be reopened for editing:
+An exported CV PDF carries the draft and, when visible, the photo as embedded
+attachments, so it can be reopened for editing:
 
-- `cv-data.json` - the draft in a `CvExport` envelope (`kind` `cv-maker/cv`,
-  `schemaVersion`, `source`), following the `QuestionExport` pattern of §7.1.
-- `cv-foto.<ext>` - the raw photo bytes, more efficient than base64 in JSON.
+- `cv-data.json` - always present: the draft in a `CvExport` envelope (`kind`
+  `cv-maker/cv`, `schemaVersion`, `source`), following the `QuestionExport`
+  pattern of §7.1.
+- `cv-foto.<ext>` - present only for a visible photo: the raw bytes, more
+  efficient than base64 in JSON. §4.1 owns the hidden case.
 
 `src/pdf/data.ts` writes them with `doc.attach()`; reading traverses the
 `Names`/`EmbeddedFiles` tree of the PDF catalogue because pdf-lib has no public
@@ -359,9 +373,10 @@ reading the questions file and draft.
   non-groups.
 - **Concept shape:** `schemaVersion`, `questions` with a non-empty `id` and
   integer `version`, record `answers`, non-empty `ui.lastStepId`, an optional
-  non-empty `ui.templateId`, and non-empty `meta.createdAt`, `meta.updatedAt`
-  and `meta.appVersion`. PDF import validates this shape before adoption and
-  reports `pdf-damaged-data` without mutating the active draft.
+  non-empty `ui.templateId`, an optional boolean `ui.photoHidden`, and non-empty
+  `meta.createdAt`, `meta.updatedAt` and `meta.appVersion`. PDF import validates
+  this shape before adoption and reports `pdf-damaged-data` without mutating the
+  active draft.
 - **Uniqueness:** `qid` unique within the set (top level) or within the group.
 - **Known types:** unknown `type` = error.
 - **Options:** `radio`, `select`, `picklist` and `rating` have at least one

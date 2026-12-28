@@ -130,6 +130,8 @@ export const UI_NL_NL: UiStrings = {
   },
   fields: {
     answerPlaceholder: "Jouw antwoord",
+    firstNameLabel: "Voornaam",
+    lastNameLabel: "Achternaam",
     yearPlaceholder: "JJJJ",
     picklistCustomPlaceholder: "Eigen toevoegen",
     picklistCustomAriaLabel: "Eigen optie toevoegen",
@@ -273,6 +275,8 @@ export const UI_NL_NL: UiStrings = {
   },
   photo: {
     chooseLabel: "Foto kiezen",
+    hideLabel: "Foto verbergen",
+    showLabel: "Foto tonen",
     removeLabel: "Verwijderen",
     previewAlt: "Gekozen foto",
     removeFailed: "Foto verwijderen mislukt.",

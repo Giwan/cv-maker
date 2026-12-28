@@ -117,6 +117,35 @@ Deno.test("rendering without a photo emits no clipping path or image draw operat
   assertEquals(countOperator(operators, "Do"), 0);
 });
 
+Deno.test("pdf licence details are primary and the legacy yes answer remains a fallback", async () => {
+  const detailed = await renderPdf({
+    resume: {
+      basics: {
+        name: "Licence Example",
+        custom: {
+          driversLicense: "Nee",
+          driversLicenseDetails: "B - Netherlands",
+        },
+      },
+    },
+    locale: DUTCH_LOCALE,
+  });
+  const [detailedPositions] = await positionsByPage(detailed.bytes);
+  assert(detailedPositions.has("Rijbewijs: B - Netherlands"));
+
+  const legacy = await renderPdf({
+    resume: {
+      basics: {
+        name: "Legacy Licence Example",
+        custom: { driversLicense: "Ja" },
+      },
+    },
+    locale: DUTCH_LOCALE,
+  });
+  const [legacyPositions] = await positionsByPage(legacy.bytes);
+  assert(legacyPositions.has("Rijbewijs"));
+});
+
 Deno.test("a current work period is rendered with heden", async () => {
   const rendered = await renderPdf({
     resume: {

@@ -15,12 +15,35 @@ import type { CardTitleProps } from "./primitives.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
 
+export interface NameParts {
+  first: string;
+  last: string;
+}
+
+export type NamePart = keyof NameParts;
+
 export interface AnswerFieldProps {
   question: ResolvedQuestion;
   value: unknown;
   onAnswer: SetAnswer;
   scope?: string;
   photo?: PhotoServices;
+  contact?: boolean;
+}
+
+export type NameFieldProps = AnswerFieldProps;
+
+export interface NameInputProps {
+  id: string;
+  label: string;
+  iconPath: string;
+  autocomplete: string;
+  value: string;
+  describedBy?: string;
+  inputMode?: ResolvedQuestion["inputMode"];
+  maxLength?: number;
+  onInput: (event: Event) => void;
+  onBlur: () => void;
 }
 
 export interface QuickAddProps {
@@ -39,6 +62,8 @@ export interface QuickAddSuggestionProps {
 export interface PhotoServices {
   port: PhotoPort;
   urls: ObjectUrls;
+  photoHidden?: boolean;
+  onPhotoHiddenChange?: (hidden: boolean) => void;
 }
 
 export interface PhotoFieldProps extends AnswerFieldProps {
@@ -56,6 +81,7 @@ export interface FieldCardProps {
   requiredError?: boolean;
   scope?: string;
   inGroup?: boolean;
+  contact?: boolean;
   children: ComponentChildren;
 }
 
@@ -74,6 +100,23 @@ export interface StandardCardHeadProps extends FieldTitleProps {
 export interface FieldCardHeaderProps extends StandardCardHeadProps {
   grouped: boolean;
   inGroup: boolean;
+  contact?: boolean;
+}
+
+export interface ContactCardHeadProps extends FieldTitleProps {
+  helpId: string;
+}
+
+export interface IconFieldLabelProps {
+  id: string;
+  label: string;
+  iconPath: string;
+}
+
+export interface TextFieldLabelProps {
+  question: ResolvedQuestion;
+  inputId: string;
+  contact?: boolean;
 }
 
 export interface CardCheckStatusProps {
@@ -134,6 +177,31 @@ export interface PhotoPreviewProps {
 }
 
 export interface PhotoRemoveButtonProps {
+  file: string | null;
+  onRemove(): void;
+}
+
+export interface PhotoSummaryProps {
+  visible: boolean;
+  question: ResolvedQuestion;
+  inputId: string;
+  helpId: string;
+}
+
+export interface PhotoVisibilityButtonProps {
+  visible: boolean;
+  hidden: boolean;
+  onToggle(): void;
+}
+
+export interface ChoosePhotoButtonProps {
+  visible: boolean;
+  id: string;
+  onChoose(): void;
+}
+
+export interface StandardPhotoRemoveProps {
+  visible: boolean;
   file: string | null;
   onRemove(): void;
 }

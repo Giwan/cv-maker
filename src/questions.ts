@@ -95,10 +95,10 @@ function photoQuestion(): Question {
   return question({
     qid: QID.photo,
     type: QUESTION_TYPE.photo,
-    label: both("Foto", "Photo"),
+    label: both("Foto (optioneel)", "Photo (optional)"),
     help: both(
-      "Een vierkante foto wordt automatisch rond bijgesneden.",
-      "A square photo is cut to a circle for you.",
+      "Wordt in de kop van je cv getoond.",
+      "Shown in the resume header.",
     ),
     map: "basics.image",
     accept: PHOTO_MIME_TYPES,
@@ -120,8 +120,8 @@ function driversLicenseDetailsQuestion(): Question {
   return mappedTextQuestion(
     LICENCE_DETAILS_QID,
     both(
-      "Welk rijbewijs en uit welk land?",
-      "Which licence and from which country?",
+      "Rijbewijs (optioneel)",
+      "Driving licence (optional)",
     ),
     "basics.custom.driversLicenseDetails",
     {
@@ -144,17 +144,17 @@ function contactQuestions(): Question[] {
       },
     ),
     textQuestion(
-      "basics.label",
-      both("Functietitel", "Job title"),
+      QID.label,
+      both("Functietitel / kopregel", "Job title / headline"),
       { placeholder: both("Bijv. Marketingmanager", "E.g. Marketing Manager") },
     ),
-    textQuestion("basics.phone", both("Telefoonnummer", "Phone number"), {
+    textQuestion(QID.phone, both("Telefoonnummer", "Phone number"), {
       inputMode: INPUT_MODE.tel,
     }),
-    textQuestion("basics.email", both("E-mailadres", "Email address"), {
+    textQuestion(QID.email, both("E-mailadres", "Email address"), {
       inputMode: INPUT_MODE.email,
     }),
-    textQuestion("basics.location.city", both("Woonplaats", "City")),
+    textQuestion(QID.city, both("Woonplaats", "City")),
     photoQuestion(),
     driversLicenseQuestion(),
     driversLicenseDetailsQuestion(),
@@ -166,8 +166,8 @@ function contactStep(): Step {
     "contact",
     both("Contactgegevens", "Contact details"),
     both(
-      "Je naam en hoe de werkgever je kan bereiken.",
-      "Your name and how the employer can reach you.",
+      "Hoe werkgevers je kunnen bereiken.",
+      "How employers can reach you.",
     ),
     contactQuestions(),
   );

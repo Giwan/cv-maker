@@ -130,6 +130,8 @@ export interface UiStrings {
   };
   fields: {
     answerPlaceholder: string;
+    firstNameLabel: string;
+    lastNameLabel: string;
     yearPlaceholder: string;
     picklistCustomPlaceholder: string;
     picklistCustomAriaLabel: string;
@@ -230,6 +232,8 @@ export interface UiStrings {
   };
   photo: {
     chooseLabel: string;
+    hideLabel: string;
+    showLabel: string;
     removeLabel: string;
     previewAlt: string;
     removeFailed: string;

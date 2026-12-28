@@ -5,7 +5,7 @@ import { stringValue } from "./fields/string-value.ts";
 import type { SessionSnapshot } from "../types/application.ts";
 import type { Question, QuestionSet } from "../types/questions.ts";
 
-function isNameQid(qid: string): boolean {
+export function isNameQid(qid: string): boolean {
   return qid === QID.name;
 }
 

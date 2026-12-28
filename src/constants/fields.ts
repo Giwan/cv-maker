@@ -2,6 +2,20 @@ import { ANSWER_NO } from "./answers.ts";
 
 export const AUTOCOMPLETE_OFF = "off";
 
+export const AUTOCOMPLETE_GIVEN_NAME = "given-name";
+
+export const AUTOCOMPLETE_FAMILY_NAME = "family-name";
+
+export const AUTOCOMPLETE_ORGANIZATION_TITLE = "organization-title";
+
+export const AUTOCOMPLETE_TEL = "tel";
+
+export const AUTOCOMPLETE_EMAIL = "email";
+
+export const AUTOCOMPLETE_ADDRESS_LEVEL2 = "address-level2";
+
+export const NAME_PART_SEPARATOR = " ";
+
 export const FIELD_ID_PREFIX = "veld";
 
 export const FIELD_TITLE_ID_PREFIX = "titel";
@@ -9,6 +23,10 @@ export const FIELD_TITLE_ID_PREFIX = "titel";
 export const FIELD_ERROR_SUFFIX = "fout";
 
 export const FIELD_HELP_SUFFIX = "help";
+
+export const FIELD_LABEL_SUFFIX = "label";
+
+export const LAST_NAME_ID_SUFFIX = "last";
 
 export const NUMERIC_INPUT_MODE = "numeric";
 

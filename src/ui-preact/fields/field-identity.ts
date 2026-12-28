@@ -2,7 +2,9 @@ import {
   FIELD_ERROR_SUFFIX,
   FIELD_HELP_SUFFIX,
   FIELD_ID_PREFIX,
+  FIELD_LABEL_SUFFIX,
   FIELD_TITLE_ID_PREFIX,
+  LAST_NAME_ID_SUFFIX,
 } from "../../constants/fields.ts";
 import { hasContent, hasMessage, isPresent } from "../../guards.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
@@ -13,6 +15,14 @@ export function slug(value: unknown): string {
 
 export function fieldInputId(scope: string, qid: string): string {
   return `${FIELD_ID_PREFIX}-${scope}${slug(qid)}`;
+}
+
+export function lastNameInputId(firstNameId: string): string {
+  return `${firstNameId}-${LAST_NAME_ID_SUFFIX}`;
+}
+
+export function fieldLabelId(inputId: string): string {
+  return `${inputId}-${FIELD_LABEL_SUFFIX}`;
 }
 
 export function cardTitleId(scope: string, qid: string): string {

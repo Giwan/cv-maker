@@ -54,6 +54,7 @@ export interface QuestionCardProps {
   answers: Record<string, unknown>;
   showRequiredErrors: boolean;
   photo?: PhotoServices;
+  contact?: boolean;
   onAnswer: SetAnswer;
 }
 

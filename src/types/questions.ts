@@ -118,7 +118,11 @@ export interface Concept {
   schemaVersion: typeof SCHEMA_VERSION;
   questions: { id: string; version: number };
   answers: Record<string, unknown>;
-  ui: { lastStepId: string; templateId?: TemplateId };
+  ui: {
+    lastStepId: string;
+    templateId?: TemplateId;
+    photoHidden?: boolean;
+  };
   meta: {
     createdAt: string;
     updatedAt: string;

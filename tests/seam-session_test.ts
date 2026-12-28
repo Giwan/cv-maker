@@ -272,6 +272,19 @@ Deno.test("setTemplate stores the template on the draft and republishes", () => 
   assertEquals(subject.snapshot().revision, before + 1);
 });
 
+Deno.test("setPhotoHidden stores visibility on the draft and republishes", () => {
+  const subject = controller();
+  subject.startNewConcept();
+  const before = subject.snapshot().revision;
+
+  subject.setPhotoHidden(true);
+
+  assertEquals(subject.snapshot().concept?.ui.photoHidden, true);
+  assertEquals(subject.snapshot().revision, before + 1);
+  subject.setPhotoHidden(false);
+  assertEquals(subject.snapshot().concept?.ui.photoHidden, undefined);
+});
+
 Deno.test("setTemplate without an active concept throws", () => {
   const subject = controller();
   let threw = false;

@@ -1,4 +1,5 @@
 import { decodeCvPdf } from "./application/decode-cv-pdf.ts";
+import { reconcileImportedPhoto } from "./application/photo-visibility.ts";
 import { systemClock } from "./clock.ts";
 import { QID } from "./constants/qids.ts";
 import { isPresent } from "./guards.ts";
@@ -22,8 +23,9 @@ export async function persistDecodedCv(
   decoded: DecodedCvPdf,
   store: PhotoStore = photoStore,
 ): Promise<ImportedCv> {
-  await restorePhoto(decoded.concept, decoded.photo, store);
-  return { concept: decoded.concept };
+  const concept = reconcileImportedPhoto(decoded.concept, decoded.photo);
+  await restorePhoto(concept, decoded.photo, store);
+  return { concept };
 }
 
 export async function importCvPdf(

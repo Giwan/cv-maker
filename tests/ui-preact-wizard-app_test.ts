@@ -10,6 +10,7 @@ import {
   createPreactDocument,
   firstField,
   flushEffects,
+  inputValue,
   renderInto,
   typeIn,
 } from "./preact-harness.ts";
@@ -427,9 +428,12 @@ Deno.test("wizard app: continuing an unknown-set import opens matching qids with
       root.querySelector("#veld-basics-name"),
       "naamveld",
     );
+    assertEquals(inputValue(nameField), "Ada");
     assertEquals(
-      (nameField as unknown as { value: string }).value,
-      "Ada Example",
+      inputValue(
+        must(root.querySelector("#veld-basics-name-last"), "achternaam"),
+      ),
+      "Example",
     );
   });
 });

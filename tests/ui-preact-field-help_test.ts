@@ -10,6 +10,7 @@ import {
 } from "./preact-harness.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
+import type { PhotoServices } from "../src/types/ui/fields.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { TextField } from "../src/ui-preact/fields/text-field.tsx";
 import { TextareaField } from "../src/ui-preact/fields/textarea-field.tsx";
@@ -34,6 +35,15 @@ function makeQuestion(type: string): ResolvedQuestion {
   } as Question);
 }
 
+const photoServices: PhotoServices = {
+  port: {
+    save: () => Promise.resolve({ file: "unused.png", mime: "image/png" }),
+    remove: () => Promise.resolve(),
+    read: () => Promise.resolve(null),
+  },
+  urls: { create: () => "blob:unused", revoke: () => {} },
+};
+
 function renderField(type: string, component: unknown): Element {
   const question = makeQuestion(type);
   const doc = createPreactDocument();
@@ -43,6 +53,7 @@ function renderField(type: string, component: unknown): Element {
       h(component as never, {
         question,
         value: null,
+        photo: photoServices,
         onAnswer: () => {},
       }) as never,
     ]) as never,

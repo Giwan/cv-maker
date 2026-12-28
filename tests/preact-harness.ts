@@ -229,7 +229,8 @@ export async function keydownIn(
 
 export function firstField(root: Element): Element | null {
   const scope = root.querySelector("main") ?? root;
-  return scope.querySelector("input, select, textarea");
+  const fields = [...scope.querySelectorAll("input, select, textarea")];
+  return fields.find((field) => field.getAttribute("type") !== "file") ?? null;
 }
 
 export function checkedOf(element: Element): boolean {

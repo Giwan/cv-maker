@@ -213,12 +213,12 @@ per responsibility:
 Preview and export use the same `renderSession()` and therefore the same
 `pdf-lib` code; there is no second, simplified preview renderer.
 
-**Editable PDF.** `src/pdf/data.ts` embeds the draft and photo as two
-attachments (`cv-data.json` in a `CvExport` envelope, `cv-foto.<ext>` with raw
-bytes), so an exported PDF can be reopened for editing. Reading them back
-traverses the `Names`/`EmbeddedFiles` tree itself because pdf-lib has no public
-API; deviating structures produce coded errors resolved at the UI boundary.
-Envelope shape and `qid` rules: [data-model.md](data-model.md).
+**Editable PDF.** `src/pdf/data.ts` embeds the draft and, when visible, the
+photo (`cv-data.json` in a `CvExport` envelope, `cv-foto.<ext>` with raw bytes),
+so an exported PDF can be reopened for editing. Reading them back traverses the
+`Names`/`EmbeddedFiles` tree itself because pdf-lib has no public API; deviating
+structures produce coded errors resolved at the UI boundary. Envelope shape,
+photo visibility and `qid` rules: [data-model.md](data-model.md).
 
 ### 2.5 The question editor - Preact management UI
 

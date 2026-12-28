@@ -13,7 +13,7 @@ import { persistDecodedCv } from "../src/cv-import.ts";
 import { MIME_PNG, PHOTO_EXTENSION } from "../src/constants/media.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
-import { loadCvPdf } from "../src/pdf/data.ts";
+import { extractPhoto, loadCvPdf } from "../src/pdf/data.ts";
 import type { Clock } from "../src/types/clock.ts";
 import type { PhotoInput } from "../src/types/pdf.ts";
 import type { PhotoStore } from "../src/types/storage.ts";
@@ -54,6 +54,36 @@ Deno.test("renderConceptPdf is a pure render use case with an injectable envelop
   assertEquals(rendered.pageCount, 1);
   assertEquals(envelope.concept, concept);
   assertEquals(envelope.exportedAt, FIXED_MOMENT.toISOString());
+});
+
+Deno.test("renderConceptPdf omits a hidden photo and its attachment without deleting the draft answer", async () => {
+  const base = fixtureConcept();
+  const concept = { ...base, ui: { ...base.ui, photoHidden: true } };
+  const photo = { bytes: TINY_PNG, mime: MIME_PNG };
+
+  const hidden = await renderConceptPdf({
+    concept,
+    questions: resolvedFixtureQuestions(),
+    photo,
+    clock: fixedClock,
+  });
+  const hiddenPdf = await loadCvPdf(hidden.bytes);
+
+  assertEquals(extractPhoto(hiddenPdf.doc), null);
+  assertEquals(
+    hiddenPdf.envelope.concept.answers[QID.photo],
+    concept.answers[QID.photo],
+  );
+  assertEquals(concept.answers[QID.photo], base.answers[QID.photo]);
+
+  const visible = await renderConceptPdf({
+    concept: base,
+    questions: resolvedFixtureQuestions(),
+    photo,
+    clock: fixedClock,
+  });
+  const visiblePdf = await loadCvPdf(visible.bytes);
+  assertEquals(extractPhoto(visiblePdf.doc)?.mime, MIME_PNG);
 });
 
 Deno.test("decodeCvPdf returns draft and photo bytes without persisting the photo", async () => {
@@ -102,4 +132,24 @@ Deno.test("persistDecodedCv keeps a stale photo answer when no photo was decoded
 
   assertEquals(memory.saved, []);
   assertEquals(imported.concept.answers[QID.photo], staleAnswer);
+});
+
+Deno.test("hidden PDF import clears only the unavailable hidden photo answer", async () => {
+  const base = fixtureConcept();
+  const concept = { ...base, ui: { ...base.ui, photoHidden: true } };
+  const rendered = await renderConceptPdf({
+    concept,
+    questions: resolvedFixtureQuestions(),
+    photo: { bytes: TINY_PNG, mime: MIME_PNG },
+    clock: fixedClock,
+  });
+  const decoded = await decodeCvPdf(rendered.bytes, fixedClock);
+  const memory = memoryPhotoStore();
+
+  const imported = await persistDecodedCv(decoded, memory.store);
+
+  assertEquals(memory.saved, []);
+  assertEquals(imported.concept.answers[QID.photo], undefined);
+  assertEquals(imported.concept.ui.photoHidden, true);
+  assertEquals(decoded.concept.answers[QID.photo], base.answers[QID.photo]);
 });

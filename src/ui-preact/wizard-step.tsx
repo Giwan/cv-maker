@@ -30,7 +30,6 @@ import { CvText } from "./cv-text.tsx";
 import { PreviewScreen } from "./preview-screen.tsx";
 import { StepFooterNavigation } from "./wizard-chrome.tsx";
 import { FieldCard } from "./fields/field-card.tsx";
-import { isConditionallyHidden } from "./fields/conditional-visibility.ts";
 import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -41,6 +40,12 @@ import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { ScreenHeader, ScreenSubtitle } from "./primitives/screen.tsx";
 import { stepIconPath } from "./question-icons.ts";
 import { Icon } from "./primitives/icon.tsx";
+import {
+  contactQuestionOrder,
+  isContactStep,
+  isQuestionHidden,
+} from "./fields/contact-layout.ts";
+import { classNames } from "./class-names.ts";
 
 function answerValue(
   answers: Record<string, unknown>,
@@ -58,11 +63,18 @@ function requiredErrorVisible(
 }
 
 function QuestionCard(
-  { question, answers, showRequiredErrors, photo, onAnswer }: QuestionCardProps,
+  {
+    question,
+    answers,
+    showRequiredErrors,
+    photo,
+    contact = false,
+    onAnswer,
+  }: QuestionCardProps,
 ) {
   const strings = useStrings();
   const value = answerValue(answers, question.qid);
-  if (isConditionallyHidden(question.qid, answers)) return null;
+  if (isQuestionHidden(question.qid, answers, contact)) return null;
   const filled = isAnswerFilled(question, value);
   const requiredError = requiredErrorVisible(
     question,
@@ -74,6 +86,7 @@ function QuestionCard(
       question={question}
       filled={filled}
       requiredError={requiredError}
+      contact={contact}
     >
       {isAnswerFieldType(question.type)
         ? (
@@ -82,6 +95,7 @@ function QuestionCard(
             question={question}
             value={value}
             photo={photo}
+            contact={contact}
             onAnswer={onAnswer}
           />
         )
@@ -210,6 +224,10 @@ export function WizardStep(
     hasMissingRequiredQuestions(step, answers);
   const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
     hasContent(missingRequired);
+  const contact = isContactStep(step);
+  const questions = contact
+    ? contactQuestionOrder(step.questions)
+    : step.questions;
   return (
     <>
       <StepHeader
@@ -224,14 +242,17 @@ export function WizardStep(
         groups={missingRequired}
         onGoToStep={onGoToStep}
       />
-      <div class="cards">
-        {step.questions.map((question) => (
+      <div
+        class={classNames("cards", contact ? "cards--contact" : undefined)}
+      >
+        {questions.map((question) => (
           <QuestionCard
             key={question.qid}
             question={question}
             answers={answers}
             showRequiredErrors={validationVisible}
             photo={photo}
+            contact={contact}
             onAnswer={onAnswer}
           />
         ))}

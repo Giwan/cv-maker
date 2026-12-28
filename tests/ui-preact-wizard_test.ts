@@ -32,7 +32,8 @@ import type { PdfExportResult } from "../src/types/ui/export.ts";
 import type { PreviewServices } from "../src/types/ui/preview.ts";
 import type { StorageMode } from "../src/types/browser-storage.ts";
 import type { StorageControlProps } from "../src/types/ui/wizard.ts";
-import { LICENCE_QID } from "../src/constants/fields.ts";
+import { LICENCE_DETAILS_QID, LICENCE_QID } from "../src/constants/fields.ts";
+import { ANSWER_NO } from "../src/constants/answers.ts";
 import {
   PERSISTENCE_KIND,
   STORAGE_MODE,
@@ -47,10 +48,11 @@ import {
   TRASH_ICON_PATH,
   VISIBILITY_OFF_ICON_PATH,
 } from "../src/constants/icons.ts";
-import { PHOTO_MIME_TYPES } from "../src/constants/media.ts";
+import { MIME_PNG, PHOTO_MIME_TYPES } from "../src/constants/media.ts";
 import { QID } from "../src/constants/qids.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import { isPresent } from "../src/guards.ts";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
 import { stepIconPath } from "../src/ui-preact/question-icons.ts";
 import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
@@ -107,6 +109,13 @@ function narrowShellCss(css: string): string {
 function must(element: Element | null, what: string): Element {
   if (!element) throw new Error(`${what} ontbreekt in de testfixture`);
   return element;
+}
+
+function elementIds(root: Element): string[] {
+  return [...root.querySelectorAll("[id]")].flatMap((element) => {
+    const id = element.getAttribute("id");
+    return isPresent(id) ? [id] : [];
+  });
 }
 
 Deno.test("preact card shell: title id, qid dataset and hidden check for an empty answer", () => {
@@ -284,7 +293,117 @@ function renderWizard(
   return { controller, root };
 }
 
-Deno.test("preact wizard slice: renders the real contact step with text inputs and the drivers-license radio", async () => {
+Deno.test("preact contact layout: photo leads and the fields form the designed rows without card chrome", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const cards = [...root.querySelectorAll(".question-card")] as Element[];
+  assertEquals(
+    cards.map((card) => card.getAttribute("data-qid")),
+    [
+      QID.photo,
+      QID.name,
+      "basics.label",
+      "basics.phone",
+      "basics.email",
+      "basics.location.city",
+      LICENCE_DETAILS_QID,
+    ],
+  );
+  const widths: Record<string, string> = {
+    [QID.photo]: "card--full",
+    [QID.name]: "card--full",
+    "basics.label": "card--full",
+    "basics.phone": "card--half",
+    "basics.email": "card--half",
+    "basics.location.city": "card--half",
+    [LICENCE_DETAILS_QID]: "card--half",
+  };
+  for (const card of cards) {
+    const qid = card.getAttribute("data-qid") ?? "";
+    assertEquals(card.classList.contains(widths[qid]), true, qid);
+    assertEquals(card.querySelector(".card-head"), null, qid);
+    assertEquals(card.querySelector(".check"), null, qid);
+  }
+  assertEquals(root.querySelectorAll(".field-label").length, 7);
+  assertIncludes(root.textContent, "Functietitel / kopregel");
+  assertEquals(
+    root.querySelector("#veld-basics-label")?.getAttribute("autocomplete"),
+    "organization-title",
+  );
+  assertEquals(
+    root.querySelector("#veld-basics-phone")?.getAttribute("autocomplete"),
+    "tel",
+  );
+  assertEquals(
+    root.querySelector("#veld-basics-email")?.getAttribute("autocomplete"),
+    "email",
+  );
+  assertEquals(
+    root.querySelector("#veld-basics-location-city")?.getAttribute(
+      "autocomplete",
+    ),
+    "address-level2",
+  );
+});
+
+Deno.test("preact contact layout: compact fields keep help accessible without visible card chrome", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  const input = must(
+    root.querySelector("#veld-basics-driversLicenseDetails"),
+    "rijbewijsdetailsveld",
+  );
+  const helpId = input.getAttribute("aria-describedby");
+  assertEquals(helpId, "veld-basics-driversLicenseDetails-help");
+  const help = must(root.querySelector(`#${helpId}`), "rijbewijshulp");
+  assert(help.classList.contains("visually-hidden"));
+  assertIncludes(help.textContent, "Vermeld de categorie en het land");
+});
+
+Deno.test("preact contact layout: every element id is unique", async () => {
+  const { root } = renderWizard(undefined, { photo: fakePhotoServices() });
+  await flushEffects();
+  const ids = elementIds(root);
+  assertEquals(new Set(ids).size, ids.length);
+});
+
+Deno.test("preact contact layout: licence details stay editable when the legacy answer is No", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  controller.setAnswer(LICENCE_QID, ANSWER_NO);
+  controller.setAnswer(LICENCE_DETAILS_QID, "B - Netherlands");
+  await flushEffects();
+  const input = must(
+    root.querySelector("#veld-basics-driversLicenseDetails"),
+    "rijbewijsdetailsveld",
+  );
+  assertEquals(inputValue(input), "B - Netherlands");
+  assertEquals(root.querySelector(`[data-qid="${LICENCE_QID}"]`), null);
+  await typeIn(input, "C - Netherlands");
+  assertEquals(
+    controller.snapshot().concept?.answers[LICENCE_DETAILS_QID],
+    "C - Netherlands",
+  );
+  assertEquals(
+    controller.snapshot().concept?.answers[LICENCE_QID],
+    ANSWER_NO,
+  );
+});
+
+Deno.test("preact contact layout: other steps keep their standard card headers", async () => {
+  const { controller, root } = renderWizard();
+  await fillName(root);
+  controller.goToStep(1);
+  await flushEffects();
+  const card = must(
+    root.querySelector(`[data-qid="${QID.summary}"]`),
+    "samenvattingskaart",
+  );
+  assert(card.querySelector(".card-head"));
+  assert(card.querySelector(".check"));
+});
+
+Deno.test("preact wizard slice: renders the real contact step with compact fields and licence details", async () => {
   const { root } = renderWizard();
   await flushEffects();
   const title = must(root.querySelector(".screen-title"), "schermtitel");
@@ -294,31 +413,56 @@ Deno.test("preact wizard slice: renders the real contact step with text inputs a
     root.querySelector(".app-topbar__name")?.textContent,
     "CV-Maker",
   );
-  const nameInput = must(firstField(root), "naamveld");
+  const nameInput = must(
+    root.querySelector("#veld-basics-name"),
+    "naamveld",
+  );
   assertEquals(nameInput.tagName.toLowerCase(), "input");
-  assertEquals(nameInput.getAttribute("id"), "veld-basics-name");
-  assertEquals(nameInput.getAttribute("aria-labelledby"), "titel-basics-name");
-  const card = must(root.querySelector(".card"), "kaart");
-  assertEquals(card.getAttribute("data-qid"), "basics.name");
-  const licenceCard = must(
-    root.querySelector(`[data-qid="${LICENCE_QID}"]`),
-    "rijbewijskaart",
-  );
-  const radioGroup = must(
-    licenceCard.querySelector('[role="radiogroup"]'),
-    "rijbewijs-radiogroep",
-  );
-  const radios = [...radioGroup.querySelectorAll("input")];
-  assertEquals(radios.length, 2);
   assertEquals(
-    radios.map((radio) => radio.getAttribute("name")),
-    ["radio-basics-driversLicense", "radio-basics-driversLicense"],
+    nameInput.getAttribute("aria-labelledby"),
+    "veld-basics-name-label",
   );
-  assertEquals(
-    radios[0].getAttribute("id"),
-    "radio-basics-driversLicense-Ja",
+  const card = must(
+    root.querySelector(`[data-qid="${QID.name}"]`),
+    "kaart",
   );
-  assertEquals(radios[0].getAttribute("tabindex"), "0");
+  assertEquals(card.getAttribute("data-qid"), QID.name);
+  assertEquals(root.querySelector(`[data-qid="${LICENCE_QID}"]`), null);
+  assert(
+    root.querySelector("#veld-basics-driversLicenseDetails"),
+    "rijbewijsdetailsveld",
+  );
+});
+
+Deno.test("preact wizard contact photo: hide and show persist metadata without deleting or reloading the upload", async () => {
+  let reads = 0;
+  let removals = 0;
+  const photo = fakePhotoServices();
+  photo.port.read = () => {
+    reads += 1;
+    return Promise.resolve(new Uint8Array([1, 2, 3]));
+  };
+  photo.port.remove = () => {
+    removals += 1;
+    return Promise.resolve();
+  };
+  const { controller, root } = renderWizard(undefined, { photo });
+  await flushEffects();
+  const answer = { file: "foto-test.png", mime: MIME_PNG };
+  controller.setAnswer(QID.photo, answer);
+  await flushEffects();
+  assertEquals(reads, 1);
+
+  await clickIn(buttonWithText(root, UI_NL_NL.photo.hideLabel));
+  assertEquals(controller.snapshot().concept?.ui.photoHidden, true);
+  assertEquals(controller.snapshot().concept?.answers[QID.photo], answer);
+  await clickIn(buttonWithText(root, UI_NL_NL.photo.showLabel));
+  assertEquals(controller.snapshot().concept?.ui.photoHidden, undefined);
+  assertEquals(controller.snapshot().concept?.answers[QID.photo], answer);
+
+  await fillName(root);
+  assertEquals(reads, 1);
+  assertEquals(removals, 0);
 });
 
 Deno.test("preact wizard slice: the photo card honestly reports a runtime without photo support", async () => {
@@ -359,7 +503,7 @@ Deno.test("preact wizard slice: the photo card renders the migrated photo field 
   assert(choose.textContent.includes("Foto kiezen"));
 });
 
-Deno.test("preact wizard: typing drives the controller, revision and filled indicator", async () => {
+Deno.test("preact wizard: typing drives the controller, revision and filled state without contact card chrome", async () => {
   const { controller, root } = renderWizard();
   await flushEffects();
   const before = controller.snapshot().revision;
@@ -372,13 +516,15 @@ Deno.test("preact wizard: typing drives the controller, revision and filled indi
   );
   assert(snapshot.revision > before);
   assertEquals(inputValue(area), "Ik scherp graag teksten aan.");
-  const check = must(root.querySelector(".check"), "vinkje");
-  assertEquals(styleOf(check).visibility, "visible");
-  const card = must(root.querySelector(".card"), "kaart");
+  assertEquals(root.querySelector(".check"), null);
+  const card = must(
+    root.querySelector(`[data-qid="${QID.name}"]`),
+    "kaart",
+  );
   assertEquals(card.classList.contains("card--filled"), true);
 });
 
-Deno.test("preact wizard: clearing the answer flips the indicator back", async () => {
+Deno.test("preact wizard: clearing the answer flips the filled state back", async () => {
   const { controller, root } = renderWizard();
   await flushEffects();
   const area = must(firstField(root), "tekstveld");
@@ -386,8 +532,12 @@ Deno.test("preact wizard: clearing the answer flips the indicator back", async (
   await typeIn(area, "");
   const snapshot = controller.snapshot();
   assertEquals(snapshot.concept?.answers[QID.name], undefined);
-  const check = must(root.querySelector(".check"), "vinkje");
-  assertEquals(styleOf(check).visibility, "hidden");
+  const card = must(
+    root.querySelector(`[data-qid="${QID.name}"]`),
+    "kaart",
+  );
+  assertEquals(card.classList.contains("card--filled"), false);
+  assertEquals(root.querySelector(".check"), null);
 });
 
 Deno.test("preact wizard: the profile step shows the Dutch example beside the summary field", async () => {

@@ -218,6 +218,29 @@ Deno.test("een onbekend sjabloon-id blijft geldig en valt later terug", () => {
   assertEquals(validateConcept(candidate), []);
 });
 
+Deno.test("photo visibility is an optional boolean on the concept", () => {
+  const hidden = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, photoHidden: true },
+  };
+  const shown = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, photoHidden: false },
+  };
+  const invalid = {
+    ...validConcept(),
+    ui: { ...validConcept().ui, photoHidden: "yes" },
+  };
+
+  assertEquals(validateConcept(validConcept()), []);
+  assertEquals(validateConcept(hidden), []);
+  assertEquals(validateConcept(shown), []);
+  assertEquals(
+    validateConcept(invalid).map((error) => error.path),
+    ["ui.photoHidden"],
+  );
+});
+
 Deno.test("een sjabloon-id dat geen tekst is, is een fout", () => {
   const candidate = {
     ...validConcept(),

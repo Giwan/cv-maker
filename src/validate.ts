@@ -332,6 +332,10 @@ function isOptionalTemplateId(value: unknown): boolean {
   return !isPresent(value) || isNonEmptyString(value);
 }
 
+function isOptionalPhotoHidden(value: unknown): boolean {
+  return !isPresent(value) || typeof value === "boolean";
+}
+
 function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   if (!isRecord(value)) {
     addError(errors, "ui", VALIDATION_ERROR.conceptObject);
@@ -342,6 +346,9 @@ function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   }
   if (!isOptionalTemplateId(value.templateId)) {
     addError(errors, "ui.templateId", VALIDATION_ERROR.conceptObject);
+  }
+  if (!isOptionalPhotoHidden(value.photoHidden)) {
+    addError(errors, "ui.photoHidden", VALIDATION_ERROR.conceptObject);
   }
 }
 

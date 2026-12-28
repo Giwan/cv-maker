@@ -1,6 +1,7 @@
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
+import { isPhotoHidden } from "../application/photo-visibility.ts";
 import { APP_MAIN_ID } from "../constants/ui.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
@@ -25,6 +26,19 @@ import { WizardShell } from "./wizard-shell.tsx";
 import { useStrings } from "./locale-context.ts";
 import { QuickAddContext } from "./fields/quick-add-context.ts";
 import { hasDefaultQuickAdd } from "./fields/quick-add-shape.ts";
+
+function photoServicesFor(
+  photo: WizardProps["photo"],
+  hidden: boolean,
+  onPhotoHiddenChange: (hidden: boolean) => void,
+): WizardProps["photo"] {
+  if (!isPresent(photo)) return undefined;
+  return {
+    ...photo,
+    photoHidden: hidden || undefined,
+    onPhotoHiddenChange,
+  };
+}
 
 function currentStep(snapshot: SessionSnapshot): ResolvedStep {
   const step = snapshot.questions.steps[snapshot.stepIndex];
@@ -116,6 +130,11 @@ export function Wizard(
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const step = currentStep(snapshot);
   const answers = answersOf(snapshot);
+  const photoHidden = isPhotoHidden(snapshot.concept);
+  const photoServices = useMemo(
+    () => photoServicesFor(photo, photoHidden, controller.setPhotoHidden),
+    [photo, photoHidden, controller],
+  );
   const exportRun = usePdfExport(snapshot.concept, exportServices);
   const totalSteps = snapshot.questions.steps.length;
   const storageLabel = toolbarStorageLabel(
@@ -182,7 +201,7 @@ export function Wizard(
             backToStart={exitPropsForAnswers(backToStart, answers)}
             siteHref={siteHref}
             arrivalNotice={arrivalNotice}
-            photo={photo}
+            photo={photoServices}
             preview={preview}
             exportServices={exportServices}
             exportRun={exportRun}
