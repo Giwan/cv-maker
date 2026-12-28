@@ -737,3 +737,24 @@ Deno.test("preact wizard slice: the harness-critical name input stays the first 
   );
   assertEquals(first.getAttribute("id"), "veld-basics-name");
 });
+
+Deno.test("preact wizard slice: language level renders as a select dropdown, not rating radios", async () => {
+  const skillsStep = 4;
+  const { root } = renderSlice(skillsStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="languages"]'),
+    "languageskaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+
+  const levelSelect = must(
+    card.querySelector("#veld-languages-0-level"),
+    "level select element",
+  );
+  assertEquals(levelSelect.tagName.toLowerCase(), "select");
+
+  const ratingRadios = card.querySelectorAll('input[type="radio"]');
+  assertEquals(ratingRadios.length, 0);
+});

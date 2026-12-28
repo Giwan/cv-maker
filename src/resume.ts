@@ -76,7 +76,7 @@ function optionLabel(
   return question.options?.find((option) => option.value === raw)?.label;
 }
 
-const mapRating: ResumeMapper = (target, question, value) => {
+const mapOptionLevel: ResumeMapper = (target, question, value) => {
   const raw = String(value);
   const options = orEmpty(question.options);
   const index = options.findIndex((option) => option.value === raw);
@@ -128,7 +128,8 @@ const mapPicklist: ResumeMapper = (target, question, value) => {
 
 const TYPE_MAPPERS: Record<string, ResumeMapper> = {
   [QUESTION_TYPE.period]: mapPeriod,
-  [QUESTION_TYPE.rating]: mapRating,
+  [QUESTION_TYPE.rating]: mapOptionLevel,
+  [QUESTION_TYPE.select]: mapOptionLevel,
   [QUESTION_TYPE.photo]: mapPhoto,
   [QUESTION_TYPE.picklist]: mapPicklist,
 };

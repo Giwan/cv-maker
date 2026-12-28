@@ -1241,6 +1241,10 @@ textarea {
   display: grid;
   grid-template-columns: repeat(var(--group-columns, 2), minmax(0, 1fr));
   gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-panel);
 }
 
 .group-instance-head {
@@ -1249,10 +1253,27 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.group-instance .card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .group-instance .card > :not(.card-head) {
   margin-top: var(--space-1);
+}
+
+.group-instance .card input,
+.group-instance .card select,
+.group-instance .card textarea,
+.group-instance .card .select-control {
+  margin-top: 0;
 }
 
 .group-instance .card-title {

@@ -142,6 +142,11 @@ export const UI_EN_GB: UiStrings = {
         "Led weekly team meetings",
         "Trained new team members",
       ],
+      [QID.skills]: [
+        "Teamwork",
+        "Customer service",
+        "Microsoft Office",
+      ],
     },
     quickAddAddedText: (suggestion) => `Added task: ${suggestion}`,
     periodVanLabel: "From",

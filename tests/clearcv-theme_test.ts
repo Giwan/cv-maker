@@ -1217,6 +1217,42 @@ Deno.test("clearcv screens: remaining roles use the shared semantic tokens", asy
   assert(!startTitle.includes("letter-spacing:"));
 });
 
+Deno.test("clearcv group cards: sibling fields keep one spacing source so inputs align", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+
+  assertRuleDeclarations(styles, [
+    {
+      marker: ".group-instance .card {",
+      declarations: [
+        "display: flex;",
+        "flex-direction: column;",
+      ],
+    },
+    {
+      marker: ".group-instance .card > :not(.card-head) {",
+      declarations: ["margin-top: var(--space-1);"],
+    },
+    {
+      marker: ".group-instance .card input,",
+      declarations: ["margin-top: 0;"],
+    },
+  ]);
+
+  const controlReset = ruleFromMarker(styles, ".group-instance .card input,");
+  for (
+    const selector of [
+      ".group-instance .card select,",
+      ".group-instance .card textarea,",
+      ".group-instance .card .select-control {",
+    ]
+  ) {
+    assert(
+      controlReset.includes(selector),
+      `control reset must cover ${selector}`,
+    );
+  }
+});
+
 Deno.test("clearcv question cards: ordinary fields lose only their outer box", async () => {
   const styles = await Deno.readTextFile("src/ui/app-styles.css");
 

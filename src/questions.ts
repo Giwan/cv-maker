@@ -283,7 +283,7 @@ function educationStep(): Step {
 
 function skillsQuestion(): Question {
   return question({
-    qid: "skills",
+    qid: QID.skills,
     type: QUESTION_TYPE.textarea,
     label: both("Vaardigheden", "Skills"),
     help: both(
@@ -310,7 +310,7 @@ function languagesGroup(): Question {
       textQuestion("language", both("Taal", "Language")),
       question({
         qid: "level",
-        type: QUESTION_TYPE.rating,
+        type: QUESTION_TYPE.select,
         label: both("Niveau", "Level"),
         map: "fluency",
         options: LANGUAGE_LEVEL_OPTIONS,

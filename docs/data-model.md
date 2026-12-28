@@ -292,7 +292,7 @@ Seven steps (`src/questions.ts`):
 | 2. Profiel               | `basics.summary` (textarea, 6 rows, example)                                                                                                                              |
 | 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
 | 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
-| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1-5)                                                                           |
+| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (select)                                                                               |
 | 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
 | 7. Afronden              | no questions; review + export                                                                                                                                             |
 

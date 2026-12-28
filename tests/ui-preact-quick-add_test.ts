@@ -223,3 +223,22 @@ Deno.test("quick add: a custom question set does not inherit default suggestions
 
   assertEquals(suggestions(root).length, 0);
 });
+
+Deno.test("quick add: skills textarea shows skill suggestions in English", () => {
+  const { root } = build("", "skills", BRITISH_ENGLISH_LOCALE);
+  const buttons = suggestions(root);
+
+  assertEquals(root.textContent.includes("Quick add:"), true);
+  assertEquals(
+    buttons.map((button) => button.textContent),
+    ["Teamwork", "Customer service", "Microsoft Office"],
+  );
+});
+
+Deno.test("quick add: skills textarea shows skill suggestions in Dutch", () => {
+  const { root } = build("", "skills", DUTCH_LOCALE);
+  const buttons = suggestions(root);
+
+  assertEquals(root.textContent.includes("Snel toevoegen:"), true);
+  assertEquals(buttons.length, 3);
+});

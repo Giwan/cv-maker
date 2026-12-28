@@ -7,4 +7,5 @@ export const QID = {
   city: "basics.location.city",
   summary: "basics.summary",
   highlights: "highlights",
+  skills: "skills",
 } as const;
