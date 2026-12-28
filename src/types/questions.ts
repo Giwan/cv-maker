@@ -5,14 +5,21 @@ import type { Locale, LocalisedText, ResolvedOption } from "./locale.ts";
 import type {
   QuestionInputMode,
   QuestionType,
+  QuestionVariant,
   Transform,
 } from "./question-types.ts";
 
 export type {
   QuestionInputMode,
   QuestionType,
+  QuestionVariant,
   Transform,
 } from "./question-types.ts";
+
+export interface QuestionVisibilityRule {
+  dependsOn: string;
+  hiddenWhen: string;
+}
 
 export interface Question {
   qid: string;
@@ -36,6 +43,10 @@ export interface Question {
   accept?: string[];
   maxBytes?: number;
   transform?: Transform;
+  variant?: QuestionVariant;
+  rowGroup?: string;
+  icon?: string;
+  visibility?: QuestionVisibilityRule;
   questions?: Question[];
 }
 

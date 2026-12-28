@@ -1,4 +1,5 @@
 import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
+import { SCHOOL_ICON_PATH } from "./constants/icons.ts";
 import {
   BRITISH_ENGLISH_LOCALE,
   DUTCH_LOCALE,
@@ -16,6 +17,7 @@ import {
   DEFAULT_QUESTION_SET_ID,
   INPUT_MODE,
   QUESTION_TYPE,
+  QUESTION_VARIANT,
   TRANSFORM,
 } from "./constants/questions.ts";
 import { QID } from "./constants/qids.ts";
@@ -47,6 +49,8 @@ const LANGUAGE_LEVEL_OPTIONS: LocalisedText[] = [
   both("Zeer goed", "Very good"),
   both("Moedertaal", "Native"),
 ];
+
+const DIPLOMA_QID = "diploma";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -246,15 +250,19 @@ function educationGroup(): Question {
     map: "education",
     addLabel: both("Opleiding toevoegen", "Add education"),
     max: 6,
+    columns: 1,
     questions: [
-      textQuestion("institution", both("Instelling", "Institution")),
       textQuestion("studyType", both("Opleiding", "Course of study")),
+      textQuestion("institution", both("Instelling", "Institution")),
       question({
-        qid: "diploma",
+        qid: DIPLOMA_QID,
         type: QUESTION_TYPE.radio,
         label: both("Diploma behaald?", "Did you graduate?"),
         map: "custom.diploma",
         options: YES_NO_OPTIONS,
+        variant: QUESTION_VARIANT.switch,
+        rowGroup: "graduation",
+        icon: SCHOOL_ICON_PATH,
       }),
       question({
         qid: "year",
@@ -267,6 +275,8 @@ function educationGroup(): Question {
         map: RESUME_FIELD.endDate,
         min: EARLIEST_YEAR,
         max: CURRENT_YEAR + YEARS_AHEAD,
+        rowGroup: "graduation",
+        visibility: { dependsOn: DIPLOMA_QID, hiddenWhen: ANSWER_NO },
       }),
     ],
   });

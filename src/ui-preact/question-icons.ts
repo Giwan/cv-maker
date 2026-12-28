@@ -22,6 +22,7 @@ import {
 import { QUESTION_TYPE } from "../constants/questions.ts";
 import { orElse } from "../guards.ts";
 import { isQuestionType } from "../question-type.ts";
+import type { Question } from "../types/questions.ts";
 import type { QuestionType } from "../types/question-types.ts";
 
 const QUESTION_TYPE_ICON: Record<QuestionType, string> = {
@@ -52,6 +53,12 @@ export function questionTypeIconPath(type: unknown): string {
   return isQuestionType(type)
     ? QUESTION_TYPE_ICON[type]
     : HELP_OUTLINE_ICON_PATH;
+}
+
+export function questionIconPath(
+  question: Pick<Question, "type" | "icon">,
+): string {
+  return orElse(question.icon, questionTypeIconPath(question.type));
 }
 
 export function stepIconPath(id: string): string {

@@ -352,3 +352,17 @@ export interface GroupChildCardProps {
   scope: string;
   onWrite: GroupWriteAnswer;
 }
+
+export interface GroupChildRun {
+  key: string;
+  rowGroup?: string;
+  questions: ResolvedQuestion[];
+}
+
+export interface GroupChildRunProps {
+  run: GroupChildRun;
+  entry: unknown;
+  index: number;
+  scope: string;
+  onWrite: GroupWriteAnswer;
+}

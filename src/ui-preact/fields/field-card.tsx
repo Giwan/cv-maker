@@ -21,7 +21,7 @@ import { cardTitleId, fieldHelpId, helpDescribedBy } from "./field-identity.ts";
 import { CheckIcon } from "./check-icon.tsx";
 import { QuestionExample } from "./question-example.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
-import { questionTypeIconPath } from "../question-icons.ts";
+import { questionIconPath } from "../question-icons.ts";
 import { Card, CardHead, CardTitle } from "../primitives/card.tsx";
 import { Icon } from "../primitives/icon.tsx";
 import { VisuallyHidden } from "../primitives/visually-hidden.tsx";
@@ -151,7 +151,7 @@ function FieldTitle(
   return (
     <CardTitle id={titleId} hidden={hidden} as={as}>
       <Icon
-        path={questionTypeIconPath(question.type)}
+        path={questionIconPath(question)}
         size={20}
         className="card-type-icon"
       />

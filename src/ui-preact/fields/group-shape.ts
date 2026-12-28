@@ -1,5 +1,6 @@
-import { hasContent, isEmpty, isRecord } from "../../guards.ts";
-import type { GroupEntry } from "../../types/ui/fields.ts";
+import { hasContent, isEmpty, isPresent, isRecord } from "../../guards.ts";
+import type { GroupChildRun, GroupEntry } from "../../types/ui/fields.ts";
+import type { ResolvedQuestion } from "../../types/questions.ts";
 
 export function entriesFromValue(value: unknown): GroupEntry[] {
   if (!Array.isArray(value)) return [];
@@ -69,4 +70,21 @@ function sameValue(left: unknown, right: unknown): boolean {
 
 export function sameGroupValue(left: unknown, right: unknown): boolean {
   return sameValue(entriesFromValue(left), entriesFromValue(right));
+}
+
+export function childRuns(questions: ResolvedQuestion[]): GroupChildRun[] {
+  const runs: GroupChildRun[] = [];
+  for (const question of questions) {
+    const last = runs[runs.length - 1];
+    if (isPresent(question.rowGroup) && last?.rowGroup === question.rowGroup) {
+      last.questions.push(question);
+      continue;
+    }
+    runs.push({
+      key: question.qid,
+      rowGroup: question.rowGroup,
+      questions: [question],
+    });
+  }
+  return runs;
 }

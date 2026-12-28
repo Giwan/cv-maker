@@ -98,6 +98,10 @@ Shared fields:
 | `repeatable`  | boolean           | no       | With `group`: the client can add multiple items.                                                           |
 | `addLabel`    | `LocalisedText`   | no       | With `group`: text of the add button.                                                                      |
 | `columns`     | number            | no       | With `group`: number of grid columns for the child cards.                                                  |
+| `variant`     | string            | no       | With `radio`: `switch` renders a yes/no question as one toggle.                                            |
+| `rowGroup`    | string            | no       | Adjacent children with the same value render in one bordered row container.                                |
+| `icon`        | string            | no       | Icon path overriding the type icon.                                                                        |
+| `visibility`  | object            | no       | With group children: `dependsOn` + `hiddenWhen` hide the field while a sibling answer matches.             |
 | `questions`   | array             | yes*     | With `group`: the child questions.                                                                         |
 
 `LocalisedText` is either a plain string or an object keyed by locale, for
@@ -108,7 +112,9 @@ Options resolve to a canonical stored `value` plus an active-locale display
 
 A `year` question is a text field in the UI with a digit mask (four digits,
 range check on `min`/`max`). A `period` question shows two date pickers plus a
-checkbox for an ongoing period.
+checkbox for an ongoing period. A `radio` question with `variant: "switch"`
+shows one toggle: on stores the yes answer, off stores the no answer, so the
+stored form stays the option value.
 
 ### 3.4 `qid` rules
 
@@ -291,7 +297,7 @@ Seven steps (`src/questions.ts`):
 | 1. Contactgegevens       | `basics.name` (required), `basics.label`, `basics.phone`, `basics.email`, `basics.location.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails` |
 | 2. Profiel               | `basics.summary` (textarea, 6 rows, example)                                                                                                                              |
 | 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
-| 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
+| 4. Opleiding             | group `education` (max 6, one column): `studyType`, `institution`, `diploma` (yes/no switch), `year`; diploma and year share a row group, year hides while diploma is no  |
 | 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (select)                                                                               |
 | 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
 | 7. Afronden              | no questions; review + export                                                                                                                                             |

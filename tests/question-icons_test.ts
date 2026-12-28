@@ -1,8 +1,12 @@
 import { assert, assertEquals } from "./assert.ts";
-import { HELP_OUTLINE_ICON_PATH } from "../src/constants/icons.ts";
-import { QUESTION_TYPES } from "../src/constants/questions.ts";
+import {
+  HELP_OUTLINE_ICON_PATH,
+  SCHOOL_ICON_PATH,
+} from "../src/constants/icons.ts";
+import { QUESTION_TYPE, QUESTION_TYPES } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import {
+  questionIconPath,
   questionTypeIconPath,
   stepIconPath,
 } from "../src/ui-preact/question-icons.ts";
@@ -21,6 +25,20 @@ Deno.test("elk vraagtype heeft een eigen pictogram", () => {
 
 Deno.test("een onbekend vraagtype toont het help-pictogram", () => {
   assertEquals(questionTypeIconPath("onbekend"), HELP_OUTLINE_ICON_PATH);
+});
+
+Deno.test("een eigen vraagpictogram wint van het typepictogram", () => {
+  assertEquals(
+    questionIconPath({ type: QUESTION_TYPE.radio, icon: SCHOOL_ICON_PATH }),
+    SCHOOL_ICON_PATH,
+  );
+});
+
+Deno.test("zonder eigen pictogram geldt het typepictogram", () => {
+  assertEquals(
+    questionIconPath({ type: QUESTION_TYPE.radio }),
+    questionTypeIconPath(QUESTION_TYPE.radio),
+  );
 });
 
 Deno.test("elke standaardstap heeft een eigen pictogram", () => {

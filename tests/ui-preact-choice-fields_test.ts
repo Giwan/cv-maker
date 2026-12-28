@@ -23,7 +23,8 @@ import { PicklistField } from "../src/ui-preact/fields/picklist-field.tsx";
 import { focusedInHarness } from "./preact-harness.ts";
 import type { AnswerFieldProps } from "../src/types/ui/fields.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
-import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { QUESTION_TYPE, QUESTION_VARIANT } from "../src/constants/questions.ts";
+import { ANSWER_NO, ANSWER_YES } from "../src/constants/answers.ts";
 import { UI_CLASS } from "../src/constants/ui.ts";
 
 type FieldComponent = (props: AnswerFieldProps) => Element;
@@ -153,6 +154,54 @@ Deno.test("preact radio field: labels wrap input plus span and use class choice"
   assertEquals(label.getAttribute("class"), "choice");
   assertEquals(label.getAttribute("for"), "radio-test-vraag-Amsterdam");
   assertEquals(label.querySelector("span")?.textContent, "Amsterdam");
+});
+
+function switchBuild(value: unknown) {
+  return build(RadioField as never, QUESTION_TYPE.radio, value, {
+    options: [ANSWER_YES, ANSWER_NO],
+    variant: QUESTION_VARIANT.switch,
+  });
+}
+
+Deno.test("preact radio field: the switch variant renders one checkbox instead of a radiogroup", () => {
+  const { root } = switchBuild(undefined);
+  assertEquals(root.querySelector('[role="radiogroup"]'), null);
+  const boxes = root.querySelectorAll('input[type="checkbox"]');
+  assertEquals(boxes.length, 1);
+  const box = boxes[0];
+  assertEquals(box.getAttribute("id"), "veld-test-vraag");
+  assertEquals(box.getAttribute("aria-labelledby"), "titel-test-vraag");
+  assertEquals(checkedOf(box), false);
+  assertEquals(root.querySelectorAll(".yes-no-switch__track").length, 1);
+});
+
+Deno.test("preact radio field: the switch is checked only for the yes answer", () => {
+  assertEquals(
+    checkedOf(
+      must(
+        switchBuild(ANSWER_YES).root.querySelector('input[type="checkbox"]'),
+        "schakelaar",
+      ),
+    ),
+    true,
+  );
+  assertEquals(
+    checkedOf(
+      must(
+        switchBuild(ANSWER_NO).root.querySelector('input[type="checkbox"]'),
+        "schakelaar",
+      ),
+    ),
+    false,
+  );
+});
+
+Deno.test("preact radio field: toggling the switch reports the yes and no answers", async () => {
+  const { root, sets } = switchBuild(undefined);
+  const box = must(root.querySelector('input[type="checkbox"]'), "schakelaar");
+  await checkIn(box, true);
+  await checkIn(box, false);
+  assertEquals(sets, [ANSWER_YES, ANSWER_NO]);
 });
 
 function selectBuild(value: unknown, extra: Record<string, unknown> = {}) {

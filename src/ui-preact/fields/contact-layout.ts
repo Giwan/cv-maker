@@ -17,7 +17,7 @@ import { QID } from "../../constants/qids.ts";
 import { orElse } from "../../guards.ts";
 import { isPhoto } from "../../question-type.ts";
 import type { ResolvedQuestion, ResolvedStep } from "../../types/questions.ts";
-import { questionTypeIconPath } from "../question-icons.ts";
+import { questionIconPath } from "../question-icons.ts";
 import { isNameQid } from "../wizard-state.ts";
 import { isConditionallyHidden } from "./conditional-visibility.ts";
 
@@ -80,6 +80,6 @@ export function contactAutocomplete(
 export function contactFieldIconPath(question: ResolvedQuestion): string {
   return orElse(
     CONTACT_FIELD_ICONS[question.qid],
-    questionTypeIconPath(question.type),
+    questionIconPath(question),
   );
 }

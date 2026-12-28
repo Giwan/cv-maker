@@ -518,7 +518,7 @@ const CLEARCV_COMPONENT_RULES = [
     declarations: ["background: var(--primary);"],
   },
   {
-    marker: "button.listen-button,",
+    marker: "button.listen-button {",
     declarations: [
       "border-radius: var(--radius-full);",
       "background: var(--primary-container);",
@@ -1251,6 +1251,71 @@ Deno.test("clearcv group cards: sibling fields keep one spacing source so inputs
       `control reset must cover ${selector}`,
     );
   }
+});
+
+Deno.test("clearcv education rows: graduation rows, switch and add button use the shared tokens", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+
+  assertRuleDeclarations(styles, [
+    {
+      marker: ".group-rows {",
+      declarations: [
+        "border: 1px solid var(--outline);",
+        "border-radius: var(--radius);",
+      ],
+    },
+    {
+      marker: ".group-rows > * + * {",
+      declarations: ["border-top: 1px solid var(--hairline);"],
+    },
+    {
+      marker: ".group-instance .group-rows .card {",
+      declarations: [
+        "flex-direction: row;",
+        "align-items: center;",
+        "justify-content: space-between;",
+        "gap: var(--space-3);",
+        "padding: var(--space-3) var(--space-4);",
+      ],
+    },
+    {
+      marker: ".group-rows .field input {",
+      declarations: ["width: var(--measure-period-year);"],
+    },
+    {
+      marker: ".yes-no-switch__track {",
+      declarations: [
+        "width: var(--size-switch-width);",
+        "height: var(--size-switch-height);",
+        "border: var(--size-switch-border) solid var(--outline);",
+        "border-radius: var(--radius-full);",
+        "background: var(--surface-input);",
+      ],
+    },
+    {
+      marker: ".yes-no-switch:has(input:checked) .yes-no-switch__track {",
+      declarations: [
+        "border-color: var(--primary);",
+        "background: var(--primary);",
+      ],
+    },
+    {
+      marker:
+        ".yes-no-switch:has(input:checked) .yes-no-switch__track::after {",
+      declarations: [
+        "transform: translate(var(--size-switch-travel), -50%);",
+      ],
+    },
+    {
+      marker: "button.group-add {",
+      declarations: [
+        "border: 1px solid var(--primary);",
+        "border-radius: var(--radius);",
+        "background: var(--surface-panel);",
+        "color: var(--primary);",
+      ],
+    },
+  ]);
 });
 
 Deno.test("clearcv question cards: ordinary fields lose only their outer box", async () => {

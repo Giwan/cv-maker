@@ -15,6 +15,7 @@ import type {
   AnswerFieldProps,
   GroupAddButtonProps,
   GroupChildCardProps,
+  GroupChildRunProps,
   GroupEntry,
   GroupFocusRequest,
   GroupInstanceProps,
@@ -28,9 +29,11 @@ import { CvText } from "../cv-text.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
 import { useLocalMirror } from "../use-local-mirror.ts";
 import { AnswerField, isAnswerFieldType } from "./answer-field.tsx";
+import { isHiddenByOwnRule } from "./conditional-visibility.ts";
 import { FieldCard } from "./field-card.tsx";
 import { focusGroupTarget } from "./group-focus.ts";
 import {
+  childRuns,
   childScopeFor,
   entriesFromValue,
   removeReport,
@@ -62,6 +65,7 @@ function GroupChildCard(
   { child, entry, index, scope, onWrite }: GroupChildCardProps,
 ) {
   const strings = useStrings();
+  if (isHiddenByOwnRule(child, entry)) return null;
   const childValue = entryValue(entry, child);
   if (!isAnswerFieldType(child.type)) {
     return (
@@ -84,6 +88,36 @@ function GroupChildCard(
         onAnswer={childAnswer(index, child, onWrite)}
       />
     </FieldCard>
+  );
+}
+
+function GroupChildRunView(
+  { run, entry, index, scope, onWrite }: GroupChildRunProps,
+) {
+  if (!isPresent(run.rowGroup)) {
+    return (
+      <GroupChildCard
+        child={run.questions[0]}
+        entry={entry}
+        index={index}
+        scope={scope}
+        onWrite={onWrite}
+      />
+    );
+  }
+  return (
+    <div class={UI_CLASS.groupRows}>
+      {run.questions.map((child) => (
+        <GroupChildCard
+          key={child.qid}
+          child={child}
+          entry={entry}
+          index={index}
+          scope={scope}
+          onWrite={onWrite}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -114,10 +148,10 @@ function GroupInstance(
           onClick={withValue(index, onRemove)}
         />
       </div>
-      {orEmpty(question.questions).map((child) => (
-        <GroupChildCard
-          key={child.qid}
-          child={child}
+      {childRuns(orEmpty(question.questions)).map((run) => (
+        <GroupChildRunView
+          key={run.key}
+          run={run}
           entry={entry}
           index={index}
           scope={instanceScope}
