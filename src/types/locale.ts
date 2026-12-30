@@ -102,7 +102,6 @@ export interface UiStrings {
     previousLabel: string;
     nextLabel: string;
     footerNavLabel: string;
-    previewLabel: string;
     savePdfLabel: string;
     requiredStepNotice: string;
     requiredFieldNotice: string;

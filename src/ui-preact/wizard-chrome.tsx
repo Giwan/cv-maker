@@ -209,29 +209,20 @@ export function StepDrawerToggle(
   );
 }
 
-function beforeFinalStep(stepIndex: number, totalSteps: number): boolean {
-  return stepIndex === totalSteps - 2;
-}
-
 function nextLabel(
   strings: UiStrings,
-  stepIndex: number,
-  totalSteps: number,
   nextTitle: string | undefined,
 ): string {
-  if (beforeFinalStep(stepIndex, totalSteps)) {
-    return strings.wizard.previewLabel;
-  }
   return isPresent(nextTitle)
     ? strings.wizard.nextStepText(nextTitle)
     : strings.wizard.nextLabel;
 }
 
 function StepNavActions(
-  { stepIndex, totalSteps, nextTitle, onGoToStep }: StepFooterNavigationProps,
+  { stepIndex, nextTitle, onGoToStep }: StepFooterNavigationProps,
 ) {
   const strings = useStrings();
-  const nextText = nextLabel(strings, stepIndex, totalSteps, nextTitle);
+  const nextText = nextLabel(strings, nextTitle);
   return (
     <>
       <TextButton

@@ -95,7 +95,6 @@ export const UI_EN_GB: UiStrings = {
     previousLabel: "Previous",
     nextLabel: "Next",
     footerNavLabel: "Step navigation",
-    previewLabel: "To the preview",
     savePdfLabel: "Save PDF",
     requiredStepNotice: "Not all required fields are filled in yet.",
     requiredFieldNotice: "This field is required.",

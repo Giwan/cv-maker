@@ -827,6 +827,15 @@ Deno.test("preact wizard shell: Vorige is disabled on the first step and Volgend
   );
 });
 
+Deno.test("preact wizard shell: the certificates step offers Next: Finish", async () => {
+  const { controller, root } = renderWizard();
+  await flushEffects();
+  controller.goToStep(controller.snapshot().questions.steps.length - 2);
+  await flushEffects();
+  const [, next] = navButtons(root);
+  assertEquals(next.textContent, "Volgende: Afronden");
+});
+
 Deno.test("preact wizard shell: the step footer repeats previous and next for keyboard users", async () => {
   const { controller, root } = renderWizard();
   await flushEffects();

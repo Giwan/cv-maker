@@ -95,7 +95,6 @@ export const UI_NL_NL: UiStrings = {
     previousLabel: "Vorige",
     nextLabel: "Volgende",
     footerNavLabel: "Stapnavigatie",
-    previewLabel: "Naar het voorbeeld",
     savePdfLabel: "PDF opslaan",
     requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
     requiredFieldNotice: "Dit veld is verplicht.",
