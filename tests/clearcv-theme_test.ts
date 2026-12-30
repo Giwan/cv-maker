@@ -49,6 +49,13 @@ const CLEARCV_TOKENS = {
   "--surface-panel": "#ffffff",
   "--surface-input": "#e3e3e8",
   "--surface-hover": "#ececee",
+  "--surface-subtle":
+    "color-mix(in srgb, var(--surface-desk) 60%, transparent)",
+  "--preview-chrome-bg": "#323639",
+  "--preview-toolbar-bg": "#2a2a2e",
+  "--preview-chrome-border": "#45474a",
+  "--preview-chrome-text": "#f1f3f4",
+  "--preview-chrome-hover": "#3d3e42",
   "--on-surface": "#1d1d1f",
   "--on-surface-secondary": "#4a4a50",
   "--hairline": "#dcdce0",
@@ -161,11 +168,12 @@ const CLEARCV_GEOMETRY_TOKENS = {
   "--radius-medium": "0.625rem",
   "--radius-full": "9999px",
   "--measure-sidebar": "15rem",
+  "--measure-finish-rail": "18.75rem",
   "--measure-narrow": "36rem",
   "--measure-card-min": "17rem",
   "--measure-dialog": "28rem",
   "--size-brand-tile": "2rem",
-  "--size-rail-badge": "1.25rem",
+  "--size-rail-badge": "1rem",
   "--measure-period-month": "5.5rem",
   "--measure-period-year": "4rem",
   "--size-switch-width": "2.75rem",
@@ -253,7 +261,6 @@ Deno.test("clearcv preview: CSS measures and breakpoints match their constants",
 
 const CLEARCV_TARGET_MARKERS = [
   'input[type="text"],',
-  ".locale-switcher__text {",
   ".template-choice {",
   ".app-sidebar__close {",
   ".app-sidebar__foot .text-button,",
@@ -408,6 +415,11 @@ Deno.test("clearcv targets: interactive controls keep 44px minimum targets", asy
 
   const listenRule = ruleFromMarker(styles, "\n.listen-button {");
   assert(listenRule.includes("min-width: var(--size-touch-target);"));
+  const switcherText = ruleFromMarker(styles, "\n.locale-switcher__text {");
+  assert(
+    switcherText.includes("min-height: var(--size-control-medium);"),
+    "segmented items use the 36px design size",
+  );
   assert(
     styles.includes("--space-resize-handle-width: var(--size-touch-target);"),
   );
@@ -491,8 +503,8 @@ const CLEARCV_COMPONENT_RULES = [
     ],
   },
   {
-    marker: ".app-topbar--workspace .app-topbar__preferences {",
-    declarations: ["justify-self: stretch;", "justify-content: space-between;"],
+    marker: ".app-topbar--workspace .app-topbar__status {",
+    declarations: ["grid-column: 2;", "padding-inline: var(--space-8);"],
   },
   {
     marker: "button,\n.button,\n.filled-button,\na.text-button {",
@@ -547,10 +559,11 @@ const CLEARCV_COMPONENT_RULES = [
   {
     marker: ".sidebar-shortcuts__key {",
     declarations: [
-      "padding: 0 var(--space-1);",
+      "padding: var(--space-micro) var(--space-1);",
       "border: 1px solid var(--outline);",
       "border-radius: var(--radius-small);",
       "font-family: var(--font-mono);",
+      "font-size: var(--font-size-micro);",
       "color: var(--on-surface-secondary);",
     ],
   },
@@ -917,7 +930,7 @@ const CLEARCV_SCREEN_RULES = [
     marker: ".step-rail__caption {",
     declarations: [
       "margin: 0 0 var(--space-2);",
-      "padding: 0 var(--space-2);",
+      "padding: 0 var(--space-6);",
       "color: var(--on-surface-secondary);",
       "font-size: var(--font-size-label-small);",
       "font-weight: 600;",
@@ -931,17 +944,17 @@ const CLEARCV_SCREEN_RULES = [
       "justify-content: center;",
       "width: var(--size-rail-badge);",
       "height: var(--size-rail-badge);",
-      "border: 1px solid var(--outline);",
+      "background: var(--surface-panel);",
       "border-radius: var(--radius-full);",
       "font-family: var(--font-mono);",
+      "font-size: var(--font-size-micro);",
+      "font-weight: 700;",
       "color: var(--on-surface-secondary);",
     ],
   },
   {
     marker: '.step-rail .rail-step[aria-current="step"] .rail-step__number {',
     declarations: [
-      "border-color: var(--surface-panel);",
-      "background: var(--surface-panel);",
       "color: var(--primary);",
     ],
   },
@@ -1153,7 +1166,7 @@ const CLEARCV_SCREEN_RULES = [
   },
   {
     marker: "\n.rail-step__status {",
-    declarations: ["color: var(--on-surface-secondary);"],
+    declarations: ["color: var(--primary);"],
   },
   {
     marker: ".check {",
@@ -1388,21 +1401,292 @@ Deno.test("clearcv tokens: component rules reject legacy signatures and local co
   assert(!/#[0-9a-f]{3,8}\b|rgba?\(/i.test(components));
 });
 
-Deno.test("clearcv topbar: the wide workspace uses the shared grid metrics", async () => {
+Deno.test("clearcv topbar: the wide workspace follows the finish mock grid", async () => {
   const styles = await Deno.readTextFile("src/ui/app-styles.css");
   const compact = styles.replace(/\s+/g, " ");
+  const wideStart = styles.indexOf("@media (min-width: 80em)");
+  const wideEnd = styles.indexOf("@media (max-width: 56.25em)");
+  assert(wideStart >= 0, "wide workspace media query is missing");
+  assert(wideEnd > wideStart, "compact media query must follow the wide one");
+  const wide = styles.slice(wideStart, wideEnd).replace(/\s+/g, " ");
 
   assert(compact.includes(
     `--measure-preview-zone: var(${PREVIEW_RAIL_WIDTH_PROPERTY});`,
   ));
-  assert(compact.includes(
+  assert(wide.includes(
     "grid-template-columns: var(--measure-sidebar) minmax(0, 1fr) var(--measure-preview-zone);",
   ));
-  assert(compact.includes(".app-topbar--workspace .app-topbar__preferences"));
-  assert(compact.includes(".app-topbar--workspace .app-topbar__navigation"));
-  assert(compact.includes(
-    ".app-topbar__preferences, .app-topbar__navigation { display: contents; }",
-  ));
+  assert(wide.includes(".app-topbar--workspace .app-topbar__left"));
+  assert(wide.includes(".app-topbar--workspace .app-topbar__status"));
+  assert(wide.includes(".app-topbar--workspace .app-topbar__navigation"));
+  assertRuleDeclarations(styles, [
+    {
+      marker: ".app-topbar--workspace .app-topbar__left {",
+      declarations: ["padding-inline: var(--space-6);"],
+    },
+    {
+      marker: ".app-topbar--workspace .app-topbar__status {",
+      declarations: ["padding-inline: var(--space-8);"],
+    },
+    {
+      marker: ".app-topbar--workspace .app-topbar__actions {",
+      declarations: [
+        "padding-left: var(--space-6);",
+        "padding-right: var(--space-8);",
+      ],
+    },
+  ]);
+});
+
+Deno.test("clearcv sidebar: step rows match the button sticker sheet", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+
+  assertRuleDeclarations(styles, [
+    {
+      marker: "\n.rail-step {",
+      declarations: [
+        "padding: var(--space-2) var(--space-6);",
+        "border-radius: var(--radius-none);",
+        "color: var(--on-surface);",
+      ],
+    },
+    {
+      marker: ".step-rail .rail-step:hover {",
+      declarations: ["background: var(--surface-step-hover);"],
+    },
+    {
+      marker: "\n.rail-step__icon {",
+      declarations: ["color: var(--on-surface-secondary);"],
+    },
+    {
+      marker: '.step-rail .rail-step[aria-current="step"] .rail-step__title {',
+      declarations: [
+        "font-size: var(--font-size-title-medium);",
+        "font-weight: 600;",
+      ],
+    },
+    {
+      marker: '.step-rail .rail-step[aria-current="step"]:focus-visible {',
+      declarations: ["outline-color: var(--surface-panel);"],
+    },
+    {
+      marker: "\n.rail-step:focus-visible {",
+      declarations: ["outline-offset: -2px;"],
+    },
+  ]);
+
+  const step = ruleFromMarker(styles, "\n.rail-step {");
+  assert(!step.includes("border:"), "step rows carry no resting border");
+
+  const active = ruleFromMarker(
+    styles,
+    '.step-rail .rail-step[aria-current="step"],',
+  );
+  assert(!active.includes("gap:"), "active rows keep the resting gap");
+  assert(!active.includes("border-color:"), "active rows carry no border");
+});
+
+Deno.test("clearcv sidebar: utility rows match the button sticker sheet", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+
+  assertRuleDeclarations(styles, [
+    {
+      marker: ".app-sidebar__foot .text-button,",
+      declarations: [
+        "padding: var(--space-2) var(--space-6);",
+        "border-radius: var(--radius-none);",
+        "border-color: transparent;",
+        "color: var(--on-surface-secondary);",
+        "font-size: var(--font-size-label-medium);",
+        "width: 100%;",
+        "justify-content: flex-start;",
+      ],
+    },
+    {
+      marker: ".app-sidebar__foot .text-button:hover:not(:disabled) {",
+      declarations: [
+        "background: var(--surface-panel);",
+        "border-color: transparent;",
+        "color: var(--on-surface);",
+      ],
+    },
+    {
+      marker: ".app-sidebar__foot button:focus-visible,",
+      declarations: ["outline-offset: -2px;"],
+    },
+    {
+      marker: "\n.sidebar-template__name {",
+      declarations: ["border: 1px solid var(--hairline);"],
+    },
+    {
+      marker: "\n.storage-footnote__state {",
+      declarations: [
+        "padding-inline: var(--space-6);",
+        "color: var(--on-surface-secondary);",
+      ],
+    },
+    {
+      marker: ".app-sidebar__foot .storage-action--primary {",
+      declarations: ["color: var(--primary);"],
+    },
+    {
+      marker:
+        ".app-sidebar__foot .storage-action--primary:hover:not(:disabled) {",
+      declarations: ["color: var(--primary);"],
+    },
+    {
+      marker: ".app-sidebar__foot .sidebar-start-over:hover:not(:disabled) {",
+      declarations: [
+        "background: var(--error-container);",
+        "color: var(--error);",
+      ],
+    },
+    {
+      marker: ".app-sidebar__foot .sidebar-start-over:focus-visible {",
+      declarations: ["outline-color: var(--error);"],
+    },
+  ]);
+});
+
+Deno.test("clearcv finish: viewer chrome and readiness rail match the finish mock", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+  const compact = styles.replace(/\s+/g, " ");
+
+  assertRuleDeclarations(styles, [
+    {
+      marker: "\n.finish-preview {",
+      declarations: [
+        "border: 1px solid var(--preview-chrome-border);",
+        "border-radius: var(--radius-medium);",
+        "box-shadow: var(--shadow-sheet);",
+      ],
+    },
+    {
+      marker: "\n.finish-preview__chrome {",
+      declarations: [
+        "background: var(--preview-toolbar-bg);",
+        "border-bottom: 1px solid var(--preview-chrome-border);",
+      ],
+    },
+    {
+      marker: "\n.finish-preview__filename {",
+      declarations: [
+        "font-size: var(--font-size-body-small);",
+        "font-weight: 400;",
+      ],
+    },
+    {
+      marker: "\n.finish-preview__pages {",
+      declarations: [
+        "margin-inline: auto;",
+        "font-family: var(--font-mono);",
+        "font-size: var(--font-size-micro);",
+        "color: var(--preview-chrome-text);",
+      ],
+    },
+    {
+      marker: "\n.finish-preview__download {",
+      declarations: [
+        "min-width: var(--size-control-medium);",
+        "min-height: var(--size-control-medium);",
+      ],
+    },
+    {
+      marker: "\n.finish-preview__frame {",
+      declarations: ["background: var(--preview-chrome-bg);"],
+    },
+    {
+      marker: "\n.finish-step__body {",
+      declarations: [
+        "grid-template-columns: minmax(0, 1fr) var(--measure-finish-rail);",
+      ],
+    },
+    {
+      marker: "\n.finish-card--tinted {",
+      declarations: ["background: var(--surface-subtle);"],
+    },
+    {
+      marker: "\n.finish-card .card-title {",
+      declarations: ["font-size: var(--font-size-title-medium);"],
+    },
+    {
+      marker: "\n.finish-card__clear:disabled {",
+      declarations: [
+        "background: var(--surface-desk);",
+        "border: 1px solid var(--hairline);",
+        "opacity: 0.6;",
+      ],
+    },
+    {
+      marker: "\n.storage-footnote__state {",
+      declarations: [
+        "font-size: var(--font-size-label-small);",
+        "font-weight: 500;",
+      ],
+    },
+    {
+      marker: "\n.topbar-progress {",
+      declarations: ["height: var(--space-1);"],
+    },
+    {
+      marker: "\n.locale-switcher {",
+      declarations: ["padding: var(--space-1);"],
+    },
+    {
+      marker: "\n.locale-switcher__text {",
+      declarations: [
+        "min-height: var(--size-control-medium);",
+        "font-size: var(--font-size-label-medium);",
+        "font-weight: 500;",
+      ],
+    },
+    {
+      marker: "\n.app-topbar__status {",
+      declarations: ["justify-content: space-between;", "flex: 1;"],
+    },
+    {
+      marker: ".app-sidebar__foot .sidebar-template__button {",
+      declarations: ["color: var(--on-surface);"],
+    },
+    {
+      marker: "\n.sidebar-template__label {",
+      declarations: ["flex: 1;"],
+    },
+  ]);
+
+  assert(
+    compact.includes("@media (max-width: 80em)"),
+    "finish grid stacks below the mock xl breakpoint",
+  );
+  assert(
+    !styles.includes("--preview-chrome-secondary"),
+    "obsolete chrome token removed",
+  );
+  const frame = ruleFromMarker(styles, "\n.finish-preview__frame {");
+  assert(
+    !frame.includes("box-shadow"),
+    "sheet shadow moved to the viewer frame",
+  );
+  const chrome = ruleFromMarker(styles, "\n.finish-preview__chrome {");
+  assert(
+    !chrome.includes("border-radius: var(--radius-medium)"),
+    "container clips the chrome corners",
+  );
+});
+
+Deno.test("clearcv topbar: the brand never shrinks under the locale switcher", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+  const brandStart = styles.indexOf(".app-topbar__brand {");
+  assert(brandStart >= 0, "brand rule is missing");
+  const brandRule = styles.slice(
+    brandStart,
+    styles.indexOf("}", brandStart),
+  );
+
+  assert(
+    !brandRule.includes("min-width"),
+    "the brand must keep its content width so the switcher cannot cover it",
+  );
 });
 
 Deno.test("clearcv topbar: the compact workspace reflows navigation onto a second row", async () => {
@@ -1415,16 +1699,13 @@ Deno.test("clearcv topbar: the compact workspace reflows navigation onto a secon
     ".app-topbar--workspace { display: grid; grid-template-columns: auto minmax(0, 1fr) auto;",
   ));
   assert(compact.includes(
-    ".app-topbar--workspace .app-topbar__actions { display: contents; }",
+    ".app-topbar--workspace .app-topbar__left { grid-column: 2; grid-row: 1;",
   ));
   assert(compact.includes(
-    ".app-topbar--workspace .app-topbar__brand { grid-column: 2; grid-row: 1;",
+    ".app-topbar--workspace .app-topbar__status { grid-column: 3; grid-row: 1;",
   ));
   assert(compact.includes(
-    ".app-topbar--workspace .app-topbar__preferences { grid-column: 3; grid-row: 1;",
-  ));
-  assert(compact.includes(
-    ".app-topbar--workspace .app-topbar__navigation { grid-column: 1 / -1; grid-row: 2; display: flex;",
+    ".app-topbar--workspace .app-topbar__actions { grid-column: 1 / -1; grid-row: 2; display: flex;",
   ));
   assert(compact.includes("justify-content: space-between;"));
   assert(compact.includes(
