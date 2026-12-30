@@ -615,6 +615,56 @@ Deno.test("finish step: shows the export status and saved hint inside the sideba
   );
 });
 
+Deno.test("finish step: a successful export renders the green saved banner", async () => {
+  const doc = createPreactDocument();
+  const status = "Saved: /tmp/CV-Giwan.pdf";
+  const exportRun: PdfExportRun = {
+    ...stubPdfExportRun(),
+    status,
+    succeeded: true,
+  };
+  renderFinishStep(doc, { exportRun });
+  await flushEffects();
+
+  const banner = rootOf(doc).querySelector(
+    ".finish-sidebar .export-feedback__saved",
+  );
+  if (!banner) {
+    throw new Error("het opgeslagen-banner ontbreekt in de testfixture");
+  }
+  assertEquals(
+    banner.getAttribute("role"),
+    "status",
+    "the saved banner must expose a status role",
+  );
+  assert(
+    banner.textContent.includes(status),
+    "the banner must show the export status text",
+  );
+  assert(
+    banner.querySelector("svg path") !== null,
+    "the banner must show the check icon",
+  );
+});
+
+Deno.test("finish step: a cancelled export stays a plain status, not the banner", async () => {
+  const doc = createPreactDocument();
+  const status = "Saving cancelled. No file was saved.";
+  const exportRun: PdfExportRun = { ...stubPdfExportRun(), status };
+  renderFinishStep(doc, { exportRun });
+  await flushEffects();
+
+  assertEquals(
+    rootOf(doc).querySelector(".export-feedback__saved"),
+    null,
+    "a cancelled export must not render the saved banner",
+  );
+  assert(
+    rootOf(doc).querySelector(".preview-feedback") !== null,
+    "a cancelled export must still show its status text",
+  );
+});
+
 Deno.test("finish step: shows the export error as an alert inside the sidebar", async () => {
   const doc = createPreactDocument();
   const error = "Saving failed: disk full";

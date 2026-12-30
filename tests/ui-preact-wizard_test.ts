@@ -41,10 +41,10 @@ import {
 import {
   ARROW_BACK_ICON_PATH,
   BOOKMARK_ADD_ICON_PATH,
+  CHECK_CIRCLE_ICON_PATH,
   CHECK_ICON_PATH,
-  LOCK_ICON_PATH,
+  DELETE_OUTLINE_ICON_PATH,
   REFRESH_ICON_PATH,
-  TRASH_ICON_PATH,
   VISIBILITY_OFF_ICON_PATH,
 } from "../src/constants/icons.ts";
 import { MIME_PNG, PHOTO_MIME_TYPES } from "../src/constants/media.ts";
@@ -1158,12 +1158,12 @@ Deno.test("preact wizard shell: remembered storage uses its saved state and with
 
   assertEquals(
     root.querySelector(".storage-footnote__state path")?.getAttribute("d"),
-    LOCK_ICON_PATH,
+    CHECK_CIRCLE_ICON_PATH,
   );
   assertEquals(
     buttonWithText(root, UI_NL_NL.storage.temporaryLabel).querySelector("path")
       ?.getAttribute("d"),
-    TRASH_ICON_PATH,
+    DELETE_OUTLINE_ICON_PATH,
   );
 });
 

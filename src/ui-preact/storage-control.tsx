@@ -1,8 +1,8 @@
 import { useState } from "preact/hooks";
 import {
   BOOKMARK_ADD_ICON_PATH,
-  LOCK_ICON_PATH,
-  TRASH_ICON_PATH,
+  CHECK_CIRCLE_ICON_PATH,
+  DELETE_OUTLINE_ICON_PATH,
   VISIBILITY_OFF_ICON_PATH,
 } from "../constants/icons.ts";
 import { persistenceFailureCode } from "../application/browser-storage-predicates.ts";
@@ -23,7 +23,7 @@ function storageStateLabel(
   strings: ReturnType<typeof useStrings>,
 ): string {
   return remembered
-    ? strings.storage.stateRemembered
+    ? strings.storage.stateBrowserRemembered
     : strings.storage.stateTemporary;
 }
 
@@ -45,11 +45,16 @@ function storageActionClassName(
 }
 
 function storageStateIcon(remembered: boolean): string {
-  return remembered ? LOCK_ICON_PATH : VISIBILITY_OFF_ICON_PATH;
+  return remembered ? CHECK_CIRCLE_ICON_PATH : VISIBILITY_OFF_ICON_PATH;
+}
+
+function storageStateIconClass(remembered: boolean): string {
+  const base = "storage-footnote__icon";
+  return remembered ? `${base} storage-footnote__icon--saved` : base;
 }
 
 function storageActionIcon(remembered: boolean): string {
-  return remembered ? TRASH_ICON_PATH : BOOKMARK_ADD_ICON_PATH;
+  return remembered ? DELETE_OUTLINE_ICON_PATH : BOOKMARK_ADD_ICON_PATH;
 }
 
 function storageActionFor(
@@ -107,7 +112,7 @@ export function StorageControl(
         <Icon
           path={storageStateIcon(remembered)}
           size={16}
-          className="storage-footnote__icon"
+          className={storageStateIconClass(remembered)}
         />
         <span>{storageStateLabel(remembered, strings)}</span>
       </p>

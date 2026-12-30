@@ -1,10 +1,11 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assert, assertEquals } from "./assert.ts";
+import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import {
   PERSISTENCE_KIND,
   STORAGE_MODE,
 } from "../src/constants/browser-storage.ts";
+import { CHECK_CIRCLE_ICON_PATH } from "../src/constants/icons.ts";
 import { UI_ERROR } from "../src/constants/errors.ts";
 import { BRITISH_ENGLISH_LOCALE } from "../src/constants/locale.ts";
 import { UI_EN_GB } from "../src/locales/ui-en-GB.ts";
@@ -76,13 +77,24 @@ Deno.test("StorageControl: remembered mode asks before withdrawing", async () =>
   );
 
   assert(
-    root.textContent.includes(UI_EN_GB.storage.stateRemembered),
-    "remembered mode must show the remembered state label",
+    root.textContent.includes(UI_EN_GB.storage.stateBrowserRemembered),
+    "remembered mode must show the in-browser state label",
   );
   assertEquals(
     root.querySelector(".storage-action--primary"),
     null,
     "the withdraw action must not be primary",
+  );
+  const stateIcon = root.querySelector(".storage-footnote__icon");
+  assertEquals(
+    stateIcon?.querySelector("path")?.getAttribute("d"),
+    CHECK_CIRCLE_ICON_PATH,
+    "the remembered state must show a check circle",
+  );
+  assertIncludes(
+    stateIcon?.getAttribute("class") ?? "",
+    "storage-footnote__icon--saved",
+    "the remembered state icon must carry the saved style hook",
   );
   await clickIn(buttonWithText(root, UI_EN_GB.storage.temporaryLabel));
   assert(

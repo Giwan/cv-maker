@@ -301,7 +301,7 @@ export const UI_EN_GB: UiStrings = {
     stateBrowserRemembered: "Saved in this browser",
     stateRemembered: "Saved on this device",
     rememberLabel: "Save on this device",
-    temporaryLabel: "Do not save anymore",
+    temporaryLabel: "Remove from device",
     withdrawTitle: "Do not save anymore?",
     withdrawMessage:
       "The saved copy is removed from this device. The draft in this window remains.",

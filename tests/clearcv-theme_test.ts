@@ -1380,12 +1380,8 @@ Deno.test("clearcv question cards: ordinary fields lose only their outer box", a
 const CLEARCV_LEGACY_MARKERS = [
   "var(--gold)",
   "var(--on-gold)",
-  "var(--success)",
   "var(--success-container)",
-  "--success:",
   "--success-container:",
-  "#146c2e",
-  "#e5f6e9",
   "--panel-trace",
   "--ink-hairline",
   "text-transform: uppercase",

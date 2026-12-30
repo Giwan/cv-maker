@@ -82,6 +82,10 @@ export interface ExportStatusProps {
   succeeded: boolean;
 }
 
+export interface ExportSavedBannerProps {
+  status: string;
+}
+
 export interface FinishCheckHintProps {
   visible: boolean;
 }

@@ -60,6 +60,9 @@
   --preview-chrome-hover: #3d3e42;
   --error: #b41b1b;
   --error-container: #fde8e8;
+  --success: #146c2e;
+  --success-tint: #e5f6e9;
+  --success-line: #bfe3cc;
   --warning: #7a4a00;
   --warning-container: color-mix(in srgb, var(--warning) 8%, var(--surface-panel));
   --warning-outline: color-mix(in srgb, var(--warning) 45%, var(--outline));
@@ -146,6 +149,9 @@
     --outline: #8B91A0;
     --error: #FFB4AA;
     --error-container: #930007;
+    --success: #8fd694;
+    --success-tint: #14301c;
+    --success-line: #2a5c3a;
     --warning: #FFB691;
     --warning-container: color-mix(in srgb, var(--warning) 8%, var(--surface-panel));
     --warning-outline: color-mix(in srgb, var(--warning) 45%, var(--outline));
@@ -620,6 +626,10 @@ abbr[title] {
 
 .storage-footnote__icon {
   flex: none;
+}
+
+.storage-footnote__icon--saved {
+  color: var(--success);
 }
 
 .storage-footnote .field-error {
@@ -1765,6 +1775,30 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.export-feedback__saved {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--success-tint);
+  border: 1px solid var(--success-line);
+  border-radius: var(--radius-small);
+  color: var(--success);
+}
+
+.export-feedback__saved-icon {
+  flex: none;
+  margin-top: var(--space-micro);
+}
+
+.export-feedback__saved-body {
+  min-width: 0;
+}
+
+.export-feedback__saved-body p {
+  margin: 0;
 }
 
 .export-feedback > * {

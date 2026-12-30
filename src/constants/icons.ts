@@ -54,6 +54,12 @@ export const EDITOR_UPLOAD_ICON_PATH =
 export const CHECK_ICON_PATH =
   "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 13.6-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7Z";
 
+export const CHECK_CIRCLE_ICON_PATH =
+  "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z";
+
+export const DELETE_OUTLINE_ICON_PATH =
+  "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z";
+
 export const ADD_ICON_PATH = "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z";
 
 export const TRASH_ICON_PATH =

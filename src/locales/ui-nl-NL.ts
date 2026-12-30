@@ -303,7 +303,7 @@ export const UI_NL_NL: UiStrings = {
     stateBrowserRemembered: "Opgeslagen in deze browser",
     stateRemembered: "Bewaard op dit apparaat",
     rememberLabel: "Bewaar op dit apparaat",
-    temporaryLabel: "Niet meer bewaren",
+    temporaryLabel: "Verwijder van apparaat",
     withdrawTitle: "Niet meer bewaren?",
     withdrawMessage:
       "De opgeslagen kopie wordt van dit apparaat verwijderd. Het concept in dit venster blijft bestaan.",
