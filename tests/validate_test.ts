@@ -249,3 +249,244 @@ Deno.test("een sjabloon-id dat geen tekst is, is een fout", () => {
   const paths = validateConcept(candidate).map((error) => error.path);
   assert(paths.includes("ui.templateId"), "verwacht een ui.templateId-fout");
 });
+
+function minimalSet() {
+  return {
+    schemaVersion: 1,
+    id: "test-set",
+    version: 1,
+    title: "Test set",
+    steps: [
+      {
+        id: "step",
+        title: "Step",
+        questions: [
+          { qid: "q1", type: "text", label: "Label", map: "q1" },
+        ],
+      },
+    ],
+  };
+}
+
+Deno.test("validateQuestionSet: a minimal valid set has no errors", () => {
+  assertEquals(validateQuestionSet(minimalSet()), []);
+});
+
+Deno.test("validateQuestionSet: a non-record value is a set error", () => {
+  assertEquals(
+    validateQuestionSet(null).map((error) => error.code),
+    [VALIDATION_ERROR.questionSetObject],
+  );
+});
+
+Deno.test("validateQuestionSet: a schema mismatch reports the expected version", () => {
+  assertEquals(validateQuestionSet({ ...minimalSet(), schemaVersion: 2 }), [{
+    path: "schemaVersion",
+    code: VALIDATION_ERROR.schemaVersion,
+    params: { expected: 1 },
+  }]);
+});
+
+Deno.test("validateQuestionSet: the set id and version are required", () => {
+  const errors = validateQuestionSet({ ...minimalSet(), id: "", version: 1.5 });
+  const paths = errors.map((error) => error.path);
+  assert(paths.includes("id"), "expected an id error");
+  assert(paths.includes("version"), "expected a version error");
+});
+
+Deno.test("validateQuestionSet: steps must be a non-empty list", () => {
+  const missing = validateQuestionSet({ ...minimalSet(), steps: undefined });
+  assert(
+    missing.some((error) => error.code === VALIDATION_ERROR.stepsNonEmptyList),
+    "expected a steps error when steps are absent",
+  );
+  const empty = validateQuestionSet({ ...minimalSet(), steps: [] });
+  assert(
+    empty.some((error) => error.code === VALIDATION_ERROR.stepsNonEmptyList),
+    "expected a steps error when steps are empty",
+  );
+});
+
+Deno.test("validateQuestionSet: a non-record step is a step error", () => {
+  const errors = validateQuestionSet({ ...minimalSet(), steps: [null] });
+  assertEquals(
+    errors.map((error) => error.code),
+    [VALIDATION_ERROR.stepObject],
+  );
+});
+
+Deno.test("validateQuestionSet: a step needs an id, a title and a questions list", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{ id: "", title: " ", questions: "no-list" }],
+  });
+  assertEquals(errors.map((error) => error.path), [
+    "steps[0].id",
+    "steps[0].title",
+    "steps[0].questions",
+  ]);
+});
+
+Deno.test("validateQuestionSet: a non-record question is a question error", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{ id: "step", title: "Step", questions: [42] }],
+  });
+  assertEquals(
+    errors.map((error) => error.code),
+    [VALIDATION_ERROR.questionObject],
+  );
+});
+
+Deno.test("validateQuestionSet: a question needs a qid", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{
+      id: "step",
+      title: "Step",
+      questions: [{ type: "text", label: "Label", map: "q1" }],
+    }],
+  });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.qidRequired &&
+      error.path === "steps[0].questions[0].qid"
+    ),
+    "expected a qid error",
+  );
+});
+
+Deno.test("validateQuestionSet: an option question needs options", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{
+      id: "step",
+      title: "Step",
+      questions: [{ qid: "q2", type: "radio", label: "Pick", map: "q2" }],
+    }],
+  });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.optionsRequired &&
+      error.path === "steps[0].questions[0].options"
+    ),
+    "expected an options error",
+  );
+});
+
+Deno.test("validateQuestionSet: option labels are validated", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{
+      id: "step",
+      title: "Step",
+      questions: [{
+        qid: "q2",
+        type: "radio",
+        label: "Pick",
+        map: "q2",
+        options: [""],
+      }],
+    }],
+  });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.translationMissing &&
+      error.path === "steps[0].questions[0].options[0]"
+    ),
+    "expected an option label error",
+  );
+});
+
+Deno.test("validateQuestionSet: localised records must contain only strings", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    title: { "nl-NL": 42 },
+  });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.translationMissing &&
+      error.path === "title"
+    ),
+    "expected a translation error for a non-string value",
+  );
+});
+
+Deno.test("validateQuestionSet: group children are validated recursively", () => {
+  const errors = validateQuestionSet({
+    ...minimalSet(),
+    steps: [{
+      id: "step",
+      title: "Step",
+      questions: [{
+        qid: "g",
+        type: "group",
+        label: "Group",
+        questions: [null],
+      }],
+    }],
+  });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.questionObject &&
+      error.path === "steps[0].questions[0].questions[0]"
+    ),
+    "expected a nested question error",
+  );
+});
+
+Deno.test("validateConcept: a non-record value is a concept error", () => {
+  assertEquals(
+    validateConcept(null).map((error) => error.code),
+    [VALIDATION_ERROR.conceptObject],
+  );
+});
+
+Deno.test("validateConcept: nested objects must be records", () => {
+  const candidate = {
+    ...validConcept(),
+    questions: null,
+    ui: null,
+    meta: null,
+  };
+  assertEquals(
+    validateConcept(candidate).map((error) => error.path),
+    ["questions", "ui", "meta"],
+  );
+});
+
+Deno.test("validateConcept: the questions version must be an integer", () => {
+  const candidate = {
+    ...validConcept(),
+    questions: { id: "set", version: 1.5 },
+  };
+  assert(
+    validateConcept(candidate).some((error) =>
+      error.code === VALIDATION_ERROR.questionsVersionRequired &&
+      error.path === "questions.version"
+    ),
+    "expected a questions version error",
+  );
+});
+
+Deno.test("validateConcept: every meta field must be a non-empty string", () => {
+  const candidate = {
+    ...validConcept(),
+    meta: { createdAt: "", updatedAt: "x", appVersion: "y" },
+  };
+  assertEquals(
+    validateConcept(candidate).map((error) => error.path),
+    ["meta.createdAt"],
+  );
+});
+
+Deno.test("validateConcept: reports a schema version mismatch", () => {
+  const errors = validateConcept({ ...validConcept(), schemaVersion: 9 });
+  assert(
+    errors.some((error) =>
+      error.code === VALIDATION_ERROR.schemaVersion &&
+      error.path === "schemaVersion"
+    ),
+    "expected a schema version error",
+  );
+});
