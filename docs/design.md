@@ -113,8 +113,10 @@ literals.
 
 Shadows belong only to the A4 sheet and modal dialogs. Other surfaces use tonal
 zones and 1 px hairlines. Inputs, selects and segmented controls use 6 px
-corners; cards, fieldsets and sidebar rows use 8 px; dialogs and the preview
-sheet use 10 px. Listen, add actions and toggle switches use full pills.
+corners; cards and fieldsets use 8 px; dialogs and the preview sheet use 10 px.
+Sidebar rows are square with inset focus rings. Listen, add actions and toggle
+switches use full pills. Button anatomy lives in
+[components/button.html](components/button.html).
 
 State feedback uses 120 ms with `ease-out`. Surfaces enter over 220 ms with
 `cubic-bezier(0.2, 0, 0, 1)` and exit over 150 ms with
@@ -208,15 +210,16 @@ slide-over interaction from the other side.
 
 The step rail is a `nav` with a localised accessible label. Each step is an
 ordinary button with an icon, title and metadata. The active step has a solid
-primary fill, matching border, on-primary text and `aria-current="step"`, and
-shows only its number, even when its answers are complete. Inactive completed
-steps show only status; other inactive steps show only their number. A single
-tick reports completed required answers and a double tick reports a fully filled
-step. The accessible button label retains the completion status on the active
-step. The rail footer groups template, storage, Shortcuts and start-over
-controls with hairline separators. Shortcuts opens the same dialog as `?`. A
-plain browser also shows the return link to the information site. Storage
-behaviour belongs to [privacy-and-storage.md](privacy-and-storage.md).
+primary fill, on-primary text and `aria-current="step"`, and shows only its
+number, even when its answers are complete. Inactive completed steps show only a
+status check; other inactive steps show only their number. The required versus
+fully filled distinction stays in the accessible button label. The rail footer
+groups template, storage, Shortcuts and start-over controls below a hairline
+separator, with row styling from
+[components/button.html](components/button.html). Shortcuts opens the same
+dialog as `?`. A plain browser also shows the return link to the information
+site. Storage behaviour belongs to
+[privacy-and-storage.md](privacy-and-storage.md).
 
 The start screen shares the top bar without the rail. It contains a hero,
 runtime badge and web-only return link, followed by two task-led choice rows for
@@ -520,13 +523,19 @@ renders locally. The preview is read-only.
 
 The final wizard step (Finish) replaces the standard narrow editor and preview
 rail with a dedicated two-column layout (`src/ui-preact/finish-step.tsx`). The
-main column shows the PDF preview with a "Final resume" label, A4 badge and
-fits-on-one-page indicator. The right sidebar carries three action cards:
-**Export** (Save as PDF, Print), **Resume check** (sections completed, page
-format, Edit details link) and **Privacy and clean-up** (finish and clear
-details, gated on a current export). The finish sidebar carries its own
-`aria-label` to keep landmark roles unique alongside the step drawer. Below 1024
-px the sidebar stacks above the preview. Implementation and regression tests
-live in `tests/ui-preact-finish-step_test.ts`.
+main column shows a header (circle-check icon, "Resume ready" title, Listen
+button) above the PDF viewer: a dark chrome toolbar with the derived file name,
+page indicator and download button around the same blob-URL `<iframe>` preview.
+The right rail carries two cards: **Resume complete** (tinted surface, sections
+completed and one-page checks) and **Privacy and clean-up** (Clear details,
+gated on a current export, with the shared confirmation dialog). Export status
+and failures surface at the top of the rail through the shared `ExportFeedback`
+(`src/ui-preact/export-feedback.tsx`), which the preview action bar also uses.
+The top bar shows Previous and Save PDF. Below 80 em the rail stacks above the
+preview. The rail carries its own `aria-label` to keep landmark roles unique
+alongside the step drawer. Screen anatomy follows
+[cv_maker_finish_design.html](cv_maker_finish_design.html); button anatomy
+follows [components/button.html](components/button.html). Implementation and
+regression tests live in `tests/ui-preact-finish-step_test.ts`.
 
 [dialog-support]: https://developer.mozilla.org/docs/Web/API/HTMLDialogElement/showModal#browser_compatibility

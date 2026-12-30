@@ -1,5 +1,17 @@
 # Changes
 
+## ClearCV chrome and finish screen
+
+- The top bar, step rail and sidebar adopt the ClearCV sticker-sheet styling:
+  square inset-focus rows, a single completion check per finished step and
+  icon-labelled utility rows for template, storage, Shortcuts and start over.
+- The finish step matches the finish mock: a "Resume ready" header with a listen
+  control, a dark PDF chrome toolbar (file name, page count, download) and a
+  right rail with Resume complete and Privacy & clean-up cards. The top bar
+  offers Previous and Save PDF on the final step.
+- Export status and failures now surface on the finish step through the
+  `ExportFeedback` component shared with the preview action bar.
+
 ## Comprehension support: readability budgets, read-aloud and pictograms
 
 - Every user-facing string - UI dictionaries, PDF strings, site copy and
