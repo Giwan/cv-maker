@@ -39,5 +39,6 @@ Four independent measures, each testable on its own:
 ## Honesty note
 
 These proxies reduce the reading burden; they do not prove comprehension.
-pwa-verification §8 already records "independent-user comprehension" as
-unproven, and that row stays open until real-user evidence exists.
+[PWA verification](../../pwa-verification.md#external-release-evidence-matrix---open)
+records independent-user comprehension as unproven; it stays open until
+real-user evidence exists.

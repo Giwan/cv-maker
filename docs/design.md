@@ -21,61 +21,34 @@ ClearCV gives each task a calm macOS workspace with one active step, one white
 editor and one real PDF preview. It applies to the Preact application only. The
 public information site and PDF export templates keep their own designs.
 
-The interface uses `#F5F5F7` chrome, `#FFFFFF` editor and input surfaces, and
-`#0052A3` for primary actions and active state. `#DCDCE0` hairlines and tonal
-zones define hierarchy without translucent panels or decorative accents. Shadows
-belong only to the A4 sheet and modal dialogs.
+Tonal surfaces and hairlines define hierarchy. Exact light/dark palette and
+sizing values live in the `:root` tokens in
+[app-styles.css](../src/ui/app-styles.css), pinned by the theme tests. The roles
+and exceptions below define their intended use.
 
 ### Colour
 
-| Role                | Value                              | Use                                                      |
-| ------------------- | ---------------------------------- | -------------------------------------------------------- |
-| Primary             | `#0052A3`, hover `#003E7E`         | Actions, active step, focus, progress and success toasts |
-| Primary container   | `#E6F0FA`                          | Listen and quiet selected controls                       |
-| Desk                | `#F5F5F7`                          | Sidebar, preview backdrop and grouped panels             |
-| Panel               | `#FFFFFF`                          | Editor, inputs, surfaced cards and dialogs               |
-| Input               | `#E3E3E8`                          | Segmented controls and neutral fills                     |
-| Hover               | `#ECECEE`                          | Neutral hover and success notice surfaces                |
-| Text                | `#1D1D1F`                          | Primary text                                             |
-| Secondary text      | `#4A4A50`                          | Labels, help, metadata and completion icons              |
-| Hairline            | `#DCDCE0`                          | Dividers and surfaced card borders                       |
-| Interactive outline | `#7C7C82`                          | Controls and grouped field containers                    |
-| Error               | `#B41B1B` / `#FDE8E8`              | Errors and destructive actions                           |
-| Warning             | `#7A4A00` with an 8% tint on white | Update, tab and storage warnings                         |
+- Primary roles identify actions, active steps, focus, progress and success
+  toasts; primary containers support Listen and quiet selected controls.
+- Desk, panel and input roles separate the workspace, editor and grouped
+  controls. Hover remains neutral.
+- Primary and secondary text roles distinguish answers from labels, help,
+  metadata and completion icons. Hairlines divide surfaces; outlines identify
+  interactive controls.
+- Error and warning roles distinguish destructive/error feedback from storage,
+  tab and update warnings. Contrast constraints and the approved outline
+  deviation belong in §6.
 
 ### Dark mode colour
 
-Dark mode activates via `prefers-color-scheme: dark`. The A4 preview sheet stays
-white in both themes.
-
-| Role                | Value                              | Use                                                      |
-| ------------------- | ---------------------------------- | -------------------------------------------------------- |
-| Primary             | `#AAC7FF`, hover `#C5D8FF`         | Actions, active step, focus, progress and success toasts |
-| On-primary          | `#003064`                          | Text on primary buttons                                  |
-| Primary container   | `#264778`                          | Listen and quiet selected controls                       |
-| Desk                | `#131315`                          | Sidebar, preview backdrop and grouped panels             |
-| Panel               | `#1F1F21`                          | Editor, inputs, surfaced cards and dialogs               |
-| Input               | `#2A2A2C`                          | Segmented controls and neutral fills                     |
-| Hover               | `#353437`                          | Neutral hover and success notice surfaces                |
-| Text                | `#E4E2E4`                          | Primary text                                             |
-| Secondary text      | `#C0C6D6`                          | Labels, help, metadata and completion icons              |
-| Hairline            | `#414754`                          | Dividers and surfaced card borders                       |
-| Interactive outline | `#8B91A0`                          | Controls and grouped field containers                    |
-| Error               | `#FFB4AA` / `#930007`              | Errors and destructive actions                           |
-| Warning             | `#FFB691` with an 8% tint on panel | Update, tab and storage warnings                         |
-
-Primary blue is reserved for actions, active navigation, focus, progress and
-success toasts, never body copy. The browser supplies the dark PDF viewer
-chrome; the app does not imitate its controls.
-
 Dark mode follows `prefers-color-scheme` with no manual toggle. The A4 preview
-sheet stays white in both themes so the print preview remains accurate. Dark
-tokens, contrast measurements and regression tests live in
+sheet stays white in both themes so the print preview remains accurate. The same
+semantic roles apply; dark-token contrast is pinned in
 `tests/clearcv-dark-theme_test.ts`.
 
-The product owner approved the interactive outline deviation after the proposed
-value missed 3:1 on two surfaces. Measurements and regression evidence live in
-§6.
+Primary blue remains reserved for actions and status rather than body copy. The
+browser supplies native PDF viewer controls; app-owned preview chrome follows
+the ClearCV tokens.
 
 ### Typography
 
@@ -83,14 +56,10 @@ value missed 3:1 on two surfaces. Measurements and regression evidence live in
 is restricted to file paths, qids and shortcut keycaps. PDF font roles stay in
 §8, and Plus Jakarta Sans remains public-site only.
 
-| Role     | Sizes                        | Use                            |
-| -------- | ---------------------------- | ------------------------------ |
-| Display  | 26 px desktop, 22 px compact | Screen and start titles        |
-| Headline | 22 px and 18 px              | Section and card headings      |
-| Title    | 17 px and 14 px              | Card, group and compact titles |
-| Body     | 15 px, 13 px and 12 px       | Answers and supporting copy    |
-| Label    | 14 px, 13 px and 12 px       | Fields, controls and metadata  |
-| Mono     | 14 px and 12 px              | File paths, qids and keycaps   |
+Display roles serve screen/start titles; headline and title roles establish
+section, card and group hierarchy. Body and label roles distinguish answers from
+supporting copy and metadata. Consume the semantic `--font-size-*` tokens rather
+than copying their current values.
 
 Screen titles use 1.25 line height and -0.02 em tracking; compact titles use
 1.27. Card titles use 1.3 and body copy uses 1.6. Start headings balance and
@@ -105,9 +74,7 @@ question editor screens share the same narrow editor measure. Start screens use
 their own wider launcher measure.
 
 Question editor option fields span the full grid on wide screens and wrap on
-compact screens. Shared spacing lives in `site/design-tokens.css`; components
-consume `--space-*` tokens for margin, padding and gap rather than local
-literals.
+compact screens. §2 owns token placement; §1 owns responsive measures.
 
 ### Elevation, shape and motion
 
@@ -118,11 +85,9 @@ Sidebar rows are square with inset focus rings. Listen, add actions and toggle
 switches use full pills. Button anatomy lives in
 [components/button.html](components/button.html).
 
-State feedback uses 120 ms with `ease-out`. Surfaces enter over 220 ms with
-`cubic-bezier(0.2, 0, 0, 1)` and exit over 150 ms with
-`cubic-bezier(0.3, 1, 1, 1)`. Dialog and toast entrances apply only when
-`prefers-reduced-motion: no-preference` matches. The reduced-motion rule removes
-transitions.
+State feedback and surface entry/exit use the named `--motion-*` tokens. Dialog
+and toast entrances apply only when `prefers-reduced-motion: no-preference`
+matches. Reduced motion removes transitions.
 
 **Open gap:** dialog parents unmount on close, so dialog exit is immediate
 rather than 150 ms. The product owner chose to preserve mounting and focus
@@ -250,10 +215,9 @@ The ClearCV overview owns colour, typography, radius, shadow and motion values.
 
 ### Stacking and overlays
 
-Stacking uses named `--z-*` custom properties in `:root`; components never take
-a numeric `z-index`. Scrims and dialog tints derive from `--on-surface` through
-`color-mix`. Drawer, preview and dialog surfaces stay opaque while their scrims
-provide the translucent layer.
+Drawer, preview and dialog surfaces stay opaque; separate scrims provide the
+translucent layer. Token and overlay enforcement belongs in
+[CSS conventions](conventions.md#css-tokens).
 
 ### Component state
 
@@ -306,9 +270,8 @@ and alignment with adjacent text controls as root and control font sizes grow.
 | Secondary action | **Outlined button**                                                | Secondary label, interactive outline and neutral hover from the shared roles.                                                                                                                                                                                                                           |
 | Progress         | **Progress bar** + **step rail**                                   | The primary fill shows the current step fraction. Rail buttons expose current and completion status; §1 owns their placement.                                                                                                                                                                           |
 
-Hover, selected and focus treatments use shared semantic tokens. Disabled
-buttons use reduced opacity and the default cursor. Component rules do not
-introduce local colour values.
+Disabled buttons use reduced opacity and the default cursor; other interaction
+states follow §2.
 
 Default-set textareas may compose Quick add suggestions in the same bordered
 container. Suggestions append through the normal answer path, respect
@@ -318,14 +281,9 @@ container. Suggestions append through the normal answer path, respect
 
 ## 5. States ✅
 
-| State             | Visual                                      |
-| ----------------- | ------------------------------------------- |
-| Empty             | No outer question-card box or check         |
-| Validly completed | Secondary check, no outer question-card box |
-| Error             | Error outline, inner padding and error text |
-
-Resume and shutdown screens retain the surfaced base card: one card, one
-question, buttons stacked.
+Field errors add an error outline, inner padding and explanatory text. Empty and
+completed card anatomy is defined in §3. Resume and shutdown screens retain the
+surfaced base card: one card, one question, buttons stacked.
 
 ## 6. Accessibility ♿
 
@@ -391,16 +349,14 @@ white. The test asserts both sides of this deviation.
   a generic help glyph. Scope:
   [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md).
 - Interactive targets use the shared 44 px minimum. Structural tests verify DOM
-  order and `tabindex`. Real keystrokes and focus movement still require manual
-  testing in the running WKWebView app; simulated `KeyboardEvent`s do not move
-  native focus (`AGENTS.md`).
+  order and `tabindex`; real focus verification follows the
+  [native testing precautions](desktop-verification.md#native-testing-precautions).
 
 ## 7. Assets and implementation notes 🗂️
 
-- **Offline mandatory:** the app runs locally and makes no external calls.
-  Google CDN links are forbidden, including font stylesheets. Loading Google
-  fonts from their CDN sends IP addresses to Google and has already led to a
-  complaint in the EU.
+- **Offline assets:** bundle fonts and other dependencies locally. External
+  font/CDN requests conflict with the
+  [privacy contract](privacy-and-storage.md).
 - **Icons:** implemented check, add, disclosure and control icons are inline SVG
   paths in the Preact components. No icon-font dependency or network font is
   needed.
@@ -411,8 +367,6 @@ white. The test asserts both sides of this deviation.
   their OFL licence live under `src/ui/fonts/`; Vite bundles them as local
   assets. Public-site font facts remain in
   [public-site.md](public-site.md#editorial-design-).
-- `site/design-tokens.css` owns the shared `--space-*` scale and fluid spacing
-  roles. `src/ui/app-styles.css` and `site/site.css` consume those tokens.
 - `AnswerField` dispatches to small typed field components. Shared primitives in
   `src/ui-preact/primitives/` keep native controls and compose variant classes
   with caller classes, so custom styling does not require a UI library.
@@ -495,10 +449,9 @@ availability- or navigation-driven changes never steal focus.
 Closing the column or panel clears the current preview and prevents PDF
 generation until the preview opens again.
 
-The preview is a **real PDF preview**, not an HTML approximation: the shared PDF
-renderer produces the same bytes as the export and the UI displays them in an
-`<iframe>` with a blob URL. Desktop renders through its binding; the browser
-renders locally. The preview is read-only.
+The read-only viewer displays PDF bytes through a blob-URL `<iframe>`. Renderer
+identity, runtime adapters and URL ownership follow the
+[preview contract](pwa-contracts.md#6-pdf-preview-and-export-contracts-).
 
 - **Overflow:** if the content does not fit on one page, the preview shows a
   clear warning with the page number. Multiple pages are always allowed; one

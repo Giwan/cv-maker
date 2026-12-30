@@ -112,10 +112,12 @@ Web bundle, release and checks:
 deno task verify
 ```
 
-Follow the [test-first workflow](AGENTS.md#test-driven-development) for features
-and fixes. `deno task verify` checks formatting, lint, types and tests,
-including the [conventions scan](docs/conventions.md). Review
-[component composition](AGENTS.md#compose-small-ui-components) and
+Start features and fixes with the
+[documentation-first gate](docs/conventions.md#documentation-first-gate), then
+follow [TDD](docs/conventions.md#test-driven-development). `deno task verify`
+checks formatting, lint, types and tests, including the
+[conventions scan](docs/conventions.md). Review
+[component composition](docs/conventions.md#component-composition) and
 [technical literals](docs/conventions.md#technical-literals-have-one-owner)
 manually. Toolchain pins live in `web/package.json` and `web/package-lock.json`.
 
@@ -142,23 +144,23 @@ Targets, manual per-target builds, permissions and platform acceptance:
 
 ## Documentation 📖
 
-| Document                             | Content                                      |
-| ------------------------------------ | -------------------------------------------- |
-| `PRODUCT.md`                         | product truth and constraints                |
-| `docs/architecture.md`               | layers, transports, data flow                |
-| `docs/roadmap-planning.md`           | progress and follow-up roadmap               |
-| `docs/roadmap/`                      | completed overview and per-item detail files |
-| `docs/data-model.md`                 | files, `qid`s, mapping                       |
-| `docs/design.md`                     | design and styling                           |
-| `docs/pwa-architecture.md`           | browser/desktop runtime architecture         |
-| `docs/privacy-and-storage.md`        | privacy and storage contract                 |
-| `docs/pwa-contracts.md`              | session/runtime contracts                    |
-| `docs/pwa-verification.md`           | evidence per claim and open release evidence |
-| `docs/desktop-verification.md`       | desktop identity checks and packaged proof   |
-| `docs/public-site.md`                | public-site requirements/status              |
-| `docs/distribution.md`               | Pages/release requirements/status            |
-| `docs/institutional-distribution.md` | institutional distribution exploration       |
-| `docs/localisation.md`               | multilingual app, PDF, editor and site       |
-| `docs/conventions.md`                | code conventions and enforcement             |
-| `CHANGELOG.md`                       | history of changes                           |
-| `schema.json`                        | JSON Resume schema                           |
+| Document                             | Content                                          |
+| ------------------------------------ | ------------------------------------------------ |
+| `PRODUCT.md`                         | product truth and constraints                    |
+| `docs/architecture.md`               | runtime compositions and dependency boundaries   |
+| `docs/roadmap-planning.md`           | progress and follow-up roadmap                   |
+| `docs/roadmap/`                      | completed overview and per-item detail files     |
+| `docs/data-model.md`                 | files, `qid`s, mapping                           |
+| `docs/design.md`                     | visual intent, wizard behaviour and PDF design   |
+| `docs/pwa-architecture.md`           | browser constraints and recorded decisions       |
+| `docs/privacy-and-storage.md`        | privacy policy and storage state machine         |
+| `docs/pwa-contracts.md`              | session and runtime behavioural contracts        |
+| `docs/pwa-verification.md`           | evidence coverage, history and release gaps      |
+| `docs/desktop-verification.md`       | native procedures and packaged proof             |
+| `docs/public-site.md`                | editorial design and site content requirements   |
+| `docs/distribution.md`               | hosting, workers, packaging and publication      |
+| `docs/institutional-distribution.md` | institutional distribution exploration           |
+| `docs/localisation.md`               | translation maintenance and accepted plan        |
+| `docs/conventions.md`                | documentation-first workflow, TDD and code rules |
+| `CHANGELOG.md`                       | history of changes                               |
+| `schema.json`                        | JSON Resume schema                               |

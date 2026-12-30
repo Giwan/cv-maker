@@ -3,8 +3,8 @@
 > **Status: as-built in repository scope.** This document describes contracts
 > that exist in the current code. Privacy rules and user-visible promises:
 > [privacy-and-storage.md](privacy-and-storage.md); runtime placement:
-> [pwa-architecture.md](pwa-architecture.md); evidence and remaining external
-> checks: [pwa-verification.md](pwa-verification.md).
+> [architecture.md](architecture.md); evidence and remaining external checks:
+> [pwa-verification.md](pwa-verification.md).
 
 The authoritative types live in `src/types/`; comparable strings in
 `src/constants/`. This document explains the contracts and points to those
@@ -12,50 +12,26 @@ files. It is not a second type definition to copy blindly.
 
 ## 1. Separation of responsibilities 🧩
 
-```mermaid
-flowchart TD
-    A["Preact components<br/>read snapshots/view models<br/>call limited services"] --> B["Application controller<br/>owns active session and revision"]
-    B --> C["Runtime services<br/>browser or desktop adapters"]
-    C --> D["Shared domain<br/>questions, validation, JSON Resume,<br/>PDF bytes and PDF attachments"]
-```
+Follow the [dependency boundaries](architecture.md#dependency-boundaries).
+Components observe the controller rather than keeping a second draft; runtime
+services own I/O rather than wizard navigation or field validation.
 
-- Components keep no copy of the draft as a second source of truth.
-- The application controller knows no Preact, DOM, file paths or IndexedDB.
-- Runtime services know no wizard navigation or field validation.
-- Domain code knows no Deno filesystem, browser storage or rendering framework.
-- There is deliberately **no single broad `RuntimeCapabilities` object**.
-  Capabilities are expressed by runtime composition: desktop receives native
-  save/photo/storage services; browser receives browser storage, object-url,
-  render and download services. Optional services are nullable in UI props
-  instead of being guessed from user agents.
+There is no broad `RuntimeCapabilities` object. Runtime composition injects
+narrow services; optional capabilities are nullable in UI props instead of being
+guessed from user agents. The UI service contract is specified in §8.
 
 ## 2. Session controller contract 🔗
 
-`src/types/application.ts` defines the active-session boundary:
+[SessionSnapshot and SessionController](../src/types/application.ts) define the
+active-session boundary. Snapshots are immutable; `revision` increases
+monotonically so consumers can reject stale asynchronous work. The snapshot
+carries the resolved questions, UI/question locales, active draft and step.
+Answers, photos and PDF bytes may not be logged.
 
-```ts
-interface SessionSnapshot {
-  revision: number;
-  questions: QuestionSet;
-  concept: ConceptFile | null;
-  stepIndex: number;
-}
-```
-
-`revision` increments monotonically; components may use it to recognise stale
-asynchronous work; answers, photos and PDF bytes may not be logged. `concept` is
-the active in-memory draft; `stepIndex` the active wizard step.
-
-The controller surface is intentionally small:
-
-- `snapshot()` returns the immutable current snapshot;
-- `subscribe(listener)` returns an unsubscribe function;
-- `startNewConcept()` creates a draft for the active question set;
-- `adoptConcept(concept)` replaces the active draft (resume/import);
-- `clearConcept()` removes only the in-memory draft;
-- `setAnswer(qid, value)` and `removeAnswer(qid)` mutate the draft through
-  domain draft operations;
-- `goToStep(stepIndex)` changes the visible step.
+Controller actions update the draft through domain operations. Adoption replaces
+the in-memory draft for resume/import; clearing the controller alone does not
+remove a stored copy. Subscriptions return an unsubscribe function; the type
+owns the complete action and snapshot shape.
 
 The controller does not save by itself. `SaveCoordinator`
 (`src/application/save-coordinator.ts`) observes changes, debounces 400 ms,
@@ -135,9 +111,9 @@ A draft save and its photo write are one IndexedDB transaction; either part
 failing rolls back both. The first successful remembered write triggers a
 best-effort `navigator.storage.persist()` where supported; a failed first write
 does not commit draft identity or consume that request. The result is not shown
-as a guarantee and never changes the storage mode. No cookie, localStorage or
-sessionStorage is used - the source scan in `tests/conventions_test.ts` enforces
-this.
+as a guarantee and never changes the storage mode. Permitted browser storage
+APIs and the non-personal UI-preference exception are defined in the
+[browser persistence policy](privacy-and-storage.md#browser-persistence-policy).
 
 ### 3.2 Writer ownership and ordering
 

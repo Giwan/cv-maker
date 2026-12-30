@@ -43,7 +43,7 @@ Pages deployment and custom origin, the real-device install/update matrix,
 Windows/WebView2 hardware verification, signing/notarisation, actual GitHub
 Releases, the manual native UX pass (Cmd+Tab, menu, close) and the template
 visual check in the running desktop app. See
-[pwa-verification.md](../../pwa-verification.md) §9.
+[external evidence matrix](../../pwa-verification.md#external-release-evidence-matrix---open).
 
 ## Built features
 
@@ -68,7 +68,7 @@ visual check in the running desktop app. See
   against the rendered wizard, editor, dialogs, start and done screens and the
   template page through `tests/axe-check.ts`; layout-dependent rules report
   incomplete rather than passing silently. See
-  [pwa-verification.md](../../pwa-verification.md) §7 and
+  [accessibility evidence](../../pwa-verification.md#accessibility-evidence) and
   [automated-accessibility-evidence.md](automated-accessibility-evidence.md).
 - **Plain language and comprehension support** - every user-facing string is
   scored against per-locale readability budgets (`deno task text:check`,

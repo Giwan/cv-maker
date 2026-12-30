@@ -21,11 +21,8 @@ is built/tested. It earns trust through evidence, not sales.
   [pwa-verification.md](pwa-verification.md).
 - Site copy ships in Dutch and British English; docs/code/commits are English
   (UK). British English keeps the root URLs, Dutch lives under `/nl/`.
-- Three surfaces: the public site (explanation, evidence, downloads), the CV app
-  (browser/PWA or desktop wizard, independent), and a future undesigned
-  organisation portal. App and site may share one artefact (site `/`, app
-  `/app/`), but a path is no storage boundary on a shared origin - see
-  [distribution.md](distribution.md).
+- Site/app dependency boundaries follow [architecture.md](architecture.md);
+  shared-origin limits follow [distribution.md](distribution.md).
 
 ## Audiences and pages 👥
 
@@ -50,22 +47,16 @@ Seven implemented pages:
 
 ## Privacy evidence, not rhetoric 🔒
 
-Every privacy sentence needs status plus evidence.
-
-| Subject         | Honest position                                                                        | Evidence                                   |
-| --------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Network         | no intended CV submission to backend; GitHub visit/download metadata remains           | architecture + request-allowlist tests     |
-| Temporary       | no persistent app writes of personal data; OS/browser/memory/downloads outside promise | privacy contract + storage inspection      |
-| Remembered      | opt-in only; storage may vanish through quota/private mode/policy/settings             | IndexedDB/file-store tests                 |
-| Deletion        | state removed app data; downloads/prints/backups outside control                       | wipe state machine + tests                 |
-| PDF data        | exported PDFs embed draft data and possibly the photo for reopening                    | data model + PDF fixtures                  |
-| Shared computer | profile/account is not private from other users/extensions                             | threat model + guidance                    |
-| Hosting         | GitHub Pages uses HTTPS; visitor IPs may be logged for security                        | [distribution](distribution.md) + supplier |
+Every privacy sentence needs status plus evidence from
+[privacy and storage](privacy-and-storage.md) and
+[PWA verification](pwa-verification.md). The site must explain storage choice,
+deletion limits, embedded PDF data and shared-device exposure in plain language.
+Hosting and download metadata follow [distribution](distribution.md).
 
 Never claim “100% privacy-proof”, “GDPR-proof”, “zero data”, guaranteed
-anonymity, unperformed audit/certification/penetration testing, immunity through
-open source, completed browser downloads, or storage isolation by path/cache
-prefix.
+anonymity, unperformed audit/certification/penetration testing or immunity
+through open source. Download and origin-isolation wording must respect the
+contracts rather than making stronger promises.
 
 ## Honest enterprise status ⚠️
 
@@ -80,20 +71,15 @@ reviewer approves institutional copy before publication.
 
 ## Open-source credibility and downloads 📦
 
-Open source makes source, tags, release artefacts and build instructions
-checkable; host, supply-chain and device risks remain. “Reproducible” requires
-independent clean-rebuild evidence or documented deviation.
+Present source, release identity, checksum instructions and platform warnings
+beside downloads using the
+[release identity requirements](distribution.md#checksums-release-identity-self-hosting-).
+Link the exact source and release notes; do not equate open source or matching
+checksums with an audit or reproducible-build proof.
 
-Each download link needs version, date, source tag/commit,
-platform/architecture, SHA-256 checksum with verification instructions,
-installation warning/test status, release notes and exact-source link:
-
-```text
-https://github.com/example-organisation/simplecv/releases/download/v1.2.3/SHA256SUMS.txt
-```
-
-Repository owner/name and Pages setup are deferred owner tasks. Only tested
-platforms receive links; others say “not yet tested”.
+Repository owner/name and Pages setup are deferred owner tasks. Publish working
+links only for tested platforms; label others “not yet tested”. Do not publish
+example repository URLs as real release destinations.
 
 ## Static build ✅
 
@@ -132,8 +118,8 @@ component tokens remain separate.
 
 - **Type**: self-hosted **Plus Jakarta Sans** (display/headlines, 600/700) and
   **Inter** (everything else, 400/500/600) as woff2 under `site/fonts/` with the
-  OFL licence; `font-display: swap`, latin subset, zero external requests.
-  Newsreader is reserved for the printed CV sheet, not the site.
+  OFL licence; `font-display: swap`, latin subset, zero external requests. PDF
+  typography is owned by [design.md](design.md), independently of the site.
 - **Palette**: warm archival sand: desk `#EFECE6`, ink `#181715`, secondary
   `#5A5853`; **Macaw Cobalt** `#144B94` (hover `#0F3A75`) for primary actions,
   active navigation and structural top rules; **Macaw Gold** `#FFD23F` for the
@@ -157,22 +143,18 @@ component tokens remain separate.
   directly on the sand without a card wrapper or explanatory heading. Hoe het
   werkt reuses the asymmetric idea: numbered steps in a trace-paper panel beside
   a reopen-existing-CV card and privacy note, with the environment comparison in
-  a matching panel below. Inner pages share a reusable trace-paper component
-  vocabulary: `.panel` chrome with cobalt/gold top rules, `.trace-card` grids,
-  `.split-rows` Q&A/FAQ rows, `.icon-list` check/remove/warning lists,
-  `.badge`/`.status-tag` labels, `.table-panel` claims tables and `.detail`
-  disclosures, all composed under a narrow `page-hero`.
+  a matching panel below. Inner pages compose the same panel, FAQ, claims-table
+  and disclosure patterns under a narrow page heading.
 - **Example preview**: the home hero places the fictional Aletta Jacobs CV
   (`site/assets/voorbeeld-aletta-jacobs-cv-nl.jpeg`) in a crisp opaque paper
   frame up to 340 px wide. It opens in a no-JavaScript `:target` lightbox with a
   close control and backdrop link; the example is labelled fictional. The
   example is right-aligned on desktop and centres below the editorial column
   when the hero collapses.
-- **Tokens**: shared colour, typography, spacing, icon, measure, motion, radius
-  and border values are `:root` custom properties; component rules consume those
-  tokens. Font sizes use scalable `rem` roles and media queries use `em`; local
-  optical corrections may remain component values. The colour invariant is
-  defined in [conventions.md](conventions.md).
+- **Tokens**: the site owns its visual-role tokens in `site/site.css` and shares
+  spacing with the app. Local optical corrections may remain component values;
+  token usage and exceptions follow
+  [CSS conventions](conventions.md#css-tokens).
 - **Shape/motion**: pill CTAs, sharp paper edges, quiet 120 ms transitions,
   `prefers-reduced-motion` honoured by disabling only spatial transitions;
   headings sentence case, eyebrows uppercase tracked Inter.

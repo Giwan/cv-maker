@@ -1,5 +1,41 @@
 # Localisation
 
+Use the maintenance guide for current work. The accepted design record below
+preserves the implementation plan and its product decisions; completed steps are
+historical instructions, not a fresh verification report.
+
+## Current maintenance
+
+- `src/constants/locale.ts` owns supported locales and the default.
+  `src/locales.ts` owns selection and text resolution. Locale selection remains
+  ephemeral; storage policy and its exceptions live in
+  [privacy and storage](privacy-and-storage.md#browser-persistence-policy).
+- Add and maintain UI/PDF dictionaries through `src/types/locale.ts` and
+  `src/locales/`. Keep stored question values separate from translated labels,
+  following the [data model](data-model.md).
+- Public-site fragments, locale routes and launch/return links are owned by
+  [public-site.md](public-site.md#static-build-). Shared runtime placement is in
+  [architecture.md](architecture.md).
+- Run `deno task i18n:check` for dictionary parity. Use the separate
+  `deno task i18n:stub <path>` command for a review artefact; translations are
+  drafted locally and reviewed by a human before commit. Follow
+  [conventions](conventions.md#localised-text) for readability and full checks.
+- PDF fonts remain constrained to WinAnsi through `src/pdf/fonts.ts`. Wider
+  scripts require an explicit embedded-font design; see the open product
+  decisions in the record below. Future institutional loading is owned by
+  [institutional-distribution.md](institutional-distribution.md).
+
+Readability uses Flesch (en-GB) and Flesch-Douma (nl-NL) metrics. The English
+basic vocabulary derives from the New General Service List 1.2 (Browne, Culligan
+and Phillips, CC BY-SA 4.0); the Dutch vocabulary derives from subtitle
+frequency data. Vocabulary data lives in `src/locales/basic-words-*.ts`.
+
+## Accepted design record
+
+The following plan and decisions are retained as accepted history. Current
+storage scope follows the linked maintenance policy, including its non-personal
+UI-preference exception.
+
 > Design for making the wizard, PDF, editor and public site multilingual. Phases
 > 1 and 2 landed: `nl-NL` and `en-GB` dictionaries cover the app, PDF, editor
 > and public site, and `QuestionSet` text is `LocalisedText`. Phase 3
