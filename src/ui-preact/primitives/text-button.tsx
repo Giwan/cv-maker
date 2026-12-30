@@ -46,6 +46,7 @@ export function Button(
     label,
     ariaLabel,
     ariaHaspopup,
+    ariaPressed,
     disabled = false,
     current = false,
     currentPage = false,
@@ -62,6 +63,7 @@ export function Button(
       class={buttonClass(className, variant)}
       aria-label={ariaLabel}
       aria-haspopup={ariaHaspopup}
+      aria-pressed={ariaPressed}
       aria-current={ariaCurrentFor(current, currentPage)}
       disabled={disabled}
       ref={buttonRef}

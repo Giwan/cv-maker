@@ -5,6 +5,7 @@ import {
   clickIn,
   createPreactDocument,
   flushEffects,
+  keydownIn,
   renderInto,
 } from "./preact-harness.ts";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
@@ -21,20 +22,30 @@ class FakeUtterance {
   text: string;
   lang = "";
   voice: unknown;
+  onend: (() => void) | null = null;
   constructor(text: string) {
     this.text = text;
+  }
+  finish() {
+    this.onend?.();
   }
 }
 
 function stubSpeech(voices: { lang: string }[] = []) {
   const spoken: FakeUtterance[] = [];
   const synth = {
+    speaking: false,
+    pending: false,
     cancelled: 0,
     cancel() {
       this.cancelled += 1;
+      this.speaking = false;
+      this.pending = false;
     },
     speak(utterance: FakeUtterance) {
       spoken.push(utterance);
+      this.speaking = true;
+      this.pending = false;
     },
     getVoices() {
       return voices;
@@ -149,4 +160,76 @@ Deno.test("zonder spraaksynthese is er geen luisterknop", async () => {
   const root = renderWizard(DUTCH_LOCALE);
   await flushEffects();
   assertEquals(root.querySelectorAll(".listen-button").length, 0);
+});
+
+function altLKeyEvent(): Event {
+  const event = new Event("keydown", {
+    bubbles: true,
+    cancelable: true,
+  }) as Event & { key: string; code: string; altKey: boolean };
+  event.key = "l";
+  event.code = "KeyL";
+  event.altKey = true;
+  return event;
+}
+
+Deno.test("de luisterknop is een schakelaar die opnieuw klikken stopt", async () => {
+  const speech = stubSpeech();
+  try {
+    const root = renderWizard(DUTCH_LOCALE);
+    await flushEffects();
+    const button = stepListenButton(root);
+    assertEquals(button.getAttribute("aria-pressed"), "false");
+
+    await clickIn(button);
+    await flushEffects();
+    assertEquals(speech.spoken.length, 1);
+    assertEquals(button.getAttribute("aria-pressed"), "true");
+
+    await clickIn(button);
+    await flushEffects();
+    assertEquals(speech.spoken.length, 1);
+    assert(speech.synth.cancelled > 0, "tweede klik stopt de spraak niet");
+    assertEquals(button.getAttribute("aria-pressed"), "false");
+  } finally {
+    speech.restore();
+  }
+});
+
+Deno.test("natuurlijk einde van de spraak zet aria-pressed terug", async () => {
+  const speech = stubSpeech();
+  try {
+    const root = renderWizard(DUTCH_LOCALE);
+    await flushEffects();
+    const button = stepListenButton(root);
+    await clickIn(button);
+    await flushEffects();
+    assertEquals(button.getAttribute("aria-pressed"), "true");
+
+    speech.spoken[0].finish();
+    await flushEffects();
+    assertEquals(button.getAttribute("aria-pressed"), "false");
+  } finally {
+    speech.restore();
+  }
+});
+
+Deno.test("alt+l bedient dezelfde luisterschakelaar", async () => {
+  const speech = stubSpeech();
+  try {
+    const root = renderWizard(DUTCH_LOCALE);
+    await flushEffects();
+    const button = stepListenButton(root);
+    await keydownIn(root, altLKeyEvent());
+    await flushEffects();
+    assertEquals(speech.spoken.length, 1);
+    assertEquals(button.getAttribute("aria-pressed"), "true");
+
+    await keydownIn(root, altLKeyEvent());
+    await flushEffects();
+    assertEquals(speech.spoken.length, 1);
+    assertEquals(button.getAttribute("aria-pressed"), "false");
+  } finally {
+    speech.restore();
+  }
 });

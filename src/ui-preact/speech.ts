@@ -3,6 +3,8 @@ import { voiceForLocale } from "../read-aloud.ts";
 import type { Locale } from "../types/locale.ts";
 import type { ReadAloud } from "../types/ui/read-aloud.ts";
 
+const speechEndListeners = new Set<() => void>();
+
 function speechEngine(): SpeechSynthesis | undefined {
   return globalThis.speechSynthesis;
 }
@@ -15,6 +17,22 @@ export function speechSupported(): boolean {
   return isPresent(speechEngine()) && isPresent(utteranceConstructor());
 }
 
+export function speechActive(): boolean {
+  const synth = speechEngine();
+  return isPresent(synth) && (synth.speaking || synth.pending);
+}
+
+export function onSpeechEnd(listener: () => void): () => void {
+  speechEndListeners.add(listener);
+  return () => {
+    speechEndListeners.delete(listener);
+  };
+}
+
+function notifySpeechEnd(): void {
+  for (const listener of speechEndListeners) listener();
+}
+
 export function speakReadAloud(text: string, lang: Locale): void {
   const synth = speechEngine();
   const Utterance = utteranceConstructor();
@@ -24,6 +42,7 @@ export function speakReadAloud(text: string, lang: Locale): void {
   utterance.lang = lang;
   const voice = voiceForLocale(lang, synth.getVoices());
   if (isPresent(voice)) utterance.voice = voice;
+  utterance.onend = notifySpeechEnd;
   synth.speak(utterance);
 }
 

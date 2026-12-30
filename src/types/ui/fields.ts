@@ -277,6 +277,7 @@ export interface ButtonProps {
   label: string;
   ariaLabel?: string;
   ariaHaspopup?: typeof ARIA_ROLE.dialog;
+  ariaPressed?: boolean;
   disabled?: boolean;
   current?: boolean;
   currentPage?: boolean;
