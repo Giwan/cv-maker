@@ -5,9 +5,12 @@ import { UI_ERROR } from "../src/constants/errors.ts";
 import { SUPPORTED_LOCALES } from "../src/constants/locale.ts";
 import {
   errorText,
+  hasLocaleText,
   localeLanguageCode,
+  localisedSet,
   pickLocale,
   resolveText,
+  textInLocale,
   urlWithLocale,
 } from "../src/locales.ts";
 import { UI_EN_GB } from "../src/locales/ui-en-GB.ts";
@@ -86,4 +89,124 @@ Deno.test("every template has a name in every UI locale", () => {
       assert(hasContent(text));
     }
   }
+});
+
+Deno.test("start.storedDraftSummaryText: formats the save date", () => {
+  const updatedAt = "2026-01-01T00:00:00.000Z";
+  assertEquals(
+    UI_EN_GB.start.storedDraftSummaryText(updatedAt),
+    `Last saved on ${new Date(updatedAt).toLocaleString("en-GB")}.`,
+  );
+});
+
+Deno.test("wizard.backToStartMessage: warns with and without a save", () => {
+  assertEquals(
+    UI_EN_GB.wizard.backToStartMessage(true),
+    "Your details will not be kept. Save your CV as a PDF. You can open it again later and keep editing.",
+  );
+  assertEquals(
+    UI_EN_GB.wizard.backToStartMessage(false),
+    "Your details will not be kept.",
+  );
+});
+
+Deno.test("export and photo failures: prefix the cause", () => {
+  assertEquals(
+    UI_EN_GB.preview.exportFailedText("boom"),
+    "Saving failed: boom",
+  );
+  assertEquals(
+    UI_EN_GB.photo.saveFailedText("boom"),
+    "Saving the photo failed: boom",
+  );
+});
+
+Deno.test("editor.importSummaryText: lists changes or stays generic", () => {
+  assertEquals(
+    UI_EN_GB.editor.importSummaryText({
+      added: ["a", "b"],
+      changed: [],
+      removed: [],
+    }),
+    "Imported (2 new). Existing answers are kept.",
+  );
+  assertEquals(
+    UI_EN_GB.editor.importSummaryText({ added: [], changed: [], removed: [] }),
+    "Imported. Existing answers are kept.",
+  );
+});
+
+Deno.test("editor option labels: number options from one", () => {
+  assertEquals(UI_EN_GB.editor.optionIndexLabel(0), "Option 1");
+  assertEquals(
+    UI_EN_GB.editor.optionLocaleAriaLabel(1, "English"),
+    "Option 2 — English",
+  );
+  assertEquals(UI_EN_GB.editor.removeOptionAriaLabel(2), "Remove option 3");
+});
+
+Deno.test("shutdown and locale notices: format their messages", () => {
+  assertEquals(
+    UI_EN_GB.shutdown.failedText("boom"),
+    "Quitting failed: boom",
+  );
+  assertEquals(
+    UI_EN_GB.locale.fallbackNotice("Nederlands"),
+    "The questions are only available in Nederlands.",
+  );
+});
+
+Deno.test("dictionary fallbacks: cover the remaining entries in both locales", () => {
+  assertEquals(
+    UI_EN_GB.validation[VALIDATION_ERROR.unknown](),
+    "Unknown validation error.",
+  );
+  assertEquals(
+    UI_EN_GB.errors[UI_ERROR.exportMissingPath](),
+    "The desktop export did not return a path.",
+  );
+  assertEquals(
+    UI_NL_NL.validation[VALIDATION_ERROR.unknown](),
+    "Onbekende validatiefout.",
+  );
+  assertEquals(
+    UI_NL_NL.errors[UI_ERROR.exportMissingPath](),
+    "De desktop-export gaf geen pad terug.",
+  );
+  assertEquals(UI_NL_NL.shutdown.failedText("boom"), "Afsluiten mislukt: boom");
+  assertEquals(
+    UI_NL_NL.locale.fallbackNotice("English"),
+    "De vragen zijn alleen in English beschikbaar.",
+  );
+});
+
+Deno.test("textInLocale: returns the raw string, the locale text or empty", () => {
+  assertEquals(textInLocale(undefined, "en-GB"), "");
+  assertEquals(textInLocale("hello", "en-GB"), "hello");
+  assertEquals(textInLocale({ "nl-NL": "hallo" }, "en-GB"), "");
+  assertEquals(
+    textInLocale({ "nl-NL": "hallo", "en-GB": "hello" }, "en-GB"),
+    "hello",
+  );
+});
+
+Deno.test("hasLocaleText: checks string and record forms", () => {
+  assertEquals(hasLocaleText("hello", "en-GB"), true);
+  assertEquals(hasLocaleText("", "en-GB"), false);
+  assertEquals(hasLocaleText(undefined, "en-GB"), false);
+  assertEquals(hasLocaleText({ "en-GB": "hello" }, "en-GB"), true);
+  assertEquals(hasLocaleText({ "en-GB": "" }, "en-GB"), false);
+  assertEquals(hasLocaleText({ "nl-NL": "hallo" }, "en-GB"), false);
+});
+
+Deno.test("localisedSet: sets, deletes and short-circuits canonical strings", () => {
+  assertEquals(localisedSet(undefined, "en-GB", "nl-NL", "hello"), {
+    "en-GB": "hello",
+  });
+  assertEquals(localisedSet({ "en-GB": "hello" }, "en-GB", "nl-NL", ""), {});
+  assertEquals(localisedSet("oud", "nl-NL", "nl-NL", "nieuw"), "nieuw");
+  assertEquals(localisedSet("oud", "en-GB", "nl-NL", "new"), {
+    "nl-NL": "oud",
+    "en-GB": "new",
+  });
 });

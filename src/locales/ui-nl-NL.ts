@@ -78,7 +78,6 @@ export const UI_NL_NL: UiStrings = {
     newConfirmTitle: "Nieuwe CV maken?",
     newConfirmLabel: "Ja, nieuwe CV maken",
     pdfTooLarge: "Dit PDF-bestand is te groot.",
-    unknownDate: UNKNOWN_DATE,
     importFailedText: (message) => `CV openen mislukt: ${message}`,
     wipeFailedText: (message) => `Wissen mislukt: ${message}`,
     badgeLabel: (webRuntime) =>
@@ -97,6 +96,7 @@ export const UI_NL_NL: UiStrings = {
     nextLabel: "Volgende",
     footerNavLabel: "Stapnavigatie",
     previewLabel: "Naar het voorbeeld",
+    savePdfLabel: "PDF opslaan",
     requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
     requiredFieldNotice: "Dit veld is verplicht.",
     stepRequiredDoneLabel: "verplichte velden ingevuld",
@@ -197,36 +197,27 @@ export const UI_NL_NL: UiStrings = {
   },
   finish: {
     title: "Je CV is klaar",
-    subtitle: "Bekijk je definitieve A4-CV en sla het op als PDF.",
-    sidebarLabel: "CV-acties",
-    finalResumeLabel: "Definitieve CV",
-    fitsOnePage: "Past netjes op 1 pagina",
-    exportTitle: "Exporteer je CV",
-    exportDescription:
-      "Download een nette A4-PDF die klaar is om naar werkgevers te sturen.",
-    printLabel: "Afdrukken",
-    resumeCheckTitle: "CV-controle",
+    sidebarLabel: "Voltooiingsstatus en privacy",
+    resumeCheckTitle: "CV compleet",
     allSectionsCompleted: (count) => `Alle ${count} onderdelen ingevuld`,
-    formattedOnePage: "Opgemaakt voor 1 A4-pagina",
-    editDetailsLabel: "Gegevens bewerken",
-    privacyTitle: "Privacy en opruimen",
-    privacyDescription:
-      "Sla eerst je PDF op, wis daarna je gegevens uit dit browservenster.",
-    finishAndClearLabel: "Afronden en gegevens wissen",
+    formattedOnePage: "1 A4-pagina",
+    privacyTitle: "Privacy & opruimen",
+    privacyDescription: "Wis je gegevens uit dit browservenster.",
+    finishAndClearLabel: "Gegevens wissen",
     confirmTitle: "Gegevens wissen?",
     confirmMessage:
       "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen PDF op. Een PDF die je eerder hebt opgeslagen blijft staan. Die kun je later opnieuw openen om verder te bewerken.",
     confirmLabel: "Ja, afronden",
     cancelLabel: CANCEL,
-    failedPrefix: "Afronden mislukt: ",
-    exportRequiredHint:
-      "Sla eerst je CV op als PDF. Daarna kun je afronden en je gegevens wissen.",
+    exportRequiredHint: "Sla eerst je PDF op, wis daarna je gegevens.",
     exportStaleHint:
       "Je hebt de inhoud na het opslaan aangepast. Sla de PDF opnieuw op voordat je afrondt.",
     checkBeforeFinishHint:
       "Controleer het bestand. Klopt alles? Rond dan af en wis je gegevens.",
     exportCancelledText: "Opslaan geannuleerd. Er is geen bestand opgeslagen.",
     failedText: (message) => `Afronden mislukt: ${message}`,
+    previewPageLabel: (current, total) => `${current} / ${total}`,
+    previewDownloadLabel: "PDF downloaden",
   },
   done: {
     title: "Klaar",
@@ -244,7 +235,6 @@ export const UI_NL_NL: UiStrings = {
   },
   preview: {
     title: "Controleer en exporteer",
-    subtitle: "Dit is precies het bestand dat je opslaat.",
     railLabel: "Voorbeeld",
     railSizeLabel: "A4",
     railToggleLabel: "Voorbeeld",
@@ -448,7 +438,6 @@ export const UI_NL_NL: UiStrings = {
     wipeLabel: "Gegevens wissen en sluiten",
     keepLabel: "Bewaren en sluiten",
     backLabel: "Terug naar de app",
-    failedPrefix: "Afsluiten mislukt: ",
     confirmQuestion: "Gegevens wissen en afsluiten?",
     confirmFallbackQuestion:
       "Wil je je gegevens wissen en sluiten?\n\nOK = wissen en sluiten. Annuleren = bewaren en sluiten.",

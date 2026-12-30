@@ -78,7 +78,6 @@ export const UI_EN_GB: UiStrings = {
     newConfirmTitle: "Create a new CV?",
     newConfirmLabel: "Yes, create a new CV",
     pdfTooLarge: "This PDF file is too large.",
-    unknownDate: UNKNOWN_DATE,
     importFailedText: (message) => `Opening the CV failed: ${message}`,
     wipeFailedText: (message) => `Deleting failed: ${message}`,
     badgeLabel: (webRuntime) =>
@@ -97,6 +96,7 @@ export const UI_EN_GB: UiStrings = {
     nextLabel: "Next",
     footerNavLabel: "Step navigation",
     previewLabel: "To the preview",
+    savePdfLabel: "Save PDF",
     requiredStepNotice: "Not all required fields are filled in yet.",
     requiredFieldNotice: "This field is required.",
     stepRequiredDoneLabel: "required fields filled",
@@ -194,36 +194,28 @@ export const UI_EN_GB: UiStrings = {
     requiredMarkerText: "required",
   },
   finish: {
-    title: "Your resume is ready",
-    subtitle: "Review your final A4 resume and save it as a PDF.",
-    sidebarLabel: "Resume actions",
-    finalResumeLabel: "Final resume",
-    fitsOnePage: "Fits cleanly on 1 page",
-    exportTitle: "Export your resume",
-    exportDescription: "Download a clean A4 PDF ready to send to employers.",
-    printLabel: "Print",
-    resumeCheckTitle: "Resume check",
+    title: "Resume ready",
+    sidebarLabel: "Completion status and privacy",
+    resumeCheckTitle: "Resume complete",
     allSectionsCompleted: (count) => `All ${count} sections completed`,
-    formattedOnePage: "Formatted for 1 A4 page",
-    editDetailsLabel: "Edit details",
-    privacyTitle: "Privacy and clean-up",
-    privacyDescription:
-      "Save your PDF first, then clear your details from this browser window.",
-    finishAndClearLabel: "Finish and clear details",
+    formattedOnePage: "1 A4 page",
+    privacyTitle: "Privacy & clean-up",
+    privacyDescription: "Clear your details from this browser window.",
+    finishAndClearLabel: "Clear details",
     confirmTitle: "Delete your details?",
     confirmMessage:
       "Finishing removes your details from this computer. Finishing does not save a PDF itself. A PDF you saved earlier stays. You can open it again later to keep editing.",
     confirmLabel: "Yes, finish",
     cancelLabel: CANCEL,
-    failedPrefix: "Finishing failed: ",
-    exportRequiredHint:
-      "Save your CV as a PDF first. Then you can finish and delete your details.",
+    exportRequiredHint: "Save your PDF first, then clear your details.",
     exportStaleHint:
       "You changed the content after saving. Save the PDF again before you finish.",
     checkBeforeFinishHint:
       "Check the file. Is everything correct? Then finish and delete your details.",
     exportCancelledText: "Saving cancelled. No file was saved.",
     failedText: (message) => `Finishing failed: ${message}`,
+    previewPageLabel: (current, total) => `${current} / ${total}`,
+    previewDownloadLabel: "Download PDF",
   },
   done: {
     title: "Done",
@@ -241,7 +233,6 @@ export const UI_EN_GB: UiStrings = {
   },
   preview: {
     title: "Check and export",
-    subtitle: "This is exactly the file you save.",
     railLabel: "Preview",
     railSizeLabel: "A4",
     railToggleLabel: "Preview",
@@ -441,7 +432,6 @@ export const UI_EN_GB: UiStrings = {
     wipeLabel: "Delete details and close",
     keepLabel: "Keep and close",
     backLabel: "Back to the app",
-    failedPrefix: "Quitting failed: ",
     confirmQuestion: "Delete details and quit?",
     confirmFallbackQuestion:
       "Delete your details and close?\n\nOK = delete and close. Cancel = keep and close.",

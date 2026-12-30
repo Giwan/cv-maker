@@ -87,7 +87,6 @@ export interface UiStrings {
     newConfirmTitle: string;
     newConfirmLabel: string;
     pdfTooLarge: string;
-    unknownDate: string;
     importFailedText: (message: string) => string;
     wipeFailedText: (message: string) => string;
     badgeLabel: (webRuntime: boolean) => string;
@@ -104,6 +103,7 @@ export interface UiStrings {
     nextLabel: string;
     footerNavLabel: string;
     previewLabel: string;
+    savePdfLabel: string;
     requiredStepNotice: string;
     requiredFieldNotice: string;
     stepRequiredDoneLabel: string;
@@ -163,17 +163,10 @@ export interface UiStrings {
   };
   finish: {
     title: string;
-    subtitle: string;
     sidebarLabel: string;
-    finalResumeLabel: string;
-    fitsOnePage: string;
-    exportTitle: string;
-    exportDescription: string;
-    printLabel: string;
     resumeCheckTitle: string;
     allSectionsCompleted: (count: number) => string;
     formattedOnePage: string;
-    editDetailsLabel: string;
     privacyTitle: string;
     privacyDescription: string;
     finishAndClearLabel: string;
@@ -181,12 +174,13 @@ export interface UiStrings {
     confirmMessage: string;
     confirmLabel: string;
     cancelLabel: string;
-    failedPrefix: string;
     exportRequiredHint: string;
     exportStaleHint: string;
     checkBeforeFinishHint: string;
     exportCancelledText: string;
     failedText: (message: string) => string;
+    previewPageLabel: (current: number, total: number) => string;
+    previewDownloadLabel: string;
   };
   done: {
     title: string;
@@ -203,7 +197,6 @@ export interface UiStrings {
   };
   preview: {
     title: string;
-    subtitle: string;
     railLabel: string;
     railSizeLabel: string;
     railToggleLabel: string;
@@ -365,7 +358,6 @@ export interface UiStrings {
     wipeLabel: string;
     keepLabel: string;
     backLabel: string;
-    failedPrefix: string;
     confirmQuestion: string;
     confirmFallbackQuestion: string;
     failedText: (message: string) => string;

@@ -332,7 +332,7 @@ function languagesGroup(): Question {
 function skillsStep(): Step {
   return step(
     "vaardigheden",
-    both("Vaardigheden en talen", "Skills and languages"),
+    both("Vaardigheden & talen", "Skills & languages"),
     both(
       "Wat kun je goed, en welke talen spreek je?",
       "What are you good at, and which languages do you speak?",
