@@ -299,7 +299,7 @@ Seven steps (`src/questions.ts`):
 | 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
 | 4. Opleiding             | group `education` (max 6, one column): `studyType`, `institution`, `diploma` (yes/no switch), `year`; diploma and year share a row group, year hides while diploma is no  |
 | 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (select)                                                                               |
-| 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
+| 6. Certificaten          | group `certificates` (max 6, three columns): `name` spans the row, `issuer` and `date` (year) share one; see [design](design.md#group-instances) for icons, spans and labels |
 | 7. Afronden              | no questions; review + export                                                                                                                                             |
 
 Language levels are `Basis`, `Redelijk`, `Goed`, `Zeer goed`, `Moedertaal`; the

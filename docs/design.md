@@ -277,6 +277,46 @@ Default-set textareas may compose Quick add suggestions in the same bordered
 container. Suggestions append through the normal answer path, respect
 `maxLength` and announce locally. Custom question sets receive no suggestions.
 
+### Group instances
+
+Each group instance is one bordered card: a head row carrying the item label
+with its position ("Certificate 2") and the Remove text-button, a hairline rule,
+then the child fields in a responsive grid. The grid uses
+`--group-columns` tracks (default two, three for certificates) and collapses to
+one column below the compact breakpoint.
+
+Child fields render their icon and label above the control, like ordinary
+cards. A child may declare `span`, which becomes `grid-column: span N` inside
+the instance grid; spans never exceed the declared column count and the
+single-column collapse ignores them.
+
+The certificates step is the layout reference:
+
+- Intro: "Optional courses, licences, or certificates that strengthen your
+  application."
+- Children of group `certificates` (max 6, three columns): `name` spans the
+  full row with the medal icon and the label "Certificate or course name";
+  `issuer` spans two columns with the bank icon and "Issuing organisation";
+  `date` takes the remaining column with the calendar icon and "Year".
+- "Add certificate" renders as a soft primary pill (`primary-container`
+  surface, primary label) until the six-entry maximum hides it.
+
+```mermaid
+flowchart TB
+  subgraph instance["certificates group instance"]
+    direction TB
+    head["Certificate N — Remove"]
+    name["name · medal icon · span 3"]
+    subgraph shared["one row"]
+      direction LR
+      issuer["issuer · bank icon · span 2"]
+      date["date · calendar icon · span 1"]
+    end
+  end
+  add["Add certificate — primary pill · hidden at max 6"]
+  instance --> add
+```
+
 ---
 
 ## 5. States ✅
