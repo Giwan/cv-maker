@@ -7,7 +7,6 @@ import {
   exportSessionWithSaveDialog,
   finishSessionWithSaveDialog,
 } from "../src/exporter.ts";
-import { timestamp } from "../src/naming.ts";
 import { joinPath } from "../src/paths.ts";
 import { conceptStore } from "../src/store/concept.ts";
 import type { Clock } from "../src/types/clock.ts";
@@ -49,11 +48,7 @@ Deno.test("exportSessionWithSaveDialog writes only to the consciously chosen tar
     assertEquals(result, { path: chosen, pageCount: 1 });
     assertEquals(memory.writes.length, 1);
     assertEquals(memory.writes[0].path, chosen);
-    assertEquals(requests, [
-      `CV - Ada Example - ${
-        timestamp(new Date("2026-02-03T04:05:06.000Z"))
-      }.pdf`,
-    ]);
+    assertEquals(requests, ["CV-Ada-Example.pdf"]);
   });
 });
 

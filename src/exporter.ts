@@ -77,7 +77,6 @@ async function exportToDesktop(
     clock,
     resolvePhotoReference: desktopPhotoReference,
     destination: createDesktopPdfExportPort(
-      clock,
       options.writer ?? filePdfWriter,
       options.chooseTarget ?? nativePdfTargetChooser({ locale }),
     ),

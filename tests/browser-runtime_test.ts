@@ -20,7 +20,6 @@ import { UI_ERROR } from "../src/constants/errors.ts";
 import { PDF_ATTACHMENT } from "../src/constants/pdf.ts";
 import { QID } from "../src/constants/qids.ts";
 import { photoFileName } from "../src/media.ts";
-import { timestamp } from "../src/naming.ts";
 import { extractPhoto, loadCvPdf } from "../src/pdf/data.ts";
 import { UI_NL_NL } from "../src/locales/ui-nl-NL.ts";
 import { createBrowserDownloadDestination } from "../src/runtime/browser/browser-export-port.ts";
@@ -55,7 +54,7 @@ function conceptWithPhoto(file: string, mime: string): ConceptFile {
 }
 
 function expectedExportName(): string {
-  return `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`;
+  return "CV-Ada-Example.pdf";
 }
 
 Deno.test("memory photo port: save, read and remove round-trip photo bytes", async () => {
@@ -214,20 +213,19 @@ function fakeDownloadDocument(clickFails = false) {
   return { doc, anchors, appended, clicks, removed };
 }
 
-Deno.test("browser download destination: clicks a timestamped pdf object-url download and revokes it after the browser can start", async () => {
+Deno.test("browser download destination: clicks a suggested-name pdf object-url download and revokes it after the browser can start", async () => {
   const urls = fakeObjectUrls();
   const dom = fakeDownloadDocument();
   const timer = manualScheduler();
   const destination = createBrowserDownloadDestination({
     urls: urls.urls,
     document: dom.doc,
-    clock: fixedClock,
     scheduler: timer.scheduler,
   });
   const bytes = new Uint8Array([37, 80, 68, 70]);
 
   const result = await destination.exportPdf({
-    suggestedBaseName: "CV - Ada Example",
+    suggestedBaseName: "CV-Ada-Example",
     bytes,
     pageCount: 2,
   });
@@ -254,14 +252,13 @@ Deno.test("browser download destination: a failed click revokes the object url i
   const destination = createBrowserDownloadDestination({
     urls: urls.urls,
     document: dom.doc,
-    clock: fixedClock,
     scheduler: timer.scheduler,
   });
 
   let failure: unknown = null;
   try {
     await destination.exportPdf({
-      suggestedBaseName: "CV - Ada Example",
+      suggestedBaseName: "CV-Ada-Example",
       bytes: new Uint8Array([37, 80, 68, 70]),
       pageCount: 2,
     });

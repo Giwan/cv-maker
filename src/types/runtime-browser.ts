@@ -14,7 +14,6 @@ export interface BrowserRenderPortOptions {
 export interface BrowserDownloadDestinationOptions {
   urls: ObjectUrls;
   document: Document;
-  clock?: Clock;
   scheduler?: TimeoutScheduler;
 }
 

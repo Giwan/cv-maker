@@ -12,7 +12,7 @@ import { ARIA_ROLE } from "../constants/ui.ts";
 import { errorText } from "../locales.ts";
 import { hasMessage, isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
-import { pdfFileName, safeFileName } from "../naming.ts";
+import { cvFileBaseName, pdfFileName } from "../naming.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { PreviewRenderState } from "../types/ui/preview.ts";
@@ -133,8 +133,7 @@ function useFinishRender(
 }
 
 function previewFileName(concept: ConceptFile): string {
-  const name = safeFileName(concept.answers[QID.name]).replace(/ /g, "-");
-  return pdfFileName(`CV-${name}`);
+  return pdfFileName(cvFileBaseName(concept.answers[QID.name]));
 }
 
 function FinishHeader({ title }: FinishHeaderProps) {

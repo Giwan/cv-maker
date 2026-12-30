@@ -2,7 +2,7 @@ import { systemClock } from "../../clock.ts";
 import { systemScheduler } from "../../scheduler.ts";
 import { MIME_PDF } from "../../constants/media.ts";
 import { isPresent } from "../../guards.ts";
-import { exportPdfBaseName, pdfFileName } from "../../naming.ts";
+import { pdfFileName } from "../../naming.ts";
 import { portablePhotoReference } from "../../photo-reference.ts";
 import type { ExportedConceptPdf } from "../../types/application.ts";
 import type { Clock } from "../../types/clock.ts";
@@ -39,8 +39,8 @@ function installedSavePicker(): ShowSaveFilePicker | null {
   return (options) => picker.call(scope, options);
 }
 
-function downloadFileName(input: PdfExportInput, clock: Clock): string {
-  return pdfFileName(exportPdfBaseName(input.suggestedBaseName, clock.now()));
+function downloadFileName(input: PdfExportInput): string {
+  return pdfFileName(input.suggestedBaseName);
 }
 
 function downloadAnchor(
@@ -78,7 +78,7 @@ function offerDownload(
   input: PdfExportInput,
   options: BrowserDownloadDestinationOptions,
 ): PdfExportDestination {
-  const fileName = downloadFileName(input, options.clock ?? systemClock);
+  const fileName = downloadFileName(input);
   const objectUrl = options.urls.create(input.bytes, MIME_PDF);
   try {
     clickDownload(
@@ -129,9 +129,8 @@ async function pickTarget(
 async function offerThroughPicker(
   input: PdfExportInput,
   picker: ShowSaveFilePicker,
-  clock: Clock,
 ): Promise<PdfExportDestination | null> {
-  const handle = await pickTarget(picker, downloadFileName(input, clock));
+  const handle = await pickTarget(picker, downloadFileName(input));
   if (!isPresent(handle)) return null;
   await writeToHandle(handle, input.bytes);
   return { fileName: handle.name };
@@ -139,10 +138,9 @@ async function offerThroughPicker(
 
 export function createSavePickerDestination(
   picker: ShowSaveFilePicker,
-  clock: Clock = systemClock,
 ): PdfExportDestinationPort {
   return {
-    exportPdf: (input) => offerThroughPicker(input, picker, clock),
+    exportPdf: (input) => offerThroughPicker(input, picker),
   };
 }
 
@@ -197,11 +195,10 @@ export function createBrowserExportPort(
   const picker = installedSavePicker();
   const pickerAvailable = isPresent(picker);
   const destination = pickerAvailable
-    ? createSavePickerDestination(picker, clock)
+    ? createSavePickerDestination(picker)
     : createBrowserDownloadDestination({
       urls: options.urls,
       document: doc,
-      clock,
       scheduler: options.scheduler,
     });
   return {

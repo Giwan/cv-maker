@@ -1,6 +1,6 @@
 import { systemClock } from "./clock.ts";
 import { PDF_FILE_EXTENSION } from "./constants/pdf.ts";
-import { orElse } from "./guards.ts";
+import { isNonEmptyString, orElse } from "./guards.ts";
 
 const MAX_FILE_NAME_LENGTH = 80;
 
@@ -16,11 +16,9 @@ export function timestamp(now = systemClock.now()): string {
   } ${pad(now.getHours())}${pad(now.getMinutes())}`;
 }
 
-export function exportPdfBaseName(
-  suggestedBaseName: string,
-  now = systemClock.now(),
-): string {
-  return `${suggestedBaseName} - ${timestamp(now)}`;
+export function cvFileBaseName(name: unknown): string {
+  if (!isNonEmptyString(name)) return "CV-Resume";
+  return `CV-${safeFileName(name).replace(/\s+/g, "-")}`;
 }
 
 export function pdfFileName(baseName: string): string {
