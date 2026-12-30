@@ -146,17 +146,13 @@ Deno.test("clearcv dark: selection and scrim derive from dark tokens", async () 
   );
 });
 
-Deno.test("clearcv dark: shadow tokens use deeper black for dark surfaces", async () => {
+Deno.test("clearcv dark: surfaces stay flat without shadow tokens", async () => {
   const styles = await Deno.readTextFile("src/ui/app-styles.css");
   const darkBlock = extractDarkBlock(styles);
 
   assert(
-    darkBlock.includes("--shadow-sheet: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);"),
-    "shadow-sheet must be deeper in dark mode",
-  );
-  assert(
-    darkBlock.includes("--shadow-dialog: 0 1rem 3rem rgb(0 0 0 / 50%);"),
-    "shadow-dialog must be deeper in dark mode",
+    !darkBlock.includes("--shadow-"),
+    "dark theme must not define shadow tokens; the spec is flat",
   );
 });
 

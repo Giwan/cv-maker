@@ -110,8 +110,6 @@
   --radius: 0.5rem;
   --radius-medium: 0.625rem;
   --radius-full: 9999px;
-  --shadow-sheet: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);
-  --shadow-dialog: 0 1rem 3rem rgb(0 0 0 / 20%);
   --motion-state-duration: 120ms;
   --motion-state-easing: ease-out;
   --motion-enter-duration: 220ms;
@@ -154,8 +152,6 @@
     --selection: color-mix(in srgb, var(--primary) 20%, transparent);
     --scrim: color-mix(in srgb, var(--on-surface) 32%, transparent);
     --dialog-scrim: color-mix(in srgb, var(--on-surface) 45%, transparent);
-    --shadow-sheet: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
-    --shadow-dialog: 0 1rem 3rem rgb(0 0 0 / 50%);
   }
 }
 
@@ -1787,7 +1783,6 @@ textarea:focus-visible {
   border: 1px solid var(--hairline);
   border-radius: var(--radius-medium);
   background: var(--surface-panel);
-  box-shadow: var(--shadow-sheet);
 }
 
 .finish-step {
@@ -1819,7 +1814,6 @@ textarea:focus-visible {
   border: 1px solid var(--preview-chrome-border);
   border-radius: var(--radius-medium);
   overflow: hidden;
-  box-shadow: var(--shadow-sheet);
 }
 
 .finish-preview__chrome {
@@ -2048,7 +2042,6 @@ dialog.dialog:modal {
   border-radius: var(--radius-medium);
   background: var(--surface-panel);
   color: var(--on-surface);
-  box-shadow: var(--shadow-dialog);
 }
 
 .dialog__title {
@@ -2178,7 +2171,6 @@ dialog.dialog:modal {
   border: 1px solid var(--hairline);
   border-radius: var(--radius-medium);
   background: var(--surface-panel);
-  box-shadow: var(--shadow-sheet);
   overflow: hidden;
 }
 
@@ -2208,15 +2200,16 @@ dialog.dialog:modal {
   z-index: var(--z-preview-actions);
   width: var(--space-resize-handle-width);
   margin-left: var(--space-resize-handle-offset);
+  border-left: 2px solid transparent;
   cursor: col-resize;
   touch-action: none;
-  transition: box-shadow var(--motion-state-duration)
+  transition: border-color var(--motion-state-duration)
     var(--motion-state-easing);
 }
 
 .preview-rail__resize:hover,
 .preview-rail__resize:active {
-  box-shadow: inset -2px 0 0 var(--primary);
+  border-left-color: var(--primary);
 }
 
 .preview-rail__resize:focus-visible {

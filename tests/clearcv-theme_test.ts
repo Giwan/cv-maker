@@ -467,11 +467,12 @@ Deno.test("clearcv preview resize: the indicator meets the scroll frame edge", a
         "z-index: var(--z-preview-actions);",
         "width: var(--space-resize-handle-width);",
         "margin-left: var(--space-resize-handle-offset);",
+        "border-left: 2px solid transparent;",
       ],
     },
     {
       marker: ".preview-rail__resize:hover,",
-      declarations: ["box-shadow: inset -2px 0 0 var(--primary);"],
+      declarations: ["border-left-color: var(--primary);"],
     },
   ]);
   assert(
@@ -820,7 +821,7 @@ const CLEARCV_COMPONENT_RULES = [
   },
   {
     marker: ".dialog {",
-    declarations: ["box-shadow: var(--shadow-dialog);"],
+    declarations: ["border: 1px solid var(--hairline);"],
   },
   {
     marker: ".dialog__title {",
@@ -832,15 +833,15 @@ const CLEARCV_COMPONENT_RULES = [
   {
     marker: ".preview-frame {",
     declarations: [
+      "border: 1px solid var(--hairline);",
       "border-radius: var(--radius-medium);",
-      "box-shadow: var(--shadow-sheet);",
     ],
   },
   {
     marker: ".preview-rail__stage {",
     declarations: [
+      "border: 1px solid var(--hairline);",
       "border-radius: var(--radius-medium);",
-      "box-shadow: var(--shadow-sheet);",
     ],
   },
 ] as const;
@@ -852,8 +853,19 @@ Deno.test("clearcv components: shared rules use the specified surfaces and shape
 
   assert(!styles.includes(".period-month select"));
   assert(!styles.includes(".period-month::after"));
-  assert(styles.includes("--shadow-sheet: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);"));
-  assert(styles.includes("--shadow-dialog: 0 1rem 3rem rgb(0 0 0 / 20%);"));
+});
+
+Deno.test("clearcv surfaces: the spec is flat, so no shadows anywhere", async () => {
+  const styles = await Deno.readTextFile("src/ui/app-styles.css");
+
+  assert(
+    !styles.includes("box-shadow"),
+    "app styles must not use box-shadow; the spec separates surfaces with borders",
+  );
+  assert(
+    !styles.includes("--shadow-"),
+    "shadow tokens must not exist",
+  );
 });
 
 Deno.test("clearcv date fields: native metrics stay scalable without a fixed height", async () => {
@@ -1558,7 +1570,6 @@ Deno.test("clearcv finish: viewer chrome and readiness rail match the finish moc
       declarations: [
         "border: 1px solid var(--preview-chrome-border);",
         "border-radius: var(--radius-medium);",
-        "box-shadow: var(--shadow-sheet);",
       ],
     },
     {
@@ -1662,10 +1673,10 @@ Deno.test("clearcv finish: viewer chrome and readiness rail match the finish moc
     !styles.includes("--preview-chrome-secondary"),
     "obsolete chrome token removed",
   );
-  const frame = ruleFromMarker(styles, "\n.finish-preview__frame {");
+  const preview = ruleFromMarker(styles, "\n.finish-preview {");
   assert(
-    !frame.includes("box-shadow"),
-    "sheet shadow moved to the viewer frame",
+    !preview.includes("box-shadow"),
+    "finish preview stays flat like the mock",
   );
   const chrome = ruleFromMarker(styles, "\n.finish-preview__chrome {");
   assert(
