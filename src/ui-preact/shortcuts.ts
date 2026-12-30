@@ -1,6 +1,7 @@
 import {
   SHORTCUT_ACTION,
   SHORTCUT_DISPLAY_KEY,
+  SHORTCUT_EVENT_CODE,
   SHORTCUT_EVENT_KEY,
   SHORTCUT_MODIFIER_LABEL,
 } from "../constants/shortcuts.ts";
@@ -10,11 +11,15 @@ import type {
   ShortcutKeyInput,
 } from "../types/ui/shortcuts.ts";
 
-const SHORTCUT_CHORDS = [
+const KEY_CHORDS = [
   SHORTCUT_ACTION.nextStep,
   SHORTCUT_ACTION.previousStep,
-  SHORTCUT_ACTION.saveDraft,
-  SHORTCUT_ACTION.exportPdf,
+] as const;
+
+const CODE_CHORDS = [
+  SHORTCUT_ACTION.addItem,
+  SHORTCUT_ACTION.previewToggle,
+  SHORTCUT_ACTION.listen,
 ] as const;
 
 const ACTION_AVAILABLE: Record<
@@ -23,20 +28,28 @@ const ACTION_AVAILABLE: Record<
 > = {
   [SHORTCUT_ACTION.nextStep]: (context) => context.canGoNext,
   [SHORTCUT_ACTION.previousStep]: (context) => context.canGoPrevious,
-  [SHORTCUT_ACTION.saveDraft]: (context) => context.canSave,
-  [SHORTCUT_ACTION.exportPdf]: (context) => context.canExport,
+  [SHORTCUT_ACTION.addItem]: (context) => context.canAddItem,
+  [SHORTCUT_ACTION.previewToggle]: (context) => context.canPreviewToggle,
+  [SHORTCUT_ACTION.listen]: (context) => context.canListen,
   [SHORTCUT_ACTION.help]: () => true,
 };
 
-function isModifiedChord(input: ShortcutKeyInput): boolean {
-  return input.ctrlKey && input.altKey;
+function isAltChord(input: ShortcutKeyInput): boolean {
+  return input.altKey && !input.ctrlKey && !input.metaKey;
 }
 
-function chordMatches(
+function keyChordMatches(
   input: ShortcutKeyInput,
-  action: ShortcutAction,
+  action: (typeof KEY_CHORDS)[number],
 ): boolean {
-  return input.key === SHORTCUT_EVENT_KEY[action] && isModifiedChord(input);
+  return input.key === SHORTCUT_EVENT_KEY[action] && isAltChord(input);
+}
+
+function codeChordMatches(
+  input: ShortcutKeyInput,
+  action: (typeof CODE_CHORDS)[number],
+): boolean {
+  return input.code === SHORTCUT_EVENT_CODE[action] && isAltChord(input);
 }
 
 function isHelpKey(input: ShortcutKeyInput): boolean {
@@ -49,15 +62,26 @@ export function shortcutActionFor(
   context: ShortcutContext,
 ): ShortcutAction | null {
   if (input.typing) return null;
-  for (const action of SHORTCUT_CHORDS) {
-    if (!chordMatches(input, action)) continue;
+  for (const action of KEY_CHORDS) {
+    if (!keyChordMatches(input, action)) continue;
+    return ACTION_AVAILABLE[action](context) ? action : null;
+  }
+  for (const action of CODE_CHORDS) {
+    if (!codeChordMatches(input, action)) continue;
     return ACTION_AVAILABLE[action](context) ? action : null;
   }
   return isHelpKey(input) ? SHORTCUT_ACTION.help : null;
 }
 
 export function shortcutHelpActions(): readonly ShortcutAction[] {
-  return [...SHORTCUT_CHORDS, SHORTCUT_ACTION.help];
+  return [
+    SHORTCUT_ACTION.previousStep,
+    SHORTCUT_ACTION.nextStep,
+    SHORTCUT_ACTION.addItem,
+    SHORTCUT_ACTION.previewToggle,
+    SHORTCUT_ACTION.listen,
+    SHORTCUT_ACTION.help,
+  ];
 }
 
 export function shortcutKeysLabel(action: ShortcutAction): string {

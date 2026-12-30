@@ -19,28 +19,33 @@ import { defaultQuestions } from "../src/questions.ts";
 import { createExportServices } from "../src/ui-preact/export-freshness.ts";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
+import type { ObjectUrls, PdfRenderPort } from "../src/types/application.ts";
+import type { PreviewServices } from "../src/types/ui/preview.ts";
 import type { ConceptFile } from "../src/types/session.ts";
 
 interface ShortcutKeyOptions {
   ctrlKey?: boolean;
   altKey?: boolean;
+  code?: string;
 }
 
 function shortcutKeyEvent(
   key: string,
-  { ctrlKey = true, altKey = true }: ShortcutKeyOptions = {},
+  { ctrlKey = false, altKey = true, code = key }: ShortcutKeyOptions = {},
 ): Event {
   const event = new Event("keydown", {
     bubbles: true,
     cancelable: true,
   }) as Event & {
     key: string;
+    code: string;
     ctrlKey: boolean;
     altKey: boolean;
     metaKey: boolean;
     shiftKey: boolean;
   };
   event.key = key;
+  event.code = code;
   event.ctrlKey = ctrlKey;
   event.altKey = altKey;
   event.metaKey = false;
@@ -49,7 +54,7 @@ function shortcutKeyEvent(
 }
 
 function plainKeyEvent(key: string): Event {
-  return shortcutKeyEvent(key, { ctrlKey: false, altKey: false });
+  return shortcutKeyEvent(key, { altKey: false });
 }
 
 async function cancelIn(element: Element): Promise<void> {
@@ -62,9 +67,32 @@ async function cancelIn(element: Element): Promise<void> {
   await flushEffects();
 }
 
+function fakeObjectUrls(): ObjectUrls {
+  let counter = 0;
+  return {
+    create: (bytes, mime) => {
+      counter += 1;
+      return `blob:fake-${counter}-${mime}-${bytes.byteLength}`;
+    },
+    revoke: () => {},
+  };
+}
+
+function fakePreviewServices(): PreviewServices {
+  const port: PdfRenderPort = {
+    render: () =>
+      Promise.resolve({
+        bytes: new Uint8Array([37, 80, 68, 70]),
+        pageCount: 1,
+      }),
+  };
+  return { port, urls: fakeObjectUrls() };
+}
+
 function renderWizard(
   saveNow?: () => Promise<void>,
   exportPdf?: (concept: ConceptFile) => Promise<null>,
+  preview?: PreviewServices,
 ) {
   const questions = defaultQuestions();
   const controller = createSessionController({
@@ -88,10 +116,11 @@ function renderWizard(
       controller,
       saveNow,
       exportServices,
+      preview,
     }) as never,
     DUTCH_LOCALE,
   );
-  return { controller, root, doc, startIndex };
+  return { controller, root, doc, startIndex, questions };
 }
 
 function must(element: Element | null, what: string): Element {
@@ -99,14 +128,14 @@ function must(element: Element | null, what: string): Element {
   return element;
 }
 
-Deno.test("wizard shortcuts: ctrl+alt+right arrow advances one step", async () => {
+Deno.test("wizard shortcuts: alt+right arrow advances one step", async () => {
   const { controller, root, startIndex } = renderWizard();
   await flushEffects();
   await keydownIn(root, shortcutKeyEvent(ARROW_KEY.right));
   assertEquals(controller.snapshot().stepIndex, startIndex + 1);
 });
 
-Deno.test("wizard shortcuts: ctrl+alt+left arrow returns one step", async () => {
+Deno.test("wizard shortcuts: alt+left arrow returns one step", async () => {
   const { controller, root, startIndex } = renderWizard();
   await flushEffects();
   await keydownIn(root, shortcutKeyEvent(ARROW_KEY.right));
@@ -122,33 +151,50 @@ Deno.test("wizard shortcuts: chords stay silent while typing in a field", async 
   assertEquals(controller.snapshot().stepIndex, startIndex);
 });
 
-Deno.test("wizard shortcuts: ctrl+alt+s saves the draft", async () => {
-  let saves = 0;
-  const { root } = renderWizard(() => {
-    saves += 1;
-    return Promise.resolve();
-  });
+Deno.test("wizard shortcuts: ctrl+alt chords no longer navigate", async () => {
+  const { controller, root, startIndex } = renderWizard();
   await flushEffects();
-  await keydownIn(root, shortcutKeyEvent("s"));
-  assertEquals(saves, 1);
-});
-
-Deno.test("wizard shortcuts: ctrl+alt+e exports the pdf", async () => {
-  const exported: ConceptFile[] = [];
-  const { root } = renderWizard(undefined, (concept) => {
-    exported.push(concept);
-    return Promise.resolve(null);
-  });
-  await flushEffects();
-  await keydownIn(root, shortcutKeyEvent("e"));
-  assertEquals(exported.length, 1);
-});
-
-Deno.test("wizard shortcuts: the export chord stays silent without export services", async () => {
-  const { root, controller, startIndex } = renderWizard();
-  await flushEffects();
-  await keydownIn(root, shortcutKeyEvent("e"));
+  await keydownIn(
+    root,
+    shortcutKeyEvent(ARROW_KEY.right, { ctrlKey: true, altKey: true }),
+  );
   assertEquals(controller.snapshot().stepIndex, startIndex);
+});
+
+Deno.test("wizard shortcuts: alt+a adds a work experience entry", async () => {
+  const { controller, root, questions } = renderWizard();
+  await flushEffects();
+  const workIndex = questions.steps.findIndex((step) => step.id === "werk");
+  controller.goToStep(workIndex);
+  await flushEffects();
+  assertEquals(root.querySelectorAll(".group-instance").length, 0);
+
+  await keydownIn(root, shortcutKeyEvent("a", { code: "KeyA" }));
+  await flushEffects();
+  assertEquals(root.querySelectorAll(".group-instance").length, 1);
+});
+
+Deno.test("wizard shortcuts: alt+a stays silent on a step without groups", async () => {
+  const { root } = renderWizard();
+  await flushEffects();
+  await keydownIn(root, shortcutKeyEvent("a", { code: "KeyA" }));
+  assertEquals(root.querySelectorAll(".group-instance").length, 0);
+  assertEquals(root.querySelector(".group-add"), null);
+});
+
+Deno.test("wizard shortcuts: alt+p toggles the preview rail", async () => {
+  const { root } = renderWizard(undefined, undefined, fakePreviewServices());
+  await flushEffects();
+  const rail = must(root.querySelector(".preview-rail"), "voorbeeldrail");
+  assertEquals(rail.classList.contains("preview-rail--open"), false);
+
+  await keydownIn(root, shortcutKeyEvent("p", { code: "KeyP" }));
+  await flushEffects();
+  assertEquals(rail.classList.contains("preview-rail--open"), true);
+
+  await keydownIn(root, shortcutKeyEvent("p", { code: "KeyP" }));
+  await flushEffects();
+  assertEquals(rail.classList.contains("preview-rail--open"), false);
 });
 
 Deno.test("wizard shortcuts: next stays silent on the final step", async () => {
@@ -195,7 +241,7 @@ Deno.test("wizard shortcuts: question mark opens a dialog listing every shortcut
   assertEquals(dialog.getAttribute("open"), "");
   assertEquals(dialog.getAttribute("role"), null);
   const text = dialog.textContent ?? "";
-  assertIncludes(text, "Ctrl+Alt");
+  assertIncludes(text, "Alt");
   assertIncludes(text, "Sneltoetsen");
 });
 

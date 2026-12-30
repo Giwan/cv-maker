@@ -263,8 +263,9 @@ export const UI_EN_GB: UiStrings = {
     actions: {
       nextStep: "Go to the next step",
       previousStep: "Go to the previous step",
-      saveDraft: "Save the draft",
-      exportPdf: "Export the PDF",
+      addItem: "Add a repeatable item",
+      previewToggle: "Show or hide the preview",
+      listen: "Listen or stop reading aloud",
       help: "Open this help",
     },
   },

@@ -13,15 +13,12 @@ import type {
   WizardProps,
 } from "../types/ui/wizard.ts";
 import { withValue } from "./dom-events.ts";
-import { canExportConcept } from "./export-freshness.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
 import { ReadAloudProvider } from "./read-aloud-context.tsx";
 import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
 import { templateSettingFor } from "./template-setting.ts";
 import { usePdfExport } from "./use-pdf-export.ts";
-import { useShortcuts } from "./use-shortcuts.ts";
-import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
 import { WizardShell } from "./wizard-shell.tsx";
 import { useStrings } from "./locale-context.ts";
 import { QuickAddContext } from "./fields/quick-add-context.ts";
@@ -136,7 +133,6 @@ export function Wizard(
     [photo, photoHidden, controller],
   );
   const exportRun = usePdfExport(snapshot.concept, exportServices);
-  const totalSteps = snapshot.questions.steps.length;
   const storageLabel = toolbarStorageLabel(
     persistentByDefault,
     storage,
@@ -163,23 +159,6 @@ export function Wizard(
       scrollToTop();
     }
   };
-
-  useShortcuts(
-    {
-      nextStep: () => goToStep(snapshot.stepIndex + 1),
-      previousStep: () => goToStep(snapshot.stepIndex - 1),
-      saveDraft: () => void saveNow?.(),
-      exportPdf: () => void exportRun.startExport(),
-      help: openShortcuts,
-    },
-    {
-      canGoNext: !isFinalStep(snapshot.stepIndex, totalSteps),
-      canGoPrevious: !isFirstStep(snapshot.stepIndex),
-      canSave: isPresent(saveNow),
-      canExport: canExportConcept(snapshot.concept, exportServices) &&
-        !exportRun.busy,
-    },
-  );
 
   return (
     <>

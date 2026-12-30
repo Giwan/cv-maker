@@ -9,6 +9,7 @@ export const APP_BRAND_LABEL = APP_NAME;
 export const UI_CLASS = {
   questionCard: "question-card",
   groupAdd: "group-add",
+  listenButton: "listen-button",
   groupInstance: "group-instance",
   groupInstanceHead: "group-instance-head",
   textareaField: "textarea-field",

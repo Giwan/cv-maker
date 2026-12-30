@@ -5,6 +5,7 @@ export type ShortcutAction =
 
 export interface ShortcutKeyInput {
   key: string;
+  code: string;
   ctrlKey: boolean;
   altKey: boolean;
   metaKey: boolean;
@@ -14,15 +15,17 @@ export interface ShortcutKeyInput {
 export interface ShortcutContext {
   canGoNext: boolean;
   canGoPrevious: boolean;
-  canSave: boolean;
-  canExport: boolean;
+  canAddItem: boolean;
+  canPreviewToggle: boolean;
+  canListen: boolean;
 }
 
 export interface ShortcutHandlers {
   nextStep(): void;
   previousStep(): void;
-  saveDraft(): void;
-  exportPdf(): void;
+  addItem(): void;
+  previewToggle(): void;
+  listen(): void;
   help(): void;
 }
 

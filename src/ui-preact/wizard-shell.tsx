@@ -7,11 +7,12 @@ import {
   BUTTON_CLASS,
   BUTTON_TYPE,
   SHELL_NARROW_QUERY,
+  UI_CLASS,
 } from "../constants/ui.ts";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
 import { PREVIEW_RAIL_WIDE_QUERY } from "../constants/preview.ts";
 import { STEP_DRAWER_ID } from "../constants/wizard.ts";
-import { hasContent, isEmpty, isPresent } from "../guards.ts";
+import { hasContent, hasMessage, isEmpty, isPresent } from "../guards.ts";
 import type { ResolvedStep } from "../types/questions.ts";
 import type { PreviewServices } from "../types/ui/preview.ts";
 import type {
@@ -57,8 +58,11 @@ import { useStepDrawer } from "./use-step-drawer.ts";
 import { WizardStep } from "./wizard-step.tsx";
 import { SidebarShortcuts } from "./sidebar-shortcuts.tsx";
 import { FinishStep } from "./finish-step.tsx";
-import { isFinalStep } from "./wizard-progress.ts";
-import { withValue } from "./dom-events.ts";
+import { clickFirstMatch, withValue } from "./dom-events.ts";
+import { groupQuestionCanAdd } from "./fields/group-shape.ts";
+import { speechSupported } from "./speech.ts";
+import { useShortcuts } from "./use-shortcuts.ts";
+import { isFinalStep, isFirstStep } from "./wizard-progress.ts";
 import type { FinishStepInput } from "../types/ui/finish.ts";
 
 function sidebarClass(drawerOpen: boolean): string {
@@ -424,6 +428,26 @@ export function WizardShell(
   const goToStep = closeTemplatePageThen(templatePage.close, onGoToStep);
   const drawer = useStepDrawer({ narrow, onGoToStep: goToStep });
   const goToPreviousStep = withValue(stepIndex - 1, goToStep);
+
+  useShortcuts(
+    {
+      nextStep: () => goToStep(stepIndex + 1),
+      previousStep: goToPreviousStep,
+      addItem: clickFirstMatch(`.${UI_CLASS.groupAdd}`),
+      previewToggle: previewPanel.toggle,
+      listen: clickFirstMatch(`.${UI_CLASS.listenButton}`),
+      help: onOpenShortcuts,
+    },
+    {
+      canGoNext: !isFinalStep(stepIndex, steps.length),
+      canGoPrevious: !isFirstStep(stepIndex),
+      canAddItem: step.questions.some((question) =>
+        groupQuestionCanAdd(question, answers)
+      ),
+      canPreviewToggle: previewPanel.showToggle,
+      canListen: speechSupported() && hasMessage(step.intro),
+    },
+  );
 
   return (
     <AppFrame>

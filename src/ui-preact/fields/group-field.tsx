@@ -33,6 +33,7 @@ import { isHiddenByOwnRule } from "./conditional-visibility.ts";
 import { FieldCard } from "./field-card.tsx";
 import { focusGroupTarget } from "./group-focus.ts";
 import {
+  canAddGroupEntry,
   childRuns,
   childScopeFor,
   entriesFromValue,
@@ -193,10 +194,6 @@ function GroupRemoveDialog(
       onCancel={onCancel}
     />
   );
-}
-
-function canAddGroupEntry(count: number, max: number): boolean {
-  return count < max;
 }
 
 function groupAddLabel(

@@ -19,6 +19,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function shortcutInputFromEvent(event: KeyboardEvent): ShortcutKeyInput {
   return {
     key: event.key,
+    code: event.code,
     ctrlKey: event.ctrlKey,
     altKey: event.altKey,
     metaKey: event.metaKey,

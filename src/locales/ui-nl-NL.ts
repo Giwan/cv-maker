@@ -265,8 +265,9 @@ export const UI_NL_NL: UiStrings = {
     actions: {
       nextStep: "Ga naar de volgende stap",
       previousStep: "Ga naar de vorige stap",
-      saveDraft: "Sla het concept op",
-      exportPdf: "Exporteer de pdf",
+      addItem: "Voeg een herhaalbaar item toe",
+      previewToggle: "Toon of verberg het voorbeeld",
+      listen: "Luister of stop met voorlezen",
       help: "Open deze hulp",
     },
   },

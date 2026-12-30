@@ -1,10 +1,25 @@
+import { GROUP_DEFAULT_MAX } from "../../constants/fields.ts";
 import { hasContent, isEmpty, isPresent, isRecord } from "../../guards.ts";
+import { isGroup } from "../../question-type.ts";
 import type { GroupChildRun, GroupEntry } from "../../types/ui/fields.ts";
 import type { ResolvedQuestion } from "../../types/questions.ts";
 
 export function entriesFromValue(value: unknown): GroupEntry[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRecord);
+}
+
+export function canAddGroupEntry(count: number, max: number): boolean {
+  return count < max;
+}
+
+export function groupQuestionCanAdd(
+  question: ResolvedQuestion,
+  answers: Record<string, unknown>,
+): boolean {
+  if (!isGroup(question.type)) return false;
+  const max = question.max ?? GROUP_DEFAULT_MAX;
+  return canAddGroupEntry(entriesFromValue(answers[question.qid]).length, max);
 }
 
 export function childScopeFor(
