@@ -1,12 +1,12 @@
 # Working instructions for this project
 
-Use test-driven development (TDD) for every feature and bug fix. Build the
-behaviour by composing small, pure functions. Keep side effects at the edges.
-Follow Don't Repeat Yourself (DRY): give each rule a single source of truth.
-When goals conflict, prioritise correctness and safety, then readable intent,
-functional composition, DRY, simplicity and finally brevity.
+Use TDD for every feature and bug fix. Build the behaviour with functional
+composition and pure functions. Keep side effects at the edges. Practice Don't
+Repeat Yourself (DRY): give each rule a single source of truth. When goals
+conflict, prioritise correctness and safety, then readable intent, functional
+composition, DRY, simplicity and finally brevity.
 
-## Before writing code
+## writing code
 
 - Invoke `clean-code` for implementation and review. For JavaScript and
   TypeScript, also invoke `narrative-code` and `helper-first`.
