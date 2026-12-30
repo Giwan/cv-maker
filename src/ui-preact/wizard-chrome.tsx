@@ -1,9 +1,9 @@
 import {
   ARROW_BACK_ICON_PATH,
   ARROW_FORWARD_ICON_PATH,
-  DOUBLE_CHECK_ICON_PATH,
+  CHECK_ICON_PATH,
+  EDITOR_DOWNLOAD_ICON_PATH,
   MENU_ICON_PATH,
-  SINGLE_CHECK_ICON_PATH,
 } from "../constants/icons.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { WEBKIT_TABINDEX } from "../constants/fields.ts";
@@ -27,12 +27,18 @@ import type {
   RailStepStatusInfo,
   RailStepStatusProps,
   StepDrawerToggleProps,
+  StepFooterNavigationProps,
   StepRailProps,
   WizardNavigationProps,
 } from "../types/ui/wizard.ts";
 import { CvText } from "./cv-text.tsx";
 import { stepIconPath } from "./question-icons.ts";
-import { Button, FilledButton, TextButton } from "./primitives/text-button.tsx";
+import {
+  Button,
+  FilledButton,
+  OutlinedButton,
+  TextButton,
+} from "./primitives/text-button.tsx";
 import { Icon } from "./primitives/icon.tsx";
 
 function railClass(current: boolean): string {
@@ -54,18 +60,14 @@ function railStepStatus(
   fillState: StepFillState,
   strings: UiStrings,
 ): RailStepStatusInfo | null {
-  const statuses: Record<StepFillState, RailStepStatusInfo | null> = {
+  const labels: Record<StepFillState, string | null> = {
     [STEP_FILL_STATE.none]: null,
-    [STEP_FILL_STATE.required]: {
-      iconPath: SINGLE_CHECK_ICON_PATH,
-      label: strings.wizard.stepRequiredDoneLabel,
-    },
-    [STEP_FILL_STATE.full]: {
-      iconPath: DOUBLE_CHECK_ICON_PATH,
-      label: strings.wizard.stepAllFieldsLabel,
-    },
+    [STEP_FILL_STATE.required]: strings.wizard.stepRequiredDoneLabel,
+    [STEP_FILL_STATE.full]: strings.wizard.stepAllFieldsLabel,
   };
-  return statuses[fillState];
+  const label = labels[fillState];
+  if (!isPresent(label)) return null;
+  return { iconPath: CHECK_ICON_PATH, label };
 }
 
 function railStepAriaLabel(
@@ -226,7 +228,7 @@ function nextLabel(
 }
 
 function StepNavActions(
-  { stepIndex, totalSteps, nextTitle, onGoToStep }: WizardNavigationProps,
+  { stepIndex, totalSteps, nextTitle, onGoToStep }: StepFooterNavigationProps,
 ) {
   const strings = useStrings();
   const nextText = nextLabel(strings, stepIndex, totalSteps, nextTitle);
@@ -251,16 +253,45 @@ function StepNavActions(
   );
 }
 
+function FinalStepNavActions(
+  { stepIndex, exportServices, exportRun, onGoToStep }: WizardNavigationProps,
+) {
+  const strings = useStrings();
+  return (
+    <>
+      <OutlinedButton
+        iconPath={ARROW_BACK_ICON_PATH}
+        label={strings.wizard.previousLabel}
+        onClick={withValue(stepIndex - 1, onGoToStep)}
+      />
+      {isPresent(exportServices) && (
+        <FilledButton
+          iconPath={EDITOR_DOWNLOAD_ICON_PATH}
+          label={strings.wizard.savePdfLabel}
+          disabled={exportRun.busy}
+          onClick={exportRun.startExport}
+        />
+      )}
+    </>
+  );
+}
+
+function WizardNavActions(props: WizardNavigationProps) {
+  if (isFinalStep(props.stepIndex, props.totalSteps)) {
+    return <FinalStepNavActions {...props} />;
+  }
+  return <StepNavActions {...props} />;
+}
+
 export function WizardNavigation(props: WizardNavigationProps) {
-  if (isFinalStep(props.stepIndex, props.totalSteps)) return null;
   return (
     <div class="topbar-nav">
-      <StepNavActions {...props} />
+      <WizardNavActions {...props} />
     </div>
   );
 }
 
-export function StepFooterNavigation(props: WizardNavigationProps) {
+export function StepFooterNavigation(props: StepFooterNavigationProps) {
   const strings = useStrings();
   if (isFinalStep(props.stepIndex, props.totalSteps)) return null;
   return (

@@ -17,7 +17,7 @@ export function ListenButton({ parts }: ListenButtonProps) {
     <TextButton
       className="listen-button"
       iconPath={SPEAKER_ICON_PATH}
-      iconSize={16}
+      iconSize={20}
       label=""
       ariaLabel={strings.common.listenInstructions}
       onClick={withValue(utterance, speak)}

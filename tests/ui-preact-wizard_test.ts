@@ -41,10 +41,9 @@ import {
 import {
   ARROW_BACK_ICON_PATH,
   BOOKMARK_ADD_ICON_PATH,
-  DOUBLE_CHECK_ICON_PATH,
+  CHECK_ICON_PATH,
   LOCK_ICON_PATH,
   REFRESH_ICON_PATH,
-  SINGLE_CHECK_ICON_PATH,
   TRASH_ICON_PATH,
   VISIBILITY_OFF_ICON_PATH,
 } from "../src/constants/icons.ts";
@@ -676,7 +675,8 @@ Deno.test("preact wizard shell: the rail shows active numbers and inactive compl
     null,
   );
   assertIncludes(rail, "gap: var(--space-2)");
-  assertIncludes(rail, "padding: var(--space-2);");
+  assertIncludes(rail, "padding: var(--space-2) var(--space-6);");
+  assertIncludes(rail, "border-radius: var(--radius-none);");
 });
 
 Deno.test("preact wizard shell: the rail label groups its icon and title beside the metadata", async () => {
@@ -716,7 +716,7 @@ Deno.test("preact wizard shell: the active rail step uses ClearCV blue without a
     ".rail-step:focus-visible",
   );
   assertIncludes(currentStep, "background: var(--primary)");
-  assertIncludes(currentStep, "border-color: var(--primary)");
+  assert(!currentStep.includes("border-color:"));
   assertIncludes(currentStep, "color: var(--on-primary)");
   assertIncludes(currentStep, ".rail-step__number");
   assert(!currentStep.includes('content: ""'));
@@ -846,7 +846,7 @@ Deno.test("preact wizard shell: the step footer repeats previous and next for ke
   assertEquals(controller.snapshot().stepIndex, 0);
 });
 
-Deno.test("preact wizard shell: the step footer is absent on the final step like the topbar nav", async () => {
+Deno.test("preact wizard shell: the step footer is absent on the final step", async () => {
   const { controller, root } = renderWizard();
   await flushEffects();
   await fillName(root);
@@ -991,7 +991,47 @@ Deno.test("preact wizard shell: the final step honestly reports a runtime withou
   assertEquals(controller.snapshot().stepIndex, 6);
   assertEquals(root.querySelector(".screen-title")?.textContent, "Afronden");
   assert(root.textContent.includes(UI_NL_NL.preview.unavailableNotice));
-  assertEquals(root.querySelector(".topbar-nav"), null);
+  assert(root.querySelector(".topbar-nav"));
+});
+
+Deno.test("preact wizard shell: the topbar navigation stays visible on the final step with previous and save as PDF", async () => {
+  const exported: unknown[] = [];
+  const { controller, root } = renderWizard(undefined, {}, {
+    exportServices: fakeExportServices("success", exported),
+  });
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  assertEquals(controller.snapshot().stepIndex, 6);
+
+  const topbarNav = must(root.querySelector(".topbar-nav"), "topbar-nav");
+  const [previous, savePdf] = [...topbarNav.querySelectorAll("button")];
+  assertEquals(disabledOf(previous), false);
+  assert(previous.classList.contains("outlined-button"));
+  assertEquals(
+    previous.querySelector("path")?.getAttribute("d"),
+    ARROW_BACK_ICON_PATH,
+  );
+  assertEquals(savePdf.textContent.trim(), UI_NL_NL.wizard.savePdfLabel);
+
+  await clickIn(savePdf);
+  assertEquals(exported.length, 1);
+});
+
+Deno.test("preact wizard shell: the topbar previous button on the final step returns to the previous step", async () => {
+  const exported: unknown[] = [];
+  const { controller, root } = renderWizard(undefined, {}, {
+    exportServices: fakeExportServices("success", exported),
+  });
+  await flushEffects();
+  await fillName(root);
+  await clickIn(railButtons(root)[6]);
+  assertEquals(controller.snapshot().stepIndex, 6);
+
+  const topbarNav = must(root.querySelector(".topbar-nav"), "topbar-nav");
+  const [previous] = [...topbarNav.querySelectorAll("button")];
+  await clickIn(previous);
+  assertEquals(controller.snapshot().stepIndex, 5);
 });
 
 Deno.test("preact wizard shell: the final step renders the real preview through the render port", async () => {
@@ -1017,7 +1057,7 @@ Deno.test("preact wizard shell: the final step renders the real preview through 
   );
   assert(frame.getAttribute("src")?.startsWith("blob:fake-"));
   assert(
-    root.textContent.includes(UI_NL_NL.finish.fitsOnePage),
+    root.textContent.includes(UI_NL_NL.finish.formattedOnePage),
   );
 });
 
@@ -1549,12 +1589,12 @@ Deno.test("preact wizard shell: filling required fields shows completion after l
   await flushEffects();
 
   const completedContact = railButtons(root)[0];
-  assertEquals(railStatusIcon(completedContact), SINGLE_CHECK_ICON_PATH);
+  assertEquals(railStatusIcon(completedContact), CHECK_ICON_PATH);
   assertEquals(completedContact.querySelector(".rail-step__number"), null);
   assertEquals(root.querySelectorAll(".rail-step__status").length, 1);
 });
 
-Deno.test("preact wizard shell: filling every field shows the double tick after leaving the active step", async () => {
+Deno.test("preact wizard shell: filling every field shows the circle-check after leaving the active step", async () => {
   const { root } = renderWizard();
   await flushEffects();
   await fillName(root);
@@ -1574,7 +1614,7 @@ Deno.test("preact wizard shell: filling every field shows the double tick after 
   );
   assertEquals(
     railStatusIcon(railButtons(root)[0]),
-    SINGLE_CHECK_ICON_PATH,
+    CHECK_ICON_PATH,
   );
   assertEquals(root.querySelectorAll(".rail-step__status").length, 1);
 
@@ -1582,7 +1622,7 @@ Deno.test("preact wizard shell: filling every field shows the double tick after 
   await flushEffects();
 
   const completedProfile = railButtons(root)[1];
-  assertEquals(railStatusIcon(completedProfile), DOUBLE_CHECK_ICON_PATH);
+  assertEquals(railStatusIcon(completedProfile), CHECK_ICON_PATH);
   assertEquals(completedProfile.querySelector(".rail-step__number"), null);
   assertEquals(root.querySelectorAll(".rail-step__status").length, 2);
 });

@@ -22,8 +22,7 @@ function renderTopbar(previewOpen?: boolean): Element {
   return renderInto(
     doc,
     h(AppTopbar as never, {
-      stepIndex: 0,
-      totalSteps: 7,
+      step: { stepIndex: 0, totalSteps: 7 },
       workspace,
     }, [
       h("div", { class: "topbar-nav" }, [
@@ -43,16 +42,16 @@ Deno.test("topbar workspace: an open preview composes the named grid sections", 
 
   assert(header.classList.contains("app-topbar--workspace"));
   assert(header.classList.contains("app-topbar--preview-open"));
-  assert(root.querySelector(".app-topbar__preferences .locale-switcher"));
+  assert(root.querySelector(".app-topbar__status .locale-switcher"));
   assert(root.querySelector(".app-topbar__navigation .topbar-nav"));
 });
 
-Deno.test("topbar workspace: storage status sits with preferences, not in the brand", () => {
+Deno.test("topbar workspace: storage status sits in the status area, not in the brand", () => {
   const root = renderTopbar(true);
   const status = must(root.querySelector(".app-topbar__storage"), "storage");
 
   assertEquals(status.textContent, STORAGE_LABEL);
-  assert(root.querySelector(".app-topbar__preferences .app-topbar__storage"));
+  assert(root.querySelector(".app-topbar__status .app-topbar__storage"));
   assertEquals(
     root.querySelector(".app-topbar__brand .app-topbar__step"),
     null,
@@ -84,6 +83,6 @@ Deno.test("topbar outside the workspace keeps the base header", () => {
   const root = renderTopbar();
 
   assertEquals(headerOf(root).getAttribute("class"), "app-topbar");
-  assert(root.querySelector(".app-topbar__actions .locale-switcher"));
+  assert(root.querySelector(".app-topbar__status .locale-switcher"));
   assertEquals(root.querySelector(".app-topbar__storage"), null);
 });

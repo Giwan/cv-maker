@@ -1,6 +1,6 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assertEquals } from "./assert.ts";
+import { assert, assertEquals } from "./assert.ts";
 import {
   checkedOf,
   checkIn,
@@ -13,6 +13,7 @@ import {
 import { createSessionController } from "../src/application/session-controller.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { TEMPLATE_ID, TEMPLATE_IDS } from "../src/constants/templates.ts";
+import { PALETTE_ICON_PATH } from "../src/constants/icons.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
@@ -40,11 +41,10 @@ async function renderWizard() {
 }
 
 function templateButton(root: Element): Element {
-  const buttons = [
-    ...root.querySelectorAll(".app-sidebar__foot button"),
-  ] as Element[];
-  const match = buttons.find((button) => button.textContent === "Sjabloon");
-  return must(match ?? null, "sjabloonknop in de zijbalk");
+  return must(
+    root.querySelector(".sidebar-template__button"),
+    "sjabloonknop in de zijbalk",
+  );
 }
 
 function titleOf(root: Element): string {
@@ -61,7 +61,11 @@ function radiosIn(root: Element): Element[] {
 
 Deno.test("template: de knop staat in de zijbalk en heet Sjabloon", async () => {
   const { root } = await renderWizard();
-  assertEquals(templateButton(root).textContent, "Sjabloon");
+  assert(templateButton(root).textContent.includes("Sjabloon"));
+  assertEquals(
+    templateButton(root).querySelector("path")?.getAttribute("d"),
+    PALETTE_ICON_PATH,
+  );
   assertEquals(
     root.querySelector(".app-topbar .sidebar-template-button"),
     null,

@@ -13,6 +13,7 @@ export function SidebarShortcuts({ onOpen }: SidebarShortcutsProps) {
     <TextButton
       className="sidebar-shortcuts"
       iconPath={KEYBOARD_ICON_PATH}
+      iconSize={17}
       label={strings.shortcuts.openLabel}
       ariaLabel={strings.shortcuts.openLabel}
       ariaHaspopup={ARIA_ROLE.dialog}

@@ -17,18 +17,26 @@ export interface FinishStepProps {
   photoPort?: PhotoPort;
   stepCount: number;
   onBack: () => void;
-  onEditDetails: () => void;
 }
 
 export interface FinishHeaderProps {
   title: string;
-  subtitle: string;
 }
 
 export interface FinishPreviewAreaProps {
+  concept: ConceptFile;
   objectUrl: string;
   pageCount: number;
   photoMissing: boolean;
+  onDownload: () => void;
+  downloadBusy: boolean;
+}
+
+export interface PreviewChromeBarProps {
+  concept: ConceptFile;
+  pageCount: number;
+  onDownload: () => void;
+  downloadBusy: boolean;
 }
 
 export interface FinishSidebarProps {
@@ -38,22 +46,53 @@ export interface FinishSidebarProps {
   finish?: FinishServices;
   stepCount: number;
   pageCount: number;
-  onEditDetails: () => void;
-}
-
-export interface ExportCardProps {
-  exportServices?: ExportServices;
-  exportRun: PdfExportRun;
 }
 
 export interface ResumeCheckCardProps {
   stepCount: number;
   pageCount: number;
-  onEditDetails: () => void;
 }
 
 export interface PrivacyCardProps {
   concept: ConceptFile;
   exportServices?: ExportServices;
   finish?: FinishServices;
+}
+
+export interface CheckListItemProps {
+  text: string;
+}
+
+export interface OnePageCheckItemProps {
+  pageCount: number;
+}
+
+export interface PrivacyErrorProps {
+  error: string | null;
+}
+
+export interface PhotoMissingNoticeProps {
+  photoMissing: boolean;
+}
+
+export interface ClearDetailsDialogProps {
+  confirming: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+export interface FinishReadyProps {
+  objectUrl: string;
+  pageCount: number;
+  concept: ConceptFile;
+  exportServices: ExportServices | undefined;
+  exportRun: PdfExportRun;
+  finish: FinishServices | undefined;
+  photoMissing: boolean;
+  stepCount: number;
+}
+
+export interface FinishErrorProps {
+  message: string;
+  onBack: () => void;
 }

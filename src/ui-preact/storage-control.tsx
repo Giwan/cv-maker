@@ -38,8 +38,10 @@ function storageActionLabel(
     : strings.storage.rememberLabel;
 }
 
-function storageActionVariant(remembered: boolean): "text" | "outlined" {
-  return remembered ? "text" : "outlined";
+function storageActionClassName(
+  remembered: boolean,
+): string | undefined {
+  return remembered ? undefined : "storage-action--primary";
 }
 
 function storageStateIcon(remembered: boolean): string {
@@ -110,8 +112,9 @@ export function StorageControl(
         <span>{storageStateLabel(remembered, strings)}</span>
       </p>
       <TextButton
-        variant={storageActionVariant(remembered)}
+        className={storageActionClassName(remembered)}
         iconPath={storageActionIcon(remembered)}
+        iconSize={17}
         label={actionLabel}
         disabled={hasMessage(busy)}
         onClick={requestStorageAction}

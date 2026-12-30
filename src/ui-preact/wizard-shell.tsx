@@ -1,4 +1,8 @@
-import { ARROW_BACK_ICON_PATH, CLOSE_ICON_PATH } from "../constants/icons.ts";
+import {
+  ARROW_BACK_ICON_PATH,
+  CLOSE_ICON_PATH,
+  PALETTE_ICON_PATH,
+} from "../constants/icons.ts";
 import {
   BUTTON_CLASS,
   BUTTON_TYPE,
@@ -115,14 +119,19 @@ function SidebarTemplateButton(
 ) {
   const strings = useStrings();
   if (!isPresent(template)) return null;
+  const templateName = strings.template.names[template.current];
   return (
-    <div class="sidebar-template">
-      <TextButton
-        label={strings.template.openLabel}
-        currentPage={open}
-        onClick={onOpen}
-      />
-    </div>
+    <TextButton
+      className="sidebar-template__button"
+      iconPath={PALETTE_ICON_PATH}
+      iconSize={17}
+      label={strings.template.openLabel}
+      currentPage={open}
+      onClick={onOpen}
+    >
+      <span class="sidebar-template__label">{strings.template.openLabel}</span>
+      <span class="sidebar-template__name">{templateName}</span>
+    </TextButton>
   );
 }
 
@@ -195,6 +204,8 @@ function ShellTopbar(
     totalSteps,
     storageLabel,
     nextTitle,
+    exportServices,
+    exportRun,
     drawer,
     previewPanel,
     onGoToStep,
@@ -210,8 +221,7 @@ function ShellTopbar(
   };
   return (
     <AppTopbar
-      stepIndex={stepIndex}
-      totalSteps={totalSteps}
+      step={{ stepIndex, totalSteps }}
       workspace={workspace}
       leading={
         <StepDrawerToggle
@@ -231,6 +241,8 @@ function ShellTopbar(
         stepIndex={stepIndex}
         totalSteps={totalSteps}
         nextTitle={nextTitle}
+        exportServices={exportServices}
+        exportRun={exportRun}
         onGoToStep={goToStepAndCloseDrawer}
       />
     </AppTopbar>
@@ -411,7 +423,6 @@ export function WizardShell(
   const templatePage = useTemplatePage();
   const goToStep = closeTemplatePageThen(templatePage.close, onGoToStep);
   const drawer = useStepDrawer({ narrow, onGoToStep: goToStep });
-  const editDetails = () => goToStep(0);
   const goToPreviousStep = withValue(stepIndex - 1, goToStep);
 
   return (
@@ -421,6 +432,8 @@ export function WizardShell(
         totalSteps={steps.length}
         storageLabel={storageLabel}
         nextTitle={nextTitle}
+        exportServices={exportServices}
+        exportRun={exportRun}
         drawer={drawer}
         previewPanel={previewPanel}
         onGoToStep={goToStep}
@@ -452,7 +465,6 @@ export function WizardShell(
                 photoPort={photo?.port}
                 stepCount={steps.length}
                 onBack={goToPreviousStep}
-                onEditDetails={editDetails}
               />
             </AppMain>
           )

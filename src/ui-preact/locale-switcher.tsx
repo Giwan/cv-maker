@@ -48,11 +48,6 @@ export function LocaleSwitcher() {
   const groupName = useId();
   return (
     <div class="locale-switcher-field">
-      <Icon
-        path={TRANSLATE_ICON_PATH}
-        size={20}
-        className="locale-switcher__icon"
-      />
       <div
         class="locale-switcher"
         role={ARIA_ROLE.radiogroup}
@@ -68,6 +63,11 @@ export function LocaleSwitcher() {
           />
         ))}
       </div>
+      <Icon
+        path={TRANSLATE_ICON_PATH}
+        size={20}
+        className="locale-switcher__icon"
+      />
     </div>
   );
 }

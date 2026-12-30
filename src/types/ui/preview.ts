@@ -131,15 +131,6 @@ export interface PreviewErrorProps {
   onBack: () => void;
 }
 
-export interface ExportStatusProps {
-  status?: string | null;
-  succeeded: boolean;
-}
-
-export interface FinishCheckHintProps {
-  visible: boolean;
-}
-
 export interface FinishHintProps {
   hint?: string | null;
 }
@@ -164,10 +155,6 @@ export interface ExportActionProps {
   exportServices?: ExportServices;
   busy: boolean;
   onExport(): void;
-}
-
-export interface ExportErrorNoticeProps {
-  error?: string | null;
 }
 
 export interface PreviewActionBarProps {

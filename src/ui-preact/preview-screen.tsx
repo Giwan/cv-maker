@@ -7,15 +7,10 @@ import { errorText } from "../locales.ts";
 import { isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
 import { withValue } from "./dom-events.ts";
-import type { UiStrings } from "../types/locale.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
-import type { ExportServices } from "../types/ui/export.ts";
 import type {
   ExportActionProps,
-  ExportErrorNoticeProps,
-  ExportStatusProps,
-  FinishCheckHintProps,
   FinishConfirmDialogProps,
   FinishControlProps,
   FinishErrorNoticeProps,
@@ -29,10 +24,11 @@ import type {
 } from "../types/ui/preview.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { CvText } from "./cv-text.tsx";
+import { finishActionDisabled, finishGateHint } from "./finish-gate.ts";
 import { Notice } from "./notice.tsx";
+import { ExportFeedback } from "./export-feedback.tsx";
 import { PageNotice } from "./page-notice.tsx";
 import { FilledButton, TextButton } from "./primitives/text-button.tsx";
-import { CardHelp } from "./primitives/card-help.tsx";
 import { Actions } from "./primitives/actions.tsx";
 import { ErrorCard } from "./primitives/card.tsx";
 import { Loading } from "./primitives/loading.tsx";
@@ -109,40 +105,6 @@ function PhotoMissingNotice({ visible }: PhotoMissingNoticeProps) {
       <p>{strings.preview.photoMissingNotice}</p>
     </Notice>
   );
-}
-
-function FinishCheckHint({ visible }: FinishCheckHintProps) {
-  const strings = useStrings();
-  if (!visible) return null;
-  return <CardHelp>{strings.finish.checkBeforeFinishHint}</CardHelp>;
-}
-
-function ExportStatus({ status, succeeded }: ExportStatusProps) {
-  if (!isPresent(status)) return null;
-  return (
-    <div class="preview-feedback" role={ARIA_ROLE.status}>
-      <p>
-        <CvText text={status} />
-      </p>
-      <FinishCheckHint visible={succeeded} />
-    </div>
-  );
-}
-
-function finishActionDisabled(busy: boolean, hint: string | null): boolean {
-  return busy || isPresent(hint);
-}
-
-function finishGateHint(
-  concept: ConceptFile,
-  exportServices: ExportServices | undefined,
-  strings: UiStrings,
-): string | null {
-  if (!isPresent(exportServices)) return null;
-  if (exportServices.hasCurrentExportForDraft(concept)) return null;
-  return exportServices.hasExportForDraft(concept)
-    ? strings.finish.exportStaleHint
-    : strings.finish.exportRequiredHint;
 }
 
 function FinishHint({ hint }: FinishHintProps) {
@@ -236,15 +198,6 @@ function ExportAction({ exportServices, busy, onExport }: ExportActionProps) {
   );
 }
 
-function ExportErrorNotice({ error }: ExportErrorNoticeProps) {
-  if (!isPresent(error)) return null;
-  return (
-    <p class="preview-feedback field-error" role={ARIA_ROLE.alert}>
-      <CvText text={error} />
-    </p>
-  );
-}
-
 function PreviewActionBar(
   { concept, exportServices, finish, exportRun, onBack }: PreviewActionBarProps,
 ) {
@@ -262,11 +215,7 @@ function PreviewActionBar(
         concept={concept}
         exportServices={exportServices}
       />
-      <ExportStatus
-        status={exportRun.status}
-        succeeded={exportRun.succeeded}
-      />
-      <ExportErrorNotice error={exportRun.error} />
+      <ExportFeedback exportRun={exportRun} />
     </div>
   );
 }

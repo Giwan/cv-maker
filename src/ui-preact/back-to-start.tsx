@@ -88,7 +88,9 @@ export function BackToStart(
   return (
     <>
       <TextButton
+        className="sidebar-start-over"
         iconPath={REFRESH_ICON_PATH}
+        iconSize={17}
         label={strings.wizard.backToStartLabel}
         onClick={requestExit}
       />

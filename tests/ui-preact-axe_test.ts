@@ -167,11 +167,8 @@ Deno.test("axe: de controlesignalering vangt een opzettelijke schending", async 
 Deno.test("axe: de sjabloonpagina is vrij van axe-schendingen", async () => {
   const { root } = renderWizard();
   await flushEffects();
-  const buttons = [
-    ...root.querySelectorAll(".app-sidebar__foot button"),
-  ] as Element[];
   const templateButton = must(
-    buttons.find((button) => button.textContent === "Sjabloon") ?? null,
+    root.querySelector(".sidebar-template__button"),
     "sjabloonknop",
   );
   await clickIn(templateButton);

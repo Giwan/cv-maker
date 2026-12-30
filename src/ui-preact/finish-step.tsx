@@ -3,7 +3,7 @@ import {
   CHECK_ICON_PATH,
   EDITOR_DOWNLOAD_ICON_PATH,
   LOCK_ICON_PATH,
-  SINGLE_CHECK_ICON_PATH,
+  TRASH_ICON_PATH,
 } from "../constants/icons.ts";
 import { MIME_PDF } from "../constants/media.ts";
 import { PREVIEW_STATE } from "../constants/preview.ts";
@@ -12,33 +12,42 @@ import { ARIA_ROLE } from "../constants/ui.ts";
 import { errorText } from "../locales.ts";
 import { hasMessage, isPresent } from "../guards.ts";
 import { photoFileName } from "../media.ts";
+import { pdfFileName, safeFileName } from "../naming.ts";
 import type { PhotoPort } from "../types/application.ts";
 import type { ConceptFile } from "../types/session.ts";
 import type { PreviewRenderState } from "../types/ui/preview.ts";
 import type {
-  ExportCardProps,
+  CheckListItemProps,
+  ClearDetailsDialogProps,
+  FinishErrorProps,
   FinishHeaderProps,
   FinishPreviewAreaProps,
+  FinishReadyProps,
   FinishSidebarProps,
   FinishStepProps,
+  OnePageCheckItemProps,
+  PhotoMissingNoticeProps,
+  PreviewChromeBarProps,
   PrivacyCardProps,
+  PrivacyErrorProps,
   ResumeCheckCardProps,
 } from "../types/ui/finish.ts";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { CvText } from "./cv-text.tsx";
 import { withValue } from "./dom-events.ts";
-import { finishActionDisabled, finishGateHint } from "./finish-gate.ts";
+import { ExportFeedback } from "./export-feedback.tsx";
+import {
+  finishActionDisabled,
+  finishGateHint,
+  privacyBodyText,
+} from "./finish-gate.ts";
 import { ListenButton } from "./listen-button.tsx";
 import { useStrings } from "./locale-context.ts";
 import { Notice } from "./notice.tsx";
 import { Card, CardTitle } from "./primitives/card.tsx";
 import { Icon } from "./primitives/icon.tsx";
 import { Loading } from "./primitives/loading.tsx";
-import {
-  FilledButton,
-  OutlinedButton,
-  TextButton,
-} from "./primitives/text-button.tsx";
+import { FilledButton, TextButton } from "./primitives/text-button.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { useCurrent } from "./use-current.ts";
 import { useDocumentTitle } from "./use-document-title.ts";
@@ -123,56 +132,79 @@ function useFinishRender(
   return state;
 }
 
-function FinishHeader({ title, subtitle }: FinishHeaderProps) {
+function previewFileName(concept: ConceptFile): string {
+  const name = safeFileName(concept.answers[QID.name]).replace(/ /g, "-");
+  return pdfFileName(`CV-${name}`);
+}
+
+function FinishHeader({ title }: FinishHeaderProps) {
   useDocumentTitle(title);
   return (
     <header class="finish-header">
-      <div class="finish-header__row">
-        <ScreenTitle focusKey={title} preventScroll={false}>
-          <Icon
-            path={CHECK_ICON_PATH}
-            size={24}
-            className="screen-title__icon"
-          />
-          <span>
-            <CvText text={title} />
-          </span>
-        </ScreenTitle>
-        <ListenButton parts={[title, subtitle]} />
-      </div>
-      <p class="screen-subtitle">
-        <CvText text={subtitle} />
-      </p>
+      <ScreenTitle focusKey={title} preventScroll={false}>
+        <Icon
+          path={CHECK_ICON_PATH}
+          size={26}
+          className="screen-title__icon"
+        />
+        <span>
+          <CvText text={title} />
+        </span>
+      </ScreenTitle>
+      <ListenButton parts={[title]} />
     </header>
   );
 }
 
-function FinishPreviewArea(
-  { objectUrl, pageCount, photoMissing }: FinishPreviewAreaProps,
+function PreviewChromeBar(
+  { concept, pageCount, onDownload, downloadBusy }: PreviewChromeBarProps,
 ) {
   const strings = useStrings();
-  const fitsOnePage = pageCount === 1;
+  return (
+    <div class="finish-preview__chrome">
+      <span class="finish-preview__filename">
+        {previewFileName(concept)}
+      </span>
+      <span class="finish-preview__pages">
+        {strings.finish.previewPageLabel(1, pageCount)}
+      </span>
+      <button
+        type="button"
+        class="finish-preview__download"
+        aria-label={strings.finish.previewDownloadLabel}
+        disabled={downloadBusy}
+        onClick={onDownload}
+      >
+        <Icon path={EDITOR_DOWNLOAD_ICON_PATH} size={16} />
+      </button>
+    </div>
+  );
+}
+
+function PhotoMissingNotice({ photoMissing }: PhotoMissingNoticeProps) {
+  const strings = useStrings();
+  if (!photoMissing) return null;
+  return (
+    <Notice>
+      <p>{strings.preview.photoMissingNotice}</p>
+    </Notice>
+  );
+}
+
+function FinishPreviewArea(
+  { concept, objectUrl, pageCount, photoMissing, onDownload, downloadBusy }:
+    FinishPreviewAreaProps,
+) {
+  const strings = useStrings();
   return (
     <div class="finish-preview">
-      <div class="finish-preview__bar">
-        <span class="finish-preview__label">
-          <CvText text={strings.finish.finalResumeLabel} />
-        </span>
-        <span class="finish-preview__badge">
-          <CvText text={strings.preview.railSizeLabel} />
-        </span>
-        {fitsOnePage && (
-          <span class="finish-preview__fits">
-            <Icon path={SINGLE_CHECK_ICON_PATH} size={16} />
-            <CvText text={strings.finish.fitsOnePage} />
-          </span>
-        )}
-      </div>
-      {photoMissing && (
-        <Notice>
-          <p>{strings.preview.photoMissingNotice}</p>
-        </Notice>
-      )}
+      <PreviewChromeBar
+        concept={concept}
+        pageCount={pageCount}
+        onDownload={onDownload}
+        downloadBusy={downloadBusy}
+      />
+      <PhotoMissingNotice photoMissing={photoMissing} />
       <iframe
         class="finish-preview__frame"
         src={objectUrl}
@@ -182,68 +214,66 @@ function FinishPreviewArea(
   );
 }
 
-function ExportCard({ exportServices, exportRun }: ExportCardProps) {
-  const strings = useStrings();
-  if (!isPresent(exportServices)) return null;
+function fitsOnePage(pageCount: number): boolean {
+  return pageCount === 1;
+}
+
+function CheckListItem({ text }: CheckListItemProps) {
   return (
-    <Card className="finish-card">
-      <CardTitle>{strings.finish.exportTitle}</CardTitle>
-      <p class="finish-card__description">
-        <CvText text={strings.finish.exportDescription} />
-      </p>
-      <div class="finish-card__actions">
-        <FilledButton
-          iconPath={EDITOR_DOWNLOAD_ICON_PATH}
-          label={strings.preview.exportLabel}
-          disabled={exportRun.busy}
-          onClick={exportRun.startExport}
+    <li class="finish-check-list__item">
+      <Icon path={CHECK_ICON_PATH} size={16} />
+      <CvText text={text} />
+    </li>
+  );
+}
+
+function OnePageCheckItem({ pageCount }: OnePageCheckItemProps) {
+  const strings = useStrings();
+  if (!fitsOnePage(pageCount)) return null;
+  return <CheckListItem text={strings.finish.formattedOnePage} />;
+}
+
+function ResumeCheckCard(
+  { stepCount, pageCount }: ResumeCheckCardProps,
+) {
+  const strings = useStrings();
+  const completedCount = stepCount - 1;
+  return (
+    <Card className="finish-card finish-card--tinted">
+      <CardTitle>{strings.finish.resumeCheckTitle}</CardTitle>
+      <ul class="finish-check-list">
+        <CheckListItem
+          text={strings.finish.allSectionsCompleted(completedCount)}
         />
-        <OutlinedButton
-          label={strings.finish.printLabel}
-          onClick={exportRun.startExport}
-        />
-      </div>
-      {hasMessage(exportRun.status) && (
-        <p class="finish-card__status" role={ARIA_ROLE.status}>
-          <CvText text={exportRun.status} />
-        </p>
-      )}
-      {hasMessage(exportRun.error) && (
-        <p class="finish-card__error" role={ARIA_ROLE.alert}>
-          <CvText text={exportRun.error} />
-        </p>
-      )}
+        <OnePageCheckItem pageCount={pageCount} />
+      </ul>
     </Card>
   );
 }
 
-function ResumeCheckCard(
-  { stepCount, pageCount, onEditDetails }: ResumeCheckCardProps,
+function PrivacyError({ error }: PrivacyErrorProps) {
+  if (!hasMessage(error)) return null;
+  return (
+    <p class="finish-card__error" role={ARIA_ROLE.alert}>
+      <CvText text={error} />
+    </p>
+  );
+}
+
+function ClearDetailsDialog(
+  { confirming, onConfirm, onCancel }: ClearDetailsDialogProps,
 ) {
   const strings = useStrings();
-  const completedCount = stepCount - 1;
-  const fitsOnePage = pageCount === 1;
+  if (!confirming) return null;
   return (
-    <Card className="finish-card">
-      <CardTitle>{strings.finish.resumeCheckTitle}</CardTitle>
-      <ul class="finish-check-list">
-        <li class="finish-check-list__item">
-          <Icon path={SINGLE_CHECK_ICON_PATH} size={16} />
-          <CvText text={strings.finish.allSectionsCompleted(completedCount)} />
-        </li>
-        {fitsOnePage && (
-          <li class="finish-check-list__item finish-check-list__item--ok">
-            <Icon path={SINGLE_CHECK_ICON_PATH} size={16} />
-            <CvText text={strings.finish.formattedOnePage} />
-          </li>
-        )}
-      </ul>
-      <TextButton
-        className="finish-card__link"
-        label={strings.finish.editDetailsLabel}
-        onClick={onEditDetails}
-      />
-    </Card>
+    <ConfirmDialog
+      title={strings.finish.confirmTitle}
+      message={strings.finish.confirmMessage}
+      confirmLabel={strings.finish.confirmLabel}
+      cancelLabel={strings.finish.cancelLabel}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }
 
@@ -258,6 +288,7 @@ function PrivacyCard(
 
   const hint = finishGateHint(concept, exportServices, strings);
   const disabled = finishActionDisabled(busy, hint);
+  const body = privacyBodyText(hint, strings);
 
   const confirmFinish = async () => {
     setBusy(true);
@@ -277,37 +308,26 @@ function PrivacyCard(
   return (
     <Card className="finish-card">
       <CardTitle>
-        <Icon path={LOCK_ICON_PATH} size={18} className="finish-card__icon" />
+        <Icon path={LOCK_ICON_PATH} size={17} className="finish-card__icon" />
         <CvText text={strings.finish.privacyTitle} />
       </CardTitle>
       <p class="finish-card__description">
-        <CvText text={strings.finish.privacyDescription} />
+        <CvText text={body} />
       </p>
       <FilledButton
+        className="finish-card__clear"
+        iconPath={TRASH_ICON_PATH}
+        iconSize={17}
         label={strings.finish.finishAndClearLabel}
         disabled={disabled}
         onClick={withValue(true, setConfirming)}
       />
-      {hasMessage(hint) && (
-        <p class="finish-card__hint">
-          <CvText text={hint} />
-        </p>
-      )}
-      {hasMessage(error) && (
-        <p class="finish-card__error" role={ARIA_ROLE.alert}>
-          <CvText text={error} />
-        </p>
-      )}
-      {confirming && (
-        <ConfirmDialog
-          title={strings.finish.confirmTitle}
-          message={strings.finish.confirmMessage}
-          confirmLabel={strings.finish.confirmLabel}
-          cancelLabel={strings.finish.cancelLabel}
-          onConfirm={confirmFinish}
-          onCancel={withValue(false, setConfirming)}
-        />
-      )}
+      <PrivacyError error={error} />
+      <ClearDetailsDialog
+        confirming={confirming}
+        onConfirm={confirmFinish}
+        onCancel={withValue(false, setConfirming)}
+      />
     </Card>
   );
 }
@@ -320,17 +340,15 @@ function FinishSidebar(
     finish,
     stepCount,
     pageCount,
-    onEditDetails,
   }: FinishSidebarProps,
 ) {
   const strings = useStrings();
   return (
     <aside class="finish-sidebar" aria-label={strings.finish.sidebarLabel}>
-      <ExportCard exportServices={exportServices} exportRun={exportRun} />
+      <ExportFeedback exportRun={exportRun} />
       <ResumeCheckCard
         stepCount={stepCount}
         pageCount={pageCount}
-        onEditDetails={onEditDetails}
       />
       <PrivacyCard
         concept={concept}
@@ -351,31 +369,20 @@ function FinishReady(
     finish,
     photoMissing,
     stepCount,
-    onEditDetails,
-  }: {
-    objectUrl: string;
-    pageCount: number;
-    concept: ConceptFile;
-    exportServices: FinishStepProps["exportServices"];
-    exportRun: FinishStepProps["exportRun"];
-    finish: FinishStepProps["finish"];
-    photoMissing: boolean;
-    stepCount: number;
-    onEditDetails: () => void;
-  },
+  }: FinishReadyProps,
 ) {
   const strings = useStrings();
   return (
     <div class="finish-step">
-      <FinishHeader
-        title={strings.finish.title}
-        subtitle={strings.finish.subtitle}
-      />
+      <FinishHeader title={strings.finish.title} />
       <div class="finish-step__body">
         <FinishPreviewArea
+          concept={concept}
           objectUrl={objectUrl}
           pageCount={pageCount}
           photoMissing={photoMissing}
+          onDownload={exportRun.startExport}
+          downloadBusy={exportRun.busy}
         />
         <FinishSidebar
           concept={concept}
@@ -384,7 +391,6 @@ function FinishReady(
           finish={finish}
           stepCount={stepCount}
           pageCount={pageCount}
-          onEditDetails={onEditDetails}
         />
       </div>
     </div>
@@ -392,7 +398,7 @@ function FinishReady(
 }
 
 function FinishError(
-  { message, onBack }: { message: string; onBack: () => void },
+  { message, onBack }: FinishErrorProps,
 ) {
   const strings = useStrings();
   return (
@@ -417,7 +423,6 @@ export function FinishStep(
     photoPort,
     stepCount,
     onBack,
-    onEditDetails,
   }: FinishStepProps,
 ) {
   const strings = useStrings();
@@ -435,7 +440,6 @@ export function FinishStep(
         finish={finish}
         photoMissing={photoMissing}
         stepCount={stepCount}
-        onEditDetails={onEditDetails}
       />
     );
   }

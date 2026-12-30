@@ -77,21 +77,15 @@ export interface TopbarStorageStatusProps {
   label?: string;
 }
 
-export interface TopbarPreferencesProps {
-  storageLabel?: string;
-  children?: ComponentChildren;
-}
-
 export interface AppTopbarProps {
-  stepIndex?: number;
-  totalSteps?: number;
+  step?: WizardProgressProps;
   leading?: ComponentChildren;
   children?: ComponentChildren;
   workspace?: TopbarWorkspaceProps;
 }
 
 export interface TopbarProgressProps {
-  step: WizardProgressProps | null;
+  step?: WizardProgressProps;
 }
 
 export interface WizardProgressProps {
@@ -141,8 +135,15 @@ export interface WizardNavigationProps {
   stepIndex: number;
   totalSteps: number;
   nextTitle?: string;
+  exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   onGoToStep: (stepIndex: number) => void;
 }
+
+export type StepFooterNavigationProps = Omit<
+  WizardNavigationProps,
+  "exportServices" | "exportRun"
+>;
 
 export interface PreviewToggleProps {
   open: boolean;
@@ -204,6 +205,8 @@ export interface ShellTopbarProps {
   totalSteps: number;
   storageLabel: string;
   nextTitle?: string;
+  exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   drawer: StepDrawer;
   previewPanel: PreviewPanel;
   onGoToStep: (stepIndex: number) => void;
