@@ -467,12 +467,12 @@ Deno.test("clearcv preview resize: the indicator meets the scroll frame edge", a
         "z-index: var(--z-preview-actions);",
         "width: var(--space-resize-handle-width);",
         "margin-left: var(--space-resize-handle-offset);",
-        "border-left: 2px solid transparent;",
+        "border-right: 2px solid transparent;",
       ],
     },
     {
       marker: ".preview-rail__resize:hover,",
-      declarations: ["border-left-color: var(--primary);"],
+      declarations: ["border-right-color: var(--primary);"],
     },
   ]);
   assert(

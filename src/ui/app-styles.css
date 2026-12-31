@@ -2242,7 +2242,7 @@ dialog.dialog:modal {
   z-index: var(--z-preview-actions);
   width: var(--space-resize-handle-width);
   margin-left: var(--space-resize-handle-offset);
-  border-left: 2px solid transparent;
+  border-right: 2px solid transparent;
   cursor: col-resize;
   touch-action: none;
   transition: border-color var(--motion-state-duration)
@@ -2251,7 +2251,7 @@ dialog.dialog:modal {
 
 .preview-rail__resize:hover,
 .preview-rail__resize:active {
-  border-left-color: var(--primary);
+  border-right-color: var(--primary);
 }
 
 .preview-rail__resize:focus-visible {
