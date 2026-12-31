@@ -176,7 +176,9 @@ slide-over interaction from the other side.
 The step rail is a `nav` with a localised accessible label. Each step is an
 ordinary button with an icon, title and metadata. The active step has a solid
 primary fill, on-primary text and `aria-current="step"`, and shows only its
-number, even when its answers are complete. Inactive completed steps show only a
+number, even when its answers are complete. Step titles never wrap: the
+active step's larger semibold title and any overlong custom title truncate
+with an ellipsis, so every button keeps the same height. Inactive completed steps show only a
 status check; other inactive steps show only their number. The required versus
 fully filled distinction stays in the accessible button label. The rail footer
 groups template, storage, Shortcuts and start-over controls below a hairline
