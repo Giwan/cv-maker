@@ -1,11 +1,8 @@
-import {
-  DEFAULT_QUESTION_SET_CANONICAL_LOCALE,
-  QUESTION_TYPES,
-} from "./constants/questions.ts";
+import { DEFAULT_QUESTION_SET_CANONICAL_LOCALE } from "./constants/questions.ts";
 import { CONCEPT_META_FIELDS, SCHEMA_VERSION } from "./constants/schema.ts";
 import { VALIDATION_ERROR } from "./constants/validation.ts";
 import { localeOrDefault } from "./locales.ts";
-import { isGroup, isOptionQuestion } from "./question-type.ts";
+import { isGroup, isOptionQuestion, isQuestionType } from "./question-type.ts";
 import {
   hasContent,
   isEmpty,
@@ -24,7 +21,6 @@ import type {
   ValidationErrorParams,
 } from "./types/validation.ts";
 
-const KNOWN_TYPES = new Set<string>(QUESTION_TYPES);
 const YEAR_PATTERN = /^\d{4}$/;
 
 export function isYearFormat(value: unknown): boolean {
@@ -116,7 +112,7 @@ function validateQid(
 function validateQuestionType(
   { question, path, errors }: QuestionContext,
 ): void {
-  if (!isString(question.type) || !KNOWN_TYPES.has(question.type)) {
+  if (!isQuestionType(question.type)) {
     addError(errors, `${path}.type`, VALIDATION_ERROR.unknownQuestionType, {
       type: String(question.type),
     });
@@ -336,6 +332,10 @@ function isOptionalTemplateId(value: unknown): boolean {
   return !isPresent(value) || isNonEmptyString(value);
 }
 
+function isOptionalPhotoHidden(value: unknown): boolean {
+  return !isPresent(value) || typeof value === "boolean";
+}
+
 function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   if (!isRecord(value)) {
     addError(errors, "ui", VALIDATION_ERROR.conceptObject);
@@ -346,6 +346,9 @@ function validateConceptUi(value: unknown, errors: ValidationError[]): void {
   }
   if (!isOptionalTemplateId(value.templateId)) {
     addError(errors, "ui.templateId", VALIDATION_ERROR.conceptObject);
+  }
+  if (!isOptionalPhotoHidden(value.photoHidden)) {
+    addError(errors, "ui.photoHidden", VALIDATION_ERROR.conceptObject);
   }
 }
 

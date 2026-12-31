@@ -5,7 +5,6 @@ import {
   fixtureRenderView,
 } from "./char-pdf-fixtures.ts";
 import { createPreactDocument } from "./preact-harness.ts";
-import { timestamp } from "../src/naming.ts";
 import {
   createBrowserExportPort,
   createSavePickerDestination,
@@ -28,14 +27,14 @@ const fixedClock: Clock = {
 
 function exportInput(): PdfExportInput {
   return {
-    suggestedBaseName: "CV - Ada Example",
+    suggestedBaseName: "CV-Ada-Example",
     bytes: new Uint8Array([37, 80, 68, 70]),
     pageCount: 1,
   };
 }
 
 function expectedSuggestedName(): string {
-  return `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`;
+  return "CV-Ada-Example.pdf";
 }
 
 function fakeHandle(name: string) {
@@ -69,12 +68,12 @@ function pickerRecording(
   return { picker, calls };
 }
 
-Deno.test("save picker destination: offers the picker in downloads with the timestamped name and writes the bytes through the stream", async () => {
+Deno.test("save picker destination: offers the picker in downloads with the suggested name and writes the bytes through the stream", async () => {
   const chosen = fakeHandle("cv-gekozen.pdf");
   const { picker, calls } = pickerRecording(() =>
     Promise.resolve(chosen.handle)
   );
-  const destination = createSavePickerDestination(picker, fixedClock);
+  const destination = createSavePickerDestination(picker);
 
   const result = await destination.exportPdf(exportInput());
 
@@ -91,7 +90,7 @@ Deno.test("save picker destination: a user cancel is a neutral null instead of a
   const { picker } = pickerRecording(() =>
     Promise.reject(new DOMException("afgebroken", "AbortError"))
   );
-  const destination = createSavePickerDestination(picker, fixedClock);
+  const destination = createSavePickerDestination(picker);
 
   const result = await destination.exportPdf(exportInput());
 
@@ -102,7 +101,7 @@ Deno.test("save picker destination: a non-abort picker failure surfaces honestly
   const { picker } = pickerRecording(() =>
     Promise.reject(new DOMException("niet toegestaan", "SecurityError"))
   );
-  const destination = createSavePickerDestination(picker, fixedClock);
+  const destination = createSavePickerDestination(picker);
 
   const failure = await destination.exportPdf(exportInput()).then(
     () => "geen fout",
@@ -122,7 +121,7 @@ Deno.test("save picker destination: a failing write surfaces honestly instead of
       }),
   };
   const { picker } = pickerRecording(() => Promise.resolve(handle));
-  const destination = createSavePickerDestination(picker, fixedClock);
+  const destination = createSavePickerDestination(picker);
 
   const failure = await destination.exportPdf(exportInput()).then(
     () => "geen fout",
@@ -178,7 +177,7 @@ function exportPortOptions(): BrowserExportPortOptions {
 }
 
 Deno.test("browser export port: with the picker available the export writes through the handle and reports written", async () => {
-  const chosen = fakeHandle("CV - Ada Example.pdf");
+  const chosen = fakeHandle("CV-Ada-Example.pdf");
   const { picker } = pickerRecording(() => Promise.resolve(chosen.handle));
   await withPickerInstalled(picker, async () => {
     createPreactDocument();
@@ -190,7 +189,7 @@ Deno.test("browser export port: with the picker available the export writes thro
     assertEquals(port.writesBeforeReturning, true);
     assertEquals(result, {
       pageCount: 1,
-      fileName: "CV - Ada Example.pdf",
+      fileName: "CV-Ada-Example.pdf",
       written: true,
     });
     assert(chosen.writes.length > 0);

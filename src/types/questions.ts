@@ -5,14 +5,21 @@ import type { Locale, LocalisedText, ResolvedOption } from "./locale.ts";
 import type {
   QuestionInputMode,
   QuestionType,
+  QuestionVariant,
   Transform,
 } from "./question-types.ts";
 
 export type {
   QuestionInputMode,
   QuestionType,
+  QuestionVariant,
   Transform,
 } from "./question-types.ts";
+
+export interface QuestionVisibilityRule {
+  dependsOn: string;
+  hiddenWhen: string;
+}
 
 export interface Question {
   qid: string;
@@ -30,12 +37,17 @@ export interface Question {
   addLabel?: LocalisedText;
   example?: LocalisedText;
   columns?: number;
+  span?: number;
   inputMode?: QuestionInputMode;
   maxLength?: number;
   rows?: number;
   accept?: string[];
   maxBytes?: number;
   transform?: Transform;
+  variant?: QuestionVariant;
+  rowGroup?: string;
+  icon?: string;
+  visibility?: QuestionVisibilityRule;
   questions?: Question[];
 }
 
@@ -118,7 +130,11 @@ export interface Concept {
   schemaVersion: typeof SCHEMA_VERSION;
   questions: { id: string; version: number };
   answers: Record<string, unknown>;
-  ui: { lastStepId: string; templateId?: TemplateId };
+  ui: {
+    lastStepId: string;
+    templateId?: TemplateId;
+    photoHidden?: boolean;
+  };
   meta: {
     createdAt: string;
     updatedAt: string;

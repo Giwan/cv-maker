@@ -1,5 +1,55 @@
 # Changes
 
+## ClearCV chrome and finish screen
+
+- The top bar, step rail and sidebar adopt the ClearCV sticker-sheet styling:
+  square inset-focus rows, a single completion check per finished step and
+  icon-labelled utility rows for template, storage, Shortcuts and start over.
+- The finish step matches the finish mock: a "Resume ready" header with a listen
+  control, a dark PDF chrome toolbar (file name, page count, download) and a
+  right rail with Resume complete and Privacy & clean-up cards. The top bar
+  offers Previous and Save PDF on the final step.
+- Export status and failures now surface on the finish step through the
+  `ExportFeedback` component shared with the preview action bar.
+
+## Comprehension support: readability budgets, read-aloud and pictograms
+
+- Every user-facing string - UI dictionaries, PDF strings, site copy and
+  question-set prompts - is scored against per-locale readability budgets
+  (sentence length, syllable estimate, share of rare words) by
+  `deno task text:check`; a corpus test enforces the budgets inside
+  `deno task verify`, and the flagged copy was rewritten to pass.
+- Question cards and step intros offer a listen button that speaks the text
+  through the browser's speech synthesis in the resolved question language,
+  choosing the closest available voice; the control only renders where speech
+  synthesis exists.
+- The step rail and question cards carry decorative pictograms per step and
+  question type so the wizard can be scanned without reading every label; the
+  icons are `aria-hidden` and unknown step ids fall back to a help glyph.
+
+## Automated accessibility checks
+
+- `axe-core` runs inside `deno task verify` against the rendered wizard, editor,
+  dialogs, start and done screens and the template page through the shared
+  `tests/axe-check.ts` helper. Semantic violations fail the suite;
+  layout-dependent rules report as incomplete rather than passing silently.
+  Manual evidence rows remain in `docs/pwa-verification.md` §7.
+
+## Keyboard shortcuts
+
+- A small chord set covers the repeated actions: Ctrl+Alt with an arrow key
+  moves a step, Ctrl+Alt+S saves the draft, Ctrl+Alt+E exports the PDF and `?`
+  opens a dialog listing every binding. Chords never fire while focus sits in a
+  text field.
+
+## More PDF template variants
+
+- The template roster grows from three to nine: `teal-right`, `burgundy`,
+  `burgundy-right`, `forest`, `forest-right` and `minimal` join `classic`,
+  `classic-right` and `teal`. Each colour family comes in a left- and
+  right-sidebar variant; `minimal` is a light linen-band design. Names are
+  localised in both UI dictionaries.
+
 ## Multiple PDF templates
 
 - The PDF now ships in three variants - `classic` (the default, with output

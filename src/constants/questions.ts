@@ -28,11 +28,17 @@ export const TRANSFORM = {
   skills: "skills",
 } as const;
 
+export const QUESTION_VARIANT = {
+  switch: "switch",
+} as const;
+
 export const TRANSFORM_TYPES = Object.values(TRANSFORM);
 
 export const QUESTION_EXPORT_KIND = "cv-maker-questions";
 
 export const DEFAULT_QUESTION_SET_CANONICAL_LOCALE = DUTCH_LOCALE;
+
+export const DEFAULT_QUESTION_SET_ID = "nl-standaard";
 
 export const INPUT_MODE = {
   text: "text",

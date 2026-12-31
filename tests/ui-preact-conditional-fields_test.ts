@@ -18,6 +18,8 @@ import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
+import { LICENCE_DETAILS_QID, LICENCE_QID } from "../src/constants/fields.ts";
+import { ANSWER_NO, ANSWER_YES } from "../src/constants/answers.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import type { Question, ResolvedQuestion } from "../src/types/questions.ts";
 
@@ -51,15 +53,42 @@ function licenceRadio(root: Element, option: string): Element {
   );
 }
 
-Deno.test("preact conditional fields: the licence details stay visible while the licence question is unanswered or Ja", async () => {
-  const { root } = renderContactStep();
+function renderLicenceOnlyStep() {
+  const questions = defaultQuestions();
+  const contact = questions.steps[0];
+  const licence = contact.questions.find((question) =>
+    question.qid === LICENCE_QID
+  );
+  const details = contact.questions.find((question) =>
+    question.qid === LICENCE_DETAILS_QID
+  );
+  if (!licence || !details) throw new Error("rijbewijsvragen ontbreken");
+  const controller = createSessionController({
+    questions: {
+      ...questions,
+      id: "isolated-visibility",
+      steps: [{ ...contact, questions: [licence, details] }],
+    },
+    appVersion: "visibility-test",
+    locale: DUTCH_LOCALE,
+  });
+  controller.startNewConcept();
+  const doc = createPreactDocument();
+  const root = renderInto(doc, h(Wizard as never, { controller }) as never);
+  return { controller, root };
+}
+
+Deno.test("preact conditional fields: Contact hides the licence radio and always shows details", async () => {
+  const { controller, root } = renderContactStep();
   await flushEffects();
   assert(detailsCard(root));
-  await checkIn(licenceRadio(root, "Ja"), true);
+  assertEquals(root.querySelector(`[data-qid="${LICENCE_QID}"]`), null);
+  controller.setAnswer(LICENCE_QID, ANSWER_YES);
+  await flushEffects();
   assert(detailsCard(root));
 });
 
-Deno.test("preact conditional fields: answering Nee hides the licence details card without deleting the answer", async () => {
+Deno.test("preact conditional fields: Contact keeps licence details and their answer when the legacy answer is Nee", async () => {
   const { controller, root } = renderContactStep();
   await flushEffects();
   const input = must(
@@ -67,15 +96,16 @@ Deno.test("preact conditional fields: answering Nee hides the licence details ca
     "rijbewijsdetailsveld",
   );
   await typeIn(input, "B — Nederland");
-  await checkIn(licenceRadio(root, "Nee"), true);
-  assertEquals(detailsCard(root), null);
+  controller.setAnswer(LICENCE_QID, ANSWER_NO);
+  await flushEffects();
+  assert(detailsCard(root));
   assertEquals(
-    controller.snapshot().concept?.answers["basics.driversLicenseDetails"],
+    controller.snapshot().concept?.answers[LICENCE_DETAILS_QID],
     "B — Nederland",
   );
 });
 
-Deno.test("preact conditional fields: a concept loaded with Nee hides the details card on the first paint", async () => {
+Deno.test("preact conditional fields: a Contact concept loaded with Nee shows its saved details on the first paint", async () => {
   const questions = defaultQuestions();
   const controller = createSessionController({
     questions,
@@ -83,8 +113,8 @@ Deno.test("preact conditional fields: a concept loaded with Nee hides the detail
     locale: DUTCH_LOCALE,
   });
   controller.startNewConcept();
-  controller.setAnswer("basics.driversLicense", "Nee");
-  controller.setAnswer("basics.driversLicenseDetails", "B — Nederland");
+  controller.setAnswer(LICENCE_QID, ANSWER_NO);
+  controller.setAnswer(LICENCE_DETAILS_QID, "B — Nederland");
   controller.goToStep(1);
   const stored = controller.snapshot().concept;
   const fresh = createSessionController({
@@ -101,13 +131,30 @@ Deno.test("preact conditional fields: a concept loaded with Nee hides the detail
   await flushEffects();
   fresh.goToStep(0);
   await flushEffects();
-  assertEquals(detailsCard(root), null);
-  await checkIn(licenceRadio(root, "Ja"), true);
-  assert(detailsCard(root));
+  const card = must(detailsCard(root), "rijbewijsdetailskaart");
+  assertEquals(
+    inputValue(must(
+      card.querySelector("#veld-basics-driversLicenseDetails"),
+      "rijbewijsdetailsveld",
+    )),
+    "B — Nederland",
+  );
+  assertEquals(root.querySelector(`[data-qid="${LICENCE_QID}"]`), null);
 });
 
-Deno.test("preact conditional fields: flipping back to Ja revives the details card with its preserved answer", async () => {
-  const { root } = renderContactStep();
+Deno.test("preact conditional fields: a separate non-Contact question set does not inherit another instance's visibility", async () => {
+  const first = renderLicenceOnlyStep();
+  await flushEffects();
+  await checkIn(licenceRadio(first.root, ANSWER_NO), true);
+  assertEquals(detailsCard(first.root), null);
+
+  const second = renderLicenceOnlyStep();
+  await flushEffects();
+  assert(detailsCard(second.root));
+});
+
+Deno.test("preact conditional fields: flipping back to Ja revives a non-Contact details card with its preserved answer", async () => {
+  const { root } = renderLicenceOnlyStep();
   await flushEffects();
   await typeIn(
     must(
@@ -155,7 +202,7 @@ Deno.test("preact field card: a required question shows a visible marker and a h
   const root = renderCard(makeQuestion(QUESTION_TYPE.text, { required: true }));
   const title = must(root.querySelector(".card-title"), "kaarttitel");
   const marker = must(
-    title.querySelector('[aria-hidden="true"]'),
+    title.querySelector(".required-marker"),
     "verplichtmarkering",
   );
   assertEquals(marker.textContent, " *");

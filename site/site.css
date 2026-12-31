@@ -67,6 +67,13 @@
   --z-lightbox-panel: 1;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --selection: rgb(255 210 63 / 30%);
+    --scrim: rgb(0 0 0 / 72%);
+  }
+}
+
 * {
   box-sizing: border-box;
 }

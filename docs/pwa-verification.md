@@ -1,19 +1,26 @@
-# PWA verification - test strategy and evidence
+# PWA verification
 
-> **Status: repository implementation verified locally; external release
-> evidence open.** The Preact wizard/editor, browser storage coordinator, tab
-> coordination, static PWA artefact, public-site artefact and desktop packaging
-> path exist and are covered by local automated checks. There is no unified
-> Playwright-like browser harness: browser evidence is a mix of Deno DOM
-> integration tests, static-artefact scans, unit/integration tests and limited
-> manually recorded Chromium/WKWebView checks. Rows that require real
-> deployment, a real browser or device matrix, native dialog UX, Windows
-> hardware, signing or reviewer approval remain open.
+This document owns verification evidence and outstanding release checks.
+Contracts belong in [pwa-contracts.md](pwa-contracts.md); privacy promises
+belong in [privacy-and-storage.md](privacy-and-storage.md). A passing local
+suite does not close a row requiring real hosting, devices or owner approval.
 
-Claims tested here live in [privacy-and-storage.md](privacy-and-storage.md)
-(source of truth for claims); contracts in [pwa-contracts.md](pwa-contracts.md).
+## Evidence rules
+
+- Tie public claims to an implementation rule, a test and recorded evidence.
+  Unexecuted checks stay open.
+- Use synthetic CVs, photos and canary values only, including in logs and
+  screenshots. Never publish personal data as evidence.
+- Test PDF semantics such as text, attachments and page counts rather than
+  bit-identical files; timestamps and producer metadata may differ.
+- Manual evidence records date, version/commit, OS/browser/device, fixture and
+  result. Consult current platform documentation when planning tests, then
+  record results from the actual target versions.
 
 ## Local implementation checkpoint - 7 December 2026
+
+The following is a historical checkpoint. Its counts describe that run, not the
+current suite or artefact size; retain them as recorded evidence.
 
 Repository-scope evidence is green:
 
@@ -29,131 +36,66 @@ This checkpoint does **not** upgrade rows that depend on real hosting, installed
 PWA behaviour, Windows/WebView2 hardware, native dialog UX, signing, reviewer
 approval or public release infrastructure.
 
-## 1. Principles 🎯
+## Automated and local coverage
 
-1. **Every public claim has an implementation rule, a test and evidence.** A
-   claim without evidence does not go on the public site or in the UI.
-2. **Synthetic fixtures always** - fictitious data only, never real CVs in
-   fixtures, issues, logs or screenshots. 🔒
-3. **No bit-identical PDF assertions** - timestamps and producer metadata can
-   legitimately differ. PDF tests are semantic: text, attachments, page count,
-   photo bytes.
-4. **Automation is not proof of everything.** What cannot be automated is
-   recorded manually with date, version, platform and result.
-5. **Browser behaviour is a moving target.** MDN informs test design; real
-   target versions remain leading.
-6. Unexecuted tests stay visibly open; a release claim may never be stronger
-   than the evidence.
+The repository has no unified real-browser harness. Evidence combines Deno DOM
+integration tests, pure/unit tests, static-artefact scans and limited manually
+recorded Chromium/WKWebView checks. Use the tables below as a coverage map;
+record an actual run before claiming a particular release is verified.
 
-## 2. Automated/local evidence ✅
+| Claim                             | Repository evidence                                                                                                        | Remaining limit                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Domain and session behaviour      | Draft, validation, `qid`, import, resume and save-order tests                                                              | No real layout, caret or focus proof                                       |
+| Temporary and remembered storage  | Consent, failure, withdrawal, summary, atomic draft/photo and clear-order tests                                            | Real restart, eviction, private-mode and storage-pressure inspection       |
+| Tab ownership                     | Lock conflict, takeover, release, stale-message and unsupported-capability tests                                           | Full two-tab/browser matrix                                                |
+| Storage API ownership             | Source scan pins the owners defined by the [browser persistence policy](privacy-and-storage.md#browser-persistence-policy) | Does not inspect OS-level traces                                           |
+| No production backend dependency  | Build/source scans and `pwa:check` check absence of `/api`; core use cases run locally                                     | Real network observations across target browsers                           |
+| Bundled assets without telemetry  | Local dependencies/fonts/assets and static request checks; scriptless public site                                          | Per-release dependency and network review                                  |
+| PDF import does not auto-remember | Import and storage-coordinator tests                                                                                       | Real-device import smoke                                                   |
+| Worker caches exclude user data   | Allowlist, cache scope and cleanup tests; namespaced foreign-cache protection                                              | Real installed-PWA cache dumps and update cycles                           |
+| Export-aware updates              | Dismissal, explicit loss confirmation, save-first refresh and blob-download fallback tests                                 | Real update timing and screen-reader announcements                         |
+| Public information site           | `pages:check` checks files, links, checksums, locale alternates and subpath serving                                        | Pages headers, DNS and TLS                                                 |
+| Desktop packaged bundle           | `wizard:packaged` checks embedded assets and WKWebView input/autosave                                                      | Windows and native UX; see [desktop verification](desktop-verification.md) |
+| Release assembly                  | Packaging and release-assembly fixtures check metadata and checksums                                                       | Real runners, publication and signing                                      |
 
-| Claim cluster                           | Existing evidence                                                                                                                                                             | Honest limit                                                                                                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain and session behaviour            | Unit/integration tests cover draft creation, answers, validation, qid reuse, resume, import compatibility and save ordering                                                   | Does not measure browser rendering or real focus                                                                                                                     |
-| PDF bridge                              | Roundtrip tests cover visible text, embedded `cv-data.json`, photo attachment bytes, schema-version rejection and import size limits                                          | Real-device opening of PDFs remains external                                                                                                                         |
-| Browser storage state machine           | Coordinator tests cover temporary-by-default, opt-in, withdrawal, summaries, atomic draft+photo transactions, writer ownership and clear ordering                             | Browser restart/eviction inspection remains external; without IndexedDB the app intentionally has no remembered mode; no pre-release storage migration reader exists |
-| Tab ownership                           | Coordinator tests cover lock conflict, takeover, release, stale messages, read-only handover and unsupported primitives                                                       | Real multi-tab/browser combinations remain external                                                                                                                  |
-| No production `/api` dependency         | Static scans plus `pwa:check`; `POST /api` is removed and the built bundle is scanned for `/api` references                                                                   | Does not replace real network observation                                                                                                                            |
-| Browser storage implementation boundary | Source scan permits IndexedDB only in the browser draft-store adapter and forbids cookies/localStorage/sessionStorage                                                         | Does not inspect OS-level traces outside the browser profile                                                                                                         |
-| Service-worker cache scope              | Static worker tests/checks verify relative precache, cache naming, navigation fallback, activation cleanup and no user-data caching rules                                     | Real installed-PWA cache/update behaviour remains external                                                                                                           |
-| PWA update data-safety flow             | UI tests cover dismissal, export-first refresh, download-before-refresh fallback, explicit loss confirmation, failed/cancelled export feedback and unload-warning suppression | Real installed-PWA update timing, picker/download completion and screen-reader announcement remain external                                                          |
-| Public information site                 | `pages:check` verifies exact files, scriptless/formless information pages, links, checksums and subpath serving                                                               | Real Pages headers/DNS/TLS remain external                                                                                                                           |
-| Desktop packaged bundle                 | `wizard:packaged` proves embedded production assets, content types/cache policy, retired routes, real WKWebView input and autosave                                            | Windows/WebView2 and manual native UX remain external                                                                                                                |
-| Release assembly                        | Packaging scripts produce metadata and SHA-256 checksums; release assembly is fixture-tested locally                                                                          | GitHub runners/publication/signing remain external                                                                                                                   |
-
-## 3. Network and privacy evidence 🔒
-
-Core claim: **CV content does not leave the device.** Repository evidence is
-strong but intentionally bounded:
-
-| Claim                                            | Current evidence                                                                       | Open evidence                                                    |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| No backend calls in the production browser build | `/api` is absent; static and build scans pass; PDF/preview/export are local code paths | Real browser network logs across target matrix                   |
-| No external origins in runtime assets            | Dependencies/fonts/assets are bundled locally; static scans pass                       | Release-time dependency review per published version             |
-| Temporary writes no personal data persistently   | Unit/integration tests and storage-source boundary pass                                | Browser-profile inspection after reload/restart on target matrix |
-| Remembered writes only after explicit opt-in     | Coordinator and UI tests pass                                                          | Real-browser inspection matrix                                   |
-| Withdrawal/clear removes stored draft and photo  | Atomic transaction and clear-order tests pass                                          | Browser storage inspection matrix                                |
-| Service worker holds no user data                | Static allowlist and worker tests pass                                                 | Cache dump after real installed-PWA export/update flow           |
-| Foreign same-origin caches are not deleted       | Activation cleanup is namespaced to `cv-maker-` in tests                               | Real Pages/custom-origin validation                              |
-| PDF import never auto-remembers                  | Import/coordinator tests pass                                                          | Real-device import smoke                                         |
-| No analytics or telemetry                        | No analytics dependency/code path; information site is scriptless                      | Per-release dependency review remains required                   |
-
-A full canary/network-interception harness is not part of `deno task verify`. If
-added later it must use synthetic canary strings and bytes, intercept all
-network layers rather than only `fetch`, and keep artefacts out of the public
+A full canary/network-interception harness is not part of `deno task verify`.
+Any future harness must intercept all relevant network layers rather than only
+`fetch`, use synthetic values and keep its artefacts out of the public
 repository.
 
-## 4. PDF compatibility evidence 🧩
+## PDF and export evidence
 
-The PDF is the bridge between desktop and browser and the portable backup.
+| Claim                                            | Repository evidence                                  | Remaining limit                                                              |
+| ------------------------------------------------ | ---------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Embedded draft/photo roundtrip                   | Semantic and attachment-byte tests                   | Real-device PDF import matrix                                                |
+| Hidden photo excludes image and attachment       | Visibility and hidden-import reconciliation tests    | Real-device PDF import matrix                                                |
+| Unknown question-set id requires explicit choice | Conflict and cancel tests                            | Real-browser UX observation                                                  |
+| Same set, different version gives a notice       | Compatibility and UI tests                           | Real-browser UX observation                                                  |
+| Invalid/oversized PDFs reject                    | Size, schema and coded-error tests                   | Hostile-file matrix; tests alone do not prove bounded memory for every input |
+| Untrusted PDF text stays text                    | Structural rendering tests and escaped interpolation | Dedicated real-browser markup-injection fixture                              |
+| Preview/export share the renderer                | Shared render-port and export tests                  | Visual print/browser comparison                                              |
+| Native save destination                          | macOS binding and adapter tests                      | macOS dialog UX and Windows hardware                                         |
+| Browser picker results                           | Export adapter write/cancel/failure tests            | Real picker UX on supported browsers                                         |
+| Blob-download fallback                           | Tests for honest started/start-failed behaviour      | Firefox/Safari observation; no completion proof                              |
+| Export does not clear; finish is confirmed       | Export-freshness and finish UI tests                 | End-user comprehension and acceptance                                        |
 
-| Claim                                                        | Current evidence                                                     | Open evidence                                                    |
-| ------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Export embeds draft JSON and photo attachment when present   | Characterisation/roundtrip tests pass                                | Real-device import matrix                                        |
-| Import restores answers/photo into a temporary browser draft | Unit/integration tests pass                                          | Real browser/device matrix                                       |
-| Unknown question-set id requires explicit choice             | Unknown-set tests pass; cancel discards the import                   | Real browser UX observation                                      |
-| Same set, different version opens with informative notice    | Compatibility and UI tests pass                                      | Real browser UX observation                                      |
-| Oversized/invalid PDFs fail without unbounded memory use     | Existing size/schema/error tests pass                                | Hostile-file matrix remains open                                 |
-| Untrusted PDF text is rendered as text, not HTML             | Preact escapes interpolated text by design; structural UI tests pass | Dedicated markup-injection fixture in real browsers remains open |
-| Preview/export use the same bytes                            | Shared render port and export tests pass                             | Visual print/browser comparison remains manual                   |
+## Accessibility evidence
 
-## 5. Export path evidence 📦
+Structural tests and `axe-core` checks run against rendered wizard, editor,
+dialog, start, done and template screens. They cover accessible names, label
+association, heading/document structure, invalid states and nested interactive
+elements. Rules requiring real layout or computed styles are disabled in this
+harness. It cannot move native focus or model the caret.
 
-| Path                              | Current evidence                                                         | Open evidence                                                   |
-| --------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| Desktop native save dialog        | macOS binding/adapter tests and local implementation evidence            | Real macOS dialog UX and Windows/WebView2 hardware verification |
-| Browser File System Access picker | Browser export adapter tests cover write/cancel outcomes where available | Real Chromium picker UX matrix                                  |
-| Blob download fallback            | Adapter tests cover honest download-started behaviour                    | Real Firefox/Safari download observation                        |
-| Export/finish separation          | UI tests prove export does not clear and finish requires confirmation    | Manual end-user acceptance                                      |
+Theme tests compute token contrast; rendered contrast, target sizes and actual
+keyboard behaviour still need manual inspection. Follow
+[design accessibility requirements](design.md#6-accessibility-) and
+[native testing precautions](desktop-verification.md#native-testing-precautions).
+Manual browser coverage includes Chrome/Edge/Firefox/Safari keyboard order,
+screen-reader storage/error/update announcements, 200% text scaling, touch
+layout and reduced motion.
 
-## 6. Desktop-native evidence 🖥️
-
-Local macOS evidence exists for compile, bundle, ad-hoc signature, packaged
-asset serving, real WKWebView input and autosave. Still manual or
-hardware-bound:
-
-- Cmd+Tab, Dock, application menu and Quit identity in development and
-  production builds;
-- native save-dialog behaviour, default Downloads location and overwrite
-  confirmation;
-- resume/close acceptance flow on a clean machine;
-- Windows taskbar/Alt+Tab, icon, window title, text scaling, WebView2 preview,
-  app-data paths, save dialog and quit behaviour;
-- independent-user acceptance on macOS and Windows.
-
-These rows are intentionally open even though the implementation is present.
-
-## 7. Accessibility evidence ♿
-
-Automated structural tests cover labels, ids, `aria-labelledby`, invalid-state
-attributes, dialog structure and step navigation semantics. The deno-dom harness
-does not measure layout, move real focus or model the caret. Manual evidence is
-still required for:
-
-- keyboard order and visible focus in Chrome/Edge/Firefox/Safari;
-- screen-reader announcement of the storage control, error summaries and update
-  notice;
-- 200% text scaling / zoom in browser and desktop;
-- touch target size and mobile browser layout;
-- reduced-motion behaviour if animation is added later.
-
-## 8. What cannot be automated here ⚠️
-
-Repository tests cannot honestly close:
-
-- browser eviction of IndexedDB under real storage pressure;
-- OS/browser crash timing and power loss;
-- exact native file-dialog UX and download completion;
-- public GitHub Pages response headers, DNS, TLS and custom-domain behaviour;
-- installation prompts, home-screen behaviour and update timing on physical
-  Android/iOS devices;
-- Gatekeeper/SmartScreen UX and signing/notarisation acceptance;
-- independent-user comprehension of privacy copy and export/finish separation.
-
-Manual evidence must name date, version/commit, OS/browser/device, fixture and
-result. Screenshots or recordings may contain synthetic fixtures only.
-
-## 9. External release evidence matrix - open 📦
+## External release evidence matrix - open
 
 | Claim cluster                         | Required owner/external evidence                                                                  | Status                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- |
@@ -168,11 +110,16 @@ result. Screenshots or recordings may contain synthetic fixtures only.
 | GitHub Releases                       | Workflow runs, protected environment approval, published assets, checksum verification            | Open - owner                                |
 | Reviewer/reporting channel            | Named content/security reviewer and working public reporting channel                              | Open - owner                                |
 
-A release claim may be published only when its row has real evidence. Local
-implementation success is necessary but not sufficient for these rows.
+Repository tests cannot establish OS crash/power-loss behaviour, browser storage
+eviction, native file-dialog UX, download completion or independent-user
+comprehension. A release claim may be published only when its required evidence
+is recorded. Local success never implies external approval.
 
-## References 📖
+## References
 
+- [Desktop verification](desktop-verification.md) for native procedures and
+  remaining manual acceptance.
+- [Distribution](distribution.md) for publication and platform acceptance rules.
 - MDN - Storage quotas and eviction:
   `https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria`
 - MDN - `pagehide` lifecycle and bfcache:
@@ -182,6 +129,3 @@ implementation success is necessary but not sufficient for these rows.
   `https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API`
 - MDN - File System Access API / `showSaveFilePicker` support matrix: verify the
   then-current matrix before each release.
-
-Sources inform test design only; real browser versions and devices remain
-leading because implementations differ and change.

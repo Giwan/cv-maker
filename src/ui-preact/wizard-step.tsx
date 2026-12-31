@@ -22,6 +22,7 @@ import type {
   RequiredStepNoticeProps,
   StepHeaderProps,
   StepIntroProps,
+  StepListenProps,
   WizardStepProps,
 } from "../types/ui/wizard.ts";
 import { AnswerField, isAnswerFieldType } from "./fields/answer-field.tsx";
@@ -33,9 +34,18 @@ import { MissingSummary } from "./missing-summary.tsx";
 import { Notice } from "./notice.tsx";
 import { useDocumentTitle } from "./use-document-title.ts";
 import { CardHelp } from "./primitives/card-help.tsx";
+import { ListenButton } from "./listen-button.tsx";
 import { FieldError } from "./primitives/field-error.tsx";
 import { ScreenTitle } from "./primitives/screen-title.tsx";
 import { ScreenHeader, ScreenSubtitle } from "./primitives/screen.tsx";
+import { stepIconPath } from "./question-icons.ts";
+import { Icon } from "./primitives/icon.tsx";
+import {
+  contactQuestionOrder,
+  isContactStep,
+  isQuestionHidden,
+} from "./fields/contact-layout.ts";
+import { classNames } from "./class-names.ts";
 
 function answerValue(
   answers: Record<string, unknown>,
@@ -53,10 +63,18 @@ function requiredErrorVisible(
 }
 
 function QuestionCard(
-  { question, answers, showRequiredErrors, photo, onAnswer }: QuestionCardProps,
+  {
+    question,
+    answers,
+    showRequiredErrors,
+    photo,
+    contact = false,
+    onAnswer,
+  }: QuestionCardProps,
 ) {
   const strings = useStrings();
   const value = answerValue(answers, question.qid);
+  if (isQuestionHidden(question.qid, answers, contact)) return null;
   const filled = isAnswerFilled(question, value);
   const requiredError = requiredErrorVisible(
     question,
@@ -68,6 +86,7 @@ function QuestionCard(
       question={question}
       filled={filled}
       requiredError={requiredError}
+      contact={contact}
     >
       {isAnswerFieldType(question.type)
         ? (
@@ -76,6 +95,7 @@ function QuestionCard(
             question={question}
             value={value}
             photo={photo}
+            contact={contact}
             onAnswer={onAnswer}
           />
         )
@@ -93,17 +113,29 @@ function StepIntro({ intro }: StepIntroProps) {
   );
 }
 
-function StepHeader({ title, intro, stepIndex, totalSteps }: StepHeaderProps) {
+function StepListen({ title, intro }: StepListenProps) {
+  if (!hasMessage(intro)) return null;
+  return <ListenButton parts={[title, intro]} />;
+}
+
+function StepHeader({ title, intro, stepId }: StepHeaderProps) {
   useDocumentTitle(title);
   return (
     <ScreenHeader>
       <div class="app-header__row">
         <ScreenTitle focusKey={title} preventScroll={false}>
-          <CvText text={title} />
+          <Icon
+            path={stepIconPath(stepId)}
+            size={24}
+            className="screen-title__icon"
+          />
+          <span>
+            <CvText text={title} />
+          </span>
         </ScreenTitle>
-        <span class="screen-count">
-          {stepIndex + 1} / {totalSteps}
-        </span>
+        <div class="app-header__tools">
+          <StepListen title={title} intro={intro} />
+        </div>
       </div>
       <StepIntro intro={intro} />
     </ScreenHeader>
@@ -116,6 +148,7 @@ function EmptyStepContent(
     concept,
     preview,
     exportServices,
+    exportRun,
     finish,
     photoPort,
     onBack,
@@ -129,6 +162,7 @@ function EmptyStepContent(
         concept={concept}
         preview={preview}
         exportServices={exportServices}
+        exportRun={exportRun}
         finish={finish}
         photoPort={photoPort}
         onBack={onBack}
@@ -180,6 +214,7 @@ export function WizardStep(
     photo,
     preview,
     exportServices,
+    exportRun,
     finish,
     onAnswer,
     onGoToStep,
@@ -189,13 +224,16 @@ export function WizardStep(
     hasMissingRequiredQuestions(step, answers);
   const summaryVisible = isFinalStep(stepIndex, totalSteps) &&
     hasContent(missingRequired);
+  const contact = isContactStep(step);
+  const questions = contact
+    ? contactQuestionOrder(step.questions)
+    : step.questions;
   return (
     <>
       <StepHeader
         title={step.title}
         intro={step.intro}
-        stepIndex={stepIndex}
-        totalSteps={totalSteps}
+        stepId={step.id}
       />
       <ArrivalNotice text={arrivalNotice} />
       <RequiredStepNotice visible={validationVisible} />
@@ -204,14 +242,17 @@ export function WizardStep(
         groups={missingRequired}
         onGoToStep={onGoToStep}
       />
-      <div class="cards">
-        {step.questions.map((question) => (
+      <div
+        class={classNames("cards", contact ? "cards--contact" : undefined)}
+      >
+        {questions.map((question) => (
           <QuestionCard
             key={question.qid}
             question={question}
             answers={answers}
             showRequiredErrors={validationVisible}
             photo={photo}
+            contact={contact}
             onAnswer={onAnswer}
           />
         ))}
@@ -220,6 +261,7 @@ export function WizardStep(
           concept={concept}
           preview={preview}
           exportServices={exportServices}
+          exportRun={exportRun}
           finish={finish}
           photoPort={photo?.port}
           onBack={withValue(stepIndex - 1, onGoToStep)}

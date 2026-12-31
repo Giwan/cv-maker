@@ -4,6 +4,54 @@ _How the packaged macOS identity and the packaged wizard bundle are proven. Why
 the desktop exists and how the layers fit: [architecture.md](architecture.md);
 release flow: `README.md`._
 
+## Native testing precautions
+
+The desktop app uses `laufey_webview`, which embeds WKWebView on macOS. Verify
+tab order structurally through DOM order and `tabindex` attributes. Simulated
+`KeyboardEvent`s do not move real focus; verify actual keystrokes manually in
+the running app.
+
+`CV_SELFTEST=1` is statically included in the compiled desktop runtime; broader
+interaction remains manual native verification. Native tasks require
+macOS/Swift. Do not broaden `verify` permissions to run them. Never use
+Dock/LaunchServices resets as an automatic repair or terminate user instances
+during tests.
+
+## Development identity and lifecycle
+
+`deno task dev` starts `scripts/dev-desktop.ts`. On macOS,
+`scripts/laufey-dev-backend.ts` creates the project-specific webview bundle
+under `.laufey-dev/`. The required `laufey_webview.app` alias points to the
+physical `CV-Maker.app`; the launcher uses `pwd -P` so macOS registers the
+physical bundle identity. `LAUFEY_DEV_DIR` is an internal Deno mechanism and
+must be rechecked on Deno upgrades. Other platforms use `deno desktop --hmr`
+directly.
+
+The desktop close listener first asks the webview's `cvShutdown()` hook. The
+shutdown screen offers wipe-and-close, save-and-close or return; accepted close
+actions save before invoking `closeApp`. A missing or unsuccessful hook or an
+execution failure falls back to a localised confirmation. The `allowClose` guard
+prevents a second prompt during an accepted close.
+
+`CV_MAKER_DATA_DIR` redirects app data for tests. `CV_MAKER_EXPORT_DIR` applies
+to question-file exports and test destinations, not the production CV save
+dialog. Keep test data and exports separate from user instances.
+
+## Embedded assets
+
+Build and development compilation both include `dist/web`. Asset URLs resolve
+relative to `import.meta.url`, so the same resolver reads real files during
+development and the embedded virtual filesystem in a packaged binary. The
+process working directory must not affect resolution.
+
+The embedded copy is fixed at compilation. Rebuilding the wizard during a
+running desktop development session requires a restart to apply it. Styles,
+fonts, tokens and favicon are Vite inputs and need no separate runtime include.
+A compile without the wizard bundle can leave `/` answering 503; use the
+packaged proof below rather than assuming the working tree supplied the assets.
+`Deno.serve` accepts `DENO_SERVE_ADDRESS` as `tcp:host:port`; the packaged
+laufey runtime has the separate listen-port behaviour recorded below.
+
 ## The smoke test 🧪
 
 `src/runtime/desktop/desktop-app.ts` statically imports the smoke test and

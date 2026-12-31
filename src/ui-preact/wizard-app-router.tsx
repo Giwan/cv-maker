@@ -114,6 +114,7 @@ function wizardPropsFor(props: WizardAppRouterProps): WizardProps {
   const { session, locale, boot, actions, entryNotice } = props;
   return {
     controller: session.controller,
+    persistentByDefault: session.persistentByDefault,
     saveNow: session.saveCoordinator?.saveNow,
     backToStart: {
       needsConfirmation: isMemoryOnlyStorage(

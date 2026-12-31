@@ -1,4 +1,5 @@
 import { TEMPLATE_ID } from "../constants/templates.ts";
+import { QID } from "../constants/qids.ts";
 import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { DUTCH_LOCALE } from "../constants/locale.ts";
@@ -27,44 +28,48 @@ function storedAtText(updated: string): string {
   return `Laatst opgeslagen op ${updated}.`;
 }
 
+function optionIndexText(index: number): string {
+  return `Optie ${index + 1}`;
+}
+
+function optionLocaleText(index: number, localeName: string): string {
+  return `${optionIndexText(index)} — ${localeName}`;
+}
+
 export const UI_NL_NL: UiStrings = {
   common: {
     cancel: CANCEL,
     skipLink: "Direct naar de inhoud",
     siteLink: "Terug naar de website",
+    listenInstructions: "Luister naar de instructies",
   },
   start: {
     heading: "Aan de slag met je CV",
     subtitle:
-      "Maak een nieuw CV of werk verder aan een bestaand CV dat je eerder als PDF hebt opgeslagen. Alles blijft op je eigen apparaat.",
+      "Maak een nieuw CV of werk verder aan een bestaand CV dat je eerder als PDF hebt opgeslagen.",
     localBrowserBadge: "Lokaal in je browser",
     localDeviceBadge: "Op je eigen apparaat",
     launcherLabel: "Kies hoe je wilt beginnen",
-    factsLabel: "Wat je kunt verwachten",
-    newCardEyebrow: "Nieuw document",
     newCardTitle: "Nieuw CV maken",
     newCardBody:
-      "Begin met een leeg formulier. Vul in rustige stappen je persoonsgegevens, profiel, werkervaring, opleiding en vaardigheden in.",
-    openCardEyebrow: "Eerder opgeslagen",
+      "Begin met een leeg formulier. Vul stap voor stap je naam, adres, werk, school en vaardigheden in.",
     openCardTitle: "Bestaand CV openen",
     openCardBody:
-      "Open een CV-Maker PDF vanaf je apparaat om gegevens aan te passen, nieuwe ervaring toe te voegen en opnieuw te exporteren.",
+      "Open een CV-Maker pdf vanaf je apparaat. Pas gegevens aan, voeg ervaring toe en maak een nieuwe pdf.",
     pdfPickerLabel: "Kies PDF-bestand",
     openCardHint: "Alleen lokaal geopend",
     readMoreLabel: "Lees meer",
-    noAccountTitle: "Geen account nodig",
-    noAccountBody:
-      "Je hoeft niet in te loggen en er wordt niets naar een server gestuurd.",
-    saveChoiceTitle: "Bewaren is jouw keuze",
+    privacyLinkPrefix: " ",
+    privacyLinkSuffix: ".",
     saveChoiceBody:
       "Gegevens blijven op je eigen apparaat. Een PDF exporteer je zelf wanneer je wilt.",
-    pdfPreviewTitle: "Directe A4-PDF",
-    pdfPreviewBody:
-      "Bekijk tijdens het invullen direct hoe je uiteindelijke PDF eruitziet.",
     resumeTitle: "Concept hervatten?",
     resumeLabel: "Verder gaan",
     wipeLabel: "Wissen en opnieuw beginnen",
     deleteDraftLabel: "Concept verwijderen",
+    storedDraftTitle: (position) => `Concept ${position} hervatten`,
+    resumeDraftAriaLabel: (position) => `Verder gaan met concept ${position}`,
+    deleteDraftAriaLabel: (position) => `Concept verwijderen (${position})`,
     wipeConfirmTitle: "Concept wissen?",
     wipeConfirmMessage:
       "Het opgeslagen concept wordt van dit apparaat verwijderd. Dit kun je niet ongedaan maken.",
@@ -73,7 +78,6 @@ export const UI_NL_NL: UiStrings = {
     newConfirmTitle: "Nieuwe CV maken?",
     newConfirmLabel: "Ja, nieuwe CV maken",
     pdfTooLarge: "Dit PDF-bestand is te groot.",
-    unknownDate: UNKNOWN_DATE,
     importFailedText: (message) => `CV openen mislukt: ${message}`,
     wipeFailedText: (message) => `Wissen mislukt: ${message}`,
     badgeLabel: (webRuntime) =>
@@ -84,14 +88,14 @@ export const UI_NL_NL: UiStrings = {
       storedAtText(new Date(updatedAt).toLocaleString(INTL_LOCALE)),
   },
   wizard: {
-    stepsLabel: "Stappen",
+    sectionsLabel: "Onderdelen",
     drawerLabel: "Stappenmenu",
     drawerCloseLabel: "Stappenmenu sluiten",
     progressLabel: "Voortgang",
     previousLabel: "Vorige",
     nextLabel: "Volgende",
     footerNavLabel: "Stapnavigatie",
-    previewLabel: "Naar het voorbeeld",
+    savePdfLabel: "PDF opslaan",
     requiredStepNotice: "Nog niet alle verplichte velden zijn ingevuld.",
     requiredFieldNotice: "Dit veld is verplicht.",
     stepRequiredDoneLabel: "verplichte velden ingevuld",
@@ -125,13 +129,32 @@ export const UI_NL_NL: UiStrings = {
   },
   fields: {
     answerPlaceholder: "Jouw antwoord",
+    firstNameLabel: "Voornaam",
+    lastNameLabel: "Achternaam",
     yearPlaceholder: "JJJJ",
     picklistCustomPlaceholder: "Eigen toevoegen",
     picklistCustomAriaLabel: "Eigen optie toevoegen",
     picklistAddLabel: "Toevoegen",
+    quickAddLabel: "Snel toevoegen:",
+    quickAddSuggestions: {
+      [QID.highlights]: [
+        "Wekelijkse teamvergaderingen geleid",
+        "Nieuwe teamleden getraind",
+      ],
+      [QID.skills]: [
+        "Teamwork",
+        "Klantenservice",
+        "Microsoft Office",
+      ],
+    },
+    quickAddAddedText: (suggestion) => `Taak toegevoegd: ${suggestion}`,
     periodVanLabel: "Van",
     periodTotLabel: "Tot",
     periodHedenLabel: "Nog bezig (heden)",
+    periodHedenAnnouncement: (checked) =>
+      checked
+        ? "Einddatum verborgen. Je antwoord blijft bewaard."
+        : "Einddatum weer zichtbaar.",
     periodMonthLabel: "Maand",
     periodYearLabel: "Jaar",
     monthOptions: monthOptions({
@@ -154,7 +177,7 @@ export const UI_NL_NL: UiStrings = {
       "Dit soort veld werkt nog niet met de nieuwe weergave.",
     groupRemoveLabel: "Verwijderen",
     groupRemoveConfirmMessage:
-      "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.",
+      "De gegevens die je hier invulde, gaan verloren. Dat kun je niet terugdraaien.",
     groupAddLabel: "Toevoegen",
     groupItemLabels: {
       languages: "Taal",
@@ -167,24 +190,33 @@ export const UI_NL_NL: UiStrings = {
       `${label} ${position} verwijderen?`,
     ratingClearLabel: "Wissen",
     exampleLabel: "Voorbeeld",
+    cardFilledStatus: "Antwoord ingevuld",
     requiredMarker: "*",
     requiredMarkerText: "verplicht",
   },
   finish: {
+    title: "Je CV is klaar",
+    sidebarLabel: "Voltooiingsstatus en privacy",
+    resumeCheckTitle: "CV compleet",
+    allSectionsCompleted: (count) => `Alle ${count} onderdelen ingevuld`,
+    formattedOnePage: "1 A4-pagina",
+    privacyTitle: "Privacy & opruimen",
+    privacyDescription: "Wis je gegevens uit dit browservenster.",
+    finishAndClearLabel: "Gegevens wissen",
     confirmTitle: "Gegevens wissen?",
     confirmMessage:
       "Bij afronden worden je gegevens van deze computer verwijderd. Afronden slaat zelf geen PDF op. Een PDF die je eerder hebt opgeslagen blijft staan. Die kun je later opnieuw openen om verder te bewerken.",
     confirmLabel: "Ja, afronden",
     cancelLabel: CANCEL,
-    failedPrefix: "Afronden mislukt: ",
-    exportRequiredHint:
-      "Sla eerst je CV op als PDF. Daarna kun je afronden en je gegevens wissen.",
+    exportRequiredHint: "Sla eerst je PDF op, wis daarna je gegevens.",
     exportStaleHint:
       "Je hebt de inhoud na het opslaan aangepast. Sla de PDF opnieuw op voordat je afrondt.",
     checkBeforeFinishHint:
       "Controleer het bestand. Klopt alles? Rond dan af en wis je gegevens.",
     exportCancelledText: "Opslaan geannuleerd. Er is geen bestand opgeslagen.",
     failedText: (message) => `Afronden mislukt: ${message}`,
+    previewPageLabel: (current, total) => `${current} / ${total}`,
+    previewDownloadLabel: "PDF downloaden",
   },
   done: {
     title: "Klaar",
@@ -193,7 +225,7 @@ export const UI_NL_NL: UiStrings = {
     fileNote:
       "Een PDF die je eerder hebt opgeslagen blijft staan. Die kun je opnieuw openen in de app om verder te bewerken.",
     newLabel: "Nieuwe CV maken",
-    openLabel: "Bestaande CV openen",
+    openLabel: "Bestaand CV openen",
   },
   boot: {
     title: "Er ging iets mis",
@@ -202,7 +234,6 @@ export const UI_NL_NL: UiStrings = {
   },
   preview: {
     title: "Controleer en exporteer",
-    subtitle: "Dit is precies het bestand dat je opslaat.",
     railLabel: "Voorbeeld",
     railSizeLabel: "A4",
     railToggleLabel: "Voorbeeld",
@@ -226,6 +257,19 @@ export const UI_NL_NL: UiStrings = {
     exportDownloadStartedText: (fileName) => `Download gestart: ${fileName}`,
     exportFailedText: (message) => `Opslaan mislukt: ${message}`,
   },
+  shortcuts: {
+    openLabel: "Sneltoetsen",
+    title: "Sneltoetsen",
+    closeLabel: "Sluiten",
+    actions: {
+      nextStep: "Ga naar de volgende stap",
+      previousStep: "Ga naar de vorige stap",
+      addItem: "Voeg een herhaalbaar item toe",
+      previewToggle: "Toon of verberg het voorbeeld",
+      listen: "Luister of stop met voorlezen",
+      help: "Open deze hulp",
+    },
+  },
   menu: {
     questions: "Vragen",
     manageQuestions: "Vragen beheren…",
@@ -243,18 +287,22 @@ export const UI_NL_NL: UiStrings = {
   },
   photo: {
     chooseLabel: "Foto kiezen",
+    hideLabel: "Foto verbergen",
+    showLabel: "Foto tonen",
     removeLabel: "Verwijderen",
     previewAlt: "Gekozen foto",
     removeFailed: "Foto verwijderen mislukt.",
     loadFailed: "De opgeslagen foto kon niet worden geladen.",
-    unavailableNotice: "Foto's worden in deze omgeving nog niet ondersteund.",
+    unavailableNotice: "Foto's kun je hier nog niet gebruiken.",
     saveFailedText: (message) => `Foto opslaan mislukt: ${message}`,
   },
   storage: {
     stateTemporary: "Alleen in dit venster",
+    statePdfOnly: "Privé · alleen opgeslagen in PDF",
+    stateBrowserRemembered: "Opgeslagen in deze browser",
     stateRemembered: "Bewaard op dit apparaat",
     rememberLabel: "Bewaar op dit apparaat",
-    temporaryLabel: "Niet meer bewaren",
+    temporaryLabel: "Verwijder van apparaat",
     withdrawTitle: "Niet meer bewaren?",
     withdrawMessage:
       "De opgeslagen kopie wordt van dit apparaat verwijderd. Het concept in dit venster blijft bestaan.",
@@ -283,7 +331,7 @@ export const UI_NL_NL: UiStrings = {
     downloadLabel: "PDF downloaden",
     exitLabel: "Naar het beginscherm",
     unsupported:
-      "Deze browser kan niet veilig met meerdere tabbladen werken. Bewerken is daarom niet mogelijk.",
+      "Deze browser werkt niet veilig met meerdere tabbladen. Bewerken kan dus niet.",
   },
   editor: {
     title: "Vragen beheren",
@@ -299,6 +347,8 @@ export const UI_NL_NL: UiStrings = {
     addStep: "Stap toevoegen",
     newStepTitle: "Nieuwe stap",
     removeStep: "Stap verwijderen",
+    removeStepAriaLabel: (position, title) =>
+      `Stap verwijderen (${position}: "${title}")`,
     removeQuestion: "Verwijderen",
     saved: "Vragen opgeslagen.",
     exportPrefix: "Geëxporteerd naar ",
@@ -342,18 +392,22 @@ export const UI_NL_NL: UiStrings = {
     requiredLabel: "Verplicht",
     groupChildrenHint: "Vragen in deze groep:",
     noLabel: "(geen label)",
-    removeQuestionAriaLabel: "Vraag verwijderen",
+    removeQuestionAriaLabel: (label, qid) =>
+      `Vraag "${label}" (${qid}) verwijderen`,
     stepIdLabel: "id (stabiel)",
     stepTitleLabel: "Titel",
     stepIntroLabel: "Intro (optioneel)",
     noTitle: "(geen titel)",
     confirmRemoveQuestion: (label) => `Vraag "${label}" verwijderen?`,
     confirmRemoveStep: (title) => `Stap "${title}" verwijderen?`,
+    removeConfirmMessage:
+      "De verwijdering wordt pas bewaard als je op Opslaan klikt.",
     stepHeading: (position, title) => `Stap ${position}: ${title}`,
     questionCountText: (count) =>
       `${count} ${count === 1 ? "vraag" : "vragen"}`,
     setMetaText: (title, id, version) =>
       `Verzameling "${title}" (${id}), versie ${version}.`,
+    questionMetaText: (qid, type) => `${qid} · ${type}`,
     importSummaryText: (summary) => {
       const parts = importSummaryParts(summary);
       return hasContent(parts)
@@ -368,10 +422,11 @@ export const UI_NL_NL: UiStrings = {
     canonicalLocaleTag: "hoofdtaal",
     addLocaleLabel: "Taal toevoegen…",
     completenessWarning:
-      "Niet alle talen zijn volledig ingevuld. Voor ontbrekende tekst wordt de hoofdtaal gebruikt.",
-    optionIndexLabel: (index) => `Optie ${index + 1}`,
+      "Niet alle talen zijn helemaal ingevuld. Dan gebruikt je cv de hoofdtaal.",
+    optionIndexLabel: optionIndexText,
+    optionLocaleAriaLabel: optionLocaleText,
     addOptionLabel: "Optie toevoegen",
-    removeOptionAriaLabel: "Optie verwijderen",
+    removeOptionAriaLabel: (index) => `Optie ${index + 1} verwijderen`,
   },
   shutdown: {
     title: "Afsluiten",
@@ -383,10 +438,9 @@ export const UI_NL_NL: UiStrings = {
     wipeLabel: "Gegevens wissen en sluiten",
     keepLabel: "Bewaren en sluiten",
     backLabel: "Terug naar de app",
-    failedPrefix: "Afsluiten mislukt: ",
     confirmQuestion: "Gegevens wissen en afsluiten?",
     confirmFallbackQuestion:
-      "Gegevens wissen en afsluiten?\n\nOK = wissen en sluiten, Annuleren = bewaren en sluiten.",
+      "Wil je je gegevens wissen en sluiten?\n\nOK = wissen en sluiten. Annuleren = bewaren en sluiten.",
     failedText: (message) => `Afsluiten mislukt: ${message}`,
   },
   pwa: {
@@ -410,6 +464,7 @@ export const UI_NL_NL: UiStrings = {
   },
   locale: {
     label: "Taal",
+    choiceLabel: (localeLabel, shortLabel) => `${localeLabel} (${shortLabel})`,
     fallbackNotice: (localeLabel) =>
       `De vragen zijn alleen in ${localeLabel} beschikbaar.`,
   },
@@ -423,6 +478,12 @@ export const UI_NL_NL: UiStrings = {
       [TEMPLATE_ID.classic]: "Klassiek",
       [TEMPLATE_ID.classicRight]: "Klassiek – zijbalk rechts",
       [TEMPLATE_ID.teal]: "Petrol",
+      [TEMPLATE_ID.tealRight]: "Petrol – zijbalk rechts",
+      [TEMPLATE_ID.burgundy]: "Bordeaux",
+      [TEMPLATE_ID.burgundyRight]: "Bordeaux – zijbalk rechts",
+      [TEMPLATE_ID.forest]: "Bos",
+      [TEMPLATE_ID.forestRight]: "Bos – zijbalk rechts",
+      [TEMPLATE_ID.minimal]: "Minimal",
     },
   },
   validation: {

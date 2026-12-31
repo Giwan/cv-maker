@@ -4,6 +4,7 @@ import { useState } from "preact/hooks";
 import { assert, assertEquals } from "./assert.ts";
 import {
   blurIn,
+  checkedOf,
   checkIn,
   clickIn,
   createPreactDocument,
@@ -20,6 +21,12 @@ import { FieldCard } from "../src/ui-preact/fields/field-card.tsx";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { createSessionController } from "../src/application/session-controller.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
+import { ANSWER_NO, ANSWER_YES } from "../src/constants/answers.ts";
+import {
+  SCHOOL_ICON_PATH,
+  SHORT_TEXT_ICON_PATH,
+} from "../src/constants/icons.ts";
+import { orEmpty } from "../src/guards.ts";
 import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { groupStepIndex } from "../src/ui-preact/wizard-state.ts";
@@ -122,6 +129,24 @@ Deno.test("preact group field: card for a group has role group and aria-labelled
   assertEquals(card.getAttribute("data-qid"), "werk");
 });
 
+Deno.test("preact group field: the section title stays accessible without duplicate visible chrome", () => {
+  const doc = createPreactDocument();
+  const question = makeGroupQuestion();
+  const root = renderInto(
+    doc,
+    h(FieldCard as never, { question, filled: false }, [
+      h(GroupField as never, { question, value: null, onAnswer: () => {} }),
+    ]) as never,
+  );
+  const card = must(root.querySelector(".card"), "groepkaart");
+  const title = must(card.querySelector("#titel-werk"), "groeps titel");
+
+  assert(title.classList.contains("visually-hidden"));
+  assert(card.querySelector(".card-head") === null);
+  assert(card.querySelector(".listen-button") === null);
+  assert(card.querySelector(".check") === null);
+});
+
 Deno.test("preact group field: entries render instance titles and scoped child input ids", () => {
   const { root } = build([
     { functie: "Bakker", werkgever: "Bakkerij" },
@@ -141,6 +166,38 @@ Deno.test("preact group field: entries render instance titles and scoped child i
   assertEquals(inputValue(first), "Bakker");
   const second = inputIn(blocks[1], "veld-werk-1-functie");
   assertEquals(inputValue(second), "Slager");
+});
+
+Deno.test("preact group field: child labels stay visible while help follows the control without extra chrome", () => {
+  const { root } = build([{ functie: "Bakker" }], {
+    questions: [
+      {
+        qid: "functie",
+        type: QUESTION_TYPE.text,
+        label: "Functie",
+        help: "Voer je functie in.",
+      },
+      { qid: "werkgever", type: QUESTION_TYPE.text, label: "Werkgever" },
+    ],
+  });
+  const input = inputIn(instances(root)[0], "veld-werk-0-functie");
+  const card = must(input.closest(".card"), "kindkaart");
+  const title = must(card.querySelector(".card-title"), "kindtitel");
+  const children = [...card.children];
+
+  assertEquals(title.textContent, "Functie");
+  assertEquals(title.classList.contains("visually-hidden"), false);
+  assert(card.querySelector(".listen-button") === null);
+  assert(card.querySelector(".check") === null);
+  assertEquals(children.length, 3);
+  assert(children[1].classList.contains("field"));
+  assert(children[2].classList.contains("card-help"));
+  assertEquals(children[2].textContent, "Voer je functie in.");
+  assertEquals(children[2].getAttribute("id"), "veld-werk-0-functie-help");
+  assertEquals(
+    input.getAttribute("aria-describedby"),
+    "veld-werk-0-functie-help",
+  );
 });
 
 Deno.test("preact group field: remove buttons carry a dutch aria-label with the instance number", () => {
@@ -226,7 +283,7 @@ Deno.test("preact group field: removing a filled instance asks for confirmation 
   );
   assertEquals(
     box.querySelector(".dialog__message")?.textContent,
-    "De ingevulde gegevens gaan verloren. Dit kun je niet ongedaan maken.",
+    "De gegevens die je hier invulde, gaan verloren. Dat kun je niet terugdraaien.",
   );
   assertEquals(
     dialogConfirmButton(root).textContent.includes("Verwijderen"),
@@ -315,6 +372,105 @@ Deno.test("preact group field: instance blocks carry the column count as a custo
   assertEquals(style["--group-columns"], "3");
 });
 
+Deno.test("preact group field: child spans set the card grid column span clamped to the group columns", () => {
+  const { root } = build([{}], {
+    columns: 3,
+    questions: [
+      { qid: "naam", type: QUESTION_TYPE.text, label: "Naam", span: 3 },
+      {
+        qid: "uitgever",
+        type: QUESTION_TYPE.text,
+        label: "Uitgever",
+        span: 2,
+      },
+      { qid: "jaar", type: QUESTION_TYPE.year, label: "Jaar", span: 1 },
+      { qid: "teveel", type: QUESTION_TYPE.text, label: "Teveel", span: 9 },
+    ],
+  });
+  const cards = [
+    ...must(instances(root)[0], "instantie").querySelectorAll(".card"),
+  ];
+  const spans = cards.map(
+    (card) =>
+      (card as unknown as { style: Record<string, string> }).style[
+        "--card-span"
+      ] ?? "1",
+  );
+  assertEquals(spans, ["3", "2", "1", "3"]);
+});
+
+Deno.test("preact group field: children sharing a rowGroup render inside one row container", () => {
+  const { root } = build([{ functie: "Bakker" }], {
+    questions: [
+      { qid: "functie", type: QUESTION_TYPE.text, label: "Functie" },
+      {
+        qid: "diploma",
+        type: QUESTION_TYPE.text,
+        label: "Diploma",
+        rowGroup: "graduation",
+      },
+      {
+        qid: "jaar",
+        type: QUESTION_TYPE.text,
+        label: "Jaar",
+        rowGroup: "graduation",
+      },
+      { qid: "werkgever", type: QUESTION_TYPE.text, label: "Werkgever" },
+    ],
+  });
+  const rows = must(root.querySelector(".group-rows"), "rijgroep");
+  assertEquals(rows.querySelectorAll(".card").length, 2);
+  assert(rows.querySelector("#veld-werk-0-diploma"));
+  assert(rows.querySelector("#veld-werk-0-jaar"));
+  const loose = must(root.querySelector("#veld-werk-0-functie"), "los veld");
+  assertEquals(loose.closest(".group-rows"), null);
+  const tail = must(root.querySelector("#veld-werk-0-werkgever"), "staartveld");
+  assertEquals(tail.closest(".group-rows"), null);
+});
+
+Deno.test("preact group field: only consecutive children with the same rowGroup share a row container", () => {
+  const { root } = build([{}], {
+    questions: [
+      {
+        qid: "eerste",
+        type: QUESTION_TYPE.text,
+        label: "Eerste",
+        rowGroup: "paar",
+      },
+      { qid: "midden", type: QUESTION_TYPE.text, label: "Midden" },
+      {
+        qid: "laatste",
+        type: QUESTION_TYPE.text,
+        label: "Laatste",
+        rowGroup: "paar",
+      },
+    ],
+  });
+  assertEquals(root.querySelectorAll(".group-rows").length, 2);
+});
+
+Deno.test("preact group field: typing in a row-grouped child writes the entry under the child qid", async () => {
+  const { root, sets } = build([{}], {
+    questions: [
+      {
+        qid: "diploma",
+        type: QUESTION_TYPE.text,
+        label: "Diploma",
+        rowGroup: "graduation",
+      },
+      {
+        qid: "jaar",
+        type: QUESTION_TYPE.text,
+        label: "Jaar",
+        rowGroup: "graduation",
+      },
+    ],
+  });
+  const rows = must(root.querySelector(".group-rows"), "rijgroep");
+  await typeIn(inputIn(rows, "veld-werk-0-jaar"), "2024");
+  assertEquals(sets, [[{ jaar: "2024" }]]);
+});
+
 function megaGroup(): ResolvedQuestion {
   const raw = {
     qid: "pakket",
@@ -369,6 +525,39 @@ Deno.test("preact group field: all nine migrated field types dispatch inside ent
       `genest veld met id ${id} ontbreekt`,
     );
   }
+});
+
+Deno.test("preact group field: a period child hides its duplicate visible title but keeps its accessible name", () => {
+  const doc = createPreactDocument();
+  const root = renderInto(
+    doc,
+    h(GroupField as never, {
+      question: megaGroup(),
+      value: [{}],
+      onAnswer: () => {},
+    }) as never,
+  );
+  const periodInput = must(
+    root.querySelector("#periode-pakket-0-periode-van-jaar"),
+    "periodeveld",
+  );
+  const periodCard = must(periodInput.closest(".card"), "periodekaart");
+  const periodTitle = must(
+    periodCard.querySelector(".card-title"),
+    "periodetitel",
+  );
+  const textCard = must(
+    root.querySelector("#veld-pakket-0-tekst")?.closest(".card") ?? null,
+    "tekstkaart",
+  );
+
+  assert(periodTitle.classList.contains("visually-hidden"));
+  assertEquals(periodTitle.textContent, "Periode");
+  assertEquals(
+    must(textCard.querySelector(".card-title"), "teksttitel").classList
+      .contains("visually-hidden"),
+    false,
+  );
 });
 
 Deno.test("preact group field: nested typing in choice and period children writes structured values", async () => {
@@ -476,6 +665,27 @@ Deno.test("preact wizard slice: adding an entry focuses the first nested field a
     workCard(root).querySelector(".group-instance-title")?.textContent,
     "Werkervaring 1",
   );
+});
+
+Deno.test("preact wizard slice: group instance and child headings keep their parent order", async () => {
+  const { root } = renderSlice();
+  await flushEffects();
+  await clickIn(workCard(root).querySelector(".group-add"));
+  await flushEffects();
+  const card = workCard(root);
+  const outerTitle = must(card.querySelector(".card-title"), "groeps titel");
+  const instanceTitle = must(
+    card.querySelector(".group-instance-title"),
+    "instantietitel",
+  );
+  const childTitles = [...card.querySelectorAll(".group-instance .card-title")];
+
+  assertEquals(outerTitle.tagName.toLowerCase(), "h2");
+  assertEquals(instanceTitle.tagName.toLowerCase(), "h2");
+  assert(childTitles.length > 0);
+  for (const title of childTitles) {
+    assertEquals(title.tagName.toLowerCase(), "h3");
+  }
 });
 
 Deno.test("preact wizard slice: one keystroke in a nested child raises the revision exactly once", async () => {
@@ -632,4 +842,133 @@ Deno.test("preact wizard slice: the harness-critical name input stays the first 
     "eerste tekstveld",
   );
   assertEquals(first.getAttribute("id"), "veld-basics-name");
+});
+
+Deno.test("preact wizard slice: education group leads with course of study in a single column", () => {
+  const questions = defaultQuestions();
+  const group = questions.steps[3].questions[0];
+  assertEquals(group.qid, "education");
+  assertEquals(group.columns, 1);
+  assertEquals(
+    orEmpty(group.questions).map((child) => child.qid),
+    ["studyType", "institution", "diploma", "year"],
+  );
+});
+
+Deno.test("preact wizard slice: education entries render graduation rows with a yes/no switch", async () => {
+  const educationStep = 3;
+  const { controller, root } = renderSlice(educationStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="education"]'),
+    "educationkaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+
+  const instance = must(card.querySelector(".group-instance"), "instantie");
+  const style = (instance as unknown as { style: Record<string, string> })
+    .style;
+  assertEquals(style["--group-columns"], "1");
+  assertEquals(
+    must(instance.querySelector("input"), "eerste veld").getAttribute("id"),
+    "veld-education-0-studyType",
+  );
+
+  const rows = must(instance.querySelector(".group-rows"), "rijgroep");
+  const diploma = must(
+    rows.querySelector('input[type="checkbox"]'),
+    "diplomaschakelaar",
+  );
+  assertEquals(diploma.getAttribute("id"), "veld-education-0-diploma");
+  assertEquals(checkedOf(diploma), false);
+  must(rows.querySelector("#veld-education-0-year"), "jaarveld");
+
+  await checkIn(diploma, true);
+  assertEquals(controller.snapshot().concept?.answers.education, [
+    { diploma: ANSWER_YES },
+  ]);
+  await checkIn(diploma, false);
+  assertEquals(controller.snapshot().concept?.answers.education, [
+    { diploma: ANSWER_NO },
+  ]);
+});
+
+Deno.test("preact wizard slice: the diploma row shows the school icon and text fields keep their type icon", async () => {
+  const educationStep = 3;
+  const { root } = renderSlice(educationStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="education"]'),
+    "educationkaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+
+  const rows = must(card.querySelector(".group-rows"), "rijgroep");
+  assertEquals(
+    must(rows.querySelector(".card-type-icon path"), "diploma-icoon")
+      .getAttribute("d"),
+    SCHOOL_ICON_PATH,
+  );
+  const studyInput = must(
+    card.querySelector("#veld-education-0-studyType"),
+    "studieveld",
+  );
+  const studyCard = must(studyInput.closest(".card"), "studiekaart");
+  assertEquals(
+    must(studyCard.querySelector(".card-type-icon path"), "studie-icoon")
+      .getAttribute("d"),
+    SHORT_TEXT_ICON_PATH,
+  );
+});
+
+Deno.test("preact wizard slice: the graduation year hides while the diploma answer is no", async () => {
+  const educationStep = 3;
+  const { controller, root } = renderSlice(educationStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="education"]'),
+    "educationkaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+
+  const yearInput = () => card.querySelector("#veld-education-0-year");
+  const diploma = must(
+    card.querySelector("#veld-education-0-diploma"),
+    "diplomaschakelaar",
+  );
+  assert(yearInput());
+
+  await typeIn(must(yearInput(), "jaarveld"), "2011");
+  await checkIn(diploma, false);
+  assertEquals(yearInput(), null);
+  assertEquals(controller.snapshot().concept?.answers.education, [
+    { year: "2011", diploma: ANSWER_NO },
+  ]);
+
+  await checkIn(diploma, true);
+  assertEquals(inputValue(must(yearInput(), "jaarveld")), "2011");
+});
+
+Deno.test("preact wizard slice: language level renders as a select dropdown, not rating radios", async () => {
+  const skillsStep = 4;
+  const { root } = renderSlice(skillsStep);
+  await flushEffects();
+  const card = must(
+    root.querySelector('[data-qid="languages"]'),
+    "languageskaart",
+  );
+  await clickIn(card.querySelector(".group-add"));
+  await flushEffects();
+
+  const levelSelect = must(
+    card.querySelector("#veld-languages-0-level"),
+    "level select element",
+  );
+  assertEquals(levelSelect.tagName.toLowerCase(), "select");
+
+  const ratingRadios = card.querySelectorAll('input[type="radio"]');
+  assertEquals(ratingRadios.length, 0);
 });

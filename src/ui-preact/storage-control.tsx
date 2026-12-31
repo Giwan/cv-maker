@@ -1,4 +1,10 @@
 import { useState } from "preact/hooks";
+import {
+  BOOKMARK_ADD_ICON_PATH,
+  CHECK_CIRCLE_ICON_PATH,
+  DELETE_OUTLINE_ICON_PATH,
+  VISIBILITY_OFF_ICON_PATH,
+} from "../constants/icons.ts";
 import { persistenceFailureCode } from "../application/browser-storage-predicates.ts";
 import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import { hasMessage, isPresent } from "../guards.ts";
@@ -10,13 +16,14 @@ import type {
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { TextButton } from "./primitives/text-button.tsx";
 import { ErrorNotice } from "./primitives/error-notice.tsx";
+import { Icon } from "./primitives/icon.tsx";
 
 function storageStateLabel(
   remembered: boolean,
   strings: ReturnType<typeof useStrings>,
 ): string {
   return remembered
-    ? strings.storage.stateRemembered
+    ? strings.storage.stateBrowserRemembered
     : strings.storage.stateTemporary;
 }
 
@@ -31,8 +38,23 @@ function storageActionLabel(
     : strings.storage.rememberLabel;
 }
 
-function storageActionVariant(remembered: boolean): "text" | "outlined" {
-  return remembered ? "text" : "outlined";
+function storageActionClassName(
+  remembered: boolean,
+): string | undefined {
+  return remembered ? undefined : "storage-action--primary";
+}
+
+function storageStateIcon(remembered: boolean): string {
+  return remembered ? CHECK_CIRCLE_ICON_PATH : VISIBILITY_OFF_ICON_PATH;
+}
+
+function storageStateIconClass(remembered: boolean): string {
+  const base = "storage-footnote__icon";
+  return remembered ? `${base} storage-footnote__icon--saved` : base;
+}
+
+function storageActionIcon(remembered: boolean): string {
+  return remembered ? DELETE_OUTLINE_ICON_PATH : BOOKMARK_ADD_ICON_PATH;
 }
 
 function storageActionFor(
@@ -87,10 +109,17 @@ export function StorageControl(
   return (
     <div class="storage-footnote" aria-live="polite">
       <p class="storage-footnote__state">
-        {storageStateLabel(remembered, strings)}
+        <Icon
+          path={storageStateIcon(remembered)}
+          size={16}
+          className={storageStateIconClass(remembered)}
+        />
+        <span>{storageStateLabel(remembered, strings)}</span>
       </p>
       <TextButton
-        variant={storageActionVariant(remembered)}
+        className={storageActionClassName(remembered)}
+        iconPath={storageActionIcon(remembered)}
+        iconSize={17}
         label={actionLabel}
         disabled={hasMessage(busy)}
         onClick={requestStorageAction}

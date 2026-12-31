@@ -35,6 +35,7 @@ export interface SessionController {
   goToStep(stepIndex: number): void;
   setLocale(locale: Locale): void;
   setTemplate(templateId: TemplateId): void;
+  setPhotoHidden(hidden: boolean): void;
 }
 
 export interface SessionControllerOptions {

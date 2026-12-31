@@ -1,7 +1,7 @@
 import { systemClock } from "../clock.ts";
 import { QID } from "../constants/qids.ts";
 import { isPresent } from "../guards.ts";
-import { safeFileName } from "../naming.ts";
+import { cvFileBaseName } from "../naming.ts";
 import type {
   ExportConceptPdfInput,
   ExportedConceptPdf,
@@ -9,7 +9,7 @@ import type {
 import { renderConceptPdf } from "./render-concept-pdf.ts";
 
 function suggestedBaseName(input: ExportConceptPdfInput): string {
-  return `CV - ${safeFileName(input.concept.answers[QID.name])}`;
+  return cvFileBaseName(input.concept.answers[QID.name]);
 }
 
 export async function exportConceptPdf(

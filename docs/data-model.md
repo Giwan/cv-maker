@@ -98,6 +98,10 @@ Shared fields:
 | `repeatable`  | boolean           | no       | With `group`: the client can add multiple items.                                                           |
 | `addLabel`    | `LocalisedText`   | no       | With `group`: text of the add button.                                                                      |
 | `columns`     | number            | no       | With `group`: number of grid columns for the child cards.                                                  |
+| `variant`     | string            | no       | With `radio`: `switch` renders a yes/no question as one toggle.                                            |
+| `rowGroup`    | string            | no       | Adjacent children with the same value render in one bordered row container.                                |
+| `icon`        | string            | no       | Icon path overriding the type icon.                                                                        |
+| `visibility`  | object            | no       | With group children: `dependsOn` + `hiddenWhen` hide the field while a sibling answer matches.             |
 | `questions`   | array             | yes*     | With `group`: the child questions.                                                                         |
 
 `LocalisedText` is either a plain string or an object keyed by locale, for
@@ -108,7 +112,9 @@ Options resolve to a canonical stored `value` plus an active-locale display
 
 A `year` question is a text field in the UI with a digit mask (four digits,
 range check on `min`/`max`). A `period` question shows two date pickers plus a
-checkbox for an ongoing period.
+checkbox for an ongoing period. A `radio` question with `variant: "switch"`
+shows one toggle: on stores the yes answer, off stores the no answer, so the
+stored form stays the option value.
 
 ### 3.4 `qid` rules
 
@@ -159,19 +165,29 @@ checkbox for an ongoing period.
 }
 ```
 
-| Field           | Meaning                                     |
-| --------------- | ------------------------------------------- |
-| `schemaVersion` | Version of the draft format. Currently `1`. |
-| `questions`     | Reference to the question set used.         |
-| `answers`       | Answers by `qid`; see §4.2.                 |
-| `ui.lastStepId` | Last opened step, for “hervatten”.          |
-| `ui.templateId` | Optional PDF template; see below.           |
-| `meta`          | Timestamps and app version.                 |
+| Field            | Meaning                                     |
+| ---------------- | ------------------------------------------- |
+| `schemaVersion`  | Version of the draft format. Currently `1`. |
+| `questions`      | Reference to the question set used.         |
+| `answers`        | Answers by `qid`; see §4.2.                 |
+| `ui.lastStepId`  | Last opened step, for “hervatten”.          |
+| `ui.templateId`  | Optional PDF template; see below.           |
+| `ui.photoHidden` | Optional photo visibility; see below.       |
+| `meta`           | Timestamps and app version.                 |
 
 `ui.templateId` is optional and additive, so it needs no schema-version bump. A
 missing or unknown id renders as `classic`, which keeps older drafts and drafts
 from newer app versions usable. It stays out of the JSON Resume export. The
 variants are listed in [design.md](design.md) §8.
+
+`ui.photoHidden` is an optional additive boolean, so it also needs no schema
+version bump. An absent or `false` value means visible. `true` keeps the
+`basics.photo` answer and stored upload, but `renderConceptPdf` supplies no
+photo to the renderer: the header image and `cv-foto.<ext>` attachment are both
+omitted. Showing the photo removes the property. Validation rejects non-boolean
+values. Import reconciliation applies only to this hidden state: when no photo
+attachment exists, the unavailable `basics.photo` answer is cleared while
+`ui.photoHidden` remains set. Other import behaviour is unchanged.
 
 ### 4.2 Answer forms
 
@@ -265,8 +281,10 @@ becomes a `{ name }` in `skills[]`.
 - **Transform:** `lines` splits a textarea into a string array, `skills` into
   `{name}` array. Without transform the value lands unchanged on `map`.
 - **Photo:** desktop uses a `file://` URI to the stored file; the portable
-  answer reference is `cv-photo:<file>`. In both runtimes the PDF embeds the
-  bytes rather than depending on the path.
+  answer reference is `cv-photo:<file>`. In both runtimes a visible photo embeds
+  its bytes rather than depending on the path. §4.1 owns the hidden case.
+- **Driving licence:** `src/pdf/leftColumn.ts` prefers details whenever present.
+  The legacy yes/no answer is only a fallback when details are absent.
 - **`additionalProperties`:** the JSON Resume schema allows extra fields; own
   additions live under `custom` and are ignored by the PDF.
 
@@ -274,15 +292,15 @@ becomes a `{ name }` in `skills[]`.
 
 Seven steps (`src/questions.ts`):
 
-| Step                     | Questions (qid)                                                                                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Contactgegevens       | `basics.name` (required), `basics.label`, `basics.phone`, `basics.email`, `basics.location.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails` |
-| 2. Profiel               | `basics.summary` (textarea, 6 rows, example)                                                                                                                              |
-| 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                           |
-| 4. Opleiding             | group `education` (max 6): `institution`, `studyType`, `diploma` (yes/no), `year`                                                                                         |
-| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (rating 1-5)                                                                           |
-| 6. Certificaten          | group `certificates` (max 6, three columns): `name`, `issuer`, `date` (year)                                                                                              |
-| 7. Afronden              | no questions; review + export                                                                                                                                             |
+| Step                     | Questions (qid)                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Contactgegevens       | `basics.name` (required), `basics.label`, `basics.phone`, `basics.email`, `basics.location.city`, `basics.photo`, `basics.driversLicense`, `basics.driversLicenseDetails`    |
+| 2. Profiel               | `basics.summary` (textarea, 6 rows, example)                                                                                                                                 |
+| 3. Werkervaring          | group `work` (max 8): `position`, `name`, `period`, `highlights` (textarea, one line per point)                                                                              |
+| 4. Opleiding             | group `education` (max 6, one column): `studyType`, `institution`, `diploma` (yes/no switch), `year`; diploma and year share a row group, year hides while diploma is no     |
+| 5. Vaardigheden en talen | `skills` (free text, one per line); group `languages` (max 6): `language`, `level` (select)                                                                                  |
+| 6. Certificaten          | group `certificates` (max 6, three columns): `name` spans the row, `issuer` and `date` (year) share one; see [design](design.md#group-instances) for icons, spans and labels |
+| 7. Afronden              | no questions; review + export                                                                                                                                                |
 
 Language levels are `Basis`, `Redelijk`, `Goed`, `Zeer goed`, `Moedertaal`; the
 PDF shows five dots of which `custom.level` are filled.
@@ -333,12 +351,14 @@ as questions; the data model already supports them.
 
 ## 8. The CV export envelope 📄
 
-An exported CV PDF carries the draft and photo as two embedded attachments, so
-it can be reopened for editing:
+An exported CV PDF carries the draft and, when visible, the photo as embedded
+attachments, so it can be reopened for editing:
 
-- `cv-data.json` - the draft in a `CvExport` envelope (`kind` `cv-maker/cv`,
-  `schemaVersion`, `source`), following the `QuestionExport` pattern of §7.1.
-- `cv-foto.<ext>` - the raw photo bytes, more efficient than base64 in JSON.
+- `cv-data.json` - always present: the draft in a `CvExport` envelope (`kind`
+  `cv-maker/cv`, `schemaVersion`, `source`), following the `QuestionExport`
+  pattern of §7.1.
+- `cv-foto.<ext>` - present only for a visible photo: the raw bytes, more
+  efficient than base64 in JSON. §4.1 owns the hidden case.
 
 `src/pdf/data.ts` writes them with `doc.attach()`; reading traverses the
 `Names`/`EmbeddedFiles` tree of the PDF catalogue because pdf-lib has no public
@@ -359,9 +379,10 @@ reading the questions file and draft.
   non-groups.
 - **Concept shape:** `schemaVersion`, `questions` with a non-empty `id` and
   integer `version`, record `answers`, non-empty `ui.lastStepId`, an optional
-  non-empty `ui.templateId`, and non-empty `meta.createdAt`, `meta.updatedAt`
-  and `meta.appVersion`. PDF import validates this shape before adoption and
-  reports `pdf-damaged-data` without mutating the active draft.
+  non-empty `ui.templateId`, an optional boolean `ui.photoHidden`, and non-empty
+  `meta.createdAt`, `meta.updatedAt` and `meta.appVersion`. PDF import validates
+  this shape before adoption and reports `pdf-damaged-data` without mutating the
+  active draft.
 - **Uniqueness:** `qid` unique within the set (top level) or within the group.
 - **Known types:** unknown `type` = error.
 - **Options:** `radio`, `select`, `picklist` and `rating` have at least one

@@ -28,24 +28,41 @@ export function fileNameOf(path: string): string {
   return index < 0 ? path : path.slice(index + 1);
 }
 
+function homeDirFrom(read: (name: string) => string): string {
+  return read(ENV_VAR.home) || read(ENV_VAR.userProfile);
+}
+
 function homeDir(): string {
-  return readEnv(ENV_VAR.home) || readEnv(ENV_VAR.userProfile);
+  return homeDirFrom(readEnv);
+}
+
+export function appDataDirFor(
+  macOs: boolean,
+  windows: boolean,
+  read: (name: string) => string,
+): string {
+  const override = read(ENV_VAR.dataDir);
+  if (override) return override;
+  if (macOs) {
+    return joinPath(
+      homeDirFrom(read),
+      "Library",
+      "Application Support",
+      "CV-maker",
+    );
+  }
+  if (windows) {
+    const appData = read(ENV_VAR.appData) ||
+      joinPath(homeDirFrom(read), "AppData", "Roaming");
+    return joinPath(appData, "CV-maker");
+  }
+  const xdg = read(ENV_VAR.xdgDataHome) ||
+    joinPath(homeDirFrom(read), ".local", "share");
+  return joinPath(xdg, "cv-maker");
 }
 
 export function appDataDir(): string {
-  const override = readEnv(ENV_VAR.dataDir);
-  if (override) return override;
-  if (isMacOs()) {
-    return joinPath(homeDir(), "Library", "Application Support", "CV-maker");
-  }
-  if (isWindows()) {
-    const appData = readEnv(ENV_VAR.appData) ||
-      joinPath(homeDir(), "AppData", "Roaming");
-    return joinPath(appData, "CV-maker");
-  }
-  const xdg = readEnv(ENV_VAR.xdgDataHome) ||
-    joinPath(homeDir(), ".local", "share");
-  return joinPath(xdg, "cv-maker");
+  return appDataDirFor(isMacOs(), isWindows(), readEnv);
 }
 
 export function downloadsDir(): string {

@@ -6,12 +6,12 @@ export const SITE_EN_GB: PublicSiteStrings = {
     primaryNavigationLabel: "Primary navigation",
     languageNavigationLabel: "Language",
     footerPrivacy:
-      'processes your <abbr title="curriculum vitae">CV</abbr> data on your own device. No forms, cookies or measurement tools.',
-    footerStatus: "Statuses change per version. Check the evidence yourself.",
+      'processes your <abbr title="curriculum vitae">CV</abbr> on your own device. No forms, cookies or trackers.',
+    footerStatus: "Statuses can differ per version. Check it yourself.",
   },
   pages: {
     home: {
-      title: "Create a curriculum vitae easily with PDF storage",
+      title: "Make a curriculum vitae as a PDF, in easy steps",
       description:
         "An app for your curriculum vitae on your own device. No account, no database, no upload.",
       label: "Home",
@@ -29,13 +29,13 @@ export const SITE_EN_GB: PublicSiteStrings = {
     download: {
       title: "Download",
       description:
-        "The app works directly in your browser, without installation. Desktop follows after testing on real computers.",
+        "The app runs in your browser. No install needed. A desktop app comes after more testing.",
       label: "Download",
     },
     "for-organisations": {
       title: "For organisations",
       description:
-        "For libraries and municipalities: what is there, and what is not.",
+        "For libraries and local government: what is there, and what is not.",
       label: "Organisations",
     },
     "sources-and-evidence": {
@@ -45,7 +45,7 @@ export const SITE_EN_GB: PublicSiteStrings = {
     },
     "faq-contact": {
       title: "FAQ and contact",
-      description: "Privacy, storage, downloads and how to report a problem.",
+      description: "Privacy, saving, downloads and getting help.",
       label: "FAQ",
     },
   },

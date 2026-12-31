@@ -96,7 +96,7 @@ function separatorOf(root: Element): Element {
 }
 
 Deno.test("preview rail resize: an open wide rail shows a splitter separator", async () => {
-  const { root } = railHarness();
+  const { doc, root } = railHarness();
   await flushEffects();
 
   const separator = separatorOf(root);
@@ -104,7 +104,7 @@ Deno.test("preview rail resize: an open wide rail shows a splitter separator", a
   assertEquals(separator.getAttribute("aria-orientation"), "vertical");
   assertEquals(separator.getAttribute("aria-valuemin"), "300");
   assertEquals(separator.getAttribute("aria-valuemax"), "660");
-  assertEquals(separator.getAttribute("aria-valuenow"), "380");
+  assertEquals(separator.getAttribute("aria-valuenow"), "440");
   assertEquals(separator.getAttribute("tabindex"), "0");
   assertEquals(
     separator.getAttribute("aria-label"),
@@ -112,7 +112,11 @@ Deno.test("preview rail resize: an open wide rail shows a splitter separator", a
   );
 
   const rail = must(root.querySelector(".preview-rail"), "voorbeeldrail");
-  assertEquals(styleOf(rail)["--preview-rail-width"], "380px");
+  assertEquals(styleOf(rail)["--preview-rail-width"], "440px");
+  assertEquals(
+    styleOf(must(doc.documentElement, "document root"))["--preview-rail-width"],
+    "440px",
+  );
 });
 
 Deno.test("preview rail resize: the separator stays hidden for a closed or narrow rail", async () => {
@@ -136,23 +140,31 @@ Deno.test("preview rail resize: a stored width restores on open", async () => {
 });
 
 Deno.test("preview rail resize: arrow keys nudge the width and persist it", async () => {
-  const { root } = railHarness();
+  const { doc, root } = railHarness();
   await flushEffects();
   const separator = separatorOf(root);
 
   separator.dispatchEvent(keydownEvent("ArrowLeft"));
   await flushEffects();
 
-  assertEquals(separator.getAttribute("aria-valuenow"), "396");
+  assertEquals(separator.getAttribute("aria-valuenow"), "456");
   assertEquals(
     globalThis.localStorage.getItem(PREVIEW_RAIL_WIDTH_STORAGE_KEY),
-    "396",
+    "456",
+  );
+  assertEquals(
+    styleOf(must(doc.documentElement, "document root"))["--preview-rail-width"],
+    "456px",
   );
 
   separator.dispatchEvent(keydownEvent("ArrowRight"));
   await flushEffects();
 
-  assertEquals(separator.getAttribute("aria-valuenow"), "380");
+  assertEquals(separator.getAttribute("aria-valuenow"), "440");
+  assertEquals(
+    styleOf(must(doc.documentElement, "document root"))["--preview-rail-width"],
+    "440px",
+  );
 });
 
 Deno.test("preview rail resize: dragging the separator resizes the rail", async () => {
@@ -164,15 +176,49 @@ Deno.test("preview rail resize: dragging the separator resizes the rail", async 
   doc.dispatchEvent(pointerEvent("pointermove", 500));
   await flushEffects();
 
-  assertEquals(separator.getAttribute("aria-valuenow"), "480");
+  assertEquals(separator.getAttribute("aria-valuenow"), "540");
   assertEquals(
     globalThis.localStorage.getItem(PREVIEW_RAIL_WIDTH_STORAGE_KEY),
-    "480",
+    "540",
   );
 
   doc.dispatchEvent(pointerEvent("pointerup", 500));
   doc.dispatchEvent(pointerEvent("pointermove", 300));
   await flushEffects();
 
-  assertEquals(separator.getAttribute("aria-valuenow"), "480");
+  assertEquals(separator.getAttribute("aria-valuenow"), "540");
+});
+
+Deno.test("preview rail resize: unmount during drag removes document listeners", async () => {
+  const { doc, root } = railHarness();
+  await flushEffects();
+  separatorOf(root).dispatchEvent(pointerEvent("pointerdown", 600));
+
+  renderInto(doc, null);
+  await flushEffects();
+  doc.dispatchEvent(pointerEvent("pointermove", 500));
+  await flushEffects();
+
+  assertEquals(
+    globalThis.localStorage.getItem(PREVIEW_RAIL_WIDTH_STORAGE_KEY),
+    null,
+  );
+});
+
+Deno.test("preview rail resize: unmount releases the shared workspace width", async () => {
+  const { doc, root } = railHarness();
+  await flushEffects();
+  assertEquals(
+    styleOf(must(doc.documentElement, "document root"))["--preview-rail-width"],
+    "440px",
+  );
+
+  renderInto(doc, null);
+  await flushEffects();
+
+  assertEquals(
+    styleOf(must(doc.documentElement, "document root"))["--preview-rail-width"],
+    undefined,
+  );
+  assertEquals(root.querySelector(".preview-rail"), null);
 });

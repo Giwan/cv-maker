@@ -2,6 +2,7 @@ import { assert, assertEquals, assertIncludes } from "./assert.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { defaultQuestions } from "../src/questions.ts";
+import { QUESTION_TYPE } from "../src/constants/questions.ts";
 import type { Concept } from "../src/types/questions.ts";
 import { toResume } from "../src/resume.ts";
 
@@ -155,4 +156,107 @@ Deno.test("toResume laat lege secties weg", () => {
   assert(!("work" in resume), "lege work hoort te ontbreken");
   assert(!("skills" in resume), "lege skills hoort te ontbreken");
   assert(!("languages" in resume), "lege languages hoort te ontbreken");
+});
+
+function findQuestion(
+  set: ReturnType<typeof defaultQuestions>,
+  qid: string,
+) {
+  for (const step of set.steps) {
+    for (const question of step.questions) {
+      if (question.qid === qid) return question;
+      const children = (question as { questions?: typeof step.questions })
+        .questions ?? [];
+      for (const child of children) {
+        if (child.qid === qid) return child;
+      }
+    }
+  }
+  throw new Error(`vraag '${qid}' ontbreekt in de testfixture`);
+}
+
+Deno.test("toResume: ignores a period that is not a record", () => {
+  const metPeriode: Concept = {
+    ...concept,
+    answers: {
+      ...concept.answers,
+      work: [{ position: "Analist", name: "Acme", period: "2020" }],
+    },
+  };
+  const resume = toResume(metPeriode, questions);
+  const work = resume.work?.[0] as Record<string, unknown>;
+  assertEquals(work.position, "Analist");
+  assert(
+    !("startDate" in work),
+    "a plain period string must not produce a startDate",
+  );
+});
+
+Deno.test("toResume: ignores a photo answer without a file name", () => {
+  const zonderBestand: Concept = {
+    ...concept,
+    answers: { ...concept.answers, "basics.photo": { mime: "image/png" } },
+  };
+  const resume = toResume(zonderBestand, questions);
+  assert(
+    !("image" in resume.basics),
+    "a photo without a file name must not be mapped",
+  );
+});
+
+Deno.test("toResume: ignores a photo question without a map", () => {
+  const set = defaultQuestions();
+  const foto = findQuestion(set, "basics.photo");
+  delete (foto as { map?: string }).map;
+  const resume = toResume(concept, resolveQuestionSet(set, DUTCH_LOCALE));
+  assert(
+    !("image" in resume.basics),
+    "a photo question without a map must not be mapped",
+  );
+});
+
+Deno.test("toResume: falls back when a picklist answer is not an array", () => {
+  const set = defaultQuestions();
+  const label = findQuestion(set, "basics.label");
+  (label as { type: string }).type = QUESTION_TYPE.picklist;
+  const resume = toResume(concept, resolveQuestionSet(set, DUTCH_LOCALE));
+  assertEquals(
+    resume.basics.label,
+    "Analist",
+    "a non-array picklist answer must fall back to the raw value",
+  );
+});
+
+Deno.test("toResume: ignores a plain question without a map", () => {
+  const set = defaultQuestions();
+  const label = findQuestion(set, "basics.label");
+  delete (label as { map?: string }).map;
+  const resume = toResume(concept, resolveQuestionSet(set, DUTCH_LOCALE));
+  assert(
+    !("label" in resume.basics),
+    "a question without a map must not be mapped",
+  );
+});
+
+Deno.test("toResume: ignores a group question without a map", () => {
+  const set = defaultQuestions();
+  const group = findQuestion(set, "work");
+  delete (group as { map?: string }).map;
+  const resume = toResume(concept, resolveQuestionSet(set, DUTCH_LOCALE));
+  assert(
+    !("work" in resume),
+    "a group without a map must not be mapped",
+  );
+});
+
+Deno.test("toResume: skips group entries that are not records", () => {
+  const metTekst: Concept = {
+    ...concept,
+    answers: { ...concept.answers, work: ["losse tekst"] },
+  };
+  const resume = toResume(metTekst, questions);
+  assert(
+    !("work" in resume),
+    "non-record group entries must be skipped",
+  );
 });

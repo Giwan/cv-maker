@@ -14,7 +14,6 @@ import {
 } from "../../question-type.ts";
 import type { AnswerFieldProps } from "../../types/ui/fields.ts";
 import { useStrings } from "../locale-context.ts";
-import { publishVisibilityAnswer } from "./conditional-visibility.ts";
 import { DateField } from "./date-field.tsx";
 import { GroupField } from "./group-field.tsx";
 import { PeriodField } from "./period-field.tsx";
@@ -27,6 +26,8 @@ import { TextareaField } from "./textarea-field.tsx";
 import { TextField } from "./text-field.tsx";
 import { YearField } from "./year-field.tsx";
 import { CardHelp } from "../primitives/card-help.tsx";
+import { NameField } from "./name-field.tsx";
+import { isNameQid } from "../wizard-state.ts";
 
 const ANSWER_FIELD_CHECKS = [
   isText,
@@ -48,7 +49,7 @@ export function isAnswerFieldType(type: unknown): boolean {
 
 export function AnswerField(props: AnswerFieldProps) {
   const strings = useStrings();
-  publishVisibilityAnswer(props.question.qid, props.value);
+  if (isNameQid(props.question.qid)) return <NameField {...props} />;
   if (isTextarea(props.question.type)) return <TextareaField {...props} />;
   if (isYear(props.question.type)) return <YearField {...props} />;
   if (isRadio(props.question.type)) return <RadioField {...props} />;

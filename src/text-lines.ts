@@ -17,3 +17,8 @@ export function newlineTerminatedText(lines: string[]): string {
 export function contentLines(text: string): string[] {
   return splitLines(text).map((line) => line.trim()).filter(hasContent);
 }
+
+export function appendTextLine(text: string, line: string): string {
+  const current = text.trim();
+  return hasContent(current) ? joinLines([current, line]) : line;
+}

@@ -1,4 +1,8 @@
-import type { BUTTON_CLASS, BUTTON_TYPE } from "../../constants/ui.ts";
+import type {
+  ARIA_ROLE,
+  BUTTON_CLASS,
+  BUTTON_TYPE,
+} from "../../constants/ui.ts";
 import type { ComponentChildren, RefObject } from "preact";
 import type {
   CONDITIONAL_VISIBILITY_RULES,
@@ -7,8 +11,16 @@ import type {
 import type { ObjectUrls, PhotoPort } from "../application.ts";
 import type { ResolvedOption } from "../locale.ts";
 import type { ResolvedQuestion } from "../questions.ts";
+import type { CardTitleProps } from "./primitives.ts";
 
 export type SetAnswer = (qid: string, value: unknown) => void;
+
+export interface NameParts {
+  first: string;
+  last: string;
+}
+
+export type NamePart = keyof NameParts;
 
 export interface AnswerFieldProps {
   question: ResolvedQuestion;
@@ -16,11 +28,42 @@ export interface AnswerFieldProps {
   onAnswer: SetAnswer;
   scope?: string;
   photo?: PhotoServices;
+  contact?: boolean;
+}
+
+export type NameFieldProps = AnswerFieldProps;
+
+export interface NameInputProps {
+  id: string;
+  label: string;
+  iconPath: string;
+  autocomplete: string;
+  value: string;
+  describedBy?: string;
+  inputMode?: ResolvedQuestion["inputMode"];
+  maxLength?: number;
+  onInput: (event: Event) => void;
+  onBlur: () => void;
+}
+
+export interface QuickAddProps {
+  qid: string;
+  value: string;
+  maxLength?: number;
+  onAnswer: SetAnswer;
+}
+
+export interface QuickAddSuggestionProps {
+  suggestion: string;
+  disabled: boolean;
+  onSelect: (suggestion: string) => void;
 }
 
 export interface PhotoServices {
   port: PhotoPort;
   urls: ObjectUrls;
+  photoHidden?: boolean;
+  onPhotoHiddenChange?: (hidden: boolean) => void;
 }
 
 export interface PhotoFieldProps extends AnswerFieldProps {
@@ -37,11 +80,53 @@ export interface FieldCardProps {
   filled: boolean;
   requiredError?: boolean;
   scope?: string;
+  inGroup?: boolean;
+  contact?: boolean;
+  span?: number;
   children: ComponentChildren;
+}
+
+export interface FieldTitleProps {
+  question: ResolvedQuestion;
+  titleId: string;
+  hidden?: boolean;
+  as?: CardTitleProps["as"];
+}
+
+export interface StandardCardHeadProps extends FieldTitleProps {
+  filled: boolean;
+  helpId: string;
+}
+
+export interface FieldCardHeaderProps extends StandardCardHeadProps {
+  grouped: boolean;
+  inGroup: boolean;
+  contact?: boolean;
+}
+
+export interface ContactCardHeadProps extends FieldTitleProps {
+  helpId: string;
+}
+
+export interface IconFieldLabelProps {
+  id: string;
+  label: string;
+  iconPath: string;
+}
+
+export interface TextFieldLabelProps {
+  question: ResolvedQuestion;
+  inputId: string;
+  contact?: boolean;
+}
+
+export interface CardCheckStatusProps {
+  filled: boolean;
 }
 
 export interface FieldHelpProps {
   help?: string | null;
+  id?: string;
 }
 
 export interface RequiredIndicationProps {
@@ -97,6 +182,31 @@ export interface PhotoRemoveButtonProps {
   onRemove(): void;
 }
 
+export interface PhotoSummaryProps {
+  visible: boolean;
+  question: ResolvedQuestion;
+  inputId: string;
+  helpId: string;
+}
+
+export interface PhotoVisibilityButtonProps {
+  visible: boolean;
+  hidden: boolean;
+  onToggle(): void;
+}
+
+export interface ChoosePhotoButtonProps {
+  visible: boolean;
+  id: string;
+  onChoose(): void;
+}
+
+export interface StandardPhotoRemoveProps {
+  visible: boolean;
+  file: string | null;
+  onRemove(): void;
+}
+
 export interface PhotoErrorProps {
   error: string | null;
   loadFailed: boolean;
@@ -147,25 +257,28 @@ export interface ChoiceInputProps {
   value?: string;
   checked: boolean;
   disabled?: boolean;
+  ariaLabel?: string;
   ariaLabelledby?: string;
   onSelect?: () => void;
   onToggle?: (checked: boolean) => void;
   onClickToggle?: () => void;
 }
 
-export type TextButtonVariant = keyof typeof BUTTON_CLASS;
+export type ButtonVariant = keyof typeof BUTTON_CLASS;
 
-export type TextButtonVariantProps = Omit<TextButtonProps, "className">;
+export type ButtonVariantProps = Omit<ButtonProps, "variant">;
 
-export interface TextButtonProps {
+export interface ButtonProps {
   type?: (typeof BUTTON_TYPE)[keyof typeof BUTTON_TYPE];
   id?: string;
   className?: string;
-  variant?: TextButtonVariant;
+  variant?: ButtonVariant;
   iconPath?: string;
   iconSize?: number;
   label: string;
   ariaLabel?: string;
+  ariaHaspopup?: typeof ARIA_ROLE.dialog;
+  ariaPressed?: boolean;
   disabled?: boolean;
   current?: boolean;
   currentPage?: boolean;
@@ -189,9 +302,17 @@ export interface PeriodEndpointFieldProps {
   baseId: string;
   titleId: string;
   label: string;
+  iconPath: string;
   endpoint: PeriodEndpointDraft;
-  disabled?: boolean;
+  hidden?: boolean;
   onChange: (next: PeriodEndpointDraft) => void;
+}
+
+export interface PeriodHedenFieldProps {
+  id: string;
+  titleId: string;
+  checked: boolean;
+  onToggle: (checked: boolean) => void;
 }
 
 export interface LocalMirror<T> {
@@ -231,5 +352,21 @@ export interface GroupChildCardProps {
   entry: unknown;
   index: number;
   scope: string;
+  columns: number;
+  onWrite: GroupWriteAnswer;
+}
+
+export interface GroupChildRun {
+  key: string;
+  rowGroup?: string;
+  questions: ResolvedQuestion[];
+}
+
+export interface GroupChildRunProps {
+  run: GroupChildRun;
+  entry: unknown;
+  index: number;
+  scope: string;
+  columns: number;
   onWrite: GroupWriteAnswer;
 }

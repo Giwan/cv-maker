@@ -3,7 +3,7 @@ import type { Dispatch, StateUpdater } from "preact/hooks";
 import type { StoredDraftSummary } from "../browser-storage.ts";
 import type { ConceptFile, DecodedCvPdf } from "../session.ts";
 import type { UnknownSetQuestionCompatibility } from "../question-compatibility.ts";
-import type { TextButtonVariant } from "./fields.ts";
+import type { ButtonVariant } from "./fields.ts";
 
 export interface StartPort {
   loadConcept(): Promise<ConceptFile | null>;
@@ -61,7 +61,7 @@ export interface PendingPdfImport {
 
 export interface PdfOpenButtonProps {
   label: string;
-  variant?: TextButtonVariant;
+  variant?: ButtonVariant;
   iconPath?: string;
   onOpenPdf: (bytes: Uint8Array) => Promise<void>;
 }
@@ -84,17 +84,15 @@ export interface StartHeaderProps {
   webRuntime: boolean;
 }
 
-export type LauncherCardTone = "primary" | "gold";
-
-export interface LauncherCardProps {
-  tone: LauncherCardTone;
-  eyebrow: string;
-  title: string;
+export interface LauncherChoiceProps {
   iconPath: string;
-  children: ComponentChildren;
+  title: string;
+  body: string;
+  action: ComponentChildren;
+  hint?: ComponentChildren;
 }
 
-export interface NewCvCardProps {
+export interface NewCvChoiceProps {
   stepCount?: number;
   onActivate(): void;
 }
@@ -103,7 +101,7 @@ export interface StepCountHintProps {
   stepCount?: number;
 }
 
-export interface OpenPdfCardProps {
+export interface OpenPdfChoiceProps {
   onOpenPdf: StartScreenProps["onOpenPdf"];
 }
 
@@ -111,17 +109,19 @@ export interface ReadOnlyLauncherProps {
   onTakeOver?: StartScreenProps["onTakeOver"];
 }
 
-export interface FactItemProps {
-  iconPath: string;
-  title: string;
-  children: ComponentChildren;
+export interface LauncherChoicesProps {
+  readOnly: boolean;
+  stepCount?: number;
+  onNew: NewCvChoiceProps["onActivate"];
+  onOpenPdf: StartScreenProps["onOpenPdf"];
+  onTakeOver?: StartScreenProps["onTakeOver"];
 }
 
 export interface PrivacyLinkProps {
   href?: string;
 }
 
-export interface ReassuranceStripProps {
+export interface PrivacyNoteProps {
   siteHref?: string;
 }
 
@@ -133,6 +133,7 @@ export interface LegacyResumeCardProps {
 
 export interface StoredDraftCardProps {
   draft: StoredDraftSummary;
+  position: number;
   readOnly: boolean;
   onResume: StartScreenProps["onResume"];
   onDiscard(draftId: string): void;
@@ -141,6 +142,7 @@ export interface StoredDraftCardProps {
 export interface StoredDraftActionsProps {
   readOnly: boolean;
   draftId: string;
+  position: number;
   onResume(draftId?: string): Promise<void> | void;
   onDiscard(draftId: string): void;
 }

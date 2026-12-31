@@ -7,6 +7,7 @@ import {
   flushEffects,
   renderInto,
   rootOf,
+  stubPdfExportRun,
 } from "./preact-harness.ts";
 import {
   fixtureConcept,
@@ -81,6 +82,7 @@ function previewHarness(
         h(PreviewScreen as never, {
           concept,
           preview,
+          exportRun: stubPdfExportRun(),
           onBack: () => backs.push(1),
         }),
       ]) as never,
@@ -235,7 +237,12 @@ Deno.test("preact preview integration: a draft with answers renders a real decod
   const doc = createPreactDocument();
   const body = renderInto(
     doc,
-    h(PreviewScreen as never, { concept, preview, onBack: () => {} }) as never,
+    h(PreviewScreen as never, {
+      concept,
+      preview,
+      exportRun: stubPdfExportRun(),
+      onBack: () => {},
+    }) as never,
   );
   await flushEffects();
   const frame = must(body.querySelector("iframe.preview-frame"), "frame");

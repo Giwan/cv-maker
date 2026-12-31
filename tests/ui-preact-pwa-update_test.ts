@@ -161,7 +161,7 @@ Deno.test("de updatemelding toont geen pdf-actie zonder antwoorden", async () =>
   await clickIn(buttonWithText(root, UI_NL_NL.pwa.refreshAction));
 
   assertEquals(calls.applied, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("de updatemelding verbergt de pdf-actie zonder exportservice", () => {
@@ -199,7 +199,7 @@ Deno.test("pdf opslaan vanuit de updatemelding ververst niet meteen", async () =
 
   assertEquals(calls.applied, 1);
   assert(
-    !root.querySelector('[role="dialog"]'),
+    !root.querySelector("dialog"),
     "Er mag geen bevestiging openen",
   );
 });
@@ -212,7 +212,7 @@ Deno.test("verversen met niet-geexporteerde antwoorden vraagt eerst om bevestigi
   await clickIn(refresh);
 
   const dialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "bevestigingsdialoog",
   );
   assertIncludes(dialog.textContent ?? "", UI_NL_NL.pwa.confirmMessage);
@@ -236,7 +236,7 @@ Deno.test("opslaan en verversen in de bevestiging exporteert eerst de pdf", asyn
   await clickIn(refresh);
 
   const dialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "bevestigingsdialoog",
   );
   const saveAndRefresh = buttonWithText(dialog, UI_NL_NL.pwa.confirmSaveLabel);
@@ -258,7 +258,7 @@ Deno.test("een gestarte browserdownload ververst pas nadat de gebruiker het kan 
   await clickIn(refresh);
 
   const dialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "bevestigingsdialoog",
   );
   const save = buttonWithText(dialog, UI_NL_NL.pwa.saveAction);
@@ -271,7 +271,7 @@ Deno.test("een gestarte browserdownload ververst pas nadat de gebruiker het kan 
 
   assertEquals(exportCalls.exports.length, 1);
   assertEquals(calls.applied, 0);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
   assertIncludes(root.textContent ?? "", UI_NL_NL.pwa.exportedBody);
   assertEquals(
     focusedInHarness()?.textContent.trim(),
@@ -283,7 +283,7 @@ Deno.test("een gestarte browserdownload ververst pas nadat de gebruiker het kan 
   await clickIn(verifiedRefresh);
 
   assertEquals(calls.applied, 1);
-  assertEquals(root.querySelector('[role="dialog"]'), null);
+  assertEquals(root.querySelector("dialog"), null);
 });
 
 Deno.test("een mislukte export in de bevestiging ververst niet", async () => {
@@ -296,7 +296,7 @@ Deno.test("een mislukte export in de bevestiging ververst niet", async () => {
   await clickIn(refresh);
 
   const dialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "bevestigingsdialoog",
   );
   const saveAndRefresh = buttonWithText(dialog, UI_NL_NL.pwa.confirmSaveLabel);
@@ -305,7 +305,7 @@ Deno.test("een mislukte export in de bevestiging ververst niet", async () => {
 
   assertEquals(calls.applied, 0);
   const openDialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "open bevestigingsdialoog",
   );
   assertIncludes(openDialog.textContent, "Opslaan mislukt");
@@ -321,7 +321,7 @@ Deno.test("een geannuleerde export in de bevestiging geeft neutrale feedback", a
   await clickIn(refresh);
 
   const dialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "bevestigingsdialoog",
   );
   const saveAndRefresh = buttonWithText(dialog, UI_NL_NL.pwa.confirmSaveLabel);
@@ -330,7 +330,7 @@ Deno.test("een geannuleerde export in de bevestiging geeft neutrale feedback", a
 
   assertEquals(calls.applied, 0);
   const openDialog = must(
-    root.querySelector('[role="dialog"]'),
+    root.querySelector("dialog"),
     "open bevestigingsdialoog",
   );
   assertIncludes(

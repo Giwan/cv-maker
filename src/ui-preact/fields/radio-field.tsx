@@ -1,6 +1,9 @@
 import { RADIO_ID_PREFIX } from "../../constants/fields.ts";
-import { ARIA_ROLE } from "../../constants/ui.ts";
+import { ANSWER_NO, ANSWER_YES } from "../../constants/answers.ts";
+import { ARIA_ROLE, UI_CLASS } from "../../constants/ui.ts";
 import { orEmpty } from "../../guards.ts";
+import { isYes } from "../../answer-flags.ts";
+import { hasSwitchVariant } from "../../question-defaults.ts";
 import { withValue } from "../dom-events.ts";
 import type {
   AnswerFieldProps,
@@ -8,8 +11,15 @@ import type {
 } from "../../types/ui/fields.ts";
 import { CvText } from "../cv-text.tsx";
 import { Choices } from "../primitives/choices.tsx";
+import { CheckboxInput } from "../primitives/checkbox-input.tsx";
 import { RadioInput } from "../primitives/radio-input.tsx";
-import { cardTitleId, prefixedFieldId, slug } from "./field-identity.ts";
+import {
+  cardTitleId,
+  fieldInputId,
+  helpDescribedBy,
+  prefixedFieldId,
+  slug,
+} from "./field-identity.ts";
 import { isCurrentOption } from "./option-match.ts";
 import { stringValue } from "./string-value.ts";
 
@@ -34,7 +44,7 @@ function RadioOption(
   );
 }
 
-export function RadioField(
+function RadioChoices(
   { question, value, onAnswer, scope = "" }: AnswerFieldProps,
 ) {
   const name = prefixedFieldId(RADIO_ID_PREFIX, scope, question.qid);
@@ -49,6 +59,7 @@ export function RadioField(
     <Choices
       role={ARIA_ROLE.radiogroup}
       labelledBy={cardTitleId(scope, question.qid)}
+      describedBy={helpDescribedBy(question, scope)}
     >
       {orEmpty(question.options).map((option) => (
         <RadioOption
@@ -62,4 +73,33 @@ export function RadioField(
       ))}
     </Choices>
   );
+}
+
+function switchAnswer(checked: boolean): string {
+  return checked ? ANSWER_YES : ANSWER_NO;
+}
+
+function YesNoSwitch(
+  { question, value, onAnswer, scope = "" }: AnswerFieldProps,
+) {
+  const id = fieldInputId(scope, question.qid);
+  const toggle = (checked: boolean) =>
+    onAnswer(question.qid, switchAnswer(checked));
+
+  return (
+    <label class={UI_CLASS.yesNoSwitch} for={id}>
+      <CheckboxInput
+        id={id}
+        checked={isYes(value)}
+        ariaLabelledby={cardTitleId(scope, question.qid)}
+        onToggle={toggle}
+      />
+      <span class={UI_CLASS.yesNoSwitchTrack} aria-hidden="true" />
+    </label>
+  );
+}
+
+export function RadioField(props: AnswerFieldProps) {
+  if (hasSwitchVariant(props.question)) return <YesNoSwitch {...props} />;
+  return <RadioChoices {...props} />;
 }

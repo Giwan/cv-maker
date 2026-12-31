@@ -10,6 +10,7 @@ import type {
 import type { ConceptFile } from "../session.ts";
 import type { UiStrings } from "../locale.ts";
 import type { ExportServices, FinishServices, PdfExportRun } from "./export.ts";
+import type { PreviewPanel } from "./panels.ts";
 
 export interface PreviewServices {
   port: PdfRenderPort;
@@ -20,6 +21,7 @@ export interface PreviewScreenProps {
   concept: ConceptFile;
   preview: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoPort?: PhotoPort;
   onBack: () => void;
@@ -33,6 +35,7 @@ export interface LivePreviewRailProps {
   panelRef: RefObject<HTMLElement>;
   closeRef: RefObject<HTMLButtonElement>;
   onRequestClose: () => void;
+  panelKeyDown: PreviewPanel["panelKeyDown"];
 }
 
 export interface PreviewOverlayInput {
@@ -53,6 +56,11 @@ export interface PreviewRailWidthInput {
 export interface PreviewRailDrag {
   startClientX: number;
   startWidth: number;
+}
+
+export interface ActivePreviewRailDrag extends PreviewRailDrag {
+  moveResize: (event: PointerEvent) => void;
+  endResize: () => void;
 }
 
 export interface PreviewRailSize {
@@ -123,15 +131,6 @@ export interface PreviewErrorProps {
   onBack: () => void;
 }
 
-export interface ExportStatusProps {
-  status?: string | null;
-  succeeded: boolean;
-}
-
-export interface FinishCheckHintProps {
-  visible: boolean;
-}
-
 export interface FinishHintProps {
   hint?: string | null;
 }
@@ -158,10 +157,6 @@ export interface ExportActionProps {
   onExport(): void;
 }
 
-export interface ExportErrorNoticeProps {
-  error?: string | null;
-}
-
 export interface PreviewActionBarProps {
   concept: ConceptFile;
   exportServices?: ExportServices;
@@ -175,6 +170,7 @@ export interface PreviewReadyProps {
   pageCount: number;
   concept: ConceptFile;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoMissing: boolean;
   onBack: () => void;

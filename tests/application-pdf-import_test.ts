@@ -77,6 +77,18 @@ Deno.test("pdf-import: without a photo port the photo is not persisted but the i
   assertEquals(concept.answers[QID.name], "Ada Example");
 });
 
+Deno.test("pdf-import: a hidden PDF without its attachment clears the unavailable photo answer", async () => {
+  const base = fixtureConcept();
+  const source = { ...base, ui: { ...base.ui, photoHidden: true } };
+  const bytes = await pdfWithConcept(source);
+
+  const concept = await importPdfDraft(bytes);
+
+  assertEquals(concept.answers[QID.photo], undefined);
+  assertEquals(concept.ui.photoHidden, true);
+  assertEquals(source.answers[QID.photo], base.answers[QID.photo]);
+});
+
 Deno.test("pdf-import: random bytes fail as an invalid pdf", async () => {
   const message = await errorMessage(() =>
     importPdfDraft(new Uint8Array([1, 2, 3, 4]))

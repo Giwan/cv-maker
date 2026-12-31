@@ -153,7 +153,7 @@ function languagesGroup(): Question {
       textQuestion("language", "Taal", "language"),
       {
         qid: "level",
-        type: QUESTION_TYPE.rating,
+        type: QUESTION_TYPE.select,
         label: "Niveau",
         map: "fluency",
         options: ["Basis", "Redelijk", "Goed", "Zeer goed", "Moedertaal"],

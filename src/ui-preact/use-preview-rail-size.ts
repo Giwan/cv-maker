@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { DOM_EVENT } from "../constants/dom-events.ts";
-import { PREVIEW_RAIL_WIDTH_STORAGE_KEY } from "../constants/preview.ts";
+import {
+  PREVIEW_RAIL_WIDTH_PROPERTY,
+  PREVIEW_RAIL_WIDTH_STORAGE_KEY,
+} from "../constants/preview.ts";
 import { FALLBACK_VIEWPORT_WIDTH_PX } from "../constants/ui.ts";
 import { isPresent, orElse } from "../guards.ts";
-import type { PreviewRailDrag, PreviewRailSize } from "../types/ui/preview.ts";
+import type {
+  ActivePreviewRailDrag,
+  PreviewRailSize,
+} from "../types/ui/preview.ts";
 import { readLocalItem, writeLocalItem } from "./local-storage.ts";
 import {
   clampPreviewRailWidth,
@@ -28,12 +34,23 @@ function captureDragPointer(
   element?.setPointerCapture?.(pointerId);
 }
 
+function sharePreviewRailWidth(width: number): void {
+  document.documentElement.style.setProperty(
+    PREVIEW_RAIL_WIDTH_PROPERTY,
+    `${width}px`,
+  );
+}
+
+function releasePreviewRailWidth(): void {
+  document.documentElement.style.removeProperty(PREVIEW_RAIL_WIDTH_PROPERTY);
+}
+
 export function usePreviewRailSize(): PreviewRailSize {
   const [preferred, setPreferred] = useState<number | null>(() =>
     storedPreviewRailWidth(readLocalItem(PREVIEW_RAIL_WIDTH_STORAGE_KEY))
   );
   const [viewport, setViewport] = useState(viewportWidth);
-  const dragRef = useRef<PreviewRailDrag | null>(null);
+  const dragRef = useRef<ActivePreviewRailDrag | null>(null);
   const separatorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -45,6 +62,11 @@ export function usePreviewRailSize(): PreviewRailSize {
 
   const bounds = previewRailWidthBounds(viewport);
   const width = previewRailWidth({ preferred, viewportWidth: viewport });
+
+  useEffect(() => {
+    sharePreviewRailWidth(width);
+    return releasePreviewRailWidth;
+  }, [width]);
 
   const commitWidth = (next: number) => {
     const clamped = clampPreviewRailWidth(next, viewportWidth());
@@ -59,16 +81,25 @@ export function usePreviewRailSize(): PreviewRailSize {
   };
 
   const endResize = () => {
+    const drag = dragRef.current;
     dragRef.current = null;
-    document.removeEventListener(DOM_EVENT.pointermove, moveResize);
-    document.removeEventListener(DOM_EVENT.pointerup, endResize);
-    document.removeEventListener(DOM_EVENT.pointercancel, endResize);
+    if (!isPresent(drag)) return;
+    document.removeEventListener(DOM_EVENT.pointermove, drag.moveResize);
+    document.removeEventListener(DOM_EVENT.pointerup, drag.endResize);
+    document.removeEventListener(DOM_EVENT.pointercancel, drag.endResize);
   };
+
+  useEffect(() => endResize, []);
 
   const beginResize = (event: PointerEvent) => {
     if (isPresent(dragRef.current)) return;
     event.preventDefault();
-    dragRef.current = { startClientX: event.clientX, startWidth: width };
+    dragRef.current = {
+      startClientX: event.clientX,
+      startWidth: width,
+      moveResize,
+      endResize,
+    };
     captureDragPointer(separatorRef.current, event.pointerId);
     document.addEventListener(DOM_EVENT.pointermove, moveResize);
     document.addEventListener(DOM_EVENT.pointerup, endResize);

@@ -50,10 +50,17 @@ writes; OS/browser traces are honestly excluded above.
 
 ¹ App files means HTML/JS/CSS/icons/manifest.
 
-One non-draft write exists outside this matrix: the wide preview rail's width
-persists in `localStorage` (`preview-rail-width`) as a UI preference through
-`src/ui-preact/local-storage.ts`. It holds no personal data and is not covered
-by the draft consent flow.
+### Browser persistence policy
+
+Draft answers and photos may persist only in the IndexedDB draft store after
+explicit consent. Only `src/runtime/browser/browser-draft-store.ts` touches
+IndexedDB; cookies and `sessionStorage` are not used.
+
+One non-draft exception exists: the wide preview rail's width persists in
+`localStorage` (`preview-rail-width`) as a UI preference through
+`src/ui-preact/local-storage.ts`. It holds no personal data and is outside the
+draft consent flow. This exception does not permit persisting answers, photos or
+locale selection. `tests/conventions_test.ts` pins the storage API owners.
 
 ### PDF attachments 📄
 
@@ -283,10 +290,8 @@ Deployment details of the dedicated custom domain remain owner actions (see
   (`src/store/concept.ts`, `src/store/photos.ts`), cleared only after explicit
   finish/close choices. Deliberate desktop behaviour, not a browser consent
   bypass.
-- Browser: memory is the default; IndexedDB writes happen only through
-  `src/runtime/browser/browser-draft-store.ts` after explicit opt-in. The source
-  scan pins that no localStorage, sessionStorage or cookies are used and that
-  only that file touches IndexedDB.
+- Browser storage API ownership and its non-personal preference exception follow
+  the [browser persistence policy](#browser-persistence-policy).
 - `beforeunload` flushing is best-effort only; persistence happens during
   interaction via debounce and step-change saves
   (`src/application/save-coordinator.ts`).

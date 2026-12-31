@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClearCV — Button Components</title>
+    <script
+      src="https://app-companion-430619.appspot.com/static/cdn/v1/tailwindcss-play.js"
+      data-stitch-cdn-src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "mac-bg": "#F5F5F7",
+            "mac-surface": "#FFFFFF",
+            "mac-border": "#DCDCE0",
+            "mac-input-border": "#8E8E93",
+            "mac-text": "#1D1D1F",
+            "mac-text-secondary": "#4A4A50",
+            "mac-blue": "#0052A3",
+            "mac-blue-hover": "#003E7E",
+            "mac-blue-tint": "#E6F0FA",
+            "mac-red": "#B41B1B",
+            "mac-red-tint": "#FDE8E8",
+            "mac-segmented": "#E3E3E8",
+            "pdf-toolbar": "#2A2A2E",
+            "pdf-border": "#45474A",
+            "pdf-text": "#F1F3F4",
+          },
+          fontFamily: {
+            "display": [
+              '"Inter"',
+              "-apple-system",
+              "BlinkMacSystemFont",
+              "sans-serif",
+            ],
+            "body": [
+              '"Inter"',
+              "-apple-system",
+              "BlinkMacSystemFont",
+              "sans-serif",
+            ],
+            "mono": ['"JetBrains Mono"', "monospace"],
+          },
+          fontSize: {
+            "display-lg": ["22px", {
+              lineHeight: "28px",
+              letterSpacing: "-0.02em",
+              fontWeight: "700",
+            }],
+            "title-md": ["14px", {
+              lineHeight: "20px",
+              letterSpacing: "-0.01em",
+              fontWeight: "600",
+            }],
+            "body-md": ["13px", {
+              lineHeight: "19px",
+              letterSpacing: "0em",
+              fontWeight: "400",
+            }],
+            "label-md": ["13px", {
+              lineHeight: "18px",
+              letterSpacing: "0em",
+              fontWeight: "500",
+            }],
+            "label-sm": ["12px", {
+              lineHeight: "16px",
+              letterSpacing: "0.01em",
+              fontWeight: "500",
+            }],
+          },
+          borderRadius: {
+            "sm": "6px",
+            "DEFAULT": "8px",
+            "md": "10px",
+            "full": "9999px",
+          },
+        },
+      },
+    };
+    </script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap"
+      rel="stylesheet">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block"
+      rel="stylesheet">
+    <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    </style>
+  </head>
+  <body class="bg-mac-surface text-mac-text font-body antialiased p-8">
+    <div class="flex flex-col gap-6">
+      <!-- Header -->
+      <div
+        class="flex items-start justify-between gap-4 pb-5 border-b border-mac-border">
+        <div>
+          <h1
+            class="font-display text-display-lg text-mac-text">Button Components</h1>
+          <p class="text-body-md text-mac-text-secondary mt-1">
+          Consistent 44px minimum touch targets, clear verb labels, and one primary blue action per view.
+        </p>
+        </div>
+        <span
+          class="font-mono text-[11px] text-mac-text-secondary bg-mac-bg border border-mac-border px-2.5 py-1 rounded-sm shrink-0">
+        min-h: 44px · radius: 8px
+      </span>
+      </div>
+
+      <!-- 1. Primary -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 class="font-display text-title-md text-mac-text">Primary</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">Single main action per screen (Save PDF, Next)</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Default</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded bg-mac-blue text-mac-surface text-label-md hover:bg-mac-blue-hover shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]"
+                aria-hidden="true">download</span>
+              <span>Save PDF</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Hover</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded bg-mac-blue-hover text-mac-surface text-label-md shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span>Next: Education</span>
+              <span class="material-symbols-outlined text-[16px]"
+                aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Disabled</span>
+            <button type="button" disabled
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded border border-mac-border bg-mac-bg text-mac-text-secondary text-label-md opacity-60 cursor-not-allowed">
+              <span>Save PDF</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Secondary -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 class="font-display text-title-md text-mac-text">Secondary</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">Step navigation &amp; supporting controls</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Default</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded bg-mac-surface border border-mac-input-border text-mac-text text-label-md hover:bg-mac-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]"
+                aria-hidden="true">chevron_left</span>
+              <span>Previous</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Hover</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded bg-mac-bg border border-mac-input-border text-mac-text text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]"
+                aria-hidden="true">visibility</span>
+              <span>Show A4 Preview</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Disabled</span>
+            <button type="button" disabled
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded bg-mac-bg border border-mac-border text-mac-text-secondary text-label-md opacity-60 cursor-not-allowed">
+              <span class="material-symbols-outlined text-[16px]"
+                aria-hidden="true">chevron_left</span>
+              <span>Previous</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Tinted & Audio -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="font-display text-title-md text-mac-text">Tinted &amp; Audio Assist</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">In-page additions &amp; Listen toggle (rounded-full)</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Tinted Add</span>
+            <button type="button"
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-mac-blue-tint text-mac-blue text-label-md hover:bg-mac-blue hover:text-mac-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]"
+                aria-hidden="true">add</span>
+              <span>Add another job</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col items-start gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Listen (Idle)</span>
+            <button type="button" aria-label="Listen to instructions"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-mac-blue-tint text-mac-blue hover:bg-mac-blue hover:text-mac-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[20px]"
+                aria-hidden="true">volume_up</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col items-start gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Listen (Active)</span>
+            <button type="button" aria-pressed="true"
+              aria-label="Stop listening"
+              class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-mac-blue text-mac-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[20px]"
+                aria-hidden="true">stop</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Destructive & Ghost -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="font-display text-title-md text-mac-text">Destructive &amp; Ghost</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">Calm at rest; red tint only on hover or focus</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Default</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded text-mac-text-secondary hover:text-mac-red hover:bg-mac-red-tint text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-red focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]"
+                aria-hidden="true">delete</span>
+              <span>Remove</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span class="text-label-sm text-mac-text-secondary">Hover</span>
+            <button type="button"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 rounded text-mac-red bg-mac-red-tint text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-red focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[18px]"
+                aria-hidden="true">delete</span>
+              <span>Remove</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Icon & PDF Toolbar -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="font-display text-title-md text-mac-text">Icon &amp; PDF Toolbar</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">44px on surface · 36px inside PDF chrome</span>
+        </div>
+        <div class="flex flex-wrap items-end gap-6">
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Close / Dismiss</span>
+            <button type="button" aria-label="Close dialog"
+              class="min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center text-mac-text-secondary hover:bg-mac-bg hover:text-mac-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-2 transition-colors motion-reduce:transition-none cursor-pointer">
+              <span class="material-symbols-outlined text-[20px]"
+                aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">PDF Viewer Controls</span>
+            <div
+              class="inline-flex items-center gap-1 bg-pdf-toolbar border border-pdf-border rounded px-2 py-1">
+              <button type="button" aria-label="Zoom out"
+                class="min-w-[36px] min-h-[36px] rounded-sm inline-flex items-center justify-center text-pdf-text hover:bg-pdf-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pdf-text focus-visible:ring-offset-1 focus-visible:ring-offset-pdf-toolbar transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]"
+                  aria-hidden="true">remove</span>
+              </button>
+              <span
+                class="px-1.5 font-mono text-[11px] text-pdf-text tabular-nums">100%</span>
+              <button type="button" aria-label="Zoom in"
+                class="min-w-[36px] min-h-[36px] rounded-sm inline-flex items-center justify-center text-pdf-text hover:bg-pdf-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pdf-text focus-visible:ring-offset-1 focus-visible:ring-offset-pdf-toolbar transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]"
+                  aria-hidden="true">add</span>
+              </button>
+              <span class="w-px h-4 bg-pdf-border mx-0.5"
+                aria-hidden="true"></span>
+              <button type="button" aria-label="Download PDF"
+                class="min-w-[36px] min-h-[36px] rounded-sm inline-flex items-center justify-center text-pdf-text hover:bg-pdf-border/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pdf-text focus-visible:ring-offset-1 focus-visible:ring-offset-pdf-toolbar transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]"
+                  aria-hidden="true">download</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Segmented Control -->
+      <section class="flex flex-col gap-3 pb-5 border-b border-mac-border">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="font-display text-title-md text-mac-text">Segmented Control</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">Header language switch (36px inner items)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-6">
+          <div
+            class="inline-flex items-center p-1 rounded bg-mac-segmented border border-mac-input-border/40"
+            role="group" aria-label="Language">
+            <button type="button" aria-pressed="false"
+              class="min-h-[36px] px-3 py-1.5 rounded-sm text-label-md text-mac-text-secondary hover:text-mac-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-1 transition-colors motion-reduce:transition-none cursor-pointer">
+            Nederlands
+          </button>
+            <button type="button" aria-pressed="true"
+              class="min-h-[36px] px-3 py-1.5 rounded-sm bg-mac-surface text-mac-text shadow-sm text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mac-blue focus-visible:ring-offset-1 transition-colors motion-reduce:transition-none cursor-pointer">
+            English
+          </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Left Sidebar Links & Utility Buttons -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="font-display text-title-md text-mac-text">Left Sidebar Links &amp; Utility Buttons</h2>
+          <span
+            class="font-mono text-[11px] text-mac-text-secondary">End-to-end 240px width · radius: 0px · inset focus ring</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+          <!-- Step Links -->
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Step Navigation Links (Completed &amp; Active)</span>
+            <div
+              class="w-[240px] bg-mac-bg border-r border-mac-border py-3 flex flex-col gap-1">
+              <a href="#step-completed"
+                class="flex items-center justify-between gap-2 w-full min-h-[44px] px-6 py-2 rounded-none text-mac-text hover:bg-mac-surface/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mac-blue transition-colors motion-reduce:transition-none">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <span
+                    class="material-symbols-outlined text-[18px] text-mac-text-secondary shrink-0"
+                    aria-hidden="true">person</span>
+                  <span
+                    class="text-body-md text-mac-text">Contact details</span>
+                </span>
+                <span
+                  class="material-symbols-outlined text-[16px] text-mac-blue shrink-0"
+                  style="font-variation-settings: 'FILL' 1;"
+                  aria-hidden="true">check_circle</span>
+              </a>
+
+              <a href="#step-active" aria-current="step"
+                class="flex items-center justify-between gap-2 w-full min-h-[44px] px-6 py-2 rounded-none bg-mac-blue text-mac-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mac-surface transition-colors motion-reduce:transition-none">
+                <span class="flex items-center gap-2.5 min-w-0">
+                  <span
+                    class="material-symbols-outlined text-[18px] text-mac-surface shrink-0"
+                    aria-hidden="true">task_alt</span>
+                  <span
+                    class="font-display text-title-md text-mac-surface">Finish</span>
+                </span>
+                <span
+                  class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-mac-surface text-mac-blue font-mono text-[10px] font-bold shrink-0"
+                  aria-hidden="true">7</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Utility Buttons -->
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="text-label-sm text-mac-text-secondary">Utility Buttons (Neutral, Blue Action, Destructive)</span>
+            <div
+              class="w-[240px] bg-mac-bg border-r border-mac-border py-3 flex flex-col gap-1">
+              <button type="button"
+                class="flex items-center justify-between gap-2 w-full min-h-[44px] px-6 py-2 rounded-none text-mac-text hover:bg-mac-surface text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mac-blue transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="material-symbols-outlined text-[17px] text-mac-text-secondary"
+                    aria-hidden="true">palette</span>
+                  <span>Template</span>
+                </span>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-sm bg-mac-surface border border-mac-border text-[11px] text-mac-text-secondary">Navy</span>
+              </button>
+
+              <button type="button"
+                class="flex items-center gap-2.5 w-full min-h-[44px] px-6 py-2 rounded-none text-mac-blue hover:bg-mac-surface text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mac-blue transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]"
+                  aria-hidden="true">bookmark_add</span>
+                <span>Save on this device</span>
+              </button>
+
+              <button type="button"
+                class="flex items-center gap-2.5 w-full min-h-[44px] px-6 py-2 rounded-none text-mac-text-secondary hover:text-mac-red hover:bg-mac-red-tint text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-mac-red transition-colors motion-reduce:transition-none cursor-pointer">
+                <span class="material-symbols-outlined text-[17px]"
+                  aria-hidden="true">refresh</span>
+                <span>Start over</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

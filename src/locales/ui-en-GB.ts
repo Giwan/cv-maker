@@ -1,4 +1,5 @@
 import { TEMPLATE_ID } from "../constants/templates.ts";
+import { QID } from "../constants/qids.ts";
 import { PERSISTENCE_KIND } from "../constants/browser-storage.ts";
 import { UI_ERROR } from "../constants/errors.ts";
 import { BRITISH_ENGLISH_LOCALE } from "../constants/locale.ts";
@@ -27,44 +28,48 @@ function storedAtText(updated: string): string {
   return `Last saved on ${updated}.`;
 }
 
+function optionIndexText(index: number): string {
+  return `Option ${index + 1}`;
+}
+
+function optionLocaleText(index: number, localeName: string): string {
+  return `${optionIndexText(index)} — ${localeName}`;
+}
+
 export const UI_EN_GB: UiStrings = {
   common: {
     cancel: CANCEL,
     skipLink: "Skip to content",
     siteLink: "Back to the website",
+    listenInstructions: "Listen to instructions",
   },
   start: {
     heading: "Get started with your CV",
     subtitle:
-      "Create a new CV or continue with an existing CV you saved earlier as a PDF. Everything stays on your own device.",
+      "Create a new CV or continue with an existing CV you saved earlier as a PDF.",
     localBrowserBadge: "Local in your browser",
     localDeviceBadge: "On your own device",
     launcherLabel: "Choose how to begin",
-    factsLabel: "What to expect",
-    newCardEyebrow: "New document",
     newCardTitle: "Create a new CV",
     newCardBody:
-      "Start with a blank form. Fill in your personal details, profile, work experience, education and skills in calm steps.",
-    openCardEyebrow: "Saved earlier",
+      "Start with a blank form. Fill in your name, address, work, school and skills step by step.",
     openCardTitle: "Open an existing CV",
     openCardBody:
-      "Open a CV-Maker PDF from your device to adjust details, add new experience and export again.",
+      "Open a CV-Maker PDF from your device. Adjust details, add experience and export again.",
     pdfPickerLabel: "Choose PDF file",
     openCardHint: "Opened locally only",
     readMoreLabel: "Read more",
-    noAccountTitle: "No account needed",
-    noAccountBody:
-      "You do not need to sign in and nothing is sent to a server.",
-    saveChoiceTitle: "Saving is your choice",
+    privacyLinkPrefix: " ",
+    privacyLinkSuffix: ".",
     saveChoiceBody:
       "Your details stay on your own device. You export a PDF yourself whenever you want.",
-    pdfPreviewTitle: "Instant A4 PDF",
-    pdfPreviewBody:
-      "See directly while filling in how your final PDF will look.",
     resumeTitle: "Resume draft?",
     resumeLabel: "Continue",
     wipeLabel: "Delete and start over",
     deleteDraftLabel: "Delete draft",
+    storedDraftTitle: (position) => `Resume draft ${position}`,
+    resumeDraftAriaLabel: (position) => `Continue with draft ${position}`,
+    deleteDraftAriaLabel: (position) => `Delete draft (${position})`,
     wipeConfirmTitle: "Delete draft?",
     wipeConfirmMessage:
       "The saved draft is removed from this device. This cannot be undone.",
@@ -73,7 +78,6 @@ export const UI_EN_GB: UiStrings = {
     newConfirmTitle: "Create a new CV?",
     newConfirmLabel: "Yes, create a new CV",
     pdfTooLarge: "This PDF file is too large.",
-    unknownDate: UNKNOWN_DATE,
     importFailedText: (message) => `Opening the CV failed: ${message}`,
     wipeFailedText: (message) => `Deleting failed: ${message}`,
     badgeLabel: (webRuntime) =>
@@ -84,14 +88,14 @@ export const UI_EN_GB: UiStrings = {
       storedAtText(new Date(updatedAt).toLocaleString(INTL_LOCALE)),
   },
   wizard: {
-    stepsLabel: "Steps",
+    sectionsLabel: "Sections",
     drawerLabel: "Step menu",
     drawerCloseLabel: "Close step menu",
     progressLabel: "Progress",
     previousLabel: "Previous",
     nextLabel: "Next",
     footerNavLabel: "Step navigation",
-    previewLabel: "To the preview",
+    savePdfLabel: "Save PDF",
     requiredStepNotice: "Not all required fields are filled in yet.",
     requiredFieldNotice: "This field is required.",
     stepRequiredDoneLabel: "required fields filled",
@@ -125,13 +129,32 @@ export const UI_EN_GB: UiStrings = {
   },
   fields: {
     answerPlaceholder: "Your answer",
+    firstNameLabel: "First name",
+    lastNameLabel: "Last name",
     yearPlaceholder: "YYYY",
     picklistCustomPlaceholder: "Add your own",
     picklistCustomAriaLabel: "Add your own option",
     picklistAddLabel: "Add",
+    quickAddLabel: "Quick add:",
+    quickAddSuggestions: {
+      [QID.highlights]: [
+        "Led weekly team meetings",
+        "Trained new team members",
+      ],
+      [QID.skills]: [
+        "Teamwork",
+        "Customer service",
+        "Microsoft Office",
+      ],
+    },
+    quickAddAddedText: (suggestion) => `Added task: ${suggestion}`,
     periodVanLabel: "From",
     periodTotLabel: "To",
     periodHedenLabel: "Still working (present)",
+    periodHedenAnnouncement: (checked) =>
+      checked
+        ? "End date hidden. Your answer is kept."
+        : "End date shown again.",
     periodMonthLabel: "Month",
     periodYearLabel: "Year",
     monthOptions: monthOptions({
@@ -165,24 +188,33 @@ export const UI_EN_GB: UiStrings = {
       `Remove ${label} ${position}?`,
     ratingClearLabel: "Clear",
     exampleLabel: "Example",
+    cardFilledStatus: "Answer complete",
     requiredMarker: "*",
     requiredMarkerText: "required",
   },
   finish: {
+    title: "Resume ready",
+    sidebarLabel: "Completion status and privacy",
+    resumeCheckTitle: "Resume complete",
+    allSectionsCompleted: (count) => `All ${count} sections completed`,
+    formattedOnePage: "1 A4 page",
+    privacyTitle: "Privacy & clean-up",
+    privacyDescription: "Clear your details from this browser window.",
+    finishAndClearLabel: "Clear details",
     confirmTitle: "Delete your details?",
     confirmMessage:
       "Finishing removes your details from this computer. Finishing does not save a PDF itself. A PDF you saved earlier stays. You can open it again later to keep editing.",
     confirmLabel: "Yes, finish",
     cancelLabel: CANCEL,
-    failedPrefix: "Finishing failed: ",
-    exportRequiredHint:
-      "Save your CV as a PDF first. Then you can finish and delete your details.",
+    exportRequiredHint: "Save your PDF first, then clear your details.",
     exportStaleHint:
       "You changed the content after saving. Save the PDF again before you finish.",
     checkBeforeFinishHint:
       "Check the file. Is everything correct? Then finish and delete your details.",
     exportCancelledText: "Saving cancelled. No file was saved.",
     failedText: (message) => `Finishing failed: ${message}`,
+    previewPageLabel: (current, total) => `${current} / ${total}`,
+    previewDownloadLabel: "Download PDF",
   },
   done: {
     title: "Done",
@@ -200,7 +232,6 @@ export const UI_EN_GB: UiStrings = {
   },
   preview: {
     title: "Check and export",
-    subtitle: "This is exactly the file you save.",
     railLabel: "Preview",
     railSizeLabel: "A4",
     railToggleLabel: "Preview",
@@ -224,6 +255,19 @@ export const UI_EN_GB: UiStrings = {
     exportDownloadStartedText: (fileName) => `Download started: ${fileName}`,
     exportFailedText: (message) => `Saving failed: ${message}`,
   },
+  shortcuts: {
+    openLabel: "Shortcuts",
+    title: "Keyboard shortcuts",
+    closeLabel: "Close",
+    actions: {
+      nextStep: "Go to the next step",
+      previousStep: "Go to the previous step",
+      addItem: "Add a repeatable item",
+      previewToggle: "Show or hide the preview",
+      listen: "Listen or stop reading aloud",
+      help: "Open this help",
+    },
+  },
   menu: {
     questions: "Questions",
     manageQuestions: "Manage questions…",
@@ -241,18 +285,22 @@ export const UI_EN_GB: UiStrings = {
   },
   photo: {
     chooseLabel: "Choose photo",
+    hideLabel: "Hide photo",
+    showLabel: "Show photo",
     removeLabel: "Remove",
     previewAlt: "Chosen photo",
     removeFailed: "Removing the photo failed.",
     loadFailed: "The saved photo could not be loaded.",
-    unavailableNotice: "Photos are not supported in this environment yet.",
+    unavailableNotice: "Photos do not work here yet.",
     saveFailedText: (message) => `Saving the photo failed: ${message}`,
   },
   storage: {
     stateTemporary: "Only in this window",
+    statePdfOnly: "Private · Saved in PDF only",
+    stateBrowserRemembered: "Saved in this browser",
     stateRemembered: "Saved on this device",
     rememberLabel: "Save on this device",
-    temporaryLabel: "Do not save anymore",
+    temporaryLabel: "Remove from device",
     withdrawTitle: "Do not save anymore?",
     withdrawMessage:
       "The saved copy is removed from this device. The draft in this window remains.",
@@ -280,7 +328,7 @@ export const UI_EN_GB: UiStrings = {
     downloadLabel: "Download PDF",
     exitLabel: "To the start screen",
     unsupported:
-      "This browser cannot safely work with multiple tabs. Editing is therefore not possible.",
+      "This browser cannot work with multiple tabs. You cannot edit here.",
   },
   editor: {
     title: "Manage questions",
@@ -296,6 +344,8 @@ export const UI_EN_GB: UiStrings = {
     addStep: "Add step",
     newStepTitle: "New step",
     removeStep: "Remove step",
+    removeStepAriaLabel: (position, title) =>
+      `Remove step (${position}: "${title}")`,
     removeQuestion: "Remove",
     saved: "Questions saved.",
     exportPrefix: "Exported to ",
@@ -339,18 +389,21 @@ export const UI_EN_GB: UiStrings = {
     requiredLabel: "Required",
     groupChildrenHint: "Questions in this group:",
     noLabel: "(no label)",
-    removeQuestionAriaLabel: "Remove question",
+    removeQuestionAriaLabel: (label, qid) =>
+      `Remove question "${label}" (${qid})`,
     stepIdLabel: "id (stable)",
     stepTitleLabel: "Title",
     stepIntroLabel: "Intro (optional)",
     noTitle: "(no title)",
     confirmRemoveQuestion: (label) => `Remove question "${label}"?`,
     confirmRemoveStep: (title) => `Remove step "${title}"?`,
+    removeConfirmMessage: "The removal is saved only when you click Save.",
     stepHeading: (position, title) => `Step ${position}: ${title}`,
     questionCountText: (count) =>
       `${count} ${count === 1 ? "question" : "questions"}`,
     setMetaText: (title, id, version) =>
       `Set "${title}" (${id}), version ${version}.`,
+    questionMetaText: (qid, type) => `${qid} · ${type}`,
     importSummaryText: (summary) => {
       const parts = importSummaryParts(summary);
       return hasContent(parts)
@@ -364,9 +417,10 @@ export const UI_EN_GB: UiStrings = {
     addLocaleLabel: "Add language…",
     completenessWarning:
       "Not all languages are fully filled in. The main language is used for missing text.",
-    optionIndexLabel: (index) => `Option ${index + 1}`,
+    optionIndexLabel: optionIndexText,
+    optionLocaleAriaLabel: optionLocaleText,
     addOptionLabel: "Add option",
-    removeOptionAriaLabel: "Remove option",
+    removeOptionAriaLabel: (index) => `Remove option ${index + 1}`,
   },
   shutdown: {
     title: "Quit",
@@ -378,10 +432,9 @@ export const UI_EN_GB: UiStrings = {
     wipeLabel: "Delete details and close",
     keepLabel: "Keep and close",
     backLabel: "Back to the app",
-    failedPrefix: "Quitting failed: ",
     confirmQuestion: "Delete details and quit?",
     confirmFallbackQuestion:
-      "Delete your details and quit?\n\nOK = delete and quit, Cancel = keep and quit.",
+      "Delete your details and close?\n\nOK = delete and close. Cancel = keep and close.",
     failedText: (message) => `Quitting failed: ${message}`,
   },
   pwa: {
@@ -405,6 +458,7 @@ export const UI_EN_GB: UiStrings = {
   },
   locale: {
     label: "Language",
+    choiceLabel: (localeLabel, shortLabel) => `${localeLabel} (${shortLabel})`,
     fallbackNotice: (localeLabel) =>
       `The questions are only available in ${localeLabel}.`,
   },
@@ -418,6 +472,12 @@ export const UI_EN_GB: UiStrings = {
       [TEMPLATE_ID.classic]: "Classic",
       [TEMPLATE_ID.classicRight]: "Classic – sidebar right",
       [TEMPLATE_ID.teal]: "Teal",
+      [TEMPLATE_ID.tealRight]: "Teal – sidebar right",
+      [TEMPLATE_ID.burgundy]: "Burgundy",
+      [TEMPLATE_ID.burgundyRight]: "Burgundy – sidebar right",
+      [TEMPLATE_ID.forest]: "Forest",
+      [TEMPLATE_ID.forestRight]: "Forest – sidebar right",
+      [TEMPLATE_ID.minimal]: "Minimal",
     },
   },
   validation: {

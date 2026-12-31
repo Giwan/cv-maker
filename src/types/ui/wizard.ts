@@ -18,7 +18,7 @@ import type {
 } from "../questions.ts";
 import type { ConceptFile } from "../session.ts";
 import type { PhotoServices, SetAnswer } from "./fields.ts";
-import type { ExportServices, FinishServices } from "./export.ts";
+import type { ExportServices, FinishServices, PdfExportRun } from "./export.ts";
 import type { PreviewPanel, StepDrawer } from "./panels.ts";
 import type { PreviewServices } from "./preview.ts";
 import type { StartPort } from "./start.ts";
@@ -43,6 +43,7 @@ export interface WizardStepProps {
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
@@ -53,33 +54,38 @@ export interface QuestionCardProps {
   answers: Record<string, unknown>;
   showRequiredErrors: boolean;
   photo?: PhotoServices;
+  contact?: boolean;
   onAnswer: SetAnswer;
 }
 
 export interface StepHeaderProps {
   title: string;
   intro?: string;
-  stepIndex: number;
-  totalSteps: number;
+  stepId: string;
 }
 
 export interface ScreenShellProps {
   children: ComponentChildren;
 }
 
+export interface TopbarWorkspaceProps {
+  previewOpen: boolean;
+  storageLabel: string;
+}
+
+export interface TopbarStorageStatusProps {
+  label?: string;
+}
+
 export interface AppTopbarProps {
-  stepIndex?: number;
-  totalSteps?: number;
+  step?: WizardProgressProps;
   leading?: ComponentChildren;
   children?: ComponentChildren;
+  workspace?: TopbarWorkspaceProps;
 }
 
 export interface TopbarProgressProps {
-  step: WizardProgressProps | null;
-}
-
-export interface TopbarStepTextProps {
-  text: string | null;
+  step?: WizardProgressProps;
 }
 
 export interface WizardProgressProps {
@@ -94,6 +100,20 @@ export interface RailStepStatusInfo {
 
 export interface RailStepStatusProps {
   status: RailStepStatusInfo | null;
+}
+
+export interface RailStepNumberProps {
+  index: number;
+}
+
+export interface RailStepMetaProps {
+  current: boolean;
+  index: number;
+  status: RailStepStatusInfo | null;
+}
+
+export interface RailStepLabelProps {
+  step: ResolvedStep;
 }
 
 export interface RailStepItemProps {
@@ -115,8 +135,15 @@ export interface WizardNavigationProps {
   stepIndex: number;
   totalSteps: number;
   nextTitle?: string;
+  exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   onGoToStep: (stepIndex: number) => void;
 }
+
+export type StepFooterNavigationProps = Omit<
+  WizardNavigationProps,
+  "exportServices" | "exportRun"
+>;
 
 export interface PreviewToggleProps {
   open: boolean;
@@ -165,6 +192,7 @@ export interface SidebarFootProps {
   template?: TemplateSetting;
   templatePage: TemplatePageState;
   onOpenTemplatePage: () => void;
+  onOpenShortcuts: () => void;
   storage?: StorageControlProps;
   backToStart?: BackToStartProps;
   siteHref?: string;
@@ -175,7 +203,10 @@ export interface SidebarFootProps {
 export interface ShellTopbarProps {
   stepIndex: number;
   totalSteps: number;
+  storageLabel: string;
   nextTitle?: string;
+  exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   drawer: StepDrawer;
   previewPanel: PreviewPanel;
   onGoToStep: (stepIndex: number) => void;
@@ -186,6 +217,7 @@ export interface ShellSidebarProps {
   stepIndex: number;
   answers: Record<string, unknown>;
   drawer: StepDrawer;
+  onOpenShortcuts: () => void;
   template?: TemplateSetting;
   templatePage: TemplatePageState;
   storage?: StorageControlProps;
@@ -208,6 +240,7 @@ export interface ShellPreviewRailProps {
   panelRef: RefObject<HTMLElement>;
   closeRef: RefObject<HTMLButtonElement>;
   onRequestClose: () => void;
+  panelKeyDown: PreviewPanel["panelKeyDown"];
 }
 
 export interface MissingRequiredGroup {
@@ -244,11 +277,17 @@ export interface StepIntroProps {
   intro?: string;
 }
 
+export interface StepListenProps {
+  title: string;
+  intro?: string;
+}
+
 export interface EmptyStepContentProps {
   visible: boolean;
   concept: ConceptFile | null;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   photoPort?: PhotoPort;
   onBack: () => void;
@@ -282,6 +321,7 @@ export interface WizardShellProps {
   step: ResolvedStep;
   steps: ResolvedStep[];
   stepIndex: number;
+  storageLabel: string;
   answers: Record<string, unknown>;
   concept: ConceptFile | null;
   showRequiredErrors: boolean;
@@ -291,15 +331,18 @@ export interface WizardShellProps {
   photo?: PhotoServices;
   preview?: PreviewServices;
   exportServices?: ExportServices;
+  exportRun: PdfExportRun;
   finish?: FinishServices;
   storage?: StorageControlProps;
   template?: TemplateSetting;
+  onOpenShortcuts: () => void;
   onAnswer: SetAnswer;
   onGoToStep: (stepIndex: number) => void;
 }
 
 export interface WizardProps {
   controller: SessionController;
+  persistentByDefault?: boolean;
   saveNow?: () => Promise<void>;
   backToStart?: BackToStartProps;
   siteHref?: string;

@@ -47,6 +47,7 @@ export interface PreviewPanel {
   showToggle: boolean;
   toggle: () => void;
   close: () => void;
+  panelKeyDown: (event: KeyboardEvent) => void;
   toggleRef: RefObject<HTMLButtonElement>;
   panelRef: RefObject<HTMLElement>;
   closeRef: RefObject<HTMLButtonElement>;

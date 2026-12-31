@@ -1,15 +1,17 @@
 import { APP_BRAND_LABEL, ARIA_ROLE, UI_CLASS } from "../constants/ui.ts";
+import { ARTICLE_ICON_PATH, LOCK_ICON_PATH } from "../constants/icons.ts";
 import { isPresent } from "../guards.ts";
 import { useStrings } from "./locale-context.ts";
 import { LocaleSwitcher } from "./locale-switcher.tsx";
-import type { UiStrings } from "../types/locale.ts";
 import type { PrimitiveChildrenProps } from "../types/ui/primitives.ts";
 import type {
   AppTopbarProps,
   TopbarProgressProps,
-  TopbarStepTextProps,
-  WizardProgressProps,
+  TopbarStorageStatusProps,
+  TopbarWorkspaceProps,
 } from "../types/ui/wizard.ts";
+import { classNames } from "./class-names.ts";
+import { Icon } from "./primitives/icon.tsx";
 
 function progressPercent(stepIndex: number, totalSteps: number): number {
   return Math.round(((stepIndex + 1) / totalSteps) * 100);
@@ -46,53 +48,56 @@ function TopbarProgress({ step }: TopbarProgressProps) {
   );
 }
 
-function wizardStepOf(
-  props: AppTopbarProps,
-): WizardProgressProps | null {
-  if (!isPresent(props.stepIndex) || !isPresent(props.totalSteps)) return null;
-  return { stepIndex: props.stepIndex, totalSteps: props.totalSteps };
+function topbarClass(workspace: TopbarWorkspaceProps | undefined): string {
+  return classNames(
+    UI_CLASS.appTopbar,
+    isPresent(workspace) ? UI_CLASS.appTopbarWorkspace : undefined,
+    workspace?.previewOpen ? UI_CLASS.appTopbarPreviewOpen : undefined,
+  );
 }
 
-function topbarStepText(
-  step: WizardProgressProps | null,
-  strings: UiStrings,
-): string | null {
-  return isPresent(step)
-    ? strings.wizard.stepCountText(step.stepIndex, step.totalSteps)
-    : null;
-}
-
-function TopbarLeading({ children }: PrimitiveChildrenProps) {
-  if (!isPresent(children)) return null;
-  return <>{children}</>;
-}
-
-function TopbarStepText({ text }: TopbarStepTextProps) {
-  if (!isPresent(text)) return null;
+function TopbarBrand() {
   return (
-    <>
-      <span class="app-topbar__divider" aria-hidden="true" />
-      <span class="app-topbar__step">{text}</span>
-    </>
+    <div class="app-topbar__brand">
+      <span class="app-topbar__brand-tile" aria-hidden="true">
+        <Icon path={ARTICLE_ICON_PATH} size={20} />
+      </span>
+      <span class="app-topbar__name">{APP_BRAND_LABEL}</span>
+    </div>
+  );
+}
+
+function TopbarStatus({ label }: TopbarStorageStatusProps) {
+  if (!isPresent(label)) return null;
+  return (
+    <span class="app-topbar__storage">
+      <Icon path={LOCK_ICON_PATH} size={15} />
+      {label}
+    </span>
+  );
+}
+
+function TopbarActions({ children }: PrimitiveChildrenProps) {
+  return (
+    <div class="app-topbar__actions">
+      <div class="app-topbar__navigation">{children}</div>
+    </div>
   );
 }
 
 export function AppTopbar(props: AppTopbarProps) {
-  const strings = useStrings();
-  const step = wizardStepOf(props);
-  const stepText = topbarStepText(step, strings);
   return (
-    <header class="app-topbar">
-      <TopbarLeading>{props.leading}</TopbarLeading>
-      <div class="app-topbar__brand">
-        <span class="app-topbar__name">{APP_BRAND_LABEL}</span>
-        <TopbarStepText text={stepText} />
+    <header class={topbarClass(props.workspace)}>
+      {props.leading}
+      <div class="app-topbar__left">
+        <TopbarBrand />
       </div>
-      <div class="app-topbar__actions">
+      <div class="app-topbar__status">
         <LocaleSwitcher />
-        {props.children}
+        <TopbarStatus label={props.workspace?.storageLabel} />
       </div>
-      <TopbarProgress step={step} />
+      <TopbarActions>{props.children}</TopbarActions>
+      <TopbarProgress step={props.step} />
     </header>
   );
 }

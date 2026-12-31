@@ -1,12 +1,14 @@
 import { type Document, DOMParser, Element } from "deno-dom";
 import type { ComponentChildren } from "preact";
 import { h, options, render } from "preact";
+import { DOM_EVENT } from "../src/constants/dom-events.ts";
 import { isEmpty, isPresent } from "../src/guards.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { stringsFor } from "../src/locales.ts";
 import { UiLocaleContext } from "../src/ui-preact/locale-context.ts";
 import type { Locale } from "../src/types/locale.ts";
 import type { UiLocale } from "../src/types/ui/locale.ts";
+import type { PdfExportRun } from "../src/types/ui/export.ts";
 
 type FrameCallback = (time: number) => void;
 
@@ -32,6 +34,7 @@ const LOWERCASE_HANDLER_PROPS = [
   "onkeyup",
   "onblur",
   "onfocus",
+  "oncancel",
   "onsubmit",
   "onpointerdown",
 ];
@@ -52,6 +55,9 @@ if (!Object.prototype.hasOwnProperty.call(proto, "style")) {
         const style = {} as Record<string, unknown>;
         style.setProperty = (key: string, value: string) => {
           style[key] = value;
+        };
+        style.removeProperty = (key: string) => {
+          delete style[key];
         };
         self.__style = style;
       }
@@ -93,6 +99,10 @@ function patchCreateElement(doc: Document): void {
       if (tag === "select") record.disabled = false;
     }
     if (tag === "button") record.disabled = false;
+    if (tag === "dialog") {
+      record.showModal = () => element.setAttribute("open", "");
+      record.close = () => element.removeAttribute("open");
+    }
     return element;
   };
   (doc as unknown as Record<string, unknown>).createElementNS = (
@@ -205,9 +215,22 @@ export async function blurIn(element: Element | null): Promise<void> {
   await flushEffects();
 }
 
+const noopKeydownListener = (): void => undefined;
+
+export async function keydownIn(
+  element: Element | null,
+  event: Event,
+): Promise<void> {
+  if (!element) throw new Error("toetsenelement ontbreekt in de testfixture");
+  element.addEventListener(DOM_EVENT.keydown, noopKeydownListener);
+  element.dispatchEvent(event);
+  await flushEffects();
+}
+
 export function firstField(root: Element): Element | null {
   const scope = root.querySelector("main") ?? root;
-  return scope.querySelector("input, select, textarea");
+  const fields = [...scope.querySelectorAll("input, select, textarea")];
+  return fields.find((field) => field.getAttribute("type") !== "file") ?? null;
 }
 
 export function checkedOf(element: Element): boolean {
@@ -255,4 +278,14 @@ export async function submitIn(element: Element | null): Promise<void> {
   const event = new Event("submit", { bubbles: true, cancelable: true });
   element.dispatchEvent(event);
   await flushEffects();
+}
+
+export function stubPdfExportRun(): PdfExportRun {
+  return {
+    status: null,
+    error: null,
+    succeeded: false,
+    busy: false,
+    startExport: () => Promise.resolve(null),
+  };
 }

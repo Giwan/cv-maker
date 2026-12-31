@@ -1,6 +1,10 @@
 import { assert, assertEquals } from "./assert.ts";
 import { readContentStreams } from "./pdf-content.ts";
-import { parseFilledShapes, parseTextPositions } from "./pdf-shapes.ts";
+import {
+  type FilledShape,
+  parseFilledShapes,
+  parseTextPositions,
+} from "./pdf-shapes.ts";
 import { sampleResume } from "../scripts/sample-resume.ts";
 import { renderPdf } from "../src/pdf.ts";
 import {
@@ -22,8 +26,9 @@ import { CLASSIC_THEME } from "../src/pdf/templates/classic.ts";
 import { CLASSIC_RIGHT_THEME } from "../src/pdf/templates/classic-right.ts";
 import { TEAL_THEME } from "../src/pdf/templates/teal.ts";
 import { templateFor } from "../src/pdf/templates/registry.ts";
+import { isSidebarRight } from "../src/pdf/templates/sidebar-side.ts";
 import type { RGB } from "pdf-lib";
-import type { TemplateId } from "../src/types/template.ts";
+import type { TemplateId, TemplateTheme } from "../src/types/template.ts";
 
 function colorOf(color: RGB): number[] {
   return [color.red, color.green, color.blue].map((value) =>
@@ -36,16 +41,58 @@ async function firstPageShapes(templateId?: TemplateId) {
   return parseFilledShapes((await readContentStreams(bytes))[0] ?? "");
 }
 
-function shapeIn(shapes: ReturnType<typeof parseFilledShapes>, color: RGB) {
+function shapeWidth(shape: FilledShape): number {
+  return shape.maxX - shape.minX;
+}
+
+function shapesInColor(
+  shapes: FilledShape[],
+  color: RGB,
+): FilledShape[] {
   const [red, green, blue] = colorOf(color);
-  return shapes.find((shape) =>
+  return shapes.filter((shape) =>
     shape.color[0] === red && shape.color[1] === green &&
     shape.color[2] === blue
   );
 }
 
-Deno.test("er zijn precies drie sjablonen en klassiek is de standaard", () => {
-  assertEquals([...TEMPLATE_IDS], ["classic", "classic-right", "teal"]);
+function bandOf(
+  shapes: FilledShape[],
+  theme: TemplateTheme,
+): FilledShape | undefined {
+  return shapesInColor(shapes, theme.palette.band)
+    .find((shape) => shapeWidth(shape) > A4.width / 2);
+}
+
+function sidebarOf(
+  shapes: FilledShape[],
+  theme: TemplateTheme,
+): FilledShape | undefined {
+  return shapesInColor(shapes, theme.palette.sidebar)
+    .find((shape) => shapeWidth(shape) < A4.width / 2);
+}
+
+function mustShape(
+  shape: FilledShape | undefined,
+  id: TemplateId,
+  what: string,
+): FilledShape {
+  if (shape === undefined) throw new Error(`${id}: ${what}`);
+  return shape;
+}
+
+Deno.test("er zijn negen sjablonen en klassiek is de standaard", () => {
+  assertEquals([...TEMPLATE_IDS], [
+    "classic",
+    "classic-right",
+    "teal",
+    "teal-right",
+    "burgundy",
+    "burgundy-right",
+    "forest",
+    "forest-right",
+    "minimal",
+  ]);
   assertEquals(DEFAULT_TEMPLATE_ID, TEMPLATE_ID.classic);
 });
 
@@ -100,26 +147,47 @@ Deno.test("renderPdf zonder sjabloon gelijk aan klassiek", async () => {
   );
 });
 
-Deno.test("classic-right tekent de zijbalk aan de rechterrand", async () => {
-  const sidebar = shapeIn(
-    await firstPageShapes(TEMPLATE_ID.classicRight),
-    CLASSIC_RIGHT_THEME.palette.sidebar,
-  );
-  assertEquals(
-    { minX: sidebar?.minX, maxX: sidebar?.maxX },
-    { minX: A4.width - SIDEBAR_WIDTH, maxX: A4.width },
-  );
-});
+Deno.test("elk sjabloon is geregistreerd en tekent band en zijbalk", async () => {
+  for (const id of TEMPLATE_IDS) {
+    const template = templateFor(id);
+    assertEquals(template.id, id, `${id}: ontbreekt in de registry`);
 
-Deno.test("teal tekent een smalle band in petrol", async () => {
-  const band = shapeIn(
-    await firstPageShapes(TEMPLATE_ID.teal),
-    TEAL_THEME.palette.band,
-  );
-  assertEquals(
-    { minY: band?.minY, maxY: band?.maxY },
-    { minY: A4.height - TEAL_THEME.bandHeight, maxY: A4.height },
-  );
+    const shapes = await firstPageShapes(id);
+    const band = mustShape(
+      bandOf(shapes, template.theme),
+      id,
+      "geen band in de themakleur",
+    );
+    assertEquals(
+      {
+        minX: band.minX,
+        maxX: band.maxX,
+        minY: band.minY,
+        maxY: band.maxY,
+      },
+      {
+        minX: 0,
+        maxX: A4.width,
+        minY: A4.height - template.theme.bandHeight,
+        maxY: A4.height,
+      },
+      `${id}: band op de verkeerde plek of hoogte`,
+    );
+
+    const sidebar = mustShape(
+      sidebarOf(shapes, template.theme),
+      id,
+      "geen zijbalk in de themakleur",
+    );
+    const sidebarX = isSidebarRight(template.theme)
+      ? A4.width - SIDEBAR_WIDTH
+      : 0;
+    assertEquals(
+      { minX: sidebar.minX, maxX: sidebar.maxX },
+      { minX: sidebarX, maxX: sidebarX + SIDEBAR_WIDTH },
+      `${id}: zijbalk aan de verkeerde kant`,
+    );
+  }
 });
 
 Deno.test("classic-right zet de naam op de hoofdkolom links", async () => {

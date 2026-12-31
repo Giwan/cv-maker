@@ -185,7 +185,7 @@ for hosting limits and release evidence.
 - [central-question-management.md](roadmap/open/central-question-management.md)
   - central question management
 - [distribution.md](distribution.md) - hosting, base paths and release evidence
-- [pwa-architecture.md](pwa-architecture.md) - runtime and origin boundaries
+- [architecture.md](architecture.md) - runtime and dependency boundaries
 - [pwa-contracts.md](pwa-contracts.md) - storage, export and update contracts
 - [privacy-and-storage.md](privacy-and-storage.md) - shared-device risks and
   limits

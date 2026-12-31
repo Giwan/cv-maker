@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { REFRESH_ICON_PATH } from "../constants/icons.ts";
 import { withValue } from "./dom-events.ts";
 import { useStrings } from "./locale-context.ts";
 import type {
@@ -87,6 +88,9 @@ export function BackToStart(
   return (
     <>
       <TextButton
+        className="sidebar-start-over"
+        iconPath={REFRESH_ICON_PATH}
+        iconSize={17}
         label={strings.wizard.backToStartLabel}
         onClick={requestExit}
       />

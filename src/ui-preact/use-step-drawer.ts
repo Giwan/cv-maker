@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { StepDrawer, StepDrawerOptions } from "../types/ui/panels.ts";
-import { trapTabKey } from "./focus-trap.ts";
+import { canTrapPanelKeys, trapTabKey } from "./focus-trap.ts";
 import { useEscapeClose } from "./use-escape-close.ts";
 import { useFocusFollow } from "./use-focus-follow.ts";
-import { isPresent } from "../guards.ts";
-
-function canTrapPanelKeys(
-  open: boolean,
-  panel: HTMLElement | null,
-): panel is HTMLElement {
-  return open && isPresent(panel);
-}
 
 export function useStepDrawer(
   { narrow, onGoToStep }: StepDrawerOptions,

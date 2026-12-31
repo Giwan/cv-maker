@@ -11,7 +11,11 @@ import type {
 } from "../../types/ui/fields.ts";
 import { RadioInput } from "../primitives/radio-input.tsx";
 import { TextButton } from "../primitives/text-button.tsx";
-import { cardTitleId, prefixedFieldId } from "./field-identity.ts";
+import {
+  cardTitleId,
+  helpDescribedBy,
+  prefixedFieldId,
+} from "./field-identity.ts";
 import { isCurrentOption } from "./option-match.ts";
 import { stringValue } from "./string-value.ts";
 
@@ -64,6 +68,7 @@ export function RatingField(
         class="rating"
         role={ARIA_ROLE.radiogroup}
         aria-labelledby={cardTitleId(scope, question.qid)}
+        aria-describedby={helpDescribedBy(question, scope)}
       >
         {orEmpty(question.options).map((option, index) => (
           <RatingOption

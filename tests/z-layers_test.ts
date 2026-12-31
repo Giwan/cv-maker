@@ -8,15 +8,17 @@ function zLayer(css: string, name: string): number {
   return Number(match[1]);
 }
 
-Deno.test("de topbalk ligt boven de inhoud en de preview, onder lades en dialogen", async () => {
+Deno.test("de topbalk ligt onder lades en dialogen gebruiken de top layer", async () => {
   const css = await Deno.readTextFile(STYLES);
   const topbar = zLayer(css, "topbar");
   assert(topbar > zLayer(css, "preview-rail"), "topbalk onder de preview");
-  for (const above of ["scrim", "drawer", "dialog"]) {
+  for (const above of ["scrim", "drawer"]) {
     assert(topbar < zLayer(css, above), `topbalk boven ${above}`);
   }
   assert(
     /\.app-topbar \{[^}]*z-index: var\(--z-topbar\)/.test(css),
     "de topbalk gebruikt --z-topbar",
   );
+  assert(css.includes("dialog.dialog::backdrop"));
+  assert(!css.includes("--z-dialog"));
 });

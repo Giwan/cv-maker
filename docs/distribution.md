@@ -100,16 +100,13 @@ agent, counts); the app's core flow needs no GitHub API or account.
 
 ## PDF export save behaviour ✅
 
-| Runtime        | Behaviour                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Desktop        | native dialog via bindings defaults to OS Downloads; claim a path only after a successful write                            |
-| Chromium       | Chromium-only progressive `showSaveFilePicker` with `startIn: "downloads"`; report written/cancelled/write-failed honestly |
-| Safari/Firefox | normal blob download governed by browser settings; only started/start-failed is known                                      |
+Export results, cancellation and finish semantics belong in the
+[export contract](pwa-contracts.md#6-pdf-preview-and-export-contracts-).
 
-`written` means the runtime completed the write; cancellation is neutral. For
-blob downloads, `started` is not proof of arrival on disk. Finish/wipe always
-needs explicit user confirmation. Verify dialog behaviour manually where
-automation cannot observe it, plus picker/fallback behaviour per browser.
+Release acceptance must check the native dialog on macOS/Windows, the browser
+save picker where available and the blob-download fallback. Confirm the intended
+Downloads default where supported and inspect actual dialog behaviour manually;
+adapter tests cannot prove native UX or browser-download completion.
 
 ## GitHub Actions ✅
 
@@ -188,5 +185,5 @@ once users may depend on a version.
 
 - [pwa-verification.md](pwa-verification.md) - open external evidence
 - [roadmap-planning.md](roadmap-planning.md) - release-phase summary
-- [pwa-architecture.md](pwa-architecture.md) - worker and caching design
-- [architecture.md](architecture.md) - desktop runtime and bindings
+- [pwa-contracts.md](pwa-contracts.md) - export and update action semantics
+- [architecture.md](architecture.md) - runtime compositions and dependency rules

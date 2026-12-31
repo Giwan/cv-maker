@@ -30,6 +30,8 @@ Deno.test("pwa manifest: install metadata and required icons are present", async
     start_url: string;
     scope: string;
     display: string;
+    background_color: string;
+    theme_color: string;
     icons: Array<{ sizes: string; purpose?: string }>;
   };
 
@@ -38,6 +40,8 @@ Deno.test("pwa manifest: install metadata and required icons are present", async
   assertEquals(manifest.start_url, "./");
   assertEquals(manifest.scope, "./");
   assertEquals(manifest.display, "standalone");
+  assertEquals(manifest.background_color, "#F5F5F7");
+  assertEquals(manifest.theme_color, "#F5F5F7");
   assert(manifest.icons.some((icon) => icon.sizes === "192x192"));
   assert(manifest.icons.some((icon) => icon.sizes === "512x512"));
   assert(manifest.icons.some((icon) => icon.purpose === "maskable"));
@@ -47,7 +51,12 @@ Deno.test("pwa html: manifest, theme colour and apple icon are linked", async ()
   const html = await text("src/ui-preact/index.html");
 
   assert(html.includes('rel="manifest"'));
-  assert(html.includes('name="theme-color"'));
+  assert(
+    html.includes('<meta name="theme-color" content="#F5F5F7"'),
+  );
+  assert(
+    html.includes('<meta name="theme-color" content="#131315"'),
+  );
   assert(html.includes('rel="apple-touch-icon"'));
   assert(html.includes('href="../../site/design-tokens.css"'));
   assert(html.includes('href="../ui/app-styles.css"'));
@@ -78,6 +87,7 @@ Deno.test("pwa server: root worker, manifest and binary icons are bundle assets"
   ]);
   assertEquals([...APP_BUNDLE_DIRECTORY_PREFIXES], ["/assets/", "/icons/"]);
   assertEquals(APP_BUNDLE_CONTENT_TYPES[".png"], "image/png");
+  assertEquals(APP_BUNDLE_CONTENT_TYPES[".woff2"], "font/woff2");
   assert(main.includes("APP_BUNDLE_CONTENT_TYPES"));
   assert(main.includes("contentTypeForPath"));
   assert(main.includes("readAppAssetBytes"));
@@ -196,10 +206,17 @@ Deno.test("pwa update: a synchronous flush failure does not skip storage settlin
 
 Deno.test("pwa update dialog: small viewports keep the confirmation reachable", async () => {
   const styles = await text("src/ui/app-styles.css");
-  const backdrop = styles.match(/\.dialog-backdrop\s*\{[^}]+\}/)?.[0] ?? "";
+  const backdrop = styles.match(
+    /dialog\.dialog::backdrop\s*\{[^}]+\}/,
+  )?.[0] ?? "";
   const dialog = styles.match(/\.dialog\s*\{[^}]+\}/)?.[0] ?? "";
 
-  assert(backdrop.includes("overflow-y: auto"));
+  assert(backdrop.includes("overscroll-behavior: contain"));
+  assert(
+    dialog.includes(
+      "width: min(var(--measure-dialog), calc(100% - var(--space-8)))",
+    ),
+  );
   assert(dialog.includes("max-height: calc(100dvh - var(--space-8))"));
   assert(dialog.includes("overflow-y: auto"));
 });

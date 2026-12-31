@@ -1,6 +1,6 @@
 import type { Element } from "deno-dom";
 import { h } from "preact";
-import { assertEquals } from "./assert.ts";
+import { assert, assertEquals } from "./assert.ts";
 import {
   checkedOf,
   checkIn,
@@ -13,6 +13,7 @@ import {
 import { createSessionController } from "../src/application/session-controller.ts";
 import { DUTCH_LOCALE } from "../src/constants/locale.ts";
 import { TEMPLATE_ID, TEMPLATE_IDS } from "../src/constants/templates.ts";
+import { PALETTE_ICON_PATH } from "../src/constants/icons.ts";
 import { defaultQuestions } from "../src/questions.ts";
 import { Wizard } from "../src/ui-preact/wizard.tsx";
 import { contactStepIndex } from "../src/ui-preact/wizard-state.ts";
@@ -40,11 +41,10 @@ async function renderWizard() {
 }
 
 function templateButton(root: Element): Element {
-  const buttons = [
-    ...root.querySelectorAll(".app-sidebar__foot button"),
-  ] as Element[];
-  const match = buttons.find((button) => button.textContent === "Sjabloon");
-  return must(match ?? null, "sjabloonknop in de zijbalk");
+  return must(
+    root.querySelector(".sidebar-template__button"),
+    "sjabloonknop in de zijbalk",
+  );
 }
 
 function titleOf(root: Element): string {
@@ -61,14 +61,18 @@ function radiosIn(root: Element): Element[] {
 
 Deno.test("template: de knop staat in de zijbalk en heet Sjabloon", async () => {
   const { root } = await renderWizard();
-  assertEquals(templateButton(root).textContent, "Sjabloon");
+  assert(templateButton(root).textContent.includes("Sjabloon"));
+  assertEquals(
+    templateButton(root).querySelector("path")?.getAttribute("d"),
+    PALETTE_ICON_PATH,
+  );
   assertEquals(
     root.querySelector(".app-topbar .sidebar-template-button"),
     null,
   );
 });
 
-Deno.test("template: de knop opent een sjabloonpagina met de drie opties", async () => {
+Deno.test("template: de knop opent een sjabloonpagina met alle opties", async () => {
   const { root } = await renderWizard();
   await clickIn(templateButton(root));
   await flushEffects();
@@ -76,11 +80,28 @@ Deno.test("template: de knop opent een sjabloonpagina met de drie opties", async
   assertEquals(titleOf(root), "Sjabloon");
   const radios = radiosIn(root);
   assertEquals(radios.map(inputValue), [...TEMPLATE_IDS]);
-  assertEquals(radios.map(checkedOf), [true, false, false]);
+  assertEquals(
+    radios.map(checkedOf),
+    TEMPLATE_IDS.map((_, index) => index === 0),
+  );
   assertEquals(
     templateButton(root).getAttribute("aria-current"),
     "page",
   );
+});
+
+Deno.test("template page: the open page uses the shared narrow measure", async () => {
+  const { root } = await renderWizard();
+  await clickIn(templateButton(root));
+  await flushEffects();
+
+  const main = must(root.querySelector("main.app-main"), "main content");
+  const narrow = must(
+    main.firstElementChild as Element | null,
+    "narrow content",
+  );
+  assertEquals(narrow.classList.contains("narrow"), true);
+  assertEquals(narrow.querySelector(".template-page") === null, false);
 });
 
 Deno.test("template: een keuze slaat het sjabloon op in het concept", async () => {

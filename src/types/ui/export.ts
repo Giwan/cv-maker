@@ -77,6 +77,27 @@ export interface PdfExportRun {
   startExport(): Promise<PdfExportResult | null>;
 }
 
+export interface ExportStatusProps {
+  status?: string | null;
+  succeeded: boolean;
+}
+
+export interface ExportSavedBannerProps {
+  status: string;
+}
+
+export interface FinishCheckHintProps {
+  visible: boolean;
+}
+
+export interface ExportErrorNoticeProps {
+  error?: string | null;
+}
+
+export interface ExportFeedbackProps {
+  exportRun: PdfExportRun;
+}
+
 export interface DraftExportSnapshot {
   draftCreatedAt: string;
   answersJson: string;

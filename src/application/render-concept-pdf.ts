@@ -1,5 +1,6 @@
 import { renderPdf } from "../pdf.ts";
 import { toResume } from "../resume.ts";
+import { photoInputFor } from "./photo-visibility.ts";
 import type { RenderConceptPdfInput } from "../types/application.ts";
 import type { RenderedPdf } from "../types/session.ts";
 
@@ -13,7 +14,7 @@ export async function renderConceptPdf(
   );
   const { bytes, pageCount } = await renderPdf({
     resume,
-    photo: input.photo,
+    photo: photoInputFor(input.concept, input.photo),
     concept: input.concept,
     clock: input.clock,
     locale: input.locale,

@@ -5,6 +5,7 @@ import {
   removeAnswer,
   setAnswer,
   setLastStepId,
+  setPhotoHidden,
   setTemplateId,
   touchUpdatedAt,
 } from "../src/application/draft-operations.ts";
@@ -120,6 +121,18 @@ Deno.test("draft operation results are frozen against accidental mutation", () =
   assert(Object.isFrozen(draft.answers));
   assert(Object.isFrozen(draft.ui));
   assert(Object.isFrozen(draft.meta));
+});
+
+Deno.test("setPhotoHidden stores visibility without mutating the draft and restores the absent default", () => {
+  const draft = createDraft(fixtureQuestions(), "test-version", firstClock);
+
+  const hidden = setPhotoHidden(draft, true);
+  const shown = setPhotoHidden(hidden, false);
+
+  assertEquals(draft.ui.photoHidden, undefined);
+  assertEquals(hidden.ui.photoHidden, true);
+  assertEquals(shown.ui.photoHidden, undefined);
+  assert(Object.isFrozen(hidden.ui));
 });
 
 Deno.test("setTemplateId returns a new draft with the template without mutating the input", () => {

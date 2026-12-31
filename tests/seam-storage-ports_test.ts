@@ -7,7 +7,6 @@ import {
 } from "./char-pdf-fixtures.ts";
 import { exportSessionWithSaveDialog } from "../src/exporter.ts";
 import { MIME_PNG } from "../src/constants/media.ts";
-import { timestamp } from "../src/naming.ts";
 import { joinPath, photoPath } from "../src/paths.ts";
 import { conceptStore } from "../src/store/concept.ts";
 import { savePhoto } from "../src/store/photos.ts";
@@ -63,10 +62,7 @@ Deno.test("exportSessionWithSaveDialog writes through the PdfWriter port and use
       },
     };
     const concept = fixtureConceptWithoutPhoto();
-    const expectedPath = joinPath(
-      exportDir,
-      `CV - Ada Example - ${timestamp(FIXED_MOMENT)}.pdf`,
-    );
+    const expectedPath = joinPath(exportDir, "CV-Ada-Example.pdf");
     const result = await exportSessionWithSaveDialog(concept, {
       clock: fixedClock,
       writer,

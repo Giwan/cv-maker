@@ -68,6 +68,19 @@ export function setLastStepId(
   return freezeDeep(next);
 }
 
+export function setPhotoHidden(
+  draft: ConceptFile,
+  hidden: boolean,
+): ConceptFile {
+  const next = copyDraft(draft);
+  if (hidden) {
+    next.ui.photoHidden = true;
+  } else {
+    delete next.ui.photoHidden;
+  }
+  return freezeDeep(next);
+}
+
 export function setTemplateId(
   draft: ConceptFile,
   templateId: TemplateId,

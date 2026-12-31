@@ -1,14 +1,41 @@
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
+import { isRememberedStorageMode } from "../application/browser-storage-predicates.ts";
 import { hasMissingRequiredQuestions } from "../application/step-validation.ts";
+import { isPhotoHidden } from "../application/photo-visibility.ts";
 import { APP_MAIN_ID } from "../constants/ui.ts";
 import { assert, hasContent, isPresent } from "../guards.ts";
 import type { SessionSnapshot } from "../types/application.ts";
+import type { UiStrings } from "../types/locale.ts";
 import type { ResolvedStep } from "../types/questions.ts";
-import type { BackToStartProps, WizardProps } from "../types/ui/wizard.ts";
+import type {
+  BackToStartProps,
+  StorageControlProps,
+  WizardProps,
+} from "../types/ui/wizard.ts";
+import { withValue } from "./dom-events.ts";
 import { useSessionSnapshot } from "./use-session-snapshot.ts";
 import { LocaleFallbackNotice } from "./locale-fallback-notice.tsx";
+import { ReadAloudProvider } from "./read-aloud-context.tsx";
+import { ShortcutsDialog } from "./shortcuts-dialog.tsx";
 import { templateSettingFor } from "./template-setting.ts";
+import { usePdfExport } from "./use-pdf-export.ts";
 import { WizardShell } from "./wizard-shell.tsx";
+import { useStrings } from "./locale-context.ts";
+import { QuickAddContext } from "./fields/quick-add-context.ts";
+import { hasDefaultQuickAdd } from "./fields/quick-add-shape.ts";
+
+function photoServicesFor(
+  photo: WizardProps["photo"],
+  hidden: boolean,
+  onPhotoHiddenChange: (hidden: boolean) => void,
+): WizardProps["photo"] {
+  if (!isPresent(photo)) return undefined;
+  return {
+    ...photo,
+    photoHidden: hidden || undefined,
+    onPhotoHiddenChange,
+  };
+}
 
 function currentStep(snapshot: SessionSnapshot): ResolvedStep {
   const step = snapshot.questions.steps[snapshot.stepIndex];
@@ -18,6 +45,18 @@ function currentStep(snapshot: SessionSnapshot): ResolvedStep {
 
 function answersOf(snapshot: SessionSnapshot): Record<string, unknown> {
   return snapshot.concept?.answers ?? {};
+}
+
+function toolbarStorageLabel(
+  persistentByDefault: boolean,
+  storage: StorageControlProps | undefined,
+  strings: UiStrings,
+): string {
+  if (persistentByDefault) return strings.storage.stateRemembered;
+  if (isRememberedStorageMode(storage?.state.storageMode)) {
+    return strings.storage.stateBrowserRemembered;
+  }
+  return strings.storage.statePdfOnly;
 }
 
 function scrollToTop(): void {
@@ -69,6 +108,7 @@ function exitPropsForAnswers(
 export function Wizard(
   {
     controller,
+    persistentByDefault = false,
     saveNow,
     backToStart,
     siteHref,
@@ -80,12 +120,26 @@ export function Wizard(
     storage,
   }: WizardProps,
 ) {
+  const strings = useStrings();
   const snapshot = useSessionSnapshot(controller);
   const [validatedStepIds, setValidatedStepIds] = useState<string[]>([]);
   const [arrivalNotice, setArrivalNotice] = useState(initialNotice ?? null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const step = currentStep(snapshot);
   const answers = answersOf(snapshot);
+  const photoHidden = isPhotoHidden(snapshot.concept);
+  const photoServices = useMemo(
+    () => photoServicesFor(photo, photoHidden, controller.setPhotoHidden),
+    [photo, photoHidden, controller],
+  );
+  const exportRun = usePdfExport(snapshot.concept, exportServices);
+  const storageLabel = toolbarStorageLabel(
+    persistentByDefault,
+    storage,
+    strings,
+  );
 
+  const openShortcuts = withValue(true, setShortcutsOpen);
   const goToStep = (targetIndex: number) => {
     const missingRequired = hasMissingRequiredQuestions(step, answers);
     if (
@@ -109,25 +163,40 @@ export function Wizard(
   return (
     <>
       <LocaleFallbackNotice snapshot={snapshot} />
-      <WizardShell
-        step={step}
-        steps={snapshot.questions.steps}
-        stepIndex={snapshot.stepIndex}
-        answers={answers}
-        concept={snapshot.concept}
-        showRequiredErrors={validatedStepIds.includes(step.id)}
-        backToStart={exitPropsForAnswers(backToStart, answers)}
-        siteHref={siteHref}
-        arrivalNotice={arrivalNotice}
-        photo={photo}
-        preview={preview}
-        exportServices={exportServices}
-        finish={finish}
-        storage={storage}
-        template={templateSettingFor(snapshot.concept, controller.setTemplate)}
-        onAnswer={controller.setAnswer}
-        onGoToStep={goToStep}
-      />
+      {shortcutsOpen && (
+        <ShortcutsDialog onClose={withValue(false, setShortcutsOpen)} />
+      )}
+      <QuickAddContext.Provider
+        value={hasDefaultQuickAdd(snapshot.questions.id)}
+      >
+        <ReadAloudProvider lang={snapshot.questionLocale}>
+          <WizardShell
+            step={step}
+            steps={snapshot.questions.steps}
+            stepIndex={snapshot.stepIndex}
+            answers={answers}
+            concept={snapshot.concept}
+            showRequiredErrors={validatedStepIds.includes(step.id)}
+            backToStart={exitPropsForAnswers(backToStart, answers)}
+            siteHref={siteHref}
+            arrivalNotice={arrivalNotice}
+            photo={photoServices}
+            preview={preview}
+            exportServices={exportServices}
+            exportRun={exportRun}
+            finish={finish}
+            storage={storage}
+            storageLabel={storageLabel}
+            template={templateSettingFor(
+              snapshot.concept,
+              controller.setTemplate,
+            )}
+            onOpenShortcuts={openShortcuts}
+            onAnswer={controller.setAnswer}
+            onGoToStep={goToStep}
+          />
+        </ReadAloudProvider>
+      </QuickAddContext.Provider>
     </>
   );
 }

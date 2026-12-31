@@ -11,12 +11,15 @@ items under [roadmap/v2/](roadmap/v2/).
 
 ## Status
 
-| # | Feature                                              | Status    | Detail                                                                        |
-| - | ---------------------------------------------------- | --------- | ----------------------------------------------------------------------------- |
-| 1 | Localisation (app, PDF, editor, public site)         | ✅ built  | [localisation.md](localisation.md)                                            |
-| 2 | Central question management (organisation, e.g. UWV) | 🔲 design | [central-question-management.md](roadmap/open/central-question-management.md) |
-| 3 | Load a previously created CV and continue editing    | ✅ built  | [completed.md](roadmap/done/completed.md)                                     |
-| 4 | Support for multiple templates                       | ✅ built  | [multiple-templates.md](roadmap/done/multiple-templates.md)                   |
+| # | Feature                                              | Status    | Detail                                                                                  |
+| - | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------- |
+| 1 | Localisation (app, PDF, editor, public site)         | ✅ built  | [localisation.md](localisation.md)                                                      |
+| 2 | Central question management (organisation, e.g. UWV) | 🔲 design | [central-question-management.md](roadmap/open/central-question-management.md)           |
+| 3 | Load a previously created CV and continue editing    | ✅ built  | [completed.md](roadmap/done/completed.md)                                               |
+| 4 | Support for multiple templates                       | ✅ built  | [multiple-templates.md](roadmap/done/multiple-templates.md)                             |
+| 5 | Keyboard shortcuts                                   | ✅ built  | [keyboard-shortcuts.md](roadmap/done/keyboard-shortcuts.md)                             |
+| 6 | Automated accessibility evidence                     | ✅ built  | [automated-accessibility-evidence.md](roadmap/done/automated-accessibility-evidence.md) |
+| 7 | Plain language and comprehension support             | ✅ built  | [plain-language-and-comprehension.md](roadmap/done/plain-language-and-comprehension.md) |
 
 Central question management (2) is sequenced after localisation (1) so
 institutions submit a stable multilingual `QuestionSet` format.

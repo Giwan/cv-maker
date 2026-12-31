@@ -3,7 +3,8 @@ import { whenChecked } from "../dom-events.ts";
 import type { ChoiceInputProps } from "../../types/ui/fields.ts";
 
 export function RadioInput(
-  { id, name, value, checked, onSelect, onClickToggle }: ChoiceInputProps,
+  { id, name, value, checked, ariaLabel, onSelect, onClickToggle }:
+    ChoiceInputProps,
 ) {
   return (
     <input
@@ -12,6 +13,7 @@ export function RadioInput(
       id={id}
       name={name}
       value={value}
+      aria-label={ariaLabel}
       checked={checked}
       onChange={whenChecked(onSelect)}
       onClick={onClickToggle}

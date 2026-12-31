@@ -6,7 +6,7 @@ import type { PhotoPort } from "../types/application.ts";
 import type { PhotoInput } from "../types/pdf.ts";
 import type { ConceptFile, DecodedCvPdf } from "../types/session.ts";
 import { decodeCvPdf } from "./decode-cv-pdf.ts";
-import { copyValue } from "./immutable.ts";
+import { reconcileImportedPhoto } from "./photo-visibility.ts";
 
 async function persistImportedPhoto(
   concept: ConceptFile,
@@ -30,7 +30,7 @@ export async function persistDecodedPdfImport(
   decoded: DecodedCvPdf,
   photoPort: PhotoPort | null | undefined,
 ): Promise<ConceptFile> {
-  const concept = copyValue(decoded.concept);
+  const concept = reconcileImportedPhoto(decoded.concept, decoded.photo);
   await persistImportedPhoto(concept, decoded.photo, photoPort);
   return concept;
 }

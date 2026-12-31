@@ -1,5 +1,6 @@
 export const DOM_EVENT = {
   change: "change",
+  click: "click",
   input: "input",
   keydown: "keydown",
   pointermove: "pointermove",

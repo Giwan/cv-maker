@@ -4,10 +4,9 @@ import {
   FOLDER_OPEN_ICON_PATH,
   LOCK_ICON_PATH,
   NOTE_ADD_ICON_PATH,
-  PICTURE_AS_PDF_ICON_PATH,
-  SAVE_ICON_PATH,
   UPLOAD_FILE_ICON_PATH,
 } from "../constants/icons.ts";
+import { ARIA_ROLE } from "../constants/ui.ts";
 import { publicSitePrivacyHrefFromApp } from "../public-site.ts";
 import { withValue } from "./dom-events.ts";
 import { useStrings, useUiLocale } from "./locale-context.ts";
@@ -15,15 +14,15 @@ import { hasContent, isPresent } from "../guards.ts";
 import type { Locale } from "../types/locale.ts";
 import type {
   DiscardDraftDialogProps,
-  FactItemProps,
-  LauncherCardProps,
+  LauncherChoiceProps,
+  LauncherChoicesProps,
   LegacyResumeCardProps,
-  NewCvCardProps,
+  NewCvChoiceProps,
   NewCvConfirmDialogProps,
-  OpenPdfCardProps,
+  OpenPdfChoiceProps,
   PrivacyLinkProps,
+  PrivacyNoteProps,
   ReadOnlyLauncherProps,
-  ReassuranceStripProps,
   ResumeSectionProps,
   SiteBackLinkProps,
   StartErrorNoticeProps,
@@ -35,6 +34,7 @@ import type {
   StoredDraftCardProps,
   WipeConfirmDialogProps,
 } from "../types/ui/start.ts";
+import type { PrimitiveChildrenProps } from "../types/ui/primitives.ts";
 import { BrowseOnlyNotice } from "./browse-only-notice.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import { CvText } from "./cv-text.tsx";
@@ -79,96 +79,94 @@ function StartHeader({ siteHref, webRuntime }: StartHeaderProps) {
   useDocumentTitle(strings.start.heading);
   return (
     <header class="start-hero">
-      <StartMeta siteHref={siteHref} webRuntime={webRuntime} />
       <ScreenTitle>{strings.start.heading}</ScreenTitle>
       <ScreenSubtitle>
         <CvText text={strings.start.subtitle} />
       </ScreenSubtitle>
+      <StartMeta siteHref={siteHref} webRuntime={webRuntime} />
     </header>
   );
 }
 
-function LauncherCard(
-  { tone, eyebrow, title, iconPath, children }: LauncherCardProps,
+function ChoiceHint({ children }: PrimitiveChildrenProps) {
+  if (!isPresent(children)) return null;
+  return <span class="start-choice__hint">{children}</span>;
+}
+
+function LauncherChoice(
+  { iconPath, title, body, action, hint }: LauncherChoiceProps,
 ) {
   return (
-    <article class={`start-card start-card--${tone}`}>
-      <div class="start-card__head">
-        <span class="start-card__eyebrow">{eyebrow}</span>
-        <Icon path={iconPath} size={26} />
+    <li class="start-choice">
+      <div class="start-choice__summary">
+        <Icon path={iconPath} size={24} />
+        <div class="start-choice__text">
+          <h2 class="start-choice__title">
+            <CvText text={title} />
+          </h2>
+          <p class="start-choice__body">
+            <CvText text={body} />
+          </p>
+        </div>
       </div>
-      <h2 class="start-card__title">
-        <CvText text={title} />
-      </h2>
-      {children}
-    </article>
+      <div class="start-choice__actions">
+        {action}
+        <ChoiceHint>{hint}</ChoiceHint>
+      </div>
+    </li>
   );
 }
 
 function StepCountHint({ stepCount }: StepCountHintProps) {
   const strings = useStrings();
   if (!isPresent(stepCount)) return null;
-  return (
-    <span class="start-card__hint">
-      {strings.start.stepsHint(stepCount)}
-    </span>
-  );
+  return <>{strings.start.stepsHint(stepCount)}</>;
 }
 
-function NewCvCard({ stepCount, onActivate }: NewCvCardProps) {
+function NewCvChoice({ stepCount, onActivate }: NewCvChoiceProps) {
   const strings = useStrings();
   return (
-    <LauncherCard
-      tone="primary"
-      eyebrow={strings.start.newCardEyebrow}
-      title={strings.start.newCardTitle}
+    <LauncherChoice
       iconPath={NOTE_ADD_ICON_PATH}
-    >
-      <p class="start-card__body">
-        <CvText text={strings.start.newCardBody} />
-      </p>
-      <div class="start-card__foot">
+      title={strings.start.newCardTitle}
+      body={strings.start.newCardBody}
+      action={
         <FilledButton label={strings.start.newCardTitle} onClick={onActivate}>
           <span>
             <CvText text={strings.start.newCardTitle} />
           </span>
           <Icon path={ARROW_FORWARD_ICON_PATH} size={16} />
         </FilledButton>
-        <StepCountHint stepCount={stepCount} />
-      </div>
-    </LauncherCard>
+      }
+      hint={<StepCountHint stepCount={stepCount} />}
+    />
   );
 }
 
-function OpenPdfCard({ onOpenPdf }: OpenPdfCardProps) {
+function OpenPdfChoice({ onOpenPdf }: OpenPdfChoiceProps) {
   const strings = useStrings();
   return (
-    <LauncherCard
-      tone="gold"
-      eyebrow={strings.start.openCardEyebrow}
-      title={strings.start.openCardTitle}
+    <LauncherChoice
       iconPath={UPLOAD_FILE_ICON_PATH}
-    >
-      <p class="start-card__body">
-        <CvText text={strings.start.openCardBody} />
-      </p>
-      <div class="start-card__foot">
+      title={strings.start.openCardTitle}
+      body={strings.start.openCardBody}
+      action={
         <PdfOpenButton
           label={strings.start.pdfPickerLabel}
           variant="outlined"
           iconPath={FOLDER_OPEN_ICON_PATH}
           onOpenPdf={onOpenPdf}
         />
-        <span class="start-card__hint">{strings.start.openCardHint}</span>
-      </div>
-    </LauncherCard>
+      }
+      hint={strings.start.openCardHint}
+    />
   );
 }
 
 function ReadOnlyLauncher({ onTakeOver }: ReadOnlyLauncherProps) {
   const strings = useStrings();
   return (
-    <article class="start-card start-card--wide">
+    <article class="start-card">
       {isPresent(onTakeOver)
         ? <BrowseOnlyNotice onTakeOver={onTakeOver} />
         : <CardHelp>{strings.tabs.browseNotice}</CardHelp>}
@@ -176,15 +174,20 @@ function ReadOnlyLauncher({ onTakeOver }: ReadOnlyLauncherProps) {
   );
 }
 
-function FactItem({ iconPath, title, children }: FactItemProps) {
+function LauncherChoices(
+  { readOnly, stepCount, onNew, onOpenPdf, onTakeOver }: LauncherChoicesProps,
+) {
+  const strings = useStrings();
+  if (readOnly) return <ReadOnlyLauncher onTakeOver={onTakeOver} />;
   return (
-    <div class="start-fact">
-      <Icon path={iconPath} size={22} />
-      <div class="start-fact__text">
-        <h3 class="start-fact__title">{title}</h3>
-        <p class="start-fact__body">{children}</p>
-      </div>
-    </div>
+    <ul
+      class="start-choices"
+      aria-label={strings.start.launcherLabel}
+      role={ARIA_ROLE.list}
+    >
+      <NewCvChoice stepCount={stepCount} onActivate={onNew} />
+      <OpenPdfChoice onOpenPdf={onOpenPdf} />
+    </ul>
   );
 }
 
@@ -199,37 +202,28 @@ function PrivacyLink({ href }: PrivacyLinkProps) {
   const strings = useStrings();
   if (!isPresent(href)) return null;
   return (
-    <a class="start-facts__link" href={href}>
-      {strings.start.readMoreLabel}
-    </a>
+    <>
+      {strings.start.privacyLinkPrefix}
+      <a class="start-privacy__link" href={href}>
+        {strings.start.readMoreLabel}
+      </a>
+      {strings.start.privacyLinkSuffix}
+    </>
   );
 }
 
-function ReassuranceStrip({ siteHref }: ReassuranceStripProps) {
+function PrivacyNote({ siteHref }: PrivacyNoteProps) {
   const strings = useStrings();
   const { locale } = useUiLocale();
   const privacyHref = privacyHrefWhenSiteIsLinked(isPresent(siteHref), locale);
   return (
-    <section class="start-facts" aria-label={strings.start.factsLabel}>
-      <FactItem
-        iconPath={LOCK_ICON_PATH}
-        title={strings.start.noAccountTitle}
-      >
-        {strings.start.noAccountBody}
-      </FactItem>
-      <FactItem
-        iconPath={SAVE_ICON_PATH}
-        title={strings.start.saveChoiceTitle}
-      >
-        {strings.start.saveChoiceBody} <PrivacyLink href={privacyHref} />.
-      </FactItem>
-      <FactItem
-        iconPath={PICTURE_AS_PDF_ICON_PATH}
-        title={strings.start.pdfPreviewTitle}
-      >
-        {strings.start.pdfPreviewBody}
-      </FactItem>
-    </section>
+    <p class="start-privacy">
+      <Icon path={LOCK_ICON_PATH} size={20} />
+      <span>
+        {strings.start.saveChoiceBody}
+        <PrivacyLink href={privacyHref} />
+      </span>
+    </p>
   );
 }
 
@@ -273,7 +267,7 @@ function LegacyResumeCard(
 }
 
 function StoredDraftActions(
-  { readOnly, draftId, onResume, onDiscard }: StoredDraftActionsProps,
+  { readOnly, draftId, position, onResume, onDiscard }: StoredDraftActionsProps,
 ) {
   const strings = useStrings();
   if (readOnly) return null;
@@ -281,10 +275,12 @@ function StoredDraftActions(
     <Actions>
       <FilledButton
         label={strings.start.resumeLabel}
+        ariaLabel={strings.start.resumeDraftAriaLabel(position)}
         onClick={resumeDraft(draftId, onResume)}
       />
       <TextButton
         label={strings.start.deleteDraftLabel}
+        ariaLabel={strings.start.deleteDraftAriaLabel(position)}
         onClick={withValue(draftId, onDiscard)}
       />
     </Actions>
@@ -292,14 +288,14 @@ function StoredDraftActions(
 }
 
 function StoredDraftCard(
-  { draft, readOnly, onResume, onDiscard }: StoredDraftCardProps,
+  { draft, position, readOnly, onResume, onDiscard }: StoredDraftCardProps,
 ) {
   const strings = useStrings();
   return (
     <Card>
       <CardHead>
         <div>
-          <CardTitle>{strings.start.resumeTitle}</CardTitle>
+          <CardTitle>{strings.start.storedDraftTitle(position)}</CardTitle>
           <CardHelp>
             {strings.start.storedDraftSummaryText(draft.updatedAt)}
           </CardHelp>
@@ -308,6 +304,7 @@ function StoredDraftCard(
       <StoredDraftActions
         readOnly={readOnly}
         draftId={draft.draftId}
+        position={position}
         onResume={onResume}
         onDiscard={onDiscard}
       />
@@ -340,10 +337,11 @@ function ResumeSection(
         onResume={onResume}
         onWipe={onRequestWipe}
       />
-      {storedDrafts.map((draft) => (
+      {storedDrafts.map((draft, index) => (
         <StoredDraftCard
           key={draft.draftId}
           draft={draft}
+          position={index + 1}
           readOnly={readOnly}
           onResume={onResume}
           onDiscard={onRequestDiscard}
@@ -428,7 +426,6 @@ export function StartScreen(
     onOpenPdf,
   }: StartScreenProps,
 ) {
-  const strings = useStrings();
   const {
     error,
     confirmingWipe,
@@ -446,15 +443,13 @@ export function StartScreen(
   return (
     <div class="start">
       <StartHeader siteHref={siteHref} webRuntime={webRuntime} />
-      {readOnly ? <ReadOnlyLauncher onTakeOver={onTakeOver} /> : (
-        <section
-          class="start-launcher"
-          aria-label={strings.start.launcherLabel}
-        >
-          <NewCvCard stepCount={stepCount} onActivate={requestNew} />
-          <OpenPdfCard onOpenPdf={onOpenPdf} />
-        </section>
-      )}
+      <LauncherChoices
+        readOnly={readOnly}
+        stepCount={stepCount}
+        onNew={requestNew}
+        onOpenPdf={onOpenPdf}
+        onTakeOver={onTakeOver}
+      />
       <ResumeSection
         storedConcept={storedConcept}
         storedDrafts={storedDrafts}
@@ -463,7 +458,7 @@ export function StartScreen(
         onRequestDiscard={setDiscardingDraftId}
         onRequestWipe={withValue(true, setConfirmingWipe)}
       />
-      <ReassuranceStrip siteHref={siteHref} />
+      <PrivacyNote siteHref={siteHref} />
       <StartErrorNotice error={error} />
       <WipeConfirmDialog
         confirming={confirmingWipe}

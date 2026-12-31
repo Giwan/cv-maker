@@ -1,3 +1,5 @@
+import { DOM_EVENT } from "../constants/dom-events.ts";
+
 export function preventDefaultThen(
   handler: () => void,
 ): (event: Event) => void {
@@ -45,6 +47,14 @@ export function controlTarget(
 ): (event: Event) => void {
   return (event) => {
     handler(event.currentTarget as HTMLInputElement);
+  };
+}
+
+export function clickFirstMatch(selector: string): () => void {
+  return function handleShortcutTarget() {
+    const doc = (globalThis as { document?: Document }).document;
+    const target = doc?.querySelector<HTMLElement>(selector);
+    target?.dispatchEvent(new Event(DOM_EVENT.click, { bubbles: true }));
   };
 }
 

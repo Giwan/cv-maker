@@ -6,13 +6,12 @@ export const SITE_NL_NL: PublicSiteStrings = {
     primaryNavigationLabel: "Hoofdnavigatie",
     languageNavigationLabel: "Taal",
     footerPrivacy:
-      'verwerkt je <abbr title="curriculum vitae">CV</abbr>-gegevens op je eigen apparaat. Geen formulieren, cookies of meettools.',
-    footerStatus:
-      "Statussen veranderen per versie. Controleer de bewijzen zelf.",
+      'verwerkt je <abbr title="curriculum vitae">CV</abbr> op je eigen apparaat. Geen formulieren, cookies of trackers.',
+    footerStatus: "De stand verschilt per versie. Kijk het zelf na.",
   },
   pages: {
     home: {
-      title: "Makkelijk een curriculum vitae maken met PDF-opslag",
+      title: "Simpel een curriculum vitae maken als pdf",
       description:
         "Een app voor je curriculum vitae op je eigen apparaat. Geen account, geen database, geen upload.",
       label: "Home",
