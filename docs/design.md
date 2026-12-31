@@ -476,9 +476,42 @@ width and resizing bounds. The rail's left edge carries a drag handle: dragging
 it or using the arrow keys resizes the column, and the chosen width persists on
 the device. The middle scroll frame and the handle share the rail's left edge,
 keeping the scrollbar flush with the indicator at every width. Its header shows
-the localised Preview title, a quiet **A4 badge** and the × close control. It
-shows the same real PDF render as the export, debounced on each change, with the
-previous render staying visible while the next one is generated.
+the localised Preview title, a quiet **A4 badge** and the × close control.
+
+#### Drag handle geometry
+
+The handle's hit area is an invisible strip of touch-target width that ends
+flush against the rail's left edge, overlapping the main column without
+consuming layout width. The indicator itself is painted on the strip's edge that
+coincides with the rail's left edge — never on the strip's far edge — so the
+line always sits on the boundary between the editor and the preview.
+
+_Verified defect (2026-12): the indicator was painted on the strip's far edge,
+one hit-area width inside the main column. On hover or drag it appeared as a
+stray vertical line floating through the editor's form content, detached from
+the rail boundary. The corrected geometry below restores the shared edge._
+
+```mermaid
+flowchart LR
+  editor["main column (scrolls)"]
+  strip["hit area — invisible strip overlapping the editor"]
+  edge["indicator — painted on the rail's left edge"]
+  rail["preview rail"]
+  editor --- strip
+  strip --- edge
+  edge --- rail
+```
+
+Acceptance criteria:
+
+- The hover, active and focus indicator coincides with the rail's left edge at
+  every width, flush with the main column's scrollbar.
+- No indicator line ever appears inside the editor column.
+- The hit area width, drag maths, keyboard nudges and width persistence are
+  unchanged.
+
+The rail shows the same real PDF render as the export, debounced on each change,
+with the previous render staying visible while the next one is generated.
 
 The rail **closes on wide screens too**: the × button collapses the column and
 the Preview toggle appears in the top bar to bring it back. On narrower screens
