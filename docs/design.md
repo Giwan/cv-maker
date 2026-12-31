@@ -176,13 +176,13 @@ slide-over interaction from the other side.
 The step rail is a `nav` with a localised accessible label. Each step is an
 ordinary button with an icon, title and metadata. The active step has a solid
 primary fill, on-primary text and `aria-current="step"`, and shows only its
-number, even when its answers are complete. Step titles never wrap: the
-active step's larger semibold title and any overlong custom title truncate
-with an ellipsis, so every button keeps the same height. Inactive completed steps show only a
-status check; other inactive steps show only their number. The required versus
-fully filled distinction stays in the accessible button label. The rail footer
-groups template, storage, Shortcuts and start-over controls below a hairline
-separator, with row styling from
+number, even when its answers are complete. Step titles never wrap: the active
+step's larger semibold title and any overlong custom title truncate with an
+ellipsis, so every button keeps the same height. Inactive completed steps show
+only a status check; other inactive steps show only their number. The required
+versus fully filled distinction stays in the accessible button label. The rail
+footer groups template, storage, Shortcuts and start-over controls below a
+hairline separator, with row styling from
 [components/button.html](components/button.html). Shortcuts opens the same
 dialog as `?`. A plain browser also shows the return link to the information
 site. Storage behaviour belongs to
@@ -283,25 +283,24 @@ container. Suggestions append through the normal answer path, respect
 
 Each group instance is one bordered card: a head row carrying the item label
 with its position ("Certificate 2") and the Remove text-button, a hairline rule,
-then the child fields in a responsive grid. The grid uses
-`--group-columns` tracks (default two, three for certificates) and collapses to
-one column below the compact breakpoint.
+then the child fields in a responsive grid. The grid uses `--group-columns`
+tracks (default two, three for certificates) and collapses to one column below
+the compact breakpoint.
 
-Child fields render their icon and label above the control, like ordinary
-cards. A child may declare `span`, which becomes `grid-column: span N` inside
-the instance grid; spans never exceed the declared column count and the
+Child fields render their icon and label above the control, like ordinary cards.
+A child may declare `span`, which becomes `grid-column: span N` inside the
+instance grid; spans never exceed the declared column count and the
 single-column collapse ignores them.
 
 The certificates step is the layout reference:
 
-- Intro: "Optional courses, licences, or certificates that strengthen your
-  application."
-- Children of group `certificates` (max 6, three columns): `name` spans the
-  full row with the medal icon and the label "Certificate or course name";
-  `issuer` spans two columns with the bank icon and "Issuing organisation";
-  `date` takes the remaining column with the calendar icon and "Year".
-- "Add certificate" renders as a soft primary pill (`primary-container`
-  surface, primary label) until the six-entry maximum hides it.
+- Intro: "Certificates and courses that strengthen your application."
+- Children of group `certificates` (max 6, three columns): `name` spans the full
+  row with the medal icon and the label "Certificate or course name"; `issuer`
+  spans two columns with the bank icon and "Issuing organisation"; `date` takes
+  the remaining column with the calendar icon and "Year".
+- "Add certificate" renders as a soft primary pill (`primary-container` surface,
+  primary label) until the six-entry maximum hides it.
 
 ```mermaid
 flowchart TB
