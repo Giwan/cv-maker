@@ -8,11 +8,20 @@ import type {
 } from "../../types/ui/primitives.ts";
 
 export function Card(
-  { children, className, dataQid, role, labelledBy, describedBy }: CardProps,
+  {
+    children,
+    className,
+    style,
+    dataQid,
+    role,
+    labelledBy,
+    describedBy,
+  }: CardProps,
 ) {
   return (
     <div
       class={classNames("card", className)}
+      style={style}
       data-qid={dataQid}
       role={role}
       aria-labelledby={labelledBy}

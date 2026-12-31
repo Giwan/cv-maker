@@ -82,6 +82,7 @@ export interface FieldCardProps {
   scope?: string;
   inGroup?: boolean;
   contact?: boolean;
+  span?: number;
   children: ComponentChildren;
 }
 
@@ -351,6 +352,7 @@ export interface GroupChildCardProps {
   entry: unknown;
   index: number;
   scope: string;
+  columns: number;
   onWrite: GroupWriteAnswer;
 }
 
@@ -365,5 +367,6 @@ export interface GroupChildRunProps {
   entry: unknown;
   index: number;
   scope: string;
+  columns: number;
   onWrite: GroupWriteAnswer;
 }

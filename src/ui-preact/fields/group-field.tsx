@@ -34,6 +34,7 @@ import { FieldCard } from "./field-card.tsx";
 import { focusGroupTarget } from "./group-focus.ts";
 import {
   canAddGroupEntry,
+  childGridSpan,
   childRuns,
   childScopeFor,
   entriesFromValue,
@@ -63,14 +64,21 @@ function entryLabel(question: ResolvedQuestion, strings: UiStrings): string {
 }
 
 function GroupChildCard(
-  { child, entry, index, scope, onWrite }: GroupChildCardProps,
+  { child, entry, index, scope, columns, onWrite }: GroupChildCardProps,
 ) {
   const strings = useStrings();
   if (isHiddenByOwnRule(child, entry)) return null;
   const childValue = entryValue(entry, child);
+  const span = childGridSpan(child, columns);
   if (!isAnswerFieldType(child.type)) {
     return (
-      <FieldCard question={child} filled={false} scope={scope} inGroup>
+      <FieldCard
+        question={child}
+        filled={false}
+        scope={scope}
+        inGroup
+        span={span}
+      >
         <CardHelp>{strings.fields.unmigratedFieldNotice}</CardHelp>
       </FieldCard>
     );
@@ -81,6 +89,7 @@ function GroupChildCard(
       filled={isAnswerFilled(child, childValue)}
       scope={scope}
       inGroup
+      span={span}
     >
       <AnswerField
         question={child}
@@ -93,7 +102,7 @@ function GroupChildCard(
 }
 
 function GroupChildRunView(
-  { run, entry, index, scope, onWrite }: GroupChildRunProps,
+  { run, entry, index, scope, columns, onWrite }: GroupChildRunProps,
 ) {
   if (!isPresent(run.rowGroup)) {
     return (
@@ -102,6 +111,7 @@ function GroupChildRunView(
         entry={entry}
         index={index}
         scope={scope}
+        columns={columns}
         onWrite={onWrite}
       />
     );
@@ -115,6 +125,7 @@ function GroupChildRunView(
           entry={entry}
           index={index}
           scope={scope}
+          columns={columns}
           onWrite={onWrite}
         />
       ))}
@@ -156,6 +167,7 @@ function GroupInstance(
           entry={entry}
           index={index}
           scope={instanceScope}
+          columns={columns}
           onWrite={onWrite}
         />
       ))}

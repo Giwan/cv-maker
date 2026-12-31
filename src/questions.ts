@@ -1,5 +1,9 @@
 import { ANSWER_NO, ANSWER_YES } from "./constants/answers.ts";
-import { SCHOOL_ICON_PATH } from "./constants/icons.ts";
+import {
+  ACCOUNT_BALANCE_ICON_PATH,
+  SCHOOL_ICON_PATH,
+  WORKSPACE_PREMIUM_ICON_PATH,
+} from "./constants/icons.ts";
 import {
   BRITISH_ENGLISH_LOCALE,
   DUTCH_LOCALE,
@@ -350,12 +354,24 @@ function certificatesGroup(): Question {
     max: 6,
     columns: 3,
     questions: [
-      textQuestion("name", both("Naam certificaat", "Certificate name")),
-      textQuestion("issuer", both("Uitgever", "Issuer")),
+      textQuestion(
+        "name",
+        both("Naam certificaat of cursus", "Certificate or course name"),
+        { icon: WORKSPACE_PREMIUM_ICON_PATH, span: 3 },
+      ),
+      textQuestion(
+        "issuer",
+        both("Uitgevende organisatie", "Issuing organisation"),
+        {
+          icon: ACCOUNT_BALANCE_ICON_PATH,
+          span: 2,
+        },
+      ),
       question({
         qid: "date",
         type: QUESTION_TYPE.year,
         label: both("Jaar", "Year"),
+        span: 1,
       }),
     ],
   });
@@ -366,8 +382,8 @@ function certificatesStep(): Step {
     "certificaten",
     both("Certificaten", "Certificates"),
     both(
-      "Certificaten en cursussen die je hebt afgerond.",
-      "Certificates and courses you have completed.",
+      "Certificaten en cursussen die je sollicitatie versterken.",
+      "Certificates and courses that strengthen your application.",
     ),
     [certificatesGroup()],
   );

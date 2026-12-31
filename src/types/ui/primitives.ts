@@ -67,6 +67,7 @@ export type CardRole = typeof ARIA_ROLE.alert | typeof ARIA_ROLE.group;
 
 export interface CardProps extends PrimitiveChildrenProps {
   className?: string;
+  style?: string | Record<string, string>;
   dataQid?: string;
   role?: CardRole;
   labelledBy?: string;

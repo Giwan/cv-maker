@@ -87,6 +87,13 @@ export function sameGroupValue(left: unknown, right: unknown): boolean {
   return sameValue(entriesFromValue(left), entriesFromValue(right));
 }
 
+export function childGridSpan(
+  question: ResolvedQuestion,
+  columns: number,
+): number {
+  return Math.max(1, Math.min(question.span ?? 1, columns));
+}
+
 export function childRuns(questions: ResolvedQuestion[]): GroupChildRun[] {
   const runs: GroupChildRun[] = [];
   for (const question of questions) {

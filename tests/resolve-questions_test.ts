@@ -1,4 +1,8 @@
 import { assertEquals } from "./assert.ts";
+import {
+  ACCOUNT_BALANCE_ICON_PATH,
+  WORKSPACE_PREMIUM_ICON_PATH,
+} from "../src/constants/icons.ts";
 import { resolveQuestionSet } from "../src/application/resolve-questions.ts";
 import {
   BRITISH_ENGLISH_LOCALE,
@@ -91,6 +95,47 @@ Deno.test("resolveQuestionSet: optional texts use the active locale before canon
   assertEquals(resolved.placeholder, "English input");
   assertEquals(resolved.addLabel, "Add");
   assertEquals(resolved.example, "Example en");
+});
+
+function certificatesStep(locale: Locale) {
+  const step = resolveQuestionSet(defaultQuestions(), locale).steps.find(
+    (candidate) => candidate.id === "certificaten",
+  );
+  if (!step) throw new Error("certificates step ontbreekt in de standaardset");
+  return step;
+}
+
+Deno.test("certificates step: English copy, labels, icons and child spans match the design", () => {
+  const step = certificatesStep(BRITISH_ENGLISH_LOCALE);
+  assertEquals(
+    step.intro,
+    "Certificates and courses that strengthen your application.",
+  );
+  const group = step.questions[0];
+  assertEquals(group.columns, 3);
+  assertEquals(
+    group.questions?.map((child) => [child.label, child.span]),
+    [
+      ["Certificate or course name", 3],
+      ["Issuing organisation", 2],
+      ["Year", 1],
+    ],
+  );
+  assertEquals(group.questions?.[0].icon, WORKSPACE_PREMIUM_ICON_PATH);
+  assertEquals(group.questions?.[1].icon, ACCOUNT_BALANCE_ICON_PATH);
+  assertEquals(group.questions?.[2].icon, undefined);
+});
+
+Deno.test("certificates step: Dutch copy mirrors the English design", () => {
+  const step = certificatesStep(DUTCH_LOCALE);
+  assertEquals(
+    step.intro,
+    "Certificaten en cursussen die je sollicitatie versterken.",
+  );
+  assertEquals(
+    step.questions[0].questions?.map((child) => child.label),
+    ["Naam certificaat of cursus", "Uitgevende organisatie", "Jaar"],
+  );
 });
 
 Deno.test("defaultQuestions keeps Dutch as its canonical data locale", () => {

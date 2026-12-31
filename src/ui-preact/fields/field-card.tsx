@@ -2,7 +2,7 @@ import { isRequiredQuestion } from "../../application/step-validation.ts";
 import { ARIA_ROLE, HEADING_TAG, UI_CLASS } from "../../constants/ui.ts";
 import { isGroup, isPeriod, isPhoto, isTextarea } from "../../question-type.ts";
 import { useStrings } from "../locale-context.ts";
-import { hasMessage } from "../../guards.ts";
+import { hasMessage, isPresent } from "../../guards.ts";
 import type {
   CardCheckStatusProps,
   ContactCardHeadProps,
@@ -71,6 +71,15 @@ function contactPhotoClass(
   contact: boolean,
 ): string | undefined {
   return contact && isPhoto(question.type) ? "question-card--photo" : undefined;
+}
+
+function cardSpanStyle(
+  inGroup: boolean,
+  span: number | undefined,
+): Record<string, string> | undefined {
+  return inGroup && isPresent(span) && span > 1
+    ? { "--card-span": String(span) }
+    : undefined;
 }
 
 function cardClass(
@@ -284,6 +293,7 @@ export function FieldCard(
     scope = "",
     inGroup = false,
     contact = false,
+    span,
     children,
   }: FieldCardProps,
 ) {
@@ -293,6 +303,7 @@ export function FieldCard(
   return (
     <Card
       className={cardClass(question, filled, requiredError, contact)}
+      style={cardSpanStyle(inGroup, span)}
       dataQid={cardDataQid(scope, question.qid)}
       role={groupRole(grouped)}
       labelledBy={groupLabelledBy(grouped, titleId)}

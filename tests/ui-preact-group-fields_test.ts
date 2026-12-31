@@ -372,6 +372,33 @@ Deno.test("preact group field: instance blocks carry the column count as a custo
   assertEquals(style["--group-columns"], "3");
 });
 
+Deno.test("preact group field: child spans set the card grid column span clamped to the group columns", () => {
+  const { root } = build([{}], {
+    columns: 3,
+    questions: [
+      { qid: "naam", type: QUESTION_TYPE.text, label: "Naam", span: 3 },
+      {
+        qid: "uitgever",
+        type: QUESTION_TYPE.text,
+        label: "Uitgever",
+        span: 2,
+      },
+      { qid: "jaar", type: QUESTION_TYPE.year, label: "Jaar", span: 1 },
+      { qid: "teveel", type: QUESTION_TYPE.text, label: "Teveel", span: 9 },
+    ],
+  });
+  const cards = [
+    ...must(instances(root)[0], "instantie").querySelectorAll(".card"),
+  ];
+  const spans = cards.map(
+    (card) =>
+      (card as unknown as { style: Record<string, string> }).style[
+        "--card-span"
+      ] ?? "1",
+  );
+  assertEquals(spans, ["3", "2", "1", "3"]);
+});
+
 Deno.test("preact group field: children sharing a rowGroup render inside one row container", () => {
   const { root } = build([{ functie: "Bakker" }], {
     questions: [

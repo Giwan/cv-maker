@@ -1334,9 +1334,9 @@ Deno.test("clearcv education rows: graduation rows, switch and add button use th
     {
       marker: "button.group-add {",
       declarations: [
-        "border: 1px solid var(--primary);",
-        "border-radius: var(--radius);",
-        "background: var(--surface-panel);",
+        "border-color: transparent;",
+        "border-radius: var(--radius-full);",
+        "background: var(--primary-container);",
         "color: var(--primary);",
       ],
     },
@@ -1465,6 +1465,15 @@ Deno.test("clearcv sidebar: step rows match the button sticker sheet", async () 
     {
       marker: "\n.rail-step__icon {",
       declarations: ["color: var(--on-surface-secondary);"],
+    },
+    {
+      marker: "\n.rail-step__title {",
+      declarations: [
+        "min-width: 0;",
+        "overflow: hidden;",
+        "text-overflow: ellipsis;",
+        "white-space: nowrap;",
+      ],
     },
     {
       marker: '.step-rail .rail-step[aria-current="step"] .rail-step__title {',

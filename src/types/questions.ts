@@ -37,6 +37,7 @@ export interface Question {
   addLabel?: LocalisedText;
   example?: LocalisedText;
   columns?: number;
+  span?: number;
   inputMode?: QuestionInputMode;
   maxLength?: number;
   rows?: number;

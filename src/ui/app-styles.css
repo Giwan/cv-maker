@@ -817,6 +817,9 @@ abbr[title] {
 
 .rail-step__title {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cards {
@@ -1372,6 +1375,10 @@ textarea {
   border-bottom: 1px solid var(--hairline);
 }
 
+.group-instance > .card:not(.card--full) {
+  grid-column: span var(--card-span, 1);
+}
+
 .group-instance .card {
   display: flex;
   flex-direction: column;
@@ -1601,14 +1608,15 @@ button.listen-button:hover:not(:disabled) {
 }
 
 button.group-add {
-  border: 1px solid var(--primary);
-  border-radius: var(--radius);
-  background: var(--surface-panel);
+  border-color: transparent;
+  border-radius: var(--radius-full);
+  background: var(--primary-container);
   color: var(--primary);
 }
 
 button.group-add:hover:not(:disabled) {
-  background: var(--primary-container);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .quick-add {
